@@ -228,10 +228,69 @@ async function handleMe(request, env, session) {
 // API: /api/roles  (GET, authed)
 // ============================================================
 async function handleRoles(request, env, session) {
-    if (request.method !== 'GET') return err('Method Not Allowed', 405);
     if (!['admin', 'coordinador'].includes(session.rol)) return err('Acceso denegado', 403);
-    const rows = await env.DB.prepare('SELECT id, nombre, activo FROM usuario_roles ORDER BY id').all();
-    return ok({ roles: rows.results });
+    if (request.method === 'GET') {
+        const rows = await env.DB.prepare('SELECT id, nombre, activo FROM usuario_roles ORDER BY id').all();
+        return ok({ roles: rows.results });
+    }
+    if (request.method === 'POST') {
+        if (session.rol !== 'admin') return err('Acceso denegado', 403);
+        const body = await request.json().catch(() => ({}));
+        const { nombre, activo = 1 } = body;
+        if (!nombre) return err('nombre es requerido');
+        try {
+            const r = await env.DB.prepare(
+                `INSERT INTO usuario_roles (nombre, activo) VALUES (?, ?)`
+            ).bind(nombre.trim(), activo ? 1 : 0).run();
+            return ok({ id: r.meta.last_row_id, message: 'Rol creado' }, 201);
+        } catch (e) {
+            if (e.message?.includes('UNIQUE')) return err('Nombre de rol ya existe', 409);
+            throw e;
+        }
+    }
+    return err('Method Not Allowed', 405);
+}
+
+async function handleRol(request, env, session, id) {
+    if (session.rol !== 'admin') return err('Acceso denegado', 403);
+    if (request.method === 'GET') {
+        const row = await env.DB.prepare('SELECT id, nombre, activo FROM usuario_roles WHERE id = ?').bind(id).first();
+        if (!row) return err('Rol no encontrado', 404);
+        return ok({ rol: row });
+    }
+    if (request.method === 'PUT') {
+        const body = await request.json().catch(() => ({}));
+        const { nombre, activo } = body;
+        const sets = [];
+        const vals = [];
+        if (nombre !== undefined) { sets.push('nombre = ?'); vals.push(nombre.trim()); }
+        if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
+        if (!sets.length) return err('Nada que actualizar');
+        vals.push(id);
+        try {
+            await env.DB.prepare(`UPDATE usuario_roles SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
+            return ok({ message: 'Rol actualizado' });
+        } catch (e) {
+            if (e.message?.includes('UNIQUE')) return err('Nombre de rol ya existe', 409);
+            throw e;
+        }
+    }
+    return err('Method Not Allowed', 405);
+}
+
+async function handleUserResetPassword(request, env, session, id) {
+    if (request.method !== 'POST') return err('Method Not Allowed', 405);
+    if (!['admin', 'coordinador'].includes(session.rol)) return err('Acceso denegado', 403);
+    const row = await env.DB.prepare(
+        `SELECT r.nombre AS rol FROM usuarios u JOIN usuario_roles r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
+    ).bind(id).first();
+    if (!row) return err('Usuario no encontrado', 404);
+    if (row.rol === 'admin') return err('No se puede reiniciar la contrasena del administrador', 403);
+    const hash = await hashPassword('12345678');
+    await env.DB.prepare(
+        `UPDATE usuarios SET password_hash = ?, primer_ingreso = 1, actualizado_en = datetime('now', '-6 hours'), actualizado_por = ? WHERE id = ?`
+    ).bind(hash, session.login ?? '', id).run();
+    return ok({ message: 'Contrasena reiniciada' });
 }
 
 // ============================================================
@@ -295,10 +354,10 @@ async function handleUsers(request, env, session) {
         const body = await request.json().catch(() => ({}));
         const { nombre, correo, login, rol: newRol, proyecto_id, activo = 1 } = body;
 
-        if (!nombre || !newRol) return err('nombre y rol son requeridos');
-        if (!['coordinador', 'gestor', 'estudiante'].includes(newRol)) return err('Rol invalido');
-        if ((newRol === 'gestor' || newRol === 'estudiante') && !proyecto_id)
-            return err('proyecto_id requerido para este rol');
+        if (!nombre) return err('nombre es requerido');
+        if (!correo) return err('correo es requerido');
+        if (!login) return err('login es requerido');
+        if (newRol && !['coordinador', 'gestor', 'estudiante'].includes(newRol)) return err('Rol invalido');
 
         const hash = await hashPassword('12345678');
         try {
@@ -328,7 +387,7 @@ async function handleUser(request, env, session, id) {
     if (request.method === 'PUT') {
         if (!ALLOWED.includes(session.rol)) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
-        const { nombre, correo, rol, proyecto_id, activo } = body;
+        const { nombre, correo, login, rol, proyecto_id, activo } = body;
 
         const existing = await env.DB.prepare(
             `SELECT u.id, r.nombre AS rol FROM usuarios u JOIN usuario_roles r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
@@ -340,6 +399,7 @@ async function handleUser(request, env, session, id) {
         const vals = [];
         if (nombre !== undefined) { sets.push('nombre = ?'); vals.push(nombre); }
         if (correo !== undefined) { sets.push('correo = ?'); vals.push(correo); }
+        if (login !== undefined) { sets.push('login = ?'); vals.push(login || null); }
         if (rol !== undefined) { sets.push('rol_id = (SELECT id FROM usuario_roles WHERE nombre = ?)'); vals.push(rol); }
         if (proyecto_id !== undefined) { sets.push('proyecto_id = ?'); vals.push(proyecto_id); }
         if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
@@ -910,8 +970,14 @@ export default {
             if (path === '/api/progress') return handleProgress(request, env, session);
             if (path === '/api/reports') return handleReports(request, env, session);
 
+            const userResetMatch = path.match(/^\/api\/users\/(\d+)\/reset-password$/);
+            if (userResetMatch) return handleUserResetPassword(request, env, session, Number(userResetMatch[1]));
+
             const userMatch = path.match(/^\/api\/users\/(\d+)$/);
             if (userMatch) return handleUser(request, env, session, Number(userMatch[1]));
+
+            const rolMatch = path.match(/^\/api\/roles\/(\d+)$/);
+            if (rolMatch) return handleRol(request, env, session, Number(rolMatch[1]));
 
             const projectMatch = path.match(/^\/api\/projects\/(\d+)$/);
             if (projectMatch) return handleProject(request, env, session, Number(projectMatch[1]));
