@@ -618,23 +618,31 @@ async function handleReports(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
     if (!['admin', 'coordinador'].includes(session.rol)) return err('Acceso denegado', 403);
 
-    const [totalUsuarios, totalEstudiantes, totalProyectos, totalPreguntas, progresoStats] = await Promise.all([
+    const [totalUsuarios, totalEstudiantes, totalProyectos, totalPreguntas] = await Promise.all([
         env.DB.prepare("SELECT COUNT(*) AS c FROM usuarios WHERE rol != 'admin'").first(),
         env.DB.prepare("SELECT COUNT(*) AS c FROM usuarios WHERE rol = 'estudiante' AND activo = 1").first(),
         env.DB.prepare('SELECT COUNT(*) AS c FROM proyectos WHERE activo = 1').first(),
         env.DB.prepare('SELECT COUNT(*) AS c FROM preguntas WHERE activo = 1').first(),
-        env.DB.prepare(
+    ]);
+
+    const totalPreguntasCount = totalPreguntas?.c ?? 0;
+
+    // Promedio general: get total correct per student, divide by total preguntas
+    let promedioGeneral = 0;
+    if (totalPreguntasCount > 0) {
+        const progresoStats = await env.DB.prepare(
             `SELECT AVG(pct) AS promedio_general FROM (
                SELECT u.id,
                  CAST(COUNT(DISTINCT CASE WHEN pr.correcto = 1 THEN pr.pregunta_id END) AS REAL)
-                 / MAX((SELECT COUNT(*) FROM preguntas WHERE activo = 1)) * 100 AS pct
+                 / ? * 100 AS pct
                FROM usuarios u
                LEFT JOIN progreso pr ON pr.usuario_id = u.id
                WHERE u.rol = 'estudiante' AND u.activo = 1
                GROUP BY u.id
              )`
-        ).first(),
-    ]);
+        ).bind(totalPreguntasCount).first();
+        promedioGeneral = Math.round(progresoStats?.promedio_general ?? 0);
+    }
 
     const preguntasDificiles = await env.DB.prepare(
         `SELECT p.id, p.texto, b.titulo AS bloque,
@@ -649,30 +657,32 @@ async function handleReports(request, env, session) {
          LIMIT 5`
     ).all();
 
+    // Progress per project: use bound param to avoid nested aggregates
     const progresoPorProyecto = await env.DB.prepare(
         `SELECT proj.id, proj.nombre,
                 COUNT(DISTINCT u.id) AS estudiantes,
-                ROUND(AVG(
-                  CAST(COUNT(DISTINCT CASE WHEN pr.correcto = 1 THEN pr.pregunta_id END) AS REAL)
-                  / MAX(CASE WHEN (SELECT COUNT(*) FROM preguntas WHERE activo = 1) > 0
-                             THEN (SELECT COUNT(*) FROM preguntas WHERE activo = 1)
-                             ELSE 1 END) * 100
-                ), 1) AS avance_promedio
+                CASE
+                  WHEN COUNT(DISTINCT u.id) = 0 OR ? = 0 THEN 0
+                  ELSE ROUND(
+                    CAST(COUNT(CASE WHEN pr.correcto = 1 THEN 1 END) AS REAL)
+                    / (COUNT(DISTINCT u.id) * ?) * 100, 1
+                  )
+                END AS avance_promedio
          FROM proyectos proj
          LEFT JOIN usuarios u ON u.proyecto_id = proj.id AND u.rol = 'estudiante' AND u.activo = 1
-         LEFT JOIN progreso pr ON pr.usuario_id = u.id
+         LEFT JOIN progreso pr ON pr.usuario_id = u.id AND pr.correcto = 1
          WHERE proj.activo = 1
          GROUP BY proj.id
          ORDER BY proj.nombre`
-    ).all();
+    ).bind(totalPreguntasCount, totalPreguntasCount).all();
 
     return ok({
         resumen: {
             total_usuarios: totalUsuarios?.c ?? 0,
             total_estudiantes: totalEstudiantes?.c ?? 0,
             total_proyectos: totalProyectos?.c ?? 0,
-            total_preguntas: totalPreguntas?.c ?? 0,
-            promedio_general: Math.round(progresoStats?.promedio_general ?? 0),
+            total_preguntas: totalPreguntasCount,
+            promedio_general: promedioGeneral,
         },
         preguntas_dificiles: preguntasDificiles.results,
         progreso_por_proyecto: progresoPorProyecto.results,
