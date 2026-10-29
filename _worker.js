@@ -85,6 +85,12 @@ function tokenFromRequest(request) {
     return null;
 }
 
+function tokenFromCookie(request) {
+    const cookie = request.headers.get('Cookie') ?? '';
+    const match = cookie.match(/(?:^|;\s*)session=([^;]+)/);
+    return match ? match[1] : null;
+}
+
 // ============================================================
 // API: /api/setup  (POST, public)
 // ============================================================
@@ -157,7 +163,9 @@ async function handleLogin(request, env) {
     if (!valid) return err('Credenciales incorrectas', 401);
 
     const token = await createSession(env.SESSIONS, row.id, row.rol, row.proyecto_id, row.login ?? '');
-    return ok({
+    // Cookie siempre se setea para que el page-guard funcione al activar ENFORCE_PAGE_AUTH
+    return new Response(JSON.stringify({
+        ok: true,
         token,
         usuario: {
             id: row.id,
@@ -168,6 +176,13 @@ async function handleLogin(request, env) {
             proyecto_id: row.proyecto_id,
             primer_ingreso: row.primer_ingreso === 1,
         },
+    }), {
+        status: 200,
+        headers: {
+            ...CORS,
+            'Content-Type': 'application/json',
+            'Set-Cookie': `session=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${SESSION_TTL}`,
+        },
     });
 }
 
@@ -177,7 +192,14 @@ async function handleLogin(request, env) {
 async function handleLogout(request, env, session, token) {
     if (request.method !== 'POST') return err('Method Not Allowed', 405);
     if (token) await deleteSession(env.SESSIONS, token);
-    return ok({ message: 'Sesion cerrada' });
+    return new Response(JSON.stringify({ ok: true, message: 'Sesion cerrada' }), {
+        status: 200,
+        headers: {
+            ...CORS,
+            'Content-Type': 'application/json',
+            'Set-Cookie': 'session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0',
+        },
+    });
 }
 
 // ============================================================
@@ -939,6 +961,28 @@ async function handleMisOpciones(request, env, session) {
 // ============================================================
 const PUBLIC_PATHS = ['/api/auth/login', '/api/setup'];
 
+// ============================================================
+// PAGE AUTH GUARD
+// ENFORCE_PAGE_AUTH = false -> codigo presente pero inactivo
+// Cambiar a true cuando las ventanas esten auditadas y aprobadas
+// ============================================================
+const ENFORCE_PAGE_AUTH = false;
+
+const PAGE_ROLES = {
+    '/panel-admin.html':       ['admin'],
+    '/panel-coordinador.html': ['admin', 'coordinador'],
+    '/panel-gestor.html':      ['admin', 'gestor'],
+    '/panel-estudiante.html':  ['admin', 'estudiante'],
+    '/primer-ingreso.html':    ['admin', 'coordinador', 'gestor', 'estudiante'],
+};
+
+const ROLE_HOME = {
+    admin:       '/panel-admin.html',
+    coordinador: '/panel-coordinador.html',
+    gestor:      '/panel-gestor.html',
+    estudiante:  '/panel-estudiante.html',
+};
+
 export default {
     async fetch(request, env, ctx) {
         const url = new URL(request.url);
@@ -947,6 +991,26 @@ export default {
         if (request.method === 'OPTIONS') return cors();
 
         if (!path.startsWith('/api/')) {
+            if (ENFORCE_PAGE_AUTH && path in PAGE_ROLES) {
+                const cookieToken = tokenFromCookie(request);
+                if (!cookieToken) {
+                    return Response.redirect(new URL('/', request.url).href, 302);
+                }
+                const pageSession = await getSession(env.SESSIONS, cookieToken);
+                if (!pageSession) {
+                    return new Response(null, {
+                        status: 302,
+                        headers: {
+                            Location: new URL('/', request.url).href,
+                            'Set-Cookie': 'session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0',
+                        },
+                    });
+                }
+                if (!PAGE_ROLES[path].includes(pageSession.rol)) {
+                    const home = ROLE_HOME[pageSession.rol] ?? '/';
+                    return Response.redirect(new URL(home, request.url).href, 302);
+                }
+            }
             return env.ASSETS.fetch(request);
         }
 
