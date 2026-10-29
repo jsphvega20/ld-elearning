@@ -1,0 +1,16 @@
+name = "ld-elearning"
+main = "_worker.js"
+compatibility_date = "2026-10-29"
+
+[assets]
+directory = "."
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dos-pinos-elearning"
+database_id = "7a65a273-e96b-4d1a-b50d-be2979c707ff"
+
+[[kv_namespaces]]
+binding = "SESSIONS"
+id = "1b5c536fc3d540c995d93fd7e38ef23c"
