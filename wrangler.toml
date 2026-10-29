@@ -8,9 +8,9 @@ binding = "ASSETS"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "dos-pinos-elearning"
-database_id = "7a65a273-e96b-4d1a-b50d-be2979c707ff"
+database_name = "LD-DB-elearning"
+database_id = "aa597ed3-86d2-4c15-bcf8-78dbbfc70680"
 
 [[kv_namespaces]]
 binding = "SESSIONS"
-id = "1b5c536fc3d540c995d93fd7e38ef23c"
+id = "06052cc69ff84d7e9daad990d4aaaff0"
