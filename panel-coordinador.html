@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Panel Coordinador - Dos Pinos</title>
+<title>Panel Coordinador - Logical Data</title>
 <link rel="stylesheet" href="/assets/app.css">
 <style>.section{display:none}.section.active{display:block}</style>
 </head>
 <body>
 <div class="app-layout">
   <aside class="sidebar">
-    <div class="sidebar-logo"><h2>Dos Pinos</h2><span>Coordinador</span></div>
+    <div class="sidebar-logo"><h2>Logical Data</h2><span>Coordinador</span></div>
     <nav class="sidebar-nav">
       <button class="nav-item active" data-section="dashboard">
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
@@ -75,7 +75,7 @@
         <div class="card">
           <p style="font-size:.85rem;color:var(--fg-muted);margin-bottom:14px">Vista de solo lectura. Para crear o eliminar proyectos, contacte al administrador.</p>
           <div class="table-wrap"><table>
-            <thead><tr><th>Nombre</th><th>Descripción</th><th>Estudiantes</th><th>Gestores</th><th>Estado</th></tr></thead>
+            <thead><tr><th>Nombre</th><th>Descripción</th><th>Estado</th></tr></thead>
             <tbody id="tabla-proyectos-coord"></tbody>
           </table></div>
         </div>
@@ -246,8 +246,6 @@ async function cargarProyectos() {
       <tr>
         <td><strong>${esc(p.nombre)}</strong></td>
         <td style="color:var(--fg-muted)">${esc(p.descripcion || '-')}</td>
-        <td>${p.estudiantes}</td>
-        <td>${p.gestores}</td>
         <td><span class="badge ${p.activo ? 'badge-success' : 'badge-danger'}">${p.activo ? 'Activo' : 'Inactivo'}</span></td>
       </tr>`).join('');
   } catch (e) { showToast(e.message, 'error'); }

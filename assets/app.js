@@ -57,3 +57,21 @@ export function showToast(msg, tipo = 'ok') {
     setTimeout(() => t.classList.add('visible'), 10);
     setTimeout(() => { t.classList.remove('visible'); setTimeout(() => t.remove(), 300); }, 3000);
 }
+
+export function showConfirm(mensaje, onConfirm, labelConfirm = 'Eliminar') {
+    const overlay = document.createElement('div');
+    overlay.className = 'confirm-overlay';
+    overlay.innerHTML = `<div class="confirm-box">
+        <p class="confirm-msg">${mensaje}</p>
+        <div class="confirm-actions">
+            <button class="btn btn-secondary confirm-btn-cancel">Cancelar</button>
+            <button class="btn btn-danger confirm-btn-ok">${labelConfirm}</button>
+        </div>
+    </div>`;
+    document.body.appendChild(overlay);
+    const close = () => overlay.remove();
+    overlay.querySelector('.confirm-btn-cancel').addEventListener('click', close);
+    overlay.querySelector('.confirm-btn-ok').addEventListener('click', () => { close(); onConfirm(); });
+    overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
+    setTimeout(() => overlay.querySelector('.confirm-btn-cancel')?.focus(), 10);
+}

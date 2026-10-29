@@ -387,11 +387,11 @@ async function handleProjects(request, env, session) {
     if (request.method === 'POST') {
         if (session.rol !== 'admin') return err('Solo el administrador puede crear proyectos', 403);
         const body = await request.json().catch(() => ({}));
-        const { nombre, descripcion = '' } = body;
+        const { nombre, descripcion = '', activo = 1 } = body;
         if (!nombre) return err('nombre es requerido');
         const result = await env.DB.prepare(
-            `INSERT INTO proyectos (nombre, descripcion, creado_en, actualizado_en) VALUES (?, ?, datetime('now', '-6 hours'), datetime('now', '-6 hours'))`
-        ).bind(nombre, descripcion).run();
+            `INSERT INTO proyectos (nombre, descripcion, activo, creado_en, actualizado_en) VALUES (?, ?, ?, datetime('now', '-6 hours'), datetime('now', '-6 hours'))`
+        ).bind(nombre, descripcion, activo ? 1 : 0).run();
         return ok({ id: result.meta.last_row_id, message: 'Proyecto creado' }, 201);
     }
 

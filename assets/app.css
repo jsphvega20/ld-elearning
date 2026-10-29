@@ -164,6 +164,31 @@ input:focus, select:focus, textarea:focus {
 .toast.visible { transform: translateY(0); opacity: 1; }
 .toast.toast-error { background: var(--danger); color: #fff; }
 .toast.toast-ok { background: var(--success); color: #fff; }
+.toast.toast-info { background: #2563eb; color: #fff; }
+
+/* Icon buttons */
+.btn-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; padding: 0; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--surface);
+  color: var(--fg-muted); cursor: pointer; transition: all .15s;
+}
+.btn-icon:hover { background: var(--bg); color: var(--fg); border-color: var(--primary); }
+.btn-icon.danger:hover { color: var(--danger); border-color: var(--danger); background: var(--danger-bg); }
+
+/* Confirm dialog */
+.confirm-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.45);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 1001; padding: 16px;
+}
+.confirm-box {
+  background: var(--surface); border-radius: var(--radius); padding: 24px;
+  max-width: 360px; width: 100%;
+  box-shadow: 0 20px 60px rgba(0,0,0,.2);
+}
+.confirm-msg { font-size: .9375rem; line-height: 1.5; color: var(--fg); margin-bottom: 20px; }
+.confirm-actions { display: flex; gap: 10px; justify-content: flex-end; }
 
 /* Barra de progreso */
 .progress-bar { background: var(--border); border-radius: 99px; height: 8px; overflow: hidden; }
