@@ -433,7 +433,8 @@ async function handleUser(request, env, session, id) {
 async function handleProjects(request, env, session) {
     if (request.method === 'GET') {
         const rows = await env.DB.prepare(
-            `SELECT p.id, p.nombre, p.descripcion, p.activo, p.creado_en,
+            `SELECT p.id, p.nombre, p.descripcion, p.activo, p.creado_en, p.creado_por,
+                    p.actualizado_en, p.actualizado_por,
                     COUNT(DISTINCT CASE WHEN r.nombre = 'estudiante' THEN u.id END) AS estudiantes,
                     COUNT(DISTINCT CASE WHEN r.nombre = 'gestor' THEN u.id END) AS gestores
              FROM proyectos p
@@ -450,8 +451,9 @@ async function handleProjects(request, env, session) {
         const { nombre, descripcion = '', activo = 1 } = body;
         if (!nombre) return err('nombre es requerido');
         const result = await env.DB.prepare(
-            `INSERT INTO proyectos (nombre, descripcion, activo, creado_en, actualizado_en) VALUES (?, ?, ?, datetime('now', '-6 hours'), datetime('now', '-6 hours'))`
-        ).bind(nombre, descripcion, activo ? 1 : 0).run();
+            `INSERT INTO proyectos (nombre, descripcion, activo, creado_en, actualizado_en, creado_por, actualizado_por)
+             VALUES (?, ?, ?, datetime('now', '-6 hours'), datetime('now', '-6 hours'), ?, ?)`
+        ).bind(nombre, descripcion, activo ? 1 : 0, session.login ?? '', session.login ?? '').run();
         return ok({ id: result.meta.last_row_id, message: 'Proyecto creado' }, 201);
     }
 
@@ -472,6 +474,7 @@ async function handleProject(request, env, session, id) {
         if (descripcion !== undefined) { sets.push('descripcion = ?'); vals.push(descripcion); }
         if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
         sets.push("actualizado_en = datetime('now', '-6 hours')");
+        sets.push('actualizado_por = ?'); vals.push(session.login ?? '');
         vals.push(id);
         await env.DB.prepare(`UPDATE proyectos SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
         return ok({ message: 'Proyecto actualizado' });

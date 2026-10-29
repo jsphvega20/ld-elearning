@@ -121,7 +121,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
         </div>
         <div class="card">
           <div class="table-wrap"><table>
-            <thead><tr><th>Nombre</th><th>Descripcion</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
+            <thead><tr><th>Nombre</th><th>Descripcion</th><th>Estado</th><th>Creado por</th><th>Actualizado por</th><th style="text-align:right">Acciones</th></tr></thead>
             <tbody id="tabla-proyectos"></tbody>
           </table></div>
         </div>
@@ -615,6 +615,8 @@ function filtrarYRenderProyectos() {
         <td><strong>${esc(p.nombre)}</strong></td>
         <td style="color:var(--fg-muted)">${esc(p.descripcion || '-')}</td>
         <td><span class="badge ${p.activo ? 'badge-success' : 'badge-danger'}">${p.activo ? 'Activo' : 'Inactivo'}</span></td>
+        <td style="font-size:.8rem;color:var(--fg-muted)">${p.creado_por ? `<span title="${esc(p.creado_en || '')}">${esc(p.creado_por)}</span>` : '-'}</td>
+        <td style="font-size:.8rem;color:var(--fg-muted)">${p.actualizado_por ? `<span title="${esc(p.actualizado_en || '')}">${esc(p.actualizado_por)}</span>` : '-'}</td>
         <td style="white-space:nowrap;text-align:right">
           <div style="display:inline-flex;gap:6px">
             <button class="btn-icon" title="Editar" onclick="editarProyecto(${p.id})">
