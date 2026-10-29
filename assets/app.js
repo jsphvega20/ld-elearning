@@ -1,0 +1,59 @@
+// Utilidades compartidas para todos los paneles
+const SESSION_KEY = 'dp_elearning_session';
+
+export function getSession() {
+    try {
+        return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+    } catch { return null; }
+}
+
+export function saveSession(data) {
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify(data)); } catch {}
+}
+
+export function clearSession() {
+    try { localStorage.removeItem(SESSION_KEY); } catch {}
+}
+
+export function checkAuth(roles = []) {
+    const session = getSession();
+    if (!session) { window.location.href = '/'; return null; }
+    if (roles.length && !roles.includes(session.rol)) { window.location.href = '/'; return null; }
+    if (session.primer_ingreso) { window.location.href = '/primer-ingreso.html'; return null; }
+    return session;
+}
+
+export async function apiCall(method, path, body) {
+    const session = getSession();
+    const opts = {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+    };
+    if (session?.token) opts.headers['Authorization'] = `Bearer ${session.token}`;
+    if (body !== undefined) opts.body = JSON.stringify(body);
+    const res = await fetch(path, opts);
+    const data = await res.json();
+    if (!data.ok) throw Object.assign(new Error(data.error || 'Error desconocido'), { status: res.status });
+    return data;
+}
+
+export async function logout() {
+    try { await apiCall('POST', '/api/auth/logout'); } catch {}
+    clearSession();
+    window.location.href = '/';
+}
+
+export function setNombreUsuario(selector = '#nombre-usuario') {
+    const session = getSession();
+    const el = document.querySelector(selector);
+    if (el && session) el.textContent = session.nombre;
+}
+
+export function showToast(msg, tipo = 'ok') {
+    const t = document.createElement('div');
+    t.className = `toast toast-${tipo}`;
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.classList.add('visible'), 10);
+    setTimeout(() => { t.classList.remove('visible'); setTimeout(() => t.remove(), 300); }, 3000);
+}

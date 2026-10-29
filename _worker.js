@@ -1,0 +1,743 @@
+// _worker.js - Single bundled ESM worker for Cloudflare Pages
+// All API routes handled here; static files delegated to env.ASSETS
+
+// ============================================================
+// LIB: crypto
+// ============================================================
+async function hashPassword(password) {
+    const enc = new TextEncoder();
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits(
+        { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+        key, 256
+    );
+    const hashB64 = btoa(String.fromCharCode(...new Uint8Array(bits)));
+    const saltB64 = btoa(String.fromCharCode(...salt));
+    return `pbkdf2:${saltB64}:${hashB64}`;
+}
+
+async function verifyPassword(password, stored) {
+    if (!stored || !stored.startsWith('pbkdf2:')) return false;
+    const [, saltB64, storedHash] = stored.split(':');
+    const enc = new TextEncoder();
+    const salt = new Uint8Array(atob(saltB64).split('').map(c => c.charCodeAt(0)));
+    const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits(
+        { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+        key, 256
+    );
+    const hashB64 = btoa(String.fromCharCode(...new Uint8Array(bits)));
+    return hashB64 === storedHash;
+}
+
+function randomToken(bytes = 32) {
+    const arr = crypto.getRandomValues(new Uint8Array(bytes));
+    return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// ============================================================
+// LIB: respond
+// ============================================================
+const CORS = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type,Authorization',
+};
+
+function ok(data, status = 200) {
+    return Response.json({ ok: true, ...data }, { status, headers: CORS });
+}
+
+function err(message, status = 400) {
+    return Response.json({ ok: false, error: message }, { status, headers: CORS });
+}
+
+function cors() {
+    return new Response(null, { status: 204, headers: CORS });
+}
+
+// ============================================================
+// LIB: session
+// ============================================================
+const SESSION_TTL = 86400;
+
+async function createSession(kv, userId, rol, proyectoId) {
+    const token = randomToken(32);
+    const data = { userId, rol, proyectoId: proyectoId ?? null };
+    await kv.put(`session:${token}`, JSON.stringify(data), { expirationTtl: SESSION_TTL });
+    return token;
+}
+
+async function getSession(kv, token) {
+    if (!token) return null;
+    const raw = await kv.get(`session:${token}`);
+    return raw ? JSON.parse(raw) : null;
+}
+
+async function deleteSession(kv, token) {
+    await kv.delete(`session:${token}`);
+}
+
+function tokenFromRequest(request) {
+    const auth = request.headers.get('Authorization') ?? '';
+    if (auth.startsWith('Bearer ')) return auth.slice(7).trim();
+    return null;
+}
+
+// ============================================================
+// API: /api/setup  (POST, public)
+// ============================================================
+async function handleSetup(request, env) {
+    if (request.method !== 'POST') return err('Method Not Allowed', 405);
+    const body = await request.json().catch(() => ({}));
+    if (body.token !== env.SETUP_TOKEN) return err('Token invalido', 403);
+
+    const existing = await env.DB.prepare('SELECT id FROM usuarios WHERE rol = ? LIMIT 1')
+        .bind('admin').first();
+    if (existing) return err('El sistema ya fue inicializado', 409);
+
+    const users = [
+        { nombre: 'Administrador',  correo: null,                     usuario: 'logical',           password: 'P@ssword.2026', rol: 'admin',       proyecto_id: null, primer_ingreso: 0 },
+        { nombre: 'Coordinador LD', correo: 'coordinador@ld.co.cr',   usuario: null,                password: '12345678',       rol: 'coordinador', proyecto_id: null, primer_ingreso: 1 },
+        { nombre: 'Gestor DP',      correo: 'gestor@ld.co.cr',        usuario: null,                password: '12345678',       rol: 'gestor',      proyecto_id: 1,    primer_ingreso: 1 },
+        { nombre: 'Estudiante DP',  correo: 'estudiante@ld.co.cr',    usuario: null,                password: '12345678',       rol: 'estudiante',  proyecto_id: 1,    primer_ingreso: 1 },
+    ];
+
+    await env.DB.prepare('INSERT INTO proyectos (nombre, descripcion) VALUES (?, ?)')
+        .bind('Dos Pinos - Demo', 'Proyecto de prueba inicial').run();
+
+    const stmts = [];
+    for (const u of users) {
+        const hash = await hashPassword(u.password);
+        stmts.push(
+            env.DB.prepare(
+                `INSERT INTO usuarios (nombre, correo, usuario, password_hash, rol, proyecto_id, activo, primer_ingreso)
+                 VALUES (?, ?, ?, ?, ?, ?, 1, ?)`
+            ).bind(u.nombre, u.correo, u.usuario, hash, u.rol, u.proyecto_id, u.primer_ingreso)
+        );
+    }
+
+    await env.DB.batch(stmts);
+    return ok({ message: 'Sistema inicializado correctamente', usuarios: users.length });
+}
+
+// ============================================================
+// API: /api/auth/login  (POST, public)
+// ============================================================
+async function handleLogin(request, env) {
+    if (request.method !== 'POST') return err('Method Not Allowed', 405);
+    const body = await request.json().catch(() => ({}));
+    const { correo, usuario, password } = body;
+    if (!password) return err('Contrasena requerida');
+
+    let row;
+    if (usuario) {
+        row = await env.DB.prepare('SELECT * FROM usuarios WHERE usuario = ? AND rol = ? LIMIT 1')
+            .bind(usuario, 'admin').first();
+    } else if (correo) {
+        row = await env.DB.prepare('SELECT * FROM usuarios WHERE correo = ? AND rol != ? LIMIT 1')
+            .bind(correo, 'admin').first();
+    } else {
+        return err('Correo o usuario requerido');
+    }
+
+    if (!row) return err('Credenciales incorrectas', 401);
+    if (!row.activo) return err('Usuario inactivo. Contacta al administrador.', 403);
+
+    const valid = await verifyPassword(password, row.password_hash);
+    if (!valid) return err('Credenciales incorrectas', 401);
+
+    const token = await createSession(env.SESSIONS, row.id, row.rol, row.proyecto_id);
+    return ok({
+        token,
+        usuario: {
+            id: row.id,
+            nombre: row.nombre,
+            correo: row.correo,
+            usuario: row.usuario,
+            rol: row.rol,
+            proyecto_id: row.proyecto_id,
+            primer_ingreso: row.primer_ingreso === 1,
+        },
+    });
+}
+
+// ============================================================
+// API: /api/auth/logout  (POST, authed)
+// ============================================================
+async function handleLogout(request, env, session, token) {
+    if (request.method !== 'POST') return err('Method Not Allowed', 405);
+    if (token) await deleteSession(env.SESSIONS, token);
+    return ok({ message: 'Sesion cerrada' });
+}
+
+// ============================================================
+// API: /api/auth/change-password  (POST, authed)
+// ============================================================
+async function handleChangePassword(request, env, session) {
+    if (request.method !== 'POST') return err('Method Not Allowed', 405);
+    const body = await request.json().catch(() => ({}));
+    const { password_actual, password_nueva } = body;
+
+    if (!password_nueva || password_nueva.length < 8)
+        return err('La contrasena debe tener al menos 8 caracteres');
+
+    const row = await env.DB.prepare('SELECT password_hash, rol FROM usuarios WHERE id = ? LIMIT 1')
+        .bind(session.userId).first();
+    if (!row) return err('Usuario no encontrado', 404);
+
+    if (row.rol === 'admin' && password_actual) {
+        const valid = await verifyPassword(password_actual, row.password_hash);
+        if (!valid) return err('Contrasena actual incorrecta', 401);
+    }
+
+    const hash = await hashPassword(password_nueva);
+    await env.DB.prepare(
+        "UPDATE usuarios SET password_hash = ?, primer_ingreso = 0, actualizado_en = datetime('now') WHERE id = ?"
+    ).bind(hash, session.userId).run();
+
+    return ok({ message: 'Contrasena actualizada correctamente' });
+}
+
+// ============================================================
+// API: /api/me  (GET, authed)
+// ============================================================
+async function handleMe(request, env, session) {
+    if (request.method !== 'GET') return err('Method Not Allowed', 405);
+    const row = await env.DB.prepare(
+        'SELECT id, nombre, correo, usuario, rol, proyecto_id, activo, primer_ingreso FROM usuarios WHERE id = ? LIMIT 1'
+    ).bind(session.userId).first();
+    if (!row) return err('Usuario no encontrado', 404);
+    return ok({ usuario: row });
+}
+
+// ============================================================
+// API: /api/users  (GET/POST, authed)
+// ============================================================
+async function handleUsers(request, env, session) {
+    const ALLOWED = ['admin', 'coordinador'];
+    const { rol, proyectoId } = session;
+
+    if (request.method === 'GET') {
+        let rows;
+        if (rol === 'gestor') {
+            rows = await env.DB.prepare(
+                `SELECT u.id, u.nombre, u.correo, u.rol, u.proyecto_id, u.activo, u.primer_ingreso,
+                        p.nombre AS proyecto_nombre
+                 FROM usuarios u LEFT JOIN proyectos p ON p.id = u.proyecto_id
+                 WHERE u.proyecto_id = ? AND u.rol = 'estudiante'
+                 ORDER BY u.nombre`
+            ).bind(proyectoId).all();
+        } else if (ALLOWED.includes(rol)) {
+            const url = new URL(request.url);
+            const proyecto = url.searchParams.get('proyecto_id');
+            const rolFilter = url.searchParams.get('rol');
+            let q = `SELECT u.id, u.nombre, u.correo, u.usuario, u.rol, u.proyecto_id, u.activo, u.primer_ingreso,
+                            p.nombre AS proyecto_nombre
+                     FROM usuarios u LEFT JOIN proyectos p ON p.id = u.proyecto_id
+                     WHERE u.rol != 'admin'`;
+            const params = [];
+            if (proyecto) { q += ' AND u.proyecto_id = ?'; params.push(Number(proyecto)); }
+            if (rolFilter) { q += ' AND u.rol = ?'; params.push(rolFilter); }
+            q += ' ORDER BY u.nombre';
+            rows = await env.DB.prepare(q).bind(...params).all();
+        } else {
+            return err('Acceso denegado', 403);
+        }
+
+        const progresoMap = {};
+        if (rows.results.length > 0) {
+            const totalPreguntas = await env.DB.prepare('SELECT COUNT(*) AS c FROM preguntas WHERE activo = 1').first();
+            const total = totalPreguntas?.c ?? 0;
+            if (total > 0) {
+                for (const u of rows.results) {
+                    const done = await env.DB.prepare(
+                        'SELECT COUNT(*) AS c FROM progreso WHERE usuario_id = ? AND correcto = 1'
+                    ).bind(u.id).first();
+                    progresoMap[u.id] = Math.round(((done?.c ?? 0) / total) * 100);
+                }
+            }
+        }
+
+        const result = rows.results.map(r => ({ ...r, progreso: progresoMap[r.id] ?? 0 }));
+        return ok({ usuarios: result });
+    }
+
+    if (request.method === 'POST') {
+        if (!ALLOWED.includes(rol)) return err('Acceso denegado', 403);
+        const body = await request.json().catch(() => ({}));
+        const { nombre, correo, usuario, rol: newRol, proyecto_id, activo = 1 } = body;
+
+        if (!nombre || !newRol) return err('nombre y rol son requeridos');
+        if (!['coordinador', 'gestor', 'estudiante'].includes(newRol)) return err('Rol invalido');
+        if ((newRol === 'gestor' || newRol === 'estudiante') && !proyecto_id)
+            return err('proyecto_id requerido para este rol');
+
+        const hash = await hashPassword('12345678');
+        try {
+            const result = await env.DB.prepare(
+                `INSERT INTO usuarios (nombre, correo, usuario, password_hash, rol, proyecto_id, activo, primer_ingreso)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, 1)`
+            ).bind(nombre, correo ?? null, usuario ?? null, hash, newRol, proyecto_id ?? null, activo ? 1 : 0).run();
+            return ok({ id: result.meta.last_row_id, message: 'Usuario creado' }, 201);
+        } catch (e) {
+            if (e.message?.includes('UNIQUE')) return err('Correo o usuario ya registrado', 409);
+            throw e;
+        }
+    }
+
+    return err('Method Not Allowed', 405);
+}
+
+// ============================================================
+// API: /api/users/:id  (PUT/DELETE, authed)
+// ============================================================
+async function handleUser(request, env, session, id) {
+    const ALLOWED = ['admin', 'coordinador'];
+
+    if (request.method === 'PUT') {
+        if (!ALLOWED.includes(session.rol)) return err('Acceso denegado', 403);
+        const body = await request.json().catch(() => ({}));
+        const { nombre, correo, rol, proyecto_id, activo } = body;
+
+        const existing = await env.DB.prepare('SELECT id, rol FROM usuarios WHERE id = ? LIMIT 1').bind(id).first();
+        if (!existing) return err('Usuario no encontrado', 404);
+        if (existing.rol === 'admin') return err('No se puede modificar el administrador', 403);
+
+        const sets = [];
+        const vals = [];
+        if (nombre !== undefined) { sets.push('nombre = ?'); vals.push(nombre); }
+        if (correo !== undefined) { sets.push('correo = ?'); vals.push(correo); }
+        if (rol !== undefined) { sets.push('rol = ?'); vals.push(rol); }
+        if (proyecto_id !== undefined) { sets.push('proyecto_id = ?'); vals.push(proyecto_id); }
+        if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
+        sets.push("actualizado_en = datetime('now')");
+        vals.push(id);
+
+        await env.DB.prepare(`UPDATE usuarios SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
+        return ok({ message: 'Usuario actualizado' });
+    }
+
+    if (request.method === 'DELETE') {
+        if (session.rol !== 'admin') return err('Acceso denegado', 403);
+        const row = await env.DB.prepare('SELECT rol FROM usuarios WHERE id = ? LIMIT 1').bind(id).first();
+        if (!row) return err('Usuario no encontrado', 404);
+        if (row.rol === 'admin') return err('No se puede eliminar el administrador', 403);
+
+        await env.DB.prepare('DELETE FROM progreso WHERE usuario_id = ?').bind(id).run();
+        await env.DB.prepare('DELETE FROM usuarios WHERE id = ?').bind(id).run();
+        return ok({ message: 'Usuario eliminado' });
+    }
+
+    return err('Method Not Allowed', 405);
+}
+
+// ============================================================
+// API: /api/projects  (GET/POST, authed)
+// ============================================================
+async function handleProjects(request, env, session) {
+    if (request.method === 'GET') {
+        const rows = await env.DB.prepare(
+            `SELECT p.id, p.nombre, p.descripcion, p.activo, p.creado_en,
+                    COUNT(DISTINCT CASE WHEN u.rol = 'estudiante' THEN u.id END) AS estudiantes,
+                    COUNT(DISTINCT CASE WHEN u.rol = 'gestor' THEN u.id END) AS gestores
+             FROM proyectos p LEFT JOIN usuarios u ON u.proyecto_id = p.id AND u.activo = 1
+             GROUP BY p.id ORDER BY p.nombre`
+        ).all();
+        return ok({ proyectos: rows.results });
+    }
+
+    if (request.method === 'POST') {
+        if (session.rol !== 'admin') return err('Solo el administrador puede crear proyectos', 403);
+        const body = await request.json().catch(() => ({}));
+        const { nombre, descripcion = '' } = body;
+        if (!nombre) return err('nombre es requerido');
+        const result = await env.DB.prepare('INSERT INTO proyectos (nombre, descripcion) VALUES (?, ?)')
+            .bind(nombre, descripcion).run();
+        return ok({ id: result.meta.last_row_id, message: 'Proyecto creado' }, 201);
+    }
+
+    return err('Method Not Allowed', 405);
+}
+
+// ============================================================
+// API: /api/projects/:id  (PUT/DELETE, authed)
+// ============================================================
+async function handleProject(request, env, session, id) {
+    if (request.method === 'PUT') {
+        if (session.rol !== 'admin') return err('Solo el administrador puede editar proyectos', 403);
+        const body = await request.json().catch(() => ({}));
+        const { nombre, descripcion, activo } = body;
+        const sets = [];
+        const vals = [];
+        if (nombre !== undefined) { sets.push('nombre = ?'); vals.push(nombre); }
+        if (descripcion !== undefined) { sets.push('descripcion = ?'); vals.push(descripcion); }
+        if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
+        sets.push("actualizado_en = datetime('now')");
+        vals.push(id);
+        await env.DB.prepare(`UPDATE proyectos SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
+        return ok({ message: 'Proyecto actualizado' });
+    }
+
+    if (request.method === 'DELETE') {
+        if (session.rol !== 'admin') return err('Solo el administrador puede eliminar proyectos', 403);
+        const usuarios = await env.DB.prepare('SELECT COUNT(*) AS c FROM usuarios WHERE proyecto_id = ?').bind(id).first();
+        if (usuarios?.c > 0) return err('No se puede eliminar un proyecto con usuarios asignados', 409);
+        await env.DB.prepare('DELETE FROM proyectos WHERE id = ?').bind(id).run();
+        return ok({ message: 'Proyecto eliminado' });
+    }
+
+    return err('Method Not Allowed', 405);
+}
+
+// ============================================================
+// API: /api/blocks  (GET/POST, authed)
+// ============================================================
+async function handleBlocks(request, env, session) {
+    if (request.method === 'GET') {
+        const rows = await env.DB.prepare(
+            `SELECT b.id, b.titulo, b.descripcion, b.orden, b.activo,
+                    COUNT(p.id) AS total_preguntas
+             FROM bloques b LEFT JOIN preguntas p ON p.bloque_id = b.id AND p.activo = 1
+             GROUP BY b.id ORDER BY b.orden, b.titulo`
+        ).all();
+        return ok({ bloques: rows.results });
+    }
+
+    if (request.method === 'POST') {
+        if (session.rol !== 'admin') return err('Solo el administrador puede crear bloques', 403);
+        const body = await request.json().catch(() => ({}));
+        const { titulo, descripcion = '', orden = 0 } = body;
+        if (!titulo) return err('titulo es requerido');
+        const result = await env.DB.prepare('INSERT INTO bloques (titulo, descripcion, orden) VALUES (?, ?, ?)')
+            .bind(titulo, descripcion, orden).run();
+        return ok({ id: result.meta.last_row_id, message: 'Bloque creado' }, 201);
+    }
+
+    return err('Method Not Allowed', 405);
+}
+
+// ============================================================
+// API: /api/blocks/:id  (PUT/DELETE, authed)
+// ============================================================
+async function handleBlock(request, env, session, id) {
+    if (request.method === 'PUT') {
+        if (session.rol !== 'admin') return err('Solo el administrador puede editar bloques', 403);
+        const body = await request.json().catch(() => ({}));
+        const { titulo, descripcion, contenido, orden, activo } = body;
+        const sets = [];
+        const vals = [];
+        if (titulo !== undefined) { sets.push('titulo = ?'); vals.push(titulo); }
+        if (descripcion !== undefined) { sets.push('descripcion = ?'); vals.push(descripcion); }
+        if (contenido !== undefined) { sets.push('contenido = ?'); vals.push(contenido); }
+        if (orden !== undefined) { sets.push('orden = ?'); vals.push(orden); }
+        if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
+        sets.push("actualizado_en = datetime('now')");
+        vals.push(id);
+        await env.DB.prepare(`UPDATE bloques SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
+        return ok({ message: 'Bloque actualizado' });
+    }
+
+    if (request.method === 'DELETE') {
+        if (session.rol !== 'admin') return err('Solo el administrador puede eliminar bloques', 403);
+        const preguntas = await env.DB.prepare('SELECT COUNT(*) AS c FROM preguntas WHERE bloque_id = ?').bind(id).first();
+        if (preguntas?.c > 0) return err('No se puede eliminar un bloque con preguntas', 409);
+        await env.DB.prepare('DELETE FROM bloques WHERE id = ?').bind(id).run();
+        return ok({ message: 'Bloque eliminado' });
+    }
+
+    return err('Method Not Allowed', 405);
+}
+
+// ============================================================
+// API: /api/questions  (GET/POST, authed)
+// ============================================================
+async function handleQuestions(request, env, session) {
+    if (request.method === 'GET') {
+        const url = new URL(request.url);
+        const bloqueId = url.searchParams.get('bloque_id');
+        let q = 'SELECT id, bloque_id, texto, tipo, opciones, respuesta_correcta, orden, activo FROM preguntas WHERE 1=1';
+        const params = [];
+        if (session.rol === 'estudiante') q += ' AND activo = 1';
+        if (bloqueId) { q += ' AND bloque_id = ?'; params.push(Number(bloqueId)); }
+        q += ' ORDER BY orden, id';
+        const rows = await env.DB.prepare(q).bind(...params).all();
+        const preguntas = rows.results.map(r => {
+            const p = { ...r, opciones: JSON.parse(r.opciones || '[]') };
+            if (session.rol === 'estudiante') delete p.respuesta_correcta;
+            return p;
+        });
+        return ok({ preguntas });
+    }
+
+    if (request.method === 'POST') {
+        if (session.rol !== 'admin') return err('Solo el administrador puede crear preguntas', 403);
+        const body = await request.json().catch(() => ({}));
+        const { bloque_id, texto, tipo = 'opcion_multiple', opciones = [], respuesta_correcta, orden = 0 } = body;
+        if (!bloque_id || !texto || respuesta_correcta === undefined)
+            return err('bloque_id, texto y respuesta_correcta son requeridos');
+        const result = await env.DB.prepare(
+            `INSERT INTO preguntas (bloque_id, texto, tipo, opciones, respuesta_correcta, orden)
+             VALUES (?, ?, ?, ?, ?, ?)`
+        ).bind(bloque_id, texto, tipo, JSON.stringify(opciones), String(respuesta_correcta), orden).run();
+        return ok({ id: result.meta.last_row_id, message: 'Pregunta creada' }, 201);
+    }
+
+    return err('Method Not Allowed', 405);
+}
+
+// ============================================================
+// API: /api/questions/:id  (PUT/DELETE, authed)
+// ============================================================
+async function handleQuestion(request, env, session, id) {
+    if (request.method === 'PUT') {
+        if (session.rol !== 'admin') return err('Solo el administrador puede editar preguntas', 403);
+        const body = await request.json().catch(() => ({}));
+        const { texto, tipo, opciones, respuesta_correcta, orden, activo } = body;
+        const sets = [];
+        const vals = [];
+        if (texto !== undefined) { sets.push('texto = ?'); vals.push(texto); }
+        if (tipo !== undefined) { sets.push('tipo = ?'); vals.push(tipo); }
+        if (opciones !== undefined) { sets.push('opciones = ?'); vals.push(JSON.stringify(opciones)); }
+        if (respuesta_correcta !== undefined) { sets.push('respuesta_correcta = ?'); vals.push(String(respuesta_correcta)); }
+        if (orden !== undefined) { sets.push('orden = ?'); vals.push(orden); }
+        if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
+        sets.push("actualizado_en = datetime('now')");
+        vals.push(id);
+        await env.DB.prepare(`UPDATE preguntas SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
+        return ok({ message: 'Pregunta actualizada' });
+    }
+
+    if (request.method === 'DELETE') {
+        if (session.rol !== 'admin') return err('Solo el administrador puede eliminar preguntas', 403);
+        await env.DB.prepare('DELETE FROM progreso WHERE pregunta_id = ?').bind(id).run();
+        await env.DB.prepare('DELETE FROM preguntas WHERE id = ?').bind(id).run();
+        return ok({ message: 'Pregunta eliminada' });
+    }
+
+    return err('Method Not Allowed', 405);
+}
+
+// ============================================================
+// API: /api/progress  (GET/POST, authed)
+// ============================================================
+async function handleProgress(request, env, session) {
+    const { userId, rol, proyectoId } = session;
+
+    if (request.method === 'GET') {
+        if (rol === 'estudiante') {
+            const rows = await env.DB.prepare(
+                `SELECT pr.pregunta_id, pr.respuesta, pr.correcto, pr.intentos, pr.completado_en,
+                        p.texto, p.tipo, p.bloque_id, b.titulo AS bloque_titulo
+                 FROM progreso pr
+                 JOIN preguntas p ON p.id = pr.pregunta_id
+                 JOIN bloques b ON b.id = p.bloque_id
+                 WHERE pr.usuario_id = ?
+                 ORDER BY b.orden, p.orden`
+            ).bind(userId).all();
+            const totalPreguntas = await env.DB.prepare('SELECT COUNT(*) AS c FROM preguntas WHERE activo = 1').first();
+            const correctas = rows.results.filter(r => r.correcto).length;
+            const porcentaje = totalPreguntas?.c > 0 ? Math.round((correctas / totalPreguntas.c) * 100) : 0;
+            return ok({ progreso: rows.results, resumen: { correctas, total: totalPreguntas?.c ?? 0, porcentaje } });
+        }
+
+        if (rol === 'gestor') {
+            const rows = await env.DB.prepare(
+                `SELECT u.id, u.nombre, u.correo,
+                        COUNT(DISTINCT CASE WHEN pr.correcto = 1 THEN pr.pregunta_id END) AS correctas,
+                        (SELECT COUNT(*) FROM preguntas WHERE activo = 1) AS total
+                 FROM usuarios u
+                 LEFT JOIN progreso pr ON pr.usuario_id = u.id
+                 WHERE u.proyecto_id = ? AND u.rol = 'estudiante' AND u.activo = 1
+                 GROUP BY u.id ORDER BY u.nombre`
+            ).bind(proyectoId).all();
+            return ok({ progreso_equipo: rows.results });
+        }
+
+        if (['admin', 'coordinador'].includes(rol)) {
+            const url = new URL(request.url);
+            const proyectoFilter = url.searchParams.get('proyecto_id');
+            let q = `SELECT u.id, u.nombre, u.correo, u.proyecto_id, p.nombre AS proyecto_nombre,
+                            COUNT(DISTINCT CASE WHEN pr.correcto = 1 THEN pr.pregunta_id END) AS correctas,
+                            (SELECT COUNT(*) FROM preguntas WHERE activo = 1) AS total
+                     FROM usuarios u
+                     LEFT JOIN proyectos p ON p.id = u.proyecto_id
+                     LEFT JOIN progreso pr ON pr.usuario_id = u.id
+                     WHERE u.rol = 'estudiante'`;
+            const params = [];
+            if (proyectoFilter) { q += ' AND u.proyecto_id = ?'; params.push(Number(proyectoFilter)); }
+            q += ' GROUP BY u.id ORDER BY u.nombre';
+            const rows = await env.DB.prepare(q).bind(...params).all();
+            return ok({ progreso_global: rows.results });
+        }
+
+        return err('Acceso denegado', 403);
+    }
+
+    if (request.method === 'POST') {
+        if (rol !== 'estudiante') return err('Solo los estudiantes pueden responder preguntas', 403);
+        const body = await request.json().catch(() => ({}));
+        const { pregunta_id, respuesta } = body;
+        if (!pregunta_id || respuesta === undefined) return err('pregunta_id y respuesta son requeridos');
+
+        const pregunta = await env.DB.prepare(
+            'SELECT respuesta_correcta FROM preguntas WHERE id = ? AND activo = 1 LIMIT 1'
+        ).bind(Number(pregunta_id)).first();
+        if (!pregunta) return err('Pregunta no encontrada', 404);
+
+        const correcto = String(respuesta).trim() === String(pregunta.respuesta_correcta).trim() ? 1 : 0;
+
+        const existing = await env.DB.prepare(
+            'SELECT intentos FROM progreso WHERE usuario_id = ? AND pregunta_id = ? LIMIT 1'
+        ).bind(userId, Number(pregunta_id)).first();
+
+        if (existing) {
+            await env.DB.prepare(
+                `UPDATE progreso SET respuesta = ?, correcto = ?, intentos = intentos + 1,
+                 completado_en = CASE WHEN ? = 1 THEN datetime('now') ELSE completado_en END
+                 WHERE usuario_id = ? AND pregunta_id = ?`
+            ).bind(String(respuesta), correcto, correcto, userId, Number(pregunta_id)).run();
+        } else {
+            await env.DB.prepare(
+                `INSERT INTO progreso (usuario_id, pregunta_id, respuesta, correcto, intentos, completado_en)
+                 VALUES (?, ?, ?, ?, 1, CASE WHEN ? = 1 THEN datetime('now') ELSE NULL END)`
+            ).bind(userId, Number(pregunta_id), String(respuesta), correcto, correcto).run();
+        }
+
+        return ok({ correcto: correcto === 1, mensaje: correcto ? 'Correcto!' : 'Incorrecto, intenta de nuevo.' });
+    }
+
+    return err('Method Not Allowed', 405);
+}
+
+// ============================================================
+// API: /api/reports  (GET, authed)
+// ============================================================
+async function handleReports(request, env, session) {
+    if (request.method !== 'GET') return err('Method Not Allowed', 405);
+    if (!['admin', 'coordinador'].includes(session.rol)) return err('Acceso denegado', 403);
+
+    const [totalUsuarios, totalEstudiantes, totalProyectos, totalPreguntas, progresoStats] = await Promise.all([
+        env.DB.prepare("SELECT COUNT(*) AS c FROM usuarios WHERE rol != 'admin'").first(),
+        env.DB.prepare("SELECT COUNT(*) AS c FROM usuarios WHERE rol = 'estudiante' AND activo = 1").first(),
+        env.DB.prepare('SELECT COUNT(*) AS c FROM proyectos WHERE activo = 1').first(),
+        env.DB.prepare('SELECT COUNT(*) AS c FROM preguntas WHERE activo = 1').first(),
+        env.DB.prepare(
+            `SELECT AVG(pct) AS promedio_general FROM (
+               SELECT u.id,
+                 CAST(COUNT(DISTINCT CASE WHEN pr.correcto = 1 THEN pr.pregunta_id END) AS REAL)
+                 / MAX((SELECT COUNT(*) FROM preguntas WHERE activo = 1)) * 100 AS pct
+               FROM usuarios u
+               LEFT JOIN progreso pr ON pr.usuario_id = u.id
+               WHERE u.rol = 'estudiante' AND u.activo = 1
+               GROUP BY u.id
+             )`
+        ).first(),
+    ]);
+
+    const preguntasDificiles = await env.DB.prepare(
+        `SELECT p.id, p.texto, b.titulo AS bloque,
+                SUM(CASE WHEN pr.correcto = 0 THEN 1 ELSE 0 END) AS errores,
+                COUNT(pr.id) AS intentos
+         FROM preguntas p
+         JOIN bloques b ON b.id = p.bloque_id
+         LEFT JOIN progreso pr ON pr.pregunta_id = p.id
+         WHERE p.activo = 1
+         GROUP BY p.id
+         ORDER BY errores DESC
+         LIMIT 5`
+    ).all();
+
+    const progresoPorProyecto = await env.DB.prepare(
+        `SELECT proj.id, proj.nombre,
+                COUNT(DISTINCT u.id) AS estudiantes,
+                ROUND(AVG(
+                  CAST(COUNT(DISTINCT CASE WHEN pr.correcto = 1 THEN pr.pregunta_id END) AS REAL)
+                  / MAX(CASE WHEN (SELECT COUNT(*) FROM preguntas WHERE activo = 1) > 0
+                             THEN (SELECT COUNT(*) FROM preguntas WHERE activo = 1)
+                             ELSE 1 END) * 100
+                ), 1) AS avance_promedio
+         FROM proyectos proj
+         LEFT JOIN usuarios u ON u.proyecto_id = proj.id AND u.rol = 'estudiante' AND u.activo = 1
+         LEFT JOIN progreso pr ON pr.usuario_id = u.id
+         WHERE proj.activo = 1
+         GROUP BY proj.id
+         ORDER BY proj.nombre`
+    ).all();
+
+    return ok({
+        resumen: {
+            total_usuarios: totalUsuarios?.c ?? 0,
+            total_estudiantes: totalEstudiantes?.c ?? 0,
+            total_proyectos: totalProyectos?.c ?? 0,
+            total_preguntas: totalPreguntas?.c ?? 0,
+            promedio_general: Math.round(progresoStats?.promedio_general ?? 0),
+        },
+        preguntas_dificiles: preguntasDificiles.results,
+        progreso_por_proyecto: progresoPorProyecto.results,
+    });
+}
+
+// ============================================================
+// ROUTER
+// ============================================================
+const PUBLIC_PATHS = ['/api/auth/login', '/api/setup'];
+
+export default {
+    async fetch(request, env, ctx) {
+        const url = new URL(request.url);
+        const path = url.pathname;
+
+        // CORS preflight
+        if (request.method === 'OPTIONS') return cors();
+
+        // Static files
+        if (!path.startsWith('/api/')) {
+            return env.ASSETS.fetch(request);
+        }
+
+        // Auth: public endpoints skip session check
+        let session = null;
+        let token = null;
+        if (!PUBLIC_PATHS.includes(path)) {
+            token = tokenFromRequest(request);
+            if (!token) return err('No autorizado', 401);
+            session = await getSession(env.SESSIONS, token);
+            if (!session) return err('No autorizado', 401);
+        }
+
+        try {
+            // Exact routes
+            if (path === '/api/setup') return handleSetup(request, env);
+            if (path === '/api/auth/login') return handleLogin(request, env);
+            if (path === '/api/auth/logout') return handleLogout(request, env, session, token);
+            if (path === '/api/auth/change-password') return handleChangePassword(request, env, session);
+            if (path === '/api/me') return handleMe(request, env, session);
+            if (path === '/api/users') return handleUsers(request, env, session);
+            if (path === '/api/projects') return handleProjects(request, env, session);
+            if (path === '/api/blocks') return handleBlocks(request, env, session);
+            if (path === '/api/questions') return handleQuestions(request, env, session);
+            if (path === '/api/progress') return handleProgress(request, env, session);
+            if (path === '/api/reports') return handleReports(request, env, session);
+
+            // Parameterized routes
+            const userMatch = path.match(/^\/api\/users\/(\d+)$/);
+            if (userMatch) return handleUser(request, env, session, Number(userMatch[1]));
+
+            const projectMatch = path.match(/^\/api\/projects\/(\d+)$/);
+            if (projectMatch) return handleProject(request, env, session, Number(projectMatch[1]));
+
+            const blockMatch = path.match(/^\/api\/blocks\/(\d+)$/);
+            if (blockMatch) return handleBlock(request, env, session, Number(blockMatch[1]));
+
+            const questionMatch = path.match(/^\/api\/questions\/(\d+)$/);
+            if (questionMatch) return handleQuestion(request, env, session, Number(questionMatch[1]));
+
+            return err('Not Found', 404);
+        } catch (e) {
+            console.error(e);
+            return err('Error interno del servidor', 500);
+        }
+    },
+};

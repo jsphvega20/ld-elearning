@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel Coordinador - Dos Pinos</title>
+<link rel="stylesheet" href="/assets/app.css">
+<style>.section{display:none}.section.active{display:block}</style>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo"><h2>Dos Pinos</h2><span>Coordinador</span></div>
+    <nav class="sidebar-nav">
+      <button class="nav-item active" data-section="dashboard">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </button>
+      <button class="nav-item" data-section="usuarios">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        Usuarios
+      </button>
+      <button class="nav-item" data-section="proyectos">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        Proyectos
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user"><strong id="nombre-usuario"></strong>Coordinador</div>
+      <button class="btn btn-secondary btn-sm" id="btn-logout" style="width:100%">Cerrar sesion</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar"><h1 id="topbar-titulo">Dashboard</h1></div>
+    <div class="content">
+
+      <div id="section-dashboard" class="section active">
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label">Proyectos activos</div><div class="stat-value" id="stat-proyectos">-</div></div>
+          <div class="stat-card"><div class="stat-label">Estudiantes activos</div><div class="stat-value" id="stat-estudiantes">-</div></div>
+          <div class="stat-card"><div class="stat-label">Avance promedio</div><div class="stat-value" id="stat-avance">-</div></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:14px;font-size:1rem">Progreso por proyecto</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Proyecto</th><th>Estudiantes</th><th>Avance</th></tr></thead>
+            <tbody id="tabla-dash"></tbody>
+          </table></div>
+        </div>
+      </div>
+
+      <div id="section-usuarios" class="section">
+        <div style="display:flex;gap:8px;margin-bottom:14px">
+          <select style="padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg)" id="filtro-rol-coord">
+            <option value="">Todos los roles</option>
+            <option value="coordinador">Coordinador</option>
+            <option value="gestor">Gestor</option>
+            <option value="estudiante">Estudiante</option>
+          </select>
+          <select style="padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg)" id="filtro-proy-coord">
+            <option value="">Todos los proyectos</option>
+          </select>
+          <button class="btn btn-primary btn-sm" id="btn-nuevo-usuario-coord">+ Nuevo usuario</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap"><table>
+            <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Proyecto</th><th>Progreso</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody id="tabla-usuarios-coord"></tbody>
+          </table></div>
+        </div>
+      </div>
+
+      <div id="section-proyectos" class="section">
+        <div class="card">
+          <p style="font-size:.85rem;color:var(--fg-muted);margin-bottom:14px">Vista de solo lectura. Para crear o eliminar proyectos, contacte al administrador.</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Nombre</th><th>Descripcion</th><th>Estudiantes</th><th>Gestores</th><th>Estado</th></tr></thead>
+            <tbody id="tabla-proyectos-coord"></tbody>
+          </table></div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- Modal usuario (coordinador puede crear/editar) -->
+<div class="modal-overlay hidden" id="modal-usuario">
+  <div class="modal">
+    <h3 id="modal-titulo">Nuevo usuario</h3>
+    <form id="form-usuario">
+      <input type="hidden" id="usuario-id">
+      <div class="form-group"><label>Nombre completo</label><input type="text" id="u-nombre" required></div>
+      <div class="form-group"><label>Correo electronico</label><input type="email" id="u-correo"></div>
+      <div class="form-group"><label>Rol</label>
+        <select id="u-rol" required>
+          <option value="gestor">Gestor</option>
+          <option value="estudiante">Estudiante</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Proyecto</label><select id="u-proyecto"></select></div>
+      <div class="form-group">
+        <label class="status-toggle"><input type="checkbox" id="u-activo" checked><span class="toggle-track"></span>Activo</label>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="btn-cancelar">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script type="module">
+import { checkAuth, apiCall, logout, showToast, setNombreUsuario } from '/assets/app.js';
+const session = checkAuth(['coordinador']);
+if (!session) throw new Error('auth');
+setNombreUsuario('#nombre-usuario');
+
+let proyectos = [];
+
+document.querySelectorAll('.nav-item').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const sec = btn.dataset.section;
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById(`section-${sec}`).classList.add('active');
+    document.getElementById('topbar-titulo').textContent = btn.textContent.trim();
+    if (sec === 'dashboard') cargarDash();
+    else if (sec === 'usuarios') cargarUsuarios();
+    else if (sec === 'proyectos') cargarProyectos();
+  });
+});
+
+document.getElementById('btn-logout').addEventListener('click', logout);
+
+async function cargarDash() {
+  try {
+    const d = await apiCall('GET', '/api/reports');
+    document.getElementById('stat-proyectos').textContent = d.resumen.total_proyectos;
+    document.getElementById('stat-estudiantes').textContent = d.resumen.total_estudiantes;
+    document.getElementById('stat-avance').textContent = d.resumen.promedio_general + '%';
+    document.getElementById('tabla-dash').innerHTML = d.progreso_por_proyecto.map(p => `
+      <tr>
+        <td>${esc(p.nombre)}</td>
+        <td>${p.estudiantes}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="progress-bar" style="flex:1"><div class="progress-fill" style="width:${p.avance_promedio ?? 0}%"></div></div>
+            <span style="font-size:.8rem">${p.avance_promedio ?? 0}%</span>
+          </div>
+        </td>
+      </tr>`).join('');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function cargarUsuarios() {
+  try {
+    await cargarProyectosOptions();
+    const rolF = document.getElementById('filtro-rol-coord').value;
+    const proyF = document.getElementById('filtro-proy-coord').value;
+    let url = '/api/users';
+    const params = [];
+    if (rolF) params.push(`rol=${rolF}`);
+    if (proyF) params.push(`proyecto_id=${proyF}`);
+    if (params.length) url += '?' + params.join('&');
+    const d = await apiCall('GET', url);
+    document.getElementById('tabla-usuarios-coord').innerHTML = d.usuarios.map(u => `
+      <tr>
+        <td>${esc(u.nombre)}</td>
+        <td>${esc(u.correo || '-')}</td>
+        <td><span class="badge badge-info">${u.rol}</span></td>
+        <td>${esc(u.proyecto_nombre || '-')}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:6px">
+            <div class="progress-bar" style="width:80px"><div class="progress-fill" style="width:${u.progreso}%"></div></div>
+            <span style="font-size:.8rem">${u.progreso}%</span>
+          </div>
+        </td>
+        <td><span class="badge ${u.activo ? 'badge-success' : 'badge-danger'}">${u.activo ? 'Activo' : 'Inactivo'}</span></td>
+        <td><button class="btn btn-secondary btn-sm" onclick="editarUsuario(${u.id})">Editar</button></td>
+      </tr>`).join('');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function cargarProyectosOptions() {
+  if (proyectos.length) return;
+  const d = await apiCall('GET', '/api/projects');
+  proyectos = d.proyectos;
+  const sels = [document.getElementById('filtro-proy-coord'), document.getElementById('u-proyecto')];
+  proyectos.forEach(p => sels.forEach(s => s.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`));
+}
+
+document.getElementById('filtro-rol-coord').addEventListener('change', cargarUsuarios);
+document.getElementById('filtro-proy-coord').addEventListener('change', cargarUsuarios);
+
+document.getElementById('btn-nuevo-usuario-coord').addEventListener('click', () => {
+  document.getElementById('usuario-id').value = '';
+  document.getElementById('form-usuario').reset();
+  document.getElementById('u-activo').checked = true;
+  document.getElementById('modal-titulo').textContent = 'Nuevo usuario';
+  document.getElementById('modal-usuario').classList.remove('hidden');
+  cargarProyectosOptions();
+});
+document.getElementById('btn-cancelar').addEventListener('click', () => document.getElementById('modal-usuario').classList.add('hidden'));
+
+document.getElementById('form-usuario').addEventListener('submit', async e => {
+  e.preventDefault();
+  const id = document.getElementById('usuario-id').value;
+  const payload = {
+    nombre: document.getElementById('u-nombre').value,
+    correo: document.getElementById('u-correo').value || undefined,
+    rol: document.getElementById('u-rol').value,
+    proyecto_id: Number(document.getElementById('u-proyecto').value) || undefined,
+    activo: document.getElementById('u-activo').checked,
+  };
+  try {
+    if (id) await apiCall('PUT', `/api/users/${id}`, payload);
+    else await apiCall('POST', '/api/users', payload);
+    document.getElementById('modal-usuario').classList.add('hidden');
+    showToast(id ? 'Usuario actualizado' : 'Usuario creado. Contrasena inicial: 12345678', 'ok');
+    cargarUsuarios();
+  } catch (err) { showToast(err.message, 'error'); }
+});
+
+window.editarUsuario = async (id) => {
+  await cargarProyectosOptions();
+  const d = await apiCall('GET', '/api/users');
+  const u = d.usuarios.find(x => x.id === id);
+  if (!u) return;
+  document.getElementById('usuario-id').value = u.id;
+  document.getElementById('u-nombre').value = u.nombre;
+  document.getElementById('u-correo').value = u.correo || '';
+  document.getElementById('u-rol').value = u.rol;
+  document.getElementById('u-proyecto').value = u.proyecto_id || '';
+  document.getElementById('u-activo').checked = !!u.activo;
+  document.getElementById('modal-titulo').textContent = 'Editar usuario';
+  document.getElementById('modal-usuario').classList.remove('hidden');
+};
+
+async function cargarProyectos() {
+  try {
+    const d = await apiCall('GET', '/api/projects');
+    document.getElementById('tabla-proyectos-coord').innerHTML = d.proyectos.map(p => `
+      <tr>
+        <td><strong>${esc(p.nombre)}</strong></td>
+        <td style="color:var(--fg-muted)">${esc(p.descripcion || '-')}</td>
+        <td>${p.estudiantes}</td>
+        <td>${p.gestores}</td>
+        <td><span class="badge ${p.activo ? 'badge-success' : 'badge-danger'}">${p.activo ? 'Activo' : 'Inactivo'}</span></td>
+      </tr>`).join('');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+cargarDash();
+</script>
+</body>
+</html>

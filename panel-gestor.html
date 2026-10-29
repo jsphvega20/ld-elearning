@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel Gestor - Dos Pinos</title>
+<link rel="stylesheet" href="/assets/app.css">
+<style>.section{display:none}.section.active{display:block}</style>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo"><h2>Dos Pinos</h2><span>Gestor</span></div>
+    <nav class="sidebar-nav">
+      <button class="nav-item active" data-section="dashboard">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        Mi Proyecto
+      </button>
+      <button class="nav-item" data-section="estudiantes">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        Estudiantes
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user"><strong id="nombre-usuario"></strong>Gestor</div>
+      <button class="btn btn-secondary btn-sm" id="btn-logout" style="width:100%">Cerrar sesion</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <h1 id="topbar-titulo">Mi Proyecto</h1>
+      <span id="nombre-proyecto" style="font-size:.875rem;color:var(--fg-muted)"></span>
+    </div>
+    <div class="content">
+
+      <div id="section-dashboard" class="section active">
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label">Estudiantes activos</div><div class="stat-value" id="stat-activos">-</div></div>
+          <div class="stat-card"><div class="stat-label">Avance promedio</div><div class="stat-value" id="stat-avance">-</div></div>
+          <div class="stat-card"><div class="stat-label">Completaron todo</div><div class="stat-value" id="stat-completaron">-</div></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:14px;font-size:1rem">Progreso del equipo</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Nombre</th><th>Correo</th><th>Progreso</th><th>Estado</th></tr></thead>
+            <tbody id="tabla-progreso"></tbody>
+          </table></div>
+        </div>
+      </div>
+
+      <div id="section-estudiantes" class="section">
+        <div style="display:flex;justify-content:flex-end;margin-bottom:14px">
+          <button class="btn btn-primary btn-sm" id="btn-nuevo-estudiante">+ Nuevo estudiante</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap"><table>
+            <thead><tr><th>Nombre</th><th>Correo</th><th>Progreso</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody id="tabla-estudiantes"></tbody>
+          </table></div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- Modal estudiante -->
+<div class="modal-overlay hidden" id="modal-estudiante">
+  <div class="modal">
+    <h3 id="modal-titulo">Nuevo estudiante</h3>
+    <form id="form-estudiante">
+      <input type="hidden" id="estudiante-id">
+      <div class="form-group"><label>Nombre completo</label><input type="text" id="e-nombre" required></div>
+      <div class="form-group"><label>Correo electronico</label><input type="email" id="e-correo" required></div>
+      <div class="form-group">
+        <label class="status-toggle"><input type="checkbox" id="e-activo" checked><span class="toggle-track"></span>Activo</label>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="btn-cancelar">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script type="module">
+import { checkAuth, apiCall, logout, showToast, setNombreUsuario, getSession } from '/assets/app.js';
+const session = checkAuth(['gestor']);
+if (!session) throw new Error('auth');
+setNombreUsuario('#nombre-usuario');
+
+document.querySelectorAll('.nav-item').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const sec = btn.dataset.section;
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById(`section-${sec}`).classList.add('active');
+    document.getElementById('topbar-titulo').textContent = btn.textContent.trim();
+    if (sec === 'dashboard') cargarDash();
+    else if (sec === 'estudiantes') cargarEstudiantes();
+  });
+});
+
+document.getElementById('btn-logout').addEventListener('click', logout);
+
+async function cargarDash() {
+  try {
+    const d = await apiCall('GET', '/api/progress');
+    const total = d.progreso_equipo[0]?.total ?? 0;
+    const activos = d.progreso_equipo.length;
+    const sumAvance = d.progreso_equipo.reduce((acc, e) => acc + (total > 0 ? (e.correctas / total) * 100 : 0), 0);
+    const completaron = d.progreso_equipo.filter(e => total > 0 && e.correctas >= total).length;
+    document.getElementById('stat-activos').textContent = activos;
+    document.getElementById('stat-avance').textContent = activos > 0 ? Math.round(sumAvance / activos) + '%' : '0%';
+    document.getElementById('stat-completaron').textContent = completaron;
+
+    document.getElementById('tabla-progreso').innerHTML = d.progreso_equipo.map(e => {
+      const pct = total > 0 ? Math.round((e.correctas / total) * 100) : 0;
+      return `<tr>
+        <td>${esc(e.nombre)}</td>
+        <td>${esc(e.correo)}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="progress-bar" style="flex:1;max-width:140px"><div class="progress-fill" style="width:${pct}%"></div></div>
+            <span style="font-size:.8rem;color:var(--fg-muted)">${e.correctas}/${total} (${pct}%)</span>
+          </div>
+        </td>
+        <td>${pct >= 100 ? '<span class="badge badge-success">Completo</span>' : pct > 0 ? '<span class="badge badge-warn">En progreso</span>' : '<span class="badge">Sin iniciar</span>'}</td>
+      </tr>`;
+    }).join('');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function cargarEstudiantes() {
+  try {
+    const d = await apiCall('GET', '/api/users');
+    document.getElementById('tabla-estudiantes').innerHTML = d.usuarios.map(u => `
+      <tr>
+        <td>${esc(u.nombre)}</td>
+        <td>${esc(u.correo || '-')}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:6px">
+            <div class="progress-bar" style="width:80px"><div class="progress-fill" style="width:${u.progreso}%"></div></div>
+            <span style="font-size:.8rem">${u.progreso}%</span>
+          </div>
+        </td>
+        <td><span class="badge ${u.activo ? 'badge-success' : 'badge-danger'}">${u.activo ? 'Activo' : 'Inactivo'}</span></td>
+        <td><button class="btn btn-secondary btn-sm" onclick="editarEstudiante(${u.id})">Editar</button></td>
+      </tr>`).join('');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+document.getElementById('btn-nuevo-estudiante').addEventListener('click', () => {
+  document.getElementById('estudiante-id').value = '';
+  document.getElementById('form-estudiante').reset();
+  document.getElementById('e-activo').checked = true;
+  document.getElementById('modal-titulo').textContent = 'Nuevo estudiante';
+  document.getElementById('modal-estudiante').classList.remove('hidden');
+});
+document.getElementById('btn-cancelar').addEventListener('click', () => document.getElementById('modal-estudiante').classList.add('hidden'));
+
+document.getElementById('form-estudiante').addEventListener('submit', async e => {
+  e.preventDefault();
+  const id = document.getElementById('estudiante-id').value;
+  const payload = {
+    nombre: document.getElementById('e-nombre').value,
+    correo: document.getElementById('e-correo').value,
+    rol: 'estudiante',
+    proyecto_id: session.proyecto_id,
+    activo: document.getElementById('e-activo').checked,
+  };
+  try {
+    if (id) await apiCall('PUT', `/api/users/${id}`, payload);
+    else await apiCall('POST', '/api/users', payload);
+    document.getElementById('modal-estudiante').classList.add('hidden');
+    showToast(id ? 'Estudiante actualizado' : 'Estudiante creado. Contrasena inicial: 12345678', 'ok');
+    cargarEstudiantes();
+  } catch (err) { showToast(err.message, 'error'); }
+});
+
+window.editarEstudiante = async (id) => {
+  const d = await apiCall('GET', '/api/users');
+  const u = d.usuarios.find(x => x.id === id);
+  if (!u) return;
+  document.getElementById('estudiante-id').value = u.id;
+  document.getElementById('e-nombre').value = u.nombre;
+  document.getElementById('e-correo').value = u.correo || '';
+  document.getElementById('e-activo').checked = !!u.activo;
+  document.getElementById('modal-titulo').textContent = 'Editar estudiante';
+  document.getElementById('modal-estudiante').classList.remove('hidden');
+};
+
+function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+cargarDash();
+</script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cambiar Contrasena - Dos Pinos</title>
+<link rel="stylesheet" href="/assets/app.css">
+<style>
+  .strength-bar { height: 6px; border-radius: 3px; background: var(--border); margin-top: 6px; overflow: hidden; }
+  .strength-fill { height: 100%; border-radius: 3px; transition: width .3s, background .3s; width: 0; }
+  .strength-label { font-size: .75rem; margin-top: 4px; color: var(--fg-muted); }
+  .req-list { list-style: none; margin-top: 8px; }
+  .req-list li { font-size: .78rem; color: var(--fg-muted); padding: 2px 0; display: flex; align-items: center; gap: 6px; }
+  .req-list li::before { content: '○'; color: var(--border); }
+  .req-list li.met { color: var(--success); }
+  .req-list li.met::before { content: '●'; color: var(--success); }
+  .error-msg { background: var(--danger-bg); color: var(--danger); padding: 10px 14px; border-radius: 7px; font-size: .875rem; margin-bottom: 14px; display: none; }
+  .error-msg.visible { display: block; }
+</style>
+</head>
+<body>
+<div class="login-page">
+  <div class="login-card">
+    <div class="login-logo">
+      <h1>Cambio de Contrasena</h1>
+      <p style="color:var(--fg-muted);font-size:.85rem;margin-top:4px">Es necesario cambiar su contrasena antes de continuar</p>
+    </div>
+
+    <div id="msg-error" class="error-msg"></div>
+
+    <form id="form-cambio">
+      <div class="form-group" id="grupo-actual" style="display:none">
+        <label for="password-actual">Contrasena actual</label>
+        <input type="password" id="password-actual" name="password_actual">
+      </div>
+      <div class="form-group">
+        <label for="password-nueva">Nueva contrasena</label>
+        <input type="password" id="password-nueva" name="password_nueva" required>
+        <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+        <div class="strength-label" id="strength-label">Ingrese una contrasena</div>
+        <ul class="req-list" id="req-list">
+          <li data-req="len">Al menos 8 caracteres</li>
+          <li data-req="upper">Una letra mayuscula</li>
+          <li data-req="num">Un numero</li>
+          <li data-req="special">Un caracter especial</li>
+        </ul>
+      </div>
+      <div class="form-group">
+        <label for="password-confirmar">Confirmar contrasena</label>
+        <input type="password" id="password-confirmar" required>
+      </div>
+      <button type="submit" class="btn btn-primary login-btn" id="btn-cambiar">Cambiar y continuar</button>
+    </form>
+  </div>
+</div>
+
+<script type="module">
+import { getSession, saveSession, clearSession } from '/assets/app.js';
+
+const session = getSession();
+if (!session) { window.location.href = '/'; }
+// Admin requiere password actual
+if (session.rol === 'admin') {
+  document.getElementById('grupo-actual').style.display = '';
+}
+
+const inputNueva = document.getElementById('password-nueva');
+const fill = document.getElementById('strength-fill');
+const label = document.getElementById('strength-label');
+
+function checkReqs(val) {
+  return {
+    len: val.length >= 8,
+    upper: /[A-Z]/.test(val),
+    num: /[0-9]/.test(val),
+    special: /[^A-Za-z0-9]/.test(val),
+  };
+}
+
+inputNueva.addEventListener('input', () => {
+  const val = inputNueva.value;
+  const reqs = checkReqs(val);
+  const met = Object.values(reqs).filter(Boolean).length;
+  document.querySelectorAll('#req-list li').forEach(li => {
+    li.classList.toggle('met', reqs[li.dataset.req]);
+  });
+  const pct = (met / 4) * 100;
+  const colors = ['', '#e74c3c', '#e67e22', '#f1c40f', '#2ecc71'];
+  const labels = ['', 'Muy debil', 'Debil', 'Aceptable', 'Fuerte'];
+  fill.style.width = pct + '%';
+  fill.style.background = colors[met] || '';
+  label.textContent = val ? labels[met] : 'Ingrese una contrasena';
+});
+
+function showError(msg) {
+  const el = document.getElementById('msg-error');
+  el.textContent = msg; el.classList.add('visible');
+}
+
+document.getElementById('form-cambio').addEventListener('submit', async e => {
+  e.preventDefault();
+  const nueva = document.getElementById('password-nueva').value;
+  const confirmar = document.getElementById('password-confirmar').value;
+  const actual = document.getElementById('password-actual').value;
+
+  if (nueva.length < 8) { showError('La contrasena debe tener al menos 8 caracteres'); return; }
+  if (nueva !== confirmar) { showError('Las contrasenas no coinciden'); return; }
+
+  const btn = document.getElementById('btn-cambiar');
+  btn.disabled = true; btn.textContent = 'Guardando...';
+
+  try {
+    const body = { password_nueva: nueva };
+    if (actual) body.password_actual = actual;
+    const res = await fetch('/api/auth/change-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.token}` },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (!data.ok) { showError(data.error || 'Error al cambiar'); return; }
+    // Actualizar primer_ingreso en sesion
+    saveSession({ ...session, primer_ingreso: false });
+    const map = { admin: '/panel-admin.html', coordinador: '/panel-coordinador.html', gestor: '/panel-gestor.html', estudiante: '/panel-estudiante.html' };
+    window.location.href = map[session.rol] || '/';
+  } catch { showError('Error de conexion'); }
+  finally { btn.disabled = false; btn.textContent = 'Cambiar y continuar'; }
+});
+</script>
+</body>
+</html>

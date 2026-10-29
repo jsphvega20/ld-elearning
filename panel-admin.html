@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel Administrador - Dos Pinos</title>
+<link rel="stylesheet" href="/assets/app.css">
+<style>
+.section { display: none; }
+.section.active { display: block; }
+.table-actions { display: flex; gap: 8px; justify-content: flex-end; margin-bottom: 14px; }
+select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--fg); font-size: .875rem; }
+</style>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <h2>Dos Pinos</h2>
+      <span>E-Learning</span>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="nav-item active" data-section="dashboard">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </button>
+      <button class="nav-item" data-section="usuarios">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Usuarios
+      </button>
+      <button class="nav-item" data-section="proyectos">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        Proyectos
+      </button>
+      <button class="nav-item" data-section="contenido">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        Contenido
+      </button>
+      <button class="nav-item" data-section="reportes">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Reportes
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user"><strong id="nombre-usuario"></strong>Administrador</div>
+      <button class="btn btn-secondary btn-sm" id="btn-logout" style="width:100%">Cerrar sesion</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <h1 id="topbar-titulo">Dashboard</h1>
+    </div>
+    <div class="content">
+
+      <!-- Dashboard -->
+      <div id="section-dashboard" class="section active">
+        <div class="stats-grid" id="stats-grid">
+          <div class="stat-card"><div class="stat-label">Usuarios activos</div><div class="stat-value" id="stat-usuarios">-</div></div>
+          <div class="stat-card"><div class="stat-label">Estudiantes</div><div class="stat-value" id="stat-estudiantes">-</div></div>
+          <div class="stat-card"><div class="stat-label">Proyectos</div><div class="stat-value" id="stat-proyectos">-</div></div>
+          <div class="stat-card"><div class="stat-label">Avance promedio</div><div class="stat-value" id="stat-avance">-</div></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:16px;font-size:1rem">Progreso por proyecto</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Proyecto</th><th>Estudiantes</th><th>Avance</th></tr></thead>
+            <tbody id="tabla-proyectos-dash"></tbody>
+          </table></div>
+        </div>
+      </div>
+
+      <!-- Usuarios -->
+      <div id="section-usuarios" class="section">
+        <div class="table-actions">
+          <select class="filter" id="filtro-rol">
+            <option value="">Todos los roles</option>
+            <option value="coordinador">Coordinador</option>
+            <option value="gestor">Gestor</option>
+            <option value="estudiante">Estudiante</option>
+          </select>
+          <select class="filter" id="filtro-proyecto-usuario">
+            <option value="">Todos los proyectos</option>
+          </select>
+          <button class="btn btn-primary btn-sm" id="btn-nuevo-usuario">+ Nuevo usuario</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap"><table>
+            <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Proyecto</th><th>Progreso</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody id="tabla-usuarios"></tbody>
+          </table></div>
+        </div>
+      </div>
+
+      <!-- Proyectos -->
+      <div id="section-proyectos" class="section">
+        <div class="table-actions">
+          <button class="btn btn-primary btn-sm" id="btn-nuevo-proyecto">+ Nuevo proyecto</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap"><table>
+            <thead><tr><th>Nombre</th><th>Descripcion</th><th>Estudiantes</th><th>Gestores</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody id="tabla-proyectos"></tbody>
+          </table></div>
+        </div>
+      </div>
+
+      <!-- Contenido -->
+      <div id="section-contenido" class="section">
+        <div class="table-actions">
+          <button class="btn btn-primary btn-sm" id="btn-nuevo-bloque">+ Nuevo bloque</button>
+        </div>
+        <div class="card" id="lista-bloques"></div>
+      </div>
+
+      <!-- Reportes -->
+      <div id="section-reportes" class="section">
+        <div class="stats-grid" id="stats-reporte"></div>
+        <div class="card" style="margin-top:0">
+          <h3 style="margin-bottom:14px;font-size:1rem">Preguntas con mas errores</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Pregunta</th><th>Bloque</th><th>Errores</th><th>Intentos</th></tr></thead>
+            <tbody id="tabla-dificiles"></tbody>
+          </table></div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- Modal usuario -->
+<div class="modal-overlay hidden" id="modal-usuario">
+  <div class="modal">
+    <h3 id="modal-usuario-titulo">Nuevo usuario</h3>
+    <form id="form-usuario">
+      <input type="hidden" id="usuario-id">
+      <div class="form-group"><label>Nombre completo</label><input type="text" id="u-nombre" required></div>
+      <div class="form-group"><label>Correo electronico</label><input type="email" id="u-correo"></div>
+      <div class="form-group">
+        <label>Rol</label>
+        <select id="u-rol" required>
+          <option value="coordinador">Coordinador</option>
+          <option value="gestor">Gestor</option>
+          <option value="estudiante">Estudiante</option>
+        </select>
+      </div>
+      <div class="form-group" id="grupo-proyecto-modal">
+        <label>Proyecto</label>
+        <select id="u-proyecto"></select>
+      </div>
+      <div class="form-group">
+        <label class="status-toggle">
+          <input type="checkbox" id="u-activo" checked>
+          <span class="toggle-track"></span>
+          Activo
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="btn-cancelar-usuario">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal proyecto -->
+<div class="modal-overlay hidden" id="modal-proyecto">
+  <div class="modal">
+    <h3 id="modal-proyecto-titulo">Nuevo proyecto</h3>
+    <form id="form-proyecto">
+      <input type="hidden" id="proyecto-id">
+      <div class="form-group"><label>Nombre</label><input type="text" id="p-nombre" required></div>
+      <div class="form-group"><label>Descripcion</label><textarea id="p-descripcion" rows="3"></textarea></div>
+      <div class="form-group">
+        <label class="status-toggle">
+          <input type="checkbox" id="p-activo" checked>
+          <span class="toggle-track"></span>
+          Activo
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="btn-cancelar-proyecto">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal bloque -->
+<div class="modal-overlay hidden" id="modal-bloque">
+  <div class="modal">
+    <h3>Nuevo bloque de contenido</h3>
+    <form id="form-bloque">
+      <div class="form-group"><label>Titulo</label><input type="text" id="b-titulo" required></div>
+      <div class="form-group"><label>Descripcion</label><textarea id="b-descripcion" rows="2"></textarea></div>
+      <div class="form-group"><label>Orden</label><input type="number" id="b-orden" value="0" min="0"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="btn-cancelar-bloque">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script type="module">
+import { checkAuth, apiCall, logout, showToast, setNombreUsuario } from '/assets/app.js';
+
+const session = checkAuth(['admin']);
+if (!session) throw new Error('auth');
+setNombreUsuario('#nombre-usuario');
+
+let proyectos = [];
+
+// Navegacion
+document.querySelectorAll('.nav-item').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const sec = btn.dataset.section;
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById(`section-${sec}`).classList.add('active');
+    document.getElementById('topbar-titulo').textContent = btn.textContent.trim();
+    if (sec === 'dashboard') cargarDashboard();
+    else if (sec === 'usuarios') cargarUsuarios();
+    else if (sec === 'proyectos') cargarProyectos();
+    else if (sec === 'contenido') cargarContenido();
+    else if (sec === 'reportes') cargarReportes();
+  });
+});
+
+document.getElementById('btn-logout').addEventListener('click', logout);
+
+// Dashboard
+async function cargarDashboard() {
+  try {
+    const d = await apiCall('GET', '/api/reports');
+    document.getElementById('stat-usuarios').textContent = d.resumen.total_usuarios;
+    document.getElementById('stat-estudiantes').textContent = d.resumen.total_estudiantes;
+    document.getElementById('stat-proyectos').textContent = d.resumen.total_proyectos;
+    document.getElementById('stat-avance').textContent = d.resumen.promedio_general + '%';
+    const tbody = document.getElementById('tabla-proyectos-dash');
+    tbody.innerHTML = d.progreso_por_proyecto.map(p => `
+      <tr>
+        <td>${esc(p.nombre)}</td>
+        <td>${p.estudiantes}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="progress-bar" style="flex:1"><div class="progress-fill" style="width:${p.avance_promedio ?? 0}%"></div></div>
+            <span style="font-size:.8rem;color:var(--fg-muted)">${p.avance_promedio ?? 0}%</span>
+          </div>
+        </td>
+      </tr>`).join('');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// Usuarios
+async function cargarUsuarios() {
+  try {
+    await cargarProyectosParaFiltros();
+    const rolFilter = document.getElementById('filtro-rol').value;
+    const proyFilter = document.getElementById('filtro-proyecto-usuario').value;
+    let url = '/api/users';
+    const params = [];
+    if (rolFilter) params.push(`rol=${rolFilter}`);
+    if (proyFilter) params.push(`proyecto_id=${proyFilter}`);
+    if (params.length) url += '?' + params.join('&');
+    const d = await apiCall('GET', url);
+    const tbody = document.getElementById('tabla-usuarios');
+    tbody.innerHTML = d.usuarios.map(u => `
+      <tr>
+        <td>${esc(u.nombre)}</td>
+        <td>${esc(u.correo || '-')}</td>
+        <td><span class="badge badge-info">${u.rol}</span></td>
+        <td>${esc(u.proyecto_nombre || '-')}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:6px">
+            <div class="progress-bar" style="width:80px"><div class="progress-fill" style="width:${u.progreso}%"></div></div>
+            <span style="font-size:.8rem">${u.progreso}%</span>
+          </div>
+        </td>
+        <td><span class="badge ${u.activo ? 'badge-success' : 'badge-danger'}">${u.activo ? 'Activo' : 'Inactivo'}</span></td>
+        <td style="white-space:nowrap">
+          <button class="btn btn-secondary btn-sm" onclick="editarUsuario(${u.id})">Editar</button>
+          <button class="btn btn-danger btn-sm" onclick="eliminarUsuario(${u.id}, '${esc(u.nombre)}')">Eliminar</button>
+        </td>
+      </tr>`).join('');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function cargarProyectosParaFiltros() {
+  if (proyectos.length) return;
+  const d = await apiCall('GET', '/api/projects');
+  proyectos = d.proyectos;
+  const selFiltro = document.getElementById('filtro-proyecto-usuario');
+  const selModal = document.getElementById('u-proyecto');
+  proyectos.forEach(p => {
+    selFiltro.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`;
+    selModal.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`;
+  });
+}
+
+document.getElementById('filtro-rol').addEventListener('change', cargarUsuarios);
+document.getElementById('filtro-proyecto-usuario').addEventListener('change', cargarUsuarios);
+
+// Modal usuario
+document.getElementById('btn-nuevo-usuario').addEventListener('click', () => {
+  document.getElementById('usuario-id').value = '';
+  document.getElementById('form-usuario').reset();
+  document.getElementById('u-activo').checked = true;
+  document.getElementById('modal-usuario-titulo').textContent = 'Nuevo usuario';
+  document.getElementById('modal-usuario').classList.remove('hidden');
+  cargarProyectosParaFiltros();
+});
+document.getElementById('btn-cancelar-usuario').addEventListener('click', () => document.getElementById('modal-usuario').classList.add('hidden'));
+
+document.getElementById('u-rol').addEventListener('change', function() {
+  document.getElementById('grupo-proyecto-modal').style.display = this.value === 'coordinador' ? 'none' : '';
+});
+
+document.getElementById('form-usuario').addEventListener('submit', async e => {
+  e.preventDefault();
+  const id = document.getElementById('usuario-id').value;
+  const payload = {
+    nombre: document.getElementById('u-nombre').value,
+    correo: document.getElementById('u-correo').value || undefined,
+    rol: document.getElementById('u-rol').value,
+    proyecto_id: document.getElementById('u-proyecto').value ? Number(document.getElementById('u-proyecto').value) : undefined,
+    activo: document.getElementById('u-activo').checked,
+  };
+  try {
+    if (id) await apiCall('PUT', `/api/users/${id}`, payload);
+    else await apiCall('POST', '/api/users', payload);
+    document.getElementById('modal-usuario').classList.add('hidden');
+    showToast(id ? 'Usuario actualizado' : 'Usuario creado. Contrasena inicial: 12345678', 'ok');
+    cargarUsuarios();
+  } catch (err) { showToast(err.message, 'error'); }
+});
+
+window.editarUsuario = async (id) => {
+  try {
+    const d = await apiCall('GET', '/api/users');
+    const u = d.usuarios.find(x => x.id === id);
+    if (!u) return;
+    await cargarProyectosParaFiltros();
+    document.getElementById('usuario-id').value = u.id;
+    document.getElementById('u-nombre').value = u.nombre;
+    document.getElementById('u-correo').value = u.correo || '';
+    document.getElementById('u-rol').value = u.rol;
+    document.getElementById('u-proyecto').value = u.proyecto_id || '';
+    document.getElementById('u-activo').checked = !!u.activo;
+    document.getElementById('modal-usuario-titulo').textContent = 'Editar usuario';
+    document.getElementById('modal-usuario').classList.remove('hidden');
+  } catch (err) { showToast(err.message, 'error'); }
+};
+
+window.eliminarUsuario = async (id, nombre) => {
+  if (!confirm(`Eliminar a "${nombre}"? Esta accion no se puede deshacer.`)) return;
+  try {
+    await apiCall('DELETE', `/api/users/${id}`);
+    showToast('Usuario eliminado', 'ok');
+    cargarUsuarios();
+  } catch (err) { showToast(err.message, 'error'); }
+};
+
+// Proyectos
+async function cargarProyectos() {
+  try {
+    const d = await apiCall('GET', '/api/projects');
+    proyectos = d.proyectos;
+    const tbody = document.getElementById('tabla-proyectos');
+    tbody.innerHTML = d.proyectos.map(p => `
+      <tr>
+        <td><strong>${esc(p.nombre)}</strong></td>
+        <td style="color:var(--fg-muted)">${esc(p.descripcion || '-')}</td>
+        <td>${p.estudiantes}</td>
+        <td>${p.gestores}</td>
+        <td><span class="badge ${p.activo ? 'badge-success' : 'badge-danger'}">${p.activo ? 'Activo' : 'Inactivo'}</span></td>
+        <td style="white-space:nowrap">
+          <button class="btn btn-secondary btn-sm" onclick="editarProyecto(${p.id})">Editar</button>
+          <button class="btn btn-danger btn-sm" onclick="eliminarProyecto(${p.id}, '${esc(p.nombre)}')">Eliminar</button>
+        </td>
+      </tr>`).join('');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+document.getElementById('btn-nuevo-proyecto').addEventListener('click', () => {
+  document.getElementById('proyecto-id').value = '';
+  document.getElementById('form-proyecto').reset();
+  document.getElementById('p-activo').checked = true;
+  document.getElementById('modal-proyecto-titulo').textContent = 'Nuevo proyecto';
+  document.getElementById('modal-proyecto').classList.remove('hidden');
+});
+document.getElementById('btn-cancelar-proyecto').addEventListener('click', () => document.getElementById('modal-proyecto').classList.add('hidden'));
+
+document.getElementById('form-proyecto').addEventListener('submit', async e => {
+  e.preventDefault();
+  const id = document.getElementById('proyecto-id').value;
+  const payload = {
+    nombre: document.getElementById('p-nombre').value,
+    descripcion: document.getElementById('p-descripcion').value,
+    activo: document.getElementById('p-activo').checked,
+  };
+  try {
+    if (id) await apiCall('PUT', `/api/projects/${id}`, payload);
+    else await apiCall('POST', '/api/projects', payload);
+    document.getElementById('modal-proyecto').classList.add('hidden');
+    showToast(id ? 'Proyecto actualizado' : 'Proyecto creado', 'ok');
+    cargarProyectos();
+  } catch (err) { showToast(err.message, 'error'); }
+});
+
+window.editarProyecto = (id) => {
+  const p = proyectos.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('proyecto-id').value = p.id;
+  document.getElementById('p-nombre').value = p.nombre;
+  document.getElementById('p-descripcion').value = p.descripcion || '';
+  document.getElementById('p-activo').checked = !!p.activo;
+  document.getElementById('modal-proyecto-titulo').textContent = 'Editar proyecto';
+  document.getElementById('modal-proyecto').classList.remove('hidden');
+};
+
+window.eliminarProyecto = async (id, nombre) => {
+  if (!confirm(`Eliminar proyecto "${nombre}"?`)) return;
+  try {
+    await apiCall('DELETE', `/api/projects/${id}`);
+    showToast('Proyecto eliminado', 'ok');
+    cargarProyectos();
+  } catch (err) { showToast(err.message, 'error'); }
+};
+
+// Contenido (bloques)
+async function cargarContenido() {
+  try {
+    const d = await apiCall('GET', '/api/blocks');
+    const cont = document.getElementById('lista-bloques');
+    if (!d.bloques.length) {
+      cont.innerHTML = '<p style="color:var(--fg-muted);text-align:center;padding:32px">No hay bloques de contenido todavia.</p>';
+      return;
+    }
+    cont.innerHTML = d.bloques.map(b => `
+      <div style="border-bottom:1px solid var(--border);padding:14px 0" id="bloque-${b.id}">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div>
+            <strong>${esc(b.titulo)}</strong>
+            <span class="badge ${b.activo ? 'badge-success' : 'badge-danger'}" style="margin-left:8px">${b.activo ? 'Activo' : 'Inactivo'}</span>
+            <span style="font-size:.8rem;color:var(--fg-muted);margin-left:8px">${b.total_preguntas} preguntas</span>
+            ${b.descripcion ? `<p style="font-size:.85rem;color:var(--fg-muted);margin-top:4px">${esc(b.descripcion)}</p>` : ''}
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-danger btn-sm" onclick="eliminarBloque(${b.id}, '${esc(b.titulo)}')">Eliminar</button>
+          </div>
+        </div>
+      </div>`).join('');
+    cont.querySelectorAll('div[style]').forEach((el, i) => {
+      if (i === d.bloques.length - 1) el.style.borderBottom = 'none';
+    });
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+document.getElementById('btn-nuevo-bloque').addEventListener('click', () => document.getElementById('modal-bloque').classList.remove('hidden'));
+document.getElementById('btn-cancelar-bloque').addEventListener('click', () => document.getElementById('modal-bloque').classList.add('hidden'));
+
+document.getElementById('form-bloque').addEventListener('submit', async e => {
+  e.preventDefault();
+  try {
+    await apiCall('POST', '/api/blocks', {
+      titulo: document.getElementById('b-titulo').value,
+      descripcion: document.getElementById('b-descripcion').value,
+      orden: Number(document.getElementById('b-orden').value),
+    });
+    document.getElementById('modal-bloque').classList.add('hidden');
+    document.getElementById('form-bloque').reset();
+    showToast('Bloque creado', 'ok');
+    cargarContenido();
+  } catch (err) { showToast(err.message, 'error'); }
+});
+
+window.eliminarBloque = async (id, titulo) => {
+  if (!confirm(`Eliminar bloque "${titulo}"?`)) return;
+  try {
+    await apiCall('DELETE', `/api/blocks/${id}`);
+    showToast('Bloque eliminado', 'ok');
+    cargarContenido();
+  } catch (err) { showToast(err.message, 'error'); }
+};
+
+// Reportes
+async function cargarReportes() {
+  try {
+    const d = await apiCall('GET', '/api/reports');
+    document.getElementById('stats-reporte').innerHTML = `
+      <div class="stat-card"><div class="stat-label">Preguntas activas</div><div class="stat-value">${d.resumen.total_preguntas}</div></div>
+      <div class="stat-card"><div class="stat-label">Avance promedio</div><div class="stat-value">${d.resumen.promedio_general}%</div></div>
+    `;
+    document.getElementById('tabla-dificiles').innerHTML = d.preguntas_dificiles.map(p => `
+      <tr>
+        <td>${esc(p.texto)}</td>
+        <td>${esc(p.bloque)}</td>
+        <td><span class="badge badge-danger">${p.errores}</span></td>
+        <td>${p.intentos}</td>
+      </tr>`).join('');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// Cargar dashboard al inicio
+cargarDashboard();
+</script>
+</body>
+</html>

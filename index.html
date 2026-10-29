@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dos Pinos E-Learning</title>
+<link rel="stylesheet" href="/assets/app.css">
+<style>
+  .error-msg { background: var(--danger-bg); color: var(--danger); padding: 10px 14px; border-radius: 7px; font-size: .875rem; margin-bottom: 14px; display: none; }
+  .error-msg.visible { display: block; }
+</style>
+</head>
+<body>
+<div class="login-page">
+  <div class="login-card">
+    <div class="login-logo">
+      <h1>Plataforma de Aprendizaje</h1>
+      <p style="color:var(--fg-muted);font-size:.85rem;margin-top:4px">Dos Pinos</p>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" data-tab="ingreso">Ingreso</div>
+      <div class="tab" data-tab="admin">Administrador</div>
+    </div>
+
+    <div id="msg-error" class="error-msg"></div>
+
+    <!-- Tab: Ingreso (coordinador, gestor, estudiante) -->
+    <form id="form-ingreso" autocomplete="on">
+      <div class="form-group">
+        <label for="correo">Correo electronico</label>
+        <input type="email" id="correo" name="correo" placeholder="correo@empresa.com" required>
+      </div>
+      <div class="form-group">
+        <label for="password">Contrasena</label>
+        <input type="password" id="password" name="password" required>
+      </div>
+      <button type="submit" class="btn btn-primary login-btn" id="btn-ingresar">Ingresar</button>
+    </form>
+
+    <!-- Tab: Administrador -->
+    <form id="form-admin" style="display:none" autocomplete="on">
+      <div class="form-group">
+        <label for="usuario">Usuario</label>
+        <input type="text" id="usuario" name="usuario" placeholder="usuario" required autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label for="password-admin">Contrasena</label>
+        <input type="password" id="password-admin" name="password" required autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn btn-primary login-btn" id="btn-admin">Ingresar como Administrador</button>
+    </form>
+  </div>
+</div>
+
+<script type="module">
+import { saveSession, getSession } from '/assets/app.js';
+
+// Redirigir si ya hay sesion
+const existing = getSession();
+if (existing && !existing.primer_ingreso) {
+  redirectByRole(existing.rol);
+}
+
+// Tabs
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    const which = tab.dataset.tab;
+    document.getElementById('form-ingreso').style.display = which === 'ingreso' ? '' : 'none';
+    document.getElementById('form-admin').style.display = which === 'admin' ? '' : 'none';
+    clearError();
+  });
+});
+
+function clearError() {
+  const el = document.getElementById('msg-error');
+  el.textContent = '';
+  el.classList.remove('visible');
+}
+function showError(msg) {
+  const el = document.getElementById('msg-error');
+  el.textContent = msg;
+  el.classList.add('visible');
+}
+
+async function doLogin(payload, btn) {
+  clearError();
+  btn.disabled = true;
+  btn.textContent = 'Ingresando...';
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!data.ok) { showError(data.error || 'Error al ingresar'); return; }
+    saveSession({ token: data.token, ...data.usuario });
+    if (data.usuario.primer_ingreso) {
+      window.location.href = '/primer-ingreso.html';
+    } else {
+      redirectByRole(data.usuario.rol);
+    }
+  } catch {
+    showError('No se pudo conectar con el servidor');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = btn.id === 'btn-admin' ? 'Ingresar como Administrador' : 'Ingresar';
+  }
+}
+
+document.getElementById('form-ingreso').addEventListener('submit', async e => {
+  e.preventDefault();
+  await doLogin(
+    { correo: document.getElementById('correo').value, password: document.getElementById('password').value },
+    document.getElementById('btn-ingresar')
+  );
+});
+
+document.getElementById('form-admin').addEventListener('submit', async e => {
+  e.preventDefault();
+  await doLogin(
+    { usuario: document.getElementById('usuario').value, password: document.getElementById('password-admin').value },
+    document.getElementById('btn-admin')
+  );
+});
+
+function redirectByRole(rol) {
+  const map = { admin: '/panel-admin.html', coordinador: '/panel-coordinador.html', gestor: '/panel-gestor.html', estudiante: '/panel-estudiante.html' };
+  window.location.href = map[rol] || '/';
+}
+</script>
+</body>
+</html>
