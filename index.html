@@ -141,7 +141,7 @@ document.getElementById('form-admin').addEventListener('submit', async e => {
 });
 
 function redirectByRole(rol) {
-  const map = { admin: '/panel-admin.html', coordinador: '/panel-coordinador.html', gestor: '/panel-gestor.html', estudiante: '/panel-estudiante.html' };
+  const map = { admin: '/main.html', coordinador: '/panel-coordinador.html', gestor: '/panel-gestor.html', estudiante: '/panel-estudiante.html' };
   window.location.href = map[rol] || '/';
 }
 </script>
