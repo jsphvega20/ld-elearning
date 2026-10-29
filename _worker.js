@@ -94,7 +94,7 @@ async function handleSetup(request, env) {
     if (body.token !== env.SETUP_TOKEN) return err('Token invalido', 403);
 
     const existing = await env.DB.prepare(
-        `SELECT u.id FROM usuarios u JOIN usuario_roles r ON r.id = u.rol_id WHERE r.nombre = ? LIMIT 1`
+        `SELECT u.id FROM seguridad_usuario u JOIN seguridad_rol r ON r.id = u.rol_id WHERE r.nombre = ? LIMIT 1`
     ).bind('admin').first();
     if (existing) return err('El sistema ya fue inicializado', 409);
 
@@ -106,7 +106,7 @@ async function handleSetup(request, env) {
     ];
 
     await env.DB.prepare(
-        `INSERT INTO proyectos (nombre, descripcion, creado_en, actualizado_en) VALUES (?, ?, datetime('now', '-6 hours'), datetime('now', '-6 hours'))`
+        `INSERT INTO proyecto (nombre, descripcion, creado_en, actualizado_en) VALUES (?, ?, datetime('now', '-6 hours'), datetime('now', '-6 hours'))`
     ).bind('Dos Pinos - Demo', 'Proyecto de prueba inicial').run();
 
     const stmts = [];
@@ -114,8 +114,8 @@ async function handleSetup(request, env) {
         const hash = await hashPassword(u.password);
         stmts.push(
             env.DB.prepare(
-                `INSERT INTO usuarios (nombre, correo, login, password_hash, rol_id, proyecto_id, activo, primer_ingreso, creado_por, actualizado_por)
-                 VALUES (?, ?, ?, ?, (SELECT id FROM usuario_roles WHERE nombre = ?), ?, 1, ?, 'system', 'system')`
+                `INSERT INTO seguridad_usuario (nombre, correo, login, password_hash, rol_id, proyecto_id, activo, primer_ingreso, creado_por, actualizado_por)
+                 VALUES (?, ?, ?, ?, (SELECT id FROM seguridad_rol WHERE nombre = ?), ?, 1, ?, 'system', 'system')`
             ).bind(u.nombre, u.correo, u.login, hash, u.rol, u.proyecto_id, u.primer_ingreso)
         );
     }
@@ -136,14 +136,14 @@ async function handleLogin(request, env) {
     let row;
     if (usuario) {
         row = await env.DB.prepare(
-            `SELECT u.*, r.nombre AS rol FROM usuarios u
-             JOIN usuario_roles r ON r.id = u.rol_id
+            `SELECT u.*, r.nombre AS rol FROM seguridad_usuario u
+             JOIN seguridad_rol r ON r.id = u.rol_id
              WHERE u.login = ? AND r.nombre = ? LIMIT 1`
         ).bind(usuario, 'admin').first();
     } else if (correo) {
         row = await env.DB.prepare(
-            `SELECT u.*, r.nombre AS rol FROM usuarios u
-             JOIN usuario_roles r ON r.id = u.rol_id
+            `SELECT u.*, r.nombre AS rol FROM seguridad_usuario u
+             JOIN seguridad_rol r ON r.id = u.rol_id
              WHERE u.correo = ? AND r.nombre != ? LIMIT 1`
         ).bind(correo, 'admin').first();
     } else {
@@ -192,8 +192,8 @@ async function handleChangePassword(request, env, session) {
         return err('La contrasena debe tener al menos 8 caracteres');
 
     const row = await env.DB.prepare(
-        `SELECT u.password_hash, r.nombre AS rol FROM usuarios u
-         JOIN usuario_roles r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
+        `SELECT u.password_hash, r.nombre AS rol FROM seguridad_usuario u
+         JOIN seguridad_rol r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
     ).bind(session.userId).first();
     if (!row) return err('Usuario no encontrado', 404);
 
@@ -204,7 +204,7 @@ async function handleChangePassword(request, env, session) {
 
     const hash = await hashPassword(password_nueva);
     await env.DB.prepare(
-        `UPDATE usuarios SET password_hash = ?, primer_ingreso = 0,
+        `UPDATE seguridad_usuario SET password_hash = ?, primer_ingreso = 0,
          actualizado_en = datetime('now', '-6 hours'), actualizado_por = ? WHERE id = ?`
     ).bind(hash, session.login ?? '', session.userId).run();
 
@@ -218,7 +218,7 @@ async function handleMe(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
     const row = await env.DB.prepare(
         `SELECT u.id, u.nombre, u.correo, u.login, r.nombre AS rol, u.proyecto_id, u.activo, u.primer_ingreso
-         FROM usuarios u JOIN usuario_roles r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
+         FROM seguridad_usuario u JOIN seguridad_rol r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
     ).bind(session.userId).first();
     if (!row) return err('Usuario no encontrado', 404);
     return ok({ usuario: row });
@@ -230,7 +230,7 @@ async function handleMe(request, env, session) {
 async function handleRoles(request, env, session) {
     if (!['admin', 'coordinador'].includes(session.rol)) return err('Acceso denegado', 403);
     if (request.method === 'GET') {
-        const rows = await env.DB.prepare('SELECT id, nombre, activo FROM usuario_roles ORDER BY id').all();
+        const rows = await env.DB.prepare('SELECT id, nombre, activo FROM seguridad_rol ORDER BY id').all();
         return ok({ roles: rows.results });
     }
     if (request.method === 'POST') {
@@ -240,7 +240,7 @@ async function handleRoles(request, env, session) {
         if (!nombre) return err('nombre es requerido');
         try {
             const r = await env.DB.prepare(
-                `INSERT INTO usuario_roles (nombre, activo) VALUES (?, ?)`
+                `INSERT INTO seguridad_rol (nombre, activo) VALUES (?, ?)`
             ).bind(nombre.trim(), activo ? 1 : 0).run();
             return ok({ id: r.meta.last_row_id, message: 'Rol creado' }, 201);
         } catch (e) {
@@ -254,7 +254,7 @@ async function handleRoles(request, env, session) {
 async function handleRol(request, env, session, id) {
     if (session.rol !== 'admin') return err('Acceso denegado', 403);
     if (request.method === 'GET') {
-        const row = await env.DB.prepare('SELECT id, nombre, activo FROM usuario_roles WHERE id = ?').bind(id).first();
+        const row = await env.DB.prepare('SELECT id, nombre, activo FROM seguridad_rol WHERE id = ?').bind(id).first();
         if (!row) return err('Rol no encontrado', 404);
         return ok({ rol: row });
     }
@@ -268,7 +268,7 @@ async function handleRol(request, env, session, id) {
         if (!sets.length) return err('Nada que actualizar');
         vals.push(id);
         try {
-            await env.DB.prepare(`UPDATE usuario_roles SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
+            await env.DB.prepare(`UPDATE seguridad_rol SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
             return ok({ message: 'Rol actualizado' });
         } catch (e) {
             if (e.message?.includes('UNIQUE')) return err('Nombre de rol ya existe', 409);
@@ -282,13 +282,13 @@ async function handleUserResetPassword(request, env, session, id) {
     if (request.method !== 'POST') return err('Method Not Allowed', 405);
     if (!['admin', 'coordinador'].includes(session.rol)) return err('Acceso denegado', 403);
     const row = await env.DB.prepare(
-        `SELECT r.nombre AS rol FROM usuarios u JOIN usuario_roles r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
+        `SELECT r.nombre AS rol FROM seguridad_usuario u JOIN seguridad_rol r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
     ).bind(id).first();
     if (!row) return err('Usuario no encontrado', 404);
     if (row.rol === 'admin') return err('No se puede reiniciar la contrasena del administrador', 403);
     const hash = await hashPassword('12345678');
     await env.DB.prepare(
-        `UPDATE usuarios SET password_hash = ?, primer_ingreso = 1, actualizado_en = datetime('now', '-6 hours'), actualizado_por = ? WHERE id = ?`
+        `UPDATE seguridad_usuario SET password_hash = ?, primer_ingreso = 1, actualizado_en = datetime('now', '-6 hours'), actualizado_por = ? WHERE id = ?`
     ).bind(hash, session.login ?? '', id).run();
     return ok({ message: 'Contrasena reiniciada' });
 }
@@ -306,9 +306,9 @@ async function handleUsers(request, env, session) {
             rows = await env.DB.prepare(
                 `SELECT u.id, u.nombre, u.correo, r.nombre AS rol, u.proyecto_id, u.activo, u.primer_ingreso,
                         p.nombre AS proyecto_nombre
-                 FROM usuarios u
-                 LEFT JOIN proyectos p ON p.id = u.proyecto_id
-                 JOIN usuario_roles r ON r.id = u.rol_id
+                 FROM seguridad_usuario u
+                 LEFT JOIN proyecto p ON p.id = u.proyecto_id
+                 JOIN seguridad_rol r ON r.id = u.rol_id
                  WHERE u.proyecto_id = ? AND r.nombre = 'estudiante'
                  ORDER BY u.nombre`
             ).bind(proyectoId).all();
@@ -318,9 +318,9 @@ async function handleUsers(request, env, session) {
             const rolFilter = url.searchParams.get('rol');
             let q = `SELECT u.id, u.nombre, u.correo, u.login, r.nombre AS rol, u.proyecto_id, u.activo, u.primer_ingreso,
                             p.nombre AS proyecto_nombre
-                     FROM usuarios u
-                     LEFT JOIN proyectos p ON p.id = u.proyecto_id
-                     JOIN usuario_roles r ON r.id = u.rol_id
+                     FROM seguridad_usuario u
+                     LEFT JOIN proyecto p ON p.id = u.proyecto_id
+                     JOIN seguridad_rol r ON r.id = u.rol_id
                      WHERE r.nombre != 'admin'`;
             const params = [];
             if (proyecto) { q += ' AND u.proyecto_id = ?'; params.push(Number(proyecto)); }
@@ -333,12 +333,12 @@ async function handleUsers(request, env, session) {
 
         const progresoMap = {};
         if (rows.results.length > 0) {
-            const totalPreguntas = await env.DB.prepare('SELECT COUNT(*) AS c FROM preguntas WHERE activo = 1').first();
+            const totalPreguntas = await env.DB.prepare('SELECT COUNT(*) AS c FROM bloque_preguntas WHERE activo = 1').first();
             const total = totalPreguntas?.c ?? 0;
             if (total > 0) {
                 for (const u of rows.results) {
                     const done = await env.DB.prepare(
-                        'SELECT COUNT(*) AS c FROM progreso WHERE usuario_id = ? AND correcto = 1'
+                        'SELECT COUNT(*) AS c FROM bloque_progreso WHERE usuario_id = ? AND correcto = 1'
                     ).bind(u.id).first();
                     progresoMap[u.id] = Math.round(((done?.c ?? 0) / total) * 100);
                 }
@@ -362,9 +362,9 @@ async function handleUsers(request, env, session) {
         const hash = await hashPassword('12345678');
         try {
             const result = await env.DB.prepare(
-                `INSERT INTO usuarios (nombre, correo, login, password_hash, rol_id, proyecto_id, activo, primer_ingreso,
+                `INSERT INTO seguridad_usuario (nombre, correo, login, password_hash, rol_id, proyecto_id, activo, primer_ingreso,
                  creado_en, actualizado_en, creado_por, actualizado_por)
-                 VALUES (?, ?, ?, ?, (SELECT id FROM usuario_roles WHERE nombre = ?), ?, ?, 1,
+                 VALUES (?, ?, ?, ?, (SELECT id FROM seguridad_rol WHERE nombre = ?), ?, ?, 1,
                  datetime('now', '-6 hours'), datetime('now', '-6 hours'), ?, ?)`
             ).bind(nombre, correo ?? null, login ?? null, hash, newRol, proyecto_id ?? null, activo ? 1 : 0,
                    session.login ?? '', session.login ?? '').run();
@@ -390,7 +390,7 @@ async function handleUser(request, env, session, id) {
         const { nombre, correo, login, rol, proyecto_id, activo } = body;
 
         const existing = await env.DB.prepare(
-            `SELECT u.id, r.nombre AS rol FROM usuarios u JOIN usuario_roles r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
+            `SELECT u.id, r.nombre AS rol FROM seguridad_usuario u JOIN seguridad_rol r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
         ).bind(id).first();
         if (!existing) return err('Usuario no encontrado', 404);
         if (existing.rol === 'admin') return err('No se puede modificar el administrador', 403);
@@ -400,27 +400,27 @@ async function handleUser(request, env, session, id) {
         if (nombre !== undefined) { sets.push('nombre = ?'); vals.push(nombre); }
         if (correo !== undefined) { sets.push('correo = ?'); vals.push(correo); }
         if (login !== undefined) { sets.push('login = ?'); vals.push(login || null); }
-        if (rol !== undefined) { sets.push('rol_id = (SELECT id FROM usuario_roles WHERE nombre = ?)'); vals.push(rol); }
+        if (rol !== undefined) { sets.push('rol_id = (SELECT id FROM seguridad_rol WHERE nombre = ?)'); vals.push(rol); }
         if (proyecto_id !== undefined) { sets.push('proyecto_id = ?'); vals.push(proyecto_id); }
         if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
         sets.push("actualizado_en = datetime('now', '-6 hours')");
         sets.push('actualizado_por = ?'); vals.push(session.login ?? '');
         vals.push(id);
 
-        await env.DB.prepare(`UPDATE usuarios SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
+        await env.DB.prepare(`UPDATE seguridad_usuario SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
         return ok({ message: 'Usuario actualizado' });
     }
 
     if (request.method === 'DELETE') {
         if (session.rol !== 'admin') return err('Acceso denegado', 403);
         const row = await env.DB.prepare(
-            `SELECT r.nombre AS rol FROM usuarios u JOIN usuario_roles r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
+            `SELECT r.nombre AS rol FROM seguridad_usuario u JOIN seguridad_rol r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
         ).bind(id).first();
         if (!row) return err('Usuario no encontrado', 404);
         if (row.rol === 'admin') return err('No se puede eliminar el administrador', 403);
 
-        await env.DB.prepare('DELETE FROM progreso WHERE usuario_id = ?').bind(id).run();
-        await env.DB.prepare('DELETE FROM usuarios WHERE id = ?').bind(id).run();
+        await env.DB.prepare('DELETE FROM bloque_progreso WHERE usuario_id = ?').bind(id).run();
+        await env.DB.prepare('DELETE FROM seguridad_usuario WHERE id = ?').bind(id).run();
         return ok({ message: 'Usuario eliminado' });
     }
 
@@ -437,9 +437,9 @@ async function handleProjects(request, env, session) {
                     p.actualizado_en, p.actualizado_por,
                     COUNT(DISTINCT CASE WHEN r.nombre = 'estudiante' THEN u.id END) AS estudiantes,
                     COUNT(DISTINCT CASE WHEN r.nombre = 'gestor' THEN u.id END) AS gestores
-             FROM proyectos p
-             LEFT JOIN usuarios u ON u.proyecto_id = p.id AND u.activo = 1
-             LEFT JOIN usuario_roles r ON r.id = u.rol_id
+             FROM proyecto p
+             LEFT JOIN seguridad_usuario u ON u.proyecto_id = p.id AND u.activo = 1
+             LEFT JOIN seguridad_rol r ON r.id = u.rol_id
              GROUP BY p.id ORDER BY p.nombre`
         ).all();
         return ok({ proyectos: rows.results });
@@ -451,7 +451,7 @@ async function handleProjects(request, env, session) {
         const { nombre, descripcion = '', activo = 1 } = body;
         if (!nombre) return err('nombre es requerido');
         const result = await env.DB.prepare(
-            `INSERT INTO proyectos (nombre, descripcion, activo, creado_en, actualizado_en, creado_por, actualizado_por)
+            `INSERT INTO proyecto (nombre, descripcion, activo, creado_en, actualizado_en, creado_por, actualizado_por)
              VALUES (?, ?, ?, datetime('now', '-6 hours'), datetime('now', '-6 hours'), ?, ?)`
         ).bind(nombre, descripcion, activo ? 1 : 0, session.login ?? '', session.login ?? '').run();
         return ok({ id: result.meta.last_row_id, message: 'Proyecto creado' }, 201);
@@ -476,15 +476,15 @@ async function handleProject(request, env, session, id) {
         sets.push("actualizado_en = datetime('now', '-6 hours')");
         sets.push('actualizado_por = ?'); vals.push(session.login ?? '');
         vals.push(id);
-        await env.DB.prepare(`UPDATE proyectos SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
+        await env.DB.prepare(`UPDATE proyecto SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
         return ok({ message: 'Proyecto actualizado' });
     }
 
     if (request.method === 'DELETE') {
         if (session.rol !== 'admin') return err('Solo el administrador puede eliminar proyectos', 403);
-        const usuarios = await env.DB.prepare('SELECT COUNT(*) AS c FROM usuarios WHERE proyecto_id = ?').bind(id).first();
+        const usuarios = await env.DB.prepare('SELECT COUNT(*) AS c FROM seguridad_usuario WHERE proyecto_id = ?').bind(id).first();
         if (usuarios?.c > 0) return err('No se puede eliminar un proyecto con usuarios asignados', 409);
-        await env.DB.prepare('DELETE FROM proyectos WHERE id = ?').bind(id).run();
+        await env.DB.prepare('DELETE FROM proyecto WHERE id = ?').bind(id).run();
         return ok({ message: 'Proyecto eliminado' });
     }
 
@@ -499,7 +499,7 @@ async function handleBlocks(request, env, session) {
         const rows = await env.DB.prepare(
             `SELECT b.id, b.titulo, b.descripcion, b.orden, b.activo,
                     COUNT(p.id) AS total_preguntas
-             FROM bloques b LEFT JOIN preguntas p ON p.bloque_id = b.id AND p.activo = 1
+             FROM bloque b LEFT JOIN bloque_preguntas p ON p.bloque_id = b.id AND p.activo = 1
              GROUP BY b.id ORDER BY b.orden, b.titulo`
         ).all();
         return ok({ bloques: rows.results });
@@ -511,7 +511,7 @@ async function handleBlocks(request, env, session) {
         const { titulo, descripcion = '', orden = 0 } = body;
         if (!titulo) return err('titulo es requerido');
         const result = await env.DB.prepare(
-            `INSERT INTO bloques (titulo, descripcion, orden, actualizado_en) VALUES (?, ?, ?, datetime('now', '-6 hours'))`
+            `INSERT INTO bloque (titulo, descripcion, orden, actualizado_en) VALUES (?, ?, ?, datetime('now', '-6 hours'))`
         ).bind(titulo, descripcion, orden).run();
         return ok({ id: result.meta.last_row_id, message: 'Bloque creado' }, 201);
     }
@@ -536,15 +536,15 @@ async function handleBlock(request, env, session, id) {
         if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
         sets.push("actualizado_en = datetime('now', '-6 hours')");
         vals.push(id);
-        await env.DB.prepare(`UPDATE bloques SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
+        await env.DB.prepare(`UPDATE bloque SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
         return ok({ message: 'Bloque actualizado' });
     }
 
     if (request.method === 'DELETE') {
         if (session.rol !== 'admin') return err('Solo el administrador puede eliminar bloques', 403);
-        const preguntas = await env.DB.prepare('SELECT COUNT(*) AS c FROM preguntas WHERE bloque_id = ?').bind(id).first();
+        const preguntas = await env.DB.prepare('SELECT COUNT(*) AS c FROM bloque_preguntas WHERE bloque_id = ?').bind(id).first();
         if (preguntas?.c > 0) return err('No se puede eliminar un bloque con preguntas', 409);
-        await env.DB.prepare('DELETE FROM bloques WHERE id = ?').bind(id).run();
+        await env.DB.prepare('DELETE FROM bloque WHERE id = ?').bind(id).run();
         return ok({ message: 'Bloque eliminado' });
     }
 
@@ -558,7 +558,7 @@ async function handleQuestions(request, env, session) {
     if (request.method === 'GET') {
         const url = new URL(request.url);
         const bloqueId = url.searchParams.get('bloque_id');
-        let q = 'SELECT id, bloque_id, texto, tipo, opciones, respuesta_correcta, orden, activo FROM preguntas WHERE 1=1';
+        let q = 'SELECT id, bloque_id, texto, tipo, opciones, respuesta_correcta, orden, activo FROM bloque_preguntas WHERE 1=1';
         const params = [];
         if (session.rol === 'estudiante') q += ' AND activo = 1';
         if (bloqueId) { q += ' AND bloque_id = ?'; params.push(Number(bloqueId)); }
@@ -579,7 +579,7 @@ async function handleQuestions(request, env, session) {
         if (!bloque_id || !texto || respuesta_correcta === undefined)
             return err('bloque_id, texto y respuesta_correcta son requeridos');
         const result = await env.DB.prepare(
-            `INSERT INTO preguntas (bloque_id, texto, tipo, opciones, respuesta_correcta, orden, actualizado_en)
+            `INSERT INTO bloque_preguntas (bloque_id, texto, tipo, opciones, respuesta_correcta, orden, actualizado_en)
              VALUES (?, ?, ?, ?, ?, ?, datetime('now', '-6 hours'))`
         ).bind(bloque_id, texto, tipo, JSON.stringify(opciones), String(respuesta_correcta), orden).run();
         return ok({ id: result.meta.last_row_id, message: 'Pregunta creada' }, 201);
@@ -606,14 +606,14 @@ async function handleQuestion(request, env, session, id) {
         if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
         sets.push("actualizado_en = datetime('now', '-6 hours')");
         vals.push(id);
-        await env.DB.prepare(`UPDATE preguntas SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
+        await env.DB.prepare(`UPDATE bloque_preguntas SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
         return ok({ message: 'Pregunta actualizada' });
     }
 
     if (request.method === 'DELETE') {
         if (session.rol !== 'admin') return err('Solo el administrador puede eliminar preguntas', 403);
-        await env.DB.prepare('DELETE FROM progreso WHERE pregunta_id = ?').bind(id).run();
-        await env.DB.prepare('DELETE FROM preguntas WHERE id = ?').bind(id).run();
+        await env.DB.prepare('DELETE FROM bloque_progreso WHERE pregunta_id = ?').bind(id).run();
+        await env.DB.prepare('DELETE FROM bloque_preguntas WHERE id = ?').bind(id).run();
         return ok({ message: 'Pregunta eliminada' });
     }
 
@@ -631,13 +631,13 @@ async function handleProgress(request, env, session) {
             const rows = await env.DB.prepare(
                 `SELECT pr.pregunta_id, pr.respuesta, pr.correcto, pr.intentos, pr.completado_en,
                         p.texto, p.tipo, p.bloque_id, b.titulo AS bloque_titulo
-                 FROM progreso pr
-                 JOIN preguntas p ON p.id = pr.pregunta_id
-                 JOIN bloques b ON b.id = p.bloque_id
+                 FROM bloque_progreso pr
+                 JOIN bloque_preguntas p ON p.id = pr.pregunta_id
+                 JOIN bloque b ON b.id = p.bloque_id
                  WHERE pr.usuario_id = ?
                  ORDER BY b.orden, p.orden`
             ).bind(userId).all();
-            const totalPreguntas = await env.DB.prepare('SELECT COUNT(*) AS c FROM preguntas WHERE activo = 1').first();
+            const totalPreguntas = await env.DB.prepare('SELECT COUNT(*) AS c FROM bloque_preguntas WHERE activo = 1').first();
             const correctas = rows.results.filter(r => r.correcto).length;
             const porcentaje = totalPreguntas?.c > 0 ? Math.round((correctas / totalPreguntas.c) * 100) : 0;
             return ok({ progreso: rows.results, resumen: { correctas, total: totalPreguntas?.c ?? 0, porcentaje } });
@@ -647,10 +647,10 @@ async function handleProgress(request, env, session) {
             const rows = await env.DB.prepare(
                 `SELECT u.id, u.nombre, u.correo,
                         COUNT(DISTINCT CASE WHEN pr.correcto = 1 THEN pr.pregunta_id END) AS correctas,
-                        (SELECT COUNT(*) FROM preguntas WHERE activo = 1) AS total
-                 FROM usuarios u
-                 LEFT JOIN progreso pr ON pr.usuario_id = u.id
-                 JOIN usuario_roles r ON r.id = u.rol_id
+                        (SELECT COUNT(*) FROM bloque_preguntas WHERE activo = 1) AS total
+                 FROM seguridad_usuario u
+                 LEFT JOIN bloque_progreso pr ON pr.usuario_id = u.id
+                 JOIN seguridad_rol r ON r.id = u.rol_id
                  WHERE u.proyecto_id = ? AND r.nombre = 'estudiante' AND u.activo = 1
                  GROUP BY u.id ORDER BY u.nombre`
             ).bind(proyectoId).all();
@@ -662,11 +662,11 @@ async function handleProgress(request, env, session) {
             const proyectoFilter = url.searchParams.get('proyecto_id');
             let q = `SELECT u.id, u.nombre, u.correo, u.proyecto_id, p.nombre AS proyecto_nombre,
                             COUNT(DISTINCT CASE WHEN pr.correcto = 1 THEN pr.pregunta_id END) AS correctas,
-                            (SELECT COUNT(*) FROM preguntas WHERE activo = 1) AS total
-                     FROM usuarios u
-                     LEFT JOIN proyectos p ON p.id = u.proyecto_id
-                     LEFT JOIN progreso pr ON pr.usuario_id = u.id
-                     JOIN usuario_roles r ON r.id = u.rol_id
+                            (SELECT COUNT(*) FROM bloque_preguntas WHERE activo = 1) AS total
+                     FROM seguridad_usuario u
+                     LEFT JOIN proyecto p ON p.id = u.proyecto_id
+                     LEFT JOIN bloque_progreso pr ON pr.usuario_id = u.id
+                     JOIN seguridad_rol r ON r.id = u.rol_id
                      WHERE r.nombre = 'estudiante'`;
             const params = [];
             if (proyectoFilter) { q += ' AND u.proyecto_id = ?'; params.push(Number(proyectoFilter)); }
@@ -685,25 +685,25 @@ async function handleProgress(request, env, session) {
         if (!pregunta_id || respuesta === undefined) return err('pregunta_id y respuesta son requeridos');
 
         const pregunta = await env.DB.prepare(
-            'SELECT respuesta_correcta FROM preguntas WHERE id = ? AND activo = 1 LIMIT 1'
+            'SELECT respuesta_correcta FROM bloque_preguntas WHERE id = ? AND activo = 1 LIMIT 1'
         ).bind(Number(pregunta_id)).first();
         if (!pregunta) return err('Pregunta no encontrada', 404);
 
         const correcto = String(respuesta).trim() === String(pregunta.respuesta_correcta).trim() ? 1 : 0;
 
         const existing = await env.DB.prepare(
-            'SELECT intentos FROM progreso WHERE usuario_id = ? AND pregunta_id = ? LIMIT 1'
+            'SELECT intentos FROM bloque_progreso WHERE usuario_id = ? AND pregunta_id = ? LIMIT 1'
         ).bind(userId, Number(pregunta_id)).first();
 
         if (existing) {
             await env.DB.prepare(
-                `UPDATE progreso SET respuesta = ?, correcto = ?, intentos = intentos + 1,
+                `UPDATE bloque_progreso SET respuesta = ?, correcto = ?, intentos = intentos + 1,
                  completado_en = CASE WHEN ? = 1 THEN datetime('now', '-6 hours') ELSE completado_en END
                  WHERE usuario_id = ? AND pregunta_id = ?`
             ).bind(String(respuesta), correcto, correcto, userId, Number(pregunta_id)).run();
         } else {
             await env.DB.prepare(
-                `INSERT INTO progreso (usuario_id, pregunta_id, respuesta, correcto, intentos, completado_en)
+                `INSERT INTO bloque_progreso (usuario_id, pregunta_id, respuesta, correcto, intentos, completado_en)
                  VALUES (?, ?, ?, ?, 1, CASE WHEN ? = 1 THEN datetime('now', '-6 hours') ELSE NULL END)`
             ).bind(userId, Number(pregunta_id), String(respuesta), correcto, correcto).run();
         }
@@ -722,10 +722,10 @@ async function handleReports(request, env, session) {
     if (!['admin', 'coordinador'].includes(session.rol)) return err('Acceso denegado', 403);
 
     const [totalUsuarios, totalEstudiantes, totalProyectos, totalPreguntas] = await Promise.all([
-        env.DB.prepare(`SELECT COUNT(*) AS c FROM usuarios u JOIN usuario_roles r ON r.id = u.rol_id WHERE r.nombre != 'admin'`).first(),
-        env.DB.prepare(`SELECT COUNT(*) AS c FROM usuarios u JOIN usuario_roles r ON r.id = u.rol_id WHERE r.nombre = 'estudiante' AND u.activo = 1`).first(),
-        env.DB.prepare('SELECT COUNT(*) AS c FROM proyectos WHERE activo = 1').first(),
-        env.DB.prepare('SELECT COUNT(*) AS c FROM preguntas WHERE activo = 1').first(),
+        env.DB.prepare(`SELECT COUNT(*) AS c FROM seguridad_usuario u JOIN seguridad_rol r ON r.id = u.rol_id WHERE r.nombre != 'admin'`).first(),
+        env.DB.prepare(`SELECT COUNT(*) AS c FROM seguridad_usuario u JOIN seguridad_rol r ON r.id = u.rol_id WHERE r.nombre = 'estudiante' AND u.activo = 1`).first(),
+        env.DB.prepare('SELECT COUNT(*) AS c FROM proyecto WHERE activo = 1').first(),
+        env.DB.prepare('SELECT COUNT(*) AS c FROM bloque_preguntas WHERE activo = 1').first(),
     ]);
 
     const totalPreguntasCount = totalPreguntas?.c ?? 0;
@@ -737,9 +737,9 @@ async function handleReports(request, env, session) {
                SELECT u.id,
                  CAST(COUNT(DISTINCT CASE WHEN pr.correcto = 1 THEN pr.pregunta_id END) AS REAL)
                  / ? * 100 AS pct
-               FROM usuarios u
-               JOIN usuario_roles r ON r.id = u.rol_id
-               LEFT JOIN progreso pr ON pr.usuario_id = u.id
+               FROM seguridad_usuario u
+               JOIN seguridad_rol r ON r.id = u.rol_id
+               LEFT JOIN bloque_progreso pr ON pr.usuario_id = u.id
                WHERE r.nombre = 'estudiante' AND u.activo = 1
                GROUP BY u.id
              )`
@@ -751,9 +751,9 @@ async function handleReports(request, env, session) {
         `SELECT p.id, p.texto, b.titulo AS bloque,
                 SUM(CASE WHEN pr.correcto = 0 THEN 1 ELSE 0 END) AS errores,
                 COUNT(pr.id) AS intentos
-         FROM preguntas p
-         JOIN bloques b ON b.id = p.bloque_id
-         LEFT JOIN progreso pr ON pr.pregunta_id = p.id
+         FROM bloque_preguntas p
+         JOIN bloque b ON b.id = p.bloque_id
+         LEFT JOIN bloque_progreso pr ON pr.pregunta_id = p.id
          WHERE p.activo = 1
          GROUP BY p.id
          ORDER BY errores DESC
@@ -770,10 +770,10 @@ async function handleReports(request, env, session) {
                     / (COUNT(DISTINCT u.id) * ?) * 100, 1
                   )
                 END AS avance_promedio
-         FROM proyectos proj
-         LEFT JOIN usuarios u ON u.proyecto_id = proj.id AND u.activo = 1
-         LEFT JOIN usuario_roles r ON r.id = u.rol_id AND r.nombre = 'estudiante'
-         LEFT JOIN progreso pr ON pr.usuario_id = u.id AND pr.correcto = 1
+         FROM proyecto proj
+         LEFT JOIN seguridad_usuario u ON u.proyecto_id = proj.id AND u.activo = 1
+         LEFT JOIN seguridad_rol r ON r.id = u.rol_id AND r.nombre = 'estudiante'
+         LEFT JOIN bloque_progreso pr ON pr.usuario_id = u.id AND pr.correcto = 1
          WHERE proj.activo = 1
          GROUP BY proj.id
          ORDER BY proj.nombre`
@@ -798,7 +798,7 @@ async function handleReports(request, env, session) {
 async function handleOpciones(request, env, session) {
     if (request.method === 'GET') {
         const rows = await env.DB.prepare(
-            `SELECT id, padre_id, nombre, icono, ruta, orden, activo FROM opciones ORDER BY orden, nombre`
+            `SELECT id, padre_id, nombre, icono, ruta, orden, activo FROM seguridad_menu ORDER BY orden, nombre`
         ).all();
         return ok({ opciones: rows.results });
     }
@@ -809,7 +809,7 @@ async function handleOpciones(request, env, session) {
         const { padre_id = null, nombre, icono = '', ruta = '', orden = 0 } = body;
         if (!nombre) return err('nombre es requerido');
         const result = await env.DB.prepare(
-            `INSERT INTO opciones (padre_id, nombre, icono, ruta, orden, creado_en, creado_por)
+            `INSERT INTO seguridad_menu (padre_id, nombre, icono, ruta, orden, creado_en, creado_por)
              VALUES (?, ?, ?, ?, ?, datetime('now', '-6 hours'), ?)`
         ).bind(padre_id, nombre, icono, ruta, orden, session.login ?? '').run();
         return ok({ id: result.meta.last_row_id, message: 'Opcion creada' }, 201);
@@ -837,15 +837,15 @@ async function handleOpcion(request, env, session, id) {
         if (padre_id !== undefined) { sets.push('padre_id = ?'); vals.push(padre_id); }
         if (!sets.length) return err('Nada que actualizar');
         vals.push(id);
-        await env.DB.prepare(`UPDATE opciones SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
+        await env.DB.prepare(`UPDATE seguridad_menu SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
         return ok({ message: 'Opcion actualizada' });
     }
 
     if (request.method === 'DELETE') {
-        const hijos = await env.DB.prepare('SELECT COUNT(*) AS c FROM opciones WHERE padre_id = ?').bind(id).first();
+        const hijos = await env.DB.prepare('SELECT COUNT(*) AS c FROM seguridad_menu WHERE padre_id = ?').bind(id).first();
         if (hijos?.c > 0) return err('No se puede eliminar una opcion con hijos', 409);
-        await env.DB.prepare('DELETE FROM opciones_x_rol WHERE opcion_id = ?').bind(id).run();
-        await env.DB.prepare('DELETE FROM opciones WHERE id = ?').bind(id).run();
+        await env.DB.prepare('DELETE FROM seguridad_menu_x_rol WHERE opcion_id = ?').bind(id).run();
+        await env.DB.prepare('DELETE FROM seguridad_menu WHERE id = ?').bind(id).run();
         return ok({ message: 'Opcion eliminada' });
     }
 
@@ -863,9 +863,9 @@ async function handleOpcionesXRol(request, env, session) {
         const rolId = url.searchParams.get('rol_id');
         let q = `SELECT oxr.id, oxr.rol_id, oxr.opcion_id, r.nombre AS rol_nombre,
                         o.nombre AS opcion_nombre, o.padre_id
-                 FROM opciones_x_rol oxr
-                 JOIN usuario_roles r ON r.id = oxr.rol_id
-                 JOIN opciones o ON o.id = oxr.opcion_id`;
+                 FROM seguridad_menu_x_rol oxr
+                 JOIN seguridad_rol r ON r.id = oxr.rol_id
+                 JOIN seguridad_menu o ON o.id = oxr.opcion_id`;
         const params = [];
         if (rolId) { q += ' WHERE oxr.rol_id = ?'; params.push(Number(rolId)); }
         q += ' ORDER BY r.nombre, o.orden';
@@ -879,7 +879,7 @@ async function handleOpcionesXRol(request, env, session) {
         if (!rol_id || !opcion_id) return err('rol_id y opcion_id son requeridos');
         try {
             const result = await env.DB.prepare(
-                `INSERT INTO opciones_x_rol (rol_id, opcion_id, creado_en, creado_por)
+                `INSERT INTO seguridad_menu_x_rol (rol_id, opcion_id, creado_en, creado_por)
                  VALUES (?, ?, datetime('now', '-6 hours'), ?)`
             ).bind(Number(rol_id), Number(opcion_id), session.login ?? '').run();
             return ok({ id: result.meta.last_row_id, message: 'Asignacion creada' }, 201);
@@ -893,7 +893,7 @@ async function handleOpcionesXRol(request, env, session) {
         const body = await request.json().catch(() => ({}));
         const { rol_id, opcion_id } = body;
         if (!rol_id || !opcion_id) return err('rol_id y opcion_id son requeridos');
-        await env.DB.prepare('DELETE FROM opciones_x_rol WHERE rol_id = ? AND opcion_id = ?')
+        await env.DB.prepare('DELETE FROM seguridad_menu_x_rol WHERE rol_id = ? AND opcion_id = ?')
             .bind(Number(rol_id), Number(opcion_id)).run();
         return ok({ message: 'Asignacion eliminada' });
     }
@@ -911,9 +911,9 @@ async function handleMisOpciones(request, env, session) {
     // N2 opciones assigned to this rol
     const n2Rows = await env.DB.prepare(
         `SELECT o.id, o.padre_id, o.nombre, o.icono, o.ruta, o.orden
-         FROM opciones o
-         JOIN opciones_x_rol oxr ON oxr.opcion_id = o.id
-         JOIN usuario_roles r ON r.id = oxr.rol_id
+         FROM seguridad_menu o
+         JOIN seguridad_menu_x_rol oxr ON oxr.opcion_id = o.id
+         JOIN seguridad_rol r ON r.id = oxr.rol_id
          WHERE r.nombre = ? AND o.activo = 1 AND o.padre_id IS NOT NULL
          ORDER BY o.orden, o.nombre`
     ).bind(session.rol).all();
@@ -925,7 +925,7 @@ async function handleMisOpciones(request, env, session) {
         const placeholders = padreIds.map(() => '?').join(',');
         const n1Rows = await env.DB.prepare(
             `SELECT id, NULL AS padre_id, nombre, icono, '' AS ruta, orden
-             FROM opciones WHERE id IN (${placeholders}) AND activo = 1
+             FROM seguridad_menu WHERE id IN (${placeholders}) AND activo = 1
              ORDER BY orden, nombre`
         ).bind(...padreIds).all();
         n1 = n1Rows.results;
