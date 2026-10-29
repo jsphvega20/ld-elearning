@@ -1,4 +1,4 @@
-﻿// _worker.js - Single bundled ESM worker for Cloudflare Pages
+// _worker.js - Single bundled ESM worker for Cloudflare Pages
 // All API routes handled here; static files delegated to env.ASSETS
 
 // ============================================================

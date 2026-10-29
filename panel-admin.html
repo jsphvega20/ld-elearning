@@ -47,7 +47,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
     </nav>
     <div class="sidebar-footer">
       <div class="sidebar-user"><strong id="nombre-usuario"></strong>Administrador</div>
-      <button class="btn btn-secondary btn-sm" id="btn-logout" style="width:100%">Cerrar sesion</button>
+      <button class="btn btn-secondary btn-sm" id="btn-logout" style="width:100%">Cerrar sesión</button>
     </div>
   </aside>
 
@@ -77,11 +77,11 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
       <!-- Usuarios -->
       <div id="section-usuarios" class="section">
         <div class="table-actions">
-          <input type="search" id="busqueda-usuarios" placeholder="Buscar por nombre, correo o login..." style="flex:1;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:.875rem">
-          <select class="filter" id="filtro-rol">
+          <input type="search" id="busqueda-usuarios" placeholder="Buscar por nombre, correo o login..." style="flex:2;min-width:200px;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:.875rem">
+          <select class="filter" id="filtro-rol" style="max-width:140px">
             <option value="">Todos los roles</option>
           </select>
-          <select class="filter" id="filtro-proyecto-usuario">
+          <select class="filter" id="filtro-proyecto-usuario" style="max-width:160px">
             <option value="">Todos los proyectos</option>
           </select>
           <button class="btn-icon" id="btn-nuevo-usuario" title="Nuevo usuario" style="width:34px;height:34px;background:var(--primary);color:#fff;border-color:var(--primary)">
@@ -114,14 +114,14 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
       <!-- Proyectos -->
       <div id="section-proyectos" class="section">
         <div class="table-actions" style="display:flex;gap:8px;align-items:center">
-          <input type="search" id="busqueda-proyectos" placeholder="Buscar por nombre o descripcion..." style="flex:1;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:.875rem">
+          <input type="search" id="busqueda-proyectos" placeholder="Buscar por nombre o descripción..." style="flex:1;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:.875rem">
           <button class="btn-icon" id="btn-nuevo-proyecto" title="Nuevo proyecto" style="width:34px;height:34px;background:var(--primary);color:#fff;border-color:var(--primary)">
             <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           </button>
         </div>
         <div class="card">
           <div class="table-wrap"><table>
-            <thead><tr><th>Nombre</th><th>Descripcion</th><th>Estado</th><th>Creado por</th><th>Actualizado por</th><th style="text-align:right">Acciones</th></tr></thead>
+            <thead><tr><th>Nombre</th><th>Descripción</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
             <tbody id="tabla-proyectos"></tbody>
           </table></div>
         </div>
@@ -158,7 +158,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
     <form id="form-usuario">
       <input type="hidden" id="usuario-id">
       <div class="form-group"><label>Nombre completo <span style="color:var(--danger)">*</span></label><input type="text" id="u-nombre" required></div>
-      <div class="form-group"><label>Correo electronico <span style="color:var(--danger)">*</span></label><input type="email" id="u-correo" required></div>
+      <div class="form-group"><label>Correo electrónico <span style="color:var(--danger)">*</span></label><input type="email" id="u-correo" required></div>
       <div class="form-group"><label>Login <span style="color:var(--danger)">*</span></label><input type="text" id="u-login" required autocomplete="off"></div>
       <div class="form-group">
         <label>Rol</label>
@@ -226,8 +226,8 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
     <h3 id="modal-proyecto-titulo">Nuevo proyecto</h3>
     <form id="form-proyecto">
       <input type="hidden" id="proyecto-id">
-      <div class="form-group"><label>Nombre</label><input type="text" id="p-nombre" required></div>
-      <div class="form-group"><label>Descripcion</label><textarea id="p-descripcion" rows="3"></textarea></div>
+      <div class="form-group"><label>Nombre <span style="color:var(--danger)">*</span></label><input type="text" id="p-nombre" required></div>
+      <div class="form-group"><label>Descripción</label><textarea id="p-descripcion" rows="3"></textarea></div>
       <div class="form-group">
         <label class="status-toggle">
           <input type="checkbox" id="p-activo" checked>
@@ -249,7 +249,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
     <h3>Nuevo bloque de contenido</h3>
     <form id="form-bloque">
       <div class="form-group"><label>Titulo</label><input type="text" id="b-titulo" required></div>
-      <div class="form-group"><label>Descripcion</label><textarea id="b-descripcion" rows="2"></textarea></div>
+      <div class="form-group"><label>Descripción</label><textarea id="b-descripcion" rows="2"></textarea></div>
       <div class="form-group"><label>Orden</label><input type="number" id="b-orden" value="0" min="0"></div>
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" id="btn-cancelar-bloque">Cancelar</button>
@@ -350,7 +350,7 @@ function filtrarYRenderUsuarios() {
       <td><span class="badge ${u.activo ? 'badge-success' : 'badge-danger'}">${u.activo ? 'Activo' : 'Inactivo'}</span></td>
       <td style="white-space:nowrap;text-align:right">
         <div style="display:inline-flex;gap:6px">
-          <button class="btn-icon" title="Reiniciar contrasena" onclick="reiniciarPassword(${u.id}, '${esc(u.nombre)}')">
+          <button class="btn-icon" title="Reiniciar contraseña" onclick="reiniciarPassword(${u.id}, '${esc(u.nombre)}')">
             <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.9L1 10"/></svg>
           </button>
           <button class="btn-icon" title="Editar" onclick="editarUsuario(${u.id})">
@@ -383,6 +383,8 @@ async function cargarDatosParaFiltros() {
     filtrosUsuariosPopulados = true;
     const selFiltro = document.getElementById('filtro-proyecto-usuario');
     const selModal = document.getElementById('u-proyecto');
+    selFiltro.innerHTML = '<option value="">Todos los proyectos</option>';
+    selModal.innerHTML = '<option value="">Sin proyecto</option>';
     proyectos.forEach(p => {
       selFiltro.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`;
       selModal.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`;
@@ -396,7 +398,7 @@ async function cargarDatosParaFiltros() {
     const selRolModal = document.getElementById('u-rol');
     selRolFiltro.innerHTML = '<option value="">Todos los roles</option>';
     selRolModal.innerHTML = '<option value="">Sin rol asignado</option>';
-    roles.forEach(r => {
+    roles.filter(r => r.nombre !== 'admin').forEach(r => {
       selRolFiltro.innerHTML += `<option value="${esc(r.nombre)}">${esc(r.nombre)}</option>`;
       selRolModal.innerHTML += `<option value="${esc(r.nombre)}">${esc(r.nombre)}</option>`;
     });
@@ -436,7 +438,7 @@ document.getElementById('form-usuario').addEventListener('submit', async e => {
     if (id) await apiCall('PUT', `/api/users/${id}`, payload);
     else await apiCall('POST', '/api/users', payload);
     document.getElementById('modal-usuario').classList.add('hidden');
-    showToast(id ? 'Usuario actualizado' : 'Usuario creado. Contrasena inicial: 12345678', 'ok');
+    showToast(id ? 'Usuario actualizado' : 'Usuario creado. Contraseña inicial: 12345678', 'ok');
     cargarUsuarios();
   } catch (err) { showToast(err.message, 'error'); }
 });
@@ -460,7 +462,7 @@ window.editarUsuario = async (id) => {
 };
 
 window.eliminarUsuario = (id, nombre) => {
-  showConfirm(`Eliminar a "${nombre}"? Esta accion no se puede deshacer.`, async () => {
+  showConfirm(`Eliminar a "${nombre}"? Esta acción no se puede deshacer.`, async () => {
     try {
       await apiCall('DELETE', `/api/users/${id}`);
       showToast('Usuario eliminado', 'ok');
@@ -470,10 +472,10 @@ window.eliminarUsuario = (id, nombre) => {
 };
 
 window.reiniciarPassword = (id, nombre) => {
-  showConfirm(`Reiniciar contrasena de "${nombre}"? Se establecera 12345678 y se pedira cambio al siguiente ingreso.`, async () => {
+  showConfirm(`Reiniciar contraseña de "${nombre}"? Se establecerá 12345678 y se pedirá cambio al siguiente ingreso.`, async () => {
     try {
       await apiCall('POST', `/api/users/${id}/reset-password`);
-      showToast('Contrasena reiniciada correctamente', 'ok');
+      showToast('Contraseña reiniciada correctamente', 'ok');
     } catch (err) { showToast(err.message, 'error'); }
   }, 'Reiniciar');
 };
@@ -516,7 +518,7 @@ async function cargarConteoOpcionesRol(rolId) {
     const d = await apiCall('GET', `/api/opciones-x-rol?rol_id=${rolId}`);
     const count = d.opciones ? d.opciones.length : 0;
     const el = document.getElementById(`opciones-count-${rolId}`);
-    if (el) el.textContent = count === 0 ? 'Sin opciones' : `${count} ${count === 1 ? 'opcion' : 'opciones'}`;
+    if (el) el.textContent = count === 0 ? 'Sin opciones' : `${count} ${count === 1 ? 'opción' : 'opciones'}`;
   } catch { /* silencioso */ }
 }
 
@@ -615,8 +617,6 @@ function filtrarYRenderProyectos() {
         <td><strong>${esc(p.nombre)}</strong></td>
         <td style="color:var(--fg-muted)">${esc(p.descripcion || '-')}</td>
         <td><span class="badge ${p.activo ? 'badge-success' : 'badge-danger'}">${p.activo ? 'Activo' : 'Inactivo'}</span></td>
-        <td style="font-size:.8rem;color:var(--fg-muted)">${p.creado_por ? `<span title="${esc(p.creado_en || '')}">${esc(p.creado_por)}</span>` : '-'}</td>
-        <td style="font-size:.8rem;color:var(--fg-muted)">${p.actualizado_por ? `<span title="${esc(p.actualizado_en || '')}">${esc(p.actualizado_por)}</span>` : '-'}</td>
         <td style="white-space:nowrap;text-align:right">
           <div style="display:inline-flex;gap:6px">
             <button class="btn-icon" title="Editar" onclick="editarProyecto(${p.id})">
