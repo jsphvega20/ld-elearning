@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Cambiar Contraseña - Dos Pinos</title>
+<title>Cambiar Contraseña - Logical Data</title>
 <link rel="stylesheet" href="/assets/app.css">
 <style>
   .strength-bar { height: 6px; border-radius: 3px; background: var(--border); margin-top: 6px; overflow: hidden; }
@@ -16,6 +16,7 @@
   .req-list li.met::before { content: '●'; color: var(--success); }
   .error-msg { background: var(--danger-bg); color: var(--danger); padding: 10px 14px; border-radius: 7px; font-size: .875rem; margin-bottom: 14px; display: none; }
   .error-msg.visible { display: block; }
+  .login-btn { display: block; width: auto; margin: 0 auto; padding: 10px 40px; }
 </style>
 </head>
 <body>
@@ -49,7 +50,7 @@
         <label for="password-confirmar">Confirmar contraseña</label>
         <input type="password" id="password-confirmar" required>
       </div>
-      <button type="submit" class="btn btn-primary login-btn" id="btn-cambiar">Cambiar y continuar</button>
+      <button type="submit" class="btn btn-primary login-btn" id="btn-cambiar">Cambiar Contraseña</button>
     </form>
   </div>
 </div>
@@ -103,7 +104,11 @@ document.getElementById('form-cambio').addEventListener('submit', async e => {
   const confirmar = document.getElementById('password-confirmar').value;
   const actual = document.getElementById('password-actual').value;
 
-  if (nueva.length < 8) { showError('La contraseña debe tener al menos 8 caracteres'); return; }
+  const reqs = checkReqs(nueva);
+  if (!reqs.len || !reqs.upper || !reqs.num || !reqs.special) {
+    showError('La contraseña debe cumplir todos los requisitos: 8 caracteres, mayúscula, número y carácter especial');
+    return;
+  }
   if (nueva !== confirmar) { showError('Las contraseñas no coinciden'); return; }
 
   const btn = document.getElementById('btn-cambiar');
@@ -124,7 +129,7 @@ document.getElementById('form-cambio').addEventListener('submit', async e => {
     const map = { admin: '/panel-admin.html', coordinador: '/panel-coordinador.html', gestor: '/panel-gestor.html', estudiante: '/panel-estudiante.html' };
     window.location.href = map[session.rol] || '/';
   } catch { showError('Error de conexión'); }
-  finally { btn.disabled = false; btn.textContent = 'Cambiar y continuar'; }
+  finally { btn.disabled = false; btn.textContent = 'Cambiar Contraseña'; }
 });
 </script>
 </body>
