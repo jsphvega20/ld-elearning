@@ -6,8 +6,6 @@
 <title>Logical Data E-Learning</title>
 <link rel="stylesheet" href="/assets/app.css">
 <style>
-  .error-msg { background: var(--danger-bg); color: var(--danger); padding: 10px 14px; border-radius: 7px; font-size: .875rem; margin-bottom: 14px; display: none; }
-  .error-msg.visible { display: block; }
   .password-wrapper { position: relative; }
   .password-wrapper input { padding-right: 40px; }
   .toggle-password { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--fg-muted); padding: 0; line-height: 1; display: flex; align-items: center; }
@@ -27,8 +25,6 @@
       <div class="tab active" data-tab="ingreso">Ingreso</div>
       <div class="tab" data-tab="admin">Administrador</div>
     </div>
-
-    <div id="msg-error" class="error-msg"></div>
 
     <!-- Tab: Ingreso (coordinador, gestor, estudiante) -->
     <form id="form-ingreso" autocomplete="off">
@@ -71,7 +67,7 @@
 </div>
 
 <script type="module">
-import { saveSession, getSession } from '/assets/app.js';
+import { saveSession, getSession, showToast } from '/assets/app.js';
 
 const existing = getSession();
 if (existing && !existing.primer_ingreso) {
@@ -99,16 +95,8 @@ document.querySelectorAll('.toggle-password').forEach(btn => {
   });
 });
 
-function clearError() {
-  const el = document.getElementById('msg-error');
-  el.textContent = '';
-  el.classList.remove('visible');
-}
-function showError(msg) {
-  const el = document.getElementById('msg-error');
-  el.textContent = msg;
-  el.classList.add('visible');
-}
+function clearError() {}
+function showError(msg) { showToast(msg, 'error'); }
 
 async function doLogin(payload, btn) {
   clearError();
