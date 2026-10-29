@@ -77,11 +77,11 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
       <!-- Usuarios -->
       <div id="section-usuarios" class="section">
         <div class="table-actions">
-          <input type="search" id="busqueda-usuarios" placeholder="Buscar por nombre, correo o login..." style="flex:2;min-width:200px;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:.875rem">
+          <input type="search" id="busqueda-usuarios" placeholder="Buscar por nombre, correo o login..." style="flex:2;min-width:190px;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:.875rem">
           <select class="filter" id="filtro-rol" style="max-width:140px">
             <option value="">Todos los roles</option>
           </select>
-          <select class="filter" id="filtro-proyecto-usuario" style="max-width:160px">
+          <select class="filter" id="filtro-proyecto-usuario" style="max-width:168px">
             <option value="">Todos los proyectos</option>
           </select>
           <button class="btn-icon" id="btn-nuevo-usuario" title="Nuevo usuario" style="width:34px;height:34px;background:var(--primary);color:#fff;border-color:var(--primary)">
@@ -405,6 +405,16 @@ async function cargarDatosParaFiltros() {
   }
 }
 
+function actualizarProyectoSegunRol() {
+  const rolNombre = document.getElementById('u-rol').value;
+  const rolEncontrado = roles.find(r => r.nombre === rolNombre);
+  const selProyecto = document.getElementById('u-proyecto');
+  const requiere = !rolEncontrado || rolEncontrado.requiere_proyecto !== 0;
+  selProyecto.disabled = !requiere;
+  selProyecto.style.opacity = requiere ? '' : '0.5';
+  if (!requiere) selProyecto.value = '';
+}
+
 document.getElementById('busqueda-usuarios').addEventListener('input', filtrarYRenderUsuarios);
 document.getElementById('filtro-rol').addEventListener('change', filtrarYRenderUsuarios);
 document.getElementById('filtro-proyecto-usuario').addEventListener('change', filtrarYRenderUsuarios);
@@ -417,21 +427,23 @@ document.getElementById('btn-nuevo-usuario').addEventListener('click', async () 
   document.getElementById('modal-usuario-titulo').textContent = 'Nuevo usuario';
   document.getElementById('modal-usuario').classList.remove('hidden');
   await cargarDatosParaFiltros();
+  actualizarProyectoSegunRol();
   setTimeout(() => document.getElementById('u-nombre').focus(), 50);
 });
 document.getElementById('btn-cancelar-usuario').addEventListener('click', () => document.getElementById('modal-usuario').classList.add('hidden'));
+document.getElementById('u-rol').addEventListener('change', actualizarProyectoSegunRol);
 
 document.getElementById('form-usuario').addEventListener('submit', async e => {
   e.preventDefault();
   const id = document.getElementById('usuario-id').value;
   const rolVal = document.getElementById('u-rol').value;
-  const proyVal = document.getElementById('u-proyecto').value;
+  const selProyecto = document.getElementById('u-proyecto');
   const payload = {
     nombre: document.getElementById('u-nombre').value,
     correo: document.getElementById('u-correo').value,
     login: document.getElementById('u-login').value,
     rol: rolVal || undefined,
-    proyecto_id: proyVal ? Number(proyVal) : undefined,
+    proyecto_id: (!selProyecto.disabled && selProyecto.value) ? Number(selProyecto.value) : undefined,
     activo: document.getElementById('u-activo').checked,
   };
   try {
@@ -453,7 +465,9 @@ window.editarUsuario = async (id) => {
     document.getElementById('u-correo').value = u.correo || '';
     document.getElementById('u-login').value = u.login || '';
     document.getElementById('u-rol').value = u.rol || '';
-    document.getElementById('u-proyecto').value = u.proyecto_id || '';
+    actualizarProyectoSegunRol();
+    const selProy = document.getElementById('u-proyecto');
+    if (!selProy.disabled) selProy.value = u.proyecto_id || '';
     document.getElementById('u-activo').checked = !!u.activo;
     document.getElementById('modal-usuario-titulo').textContent = 'Editar usuario';
     document.getElementById('modal-usuario').classList.remove('hidden');

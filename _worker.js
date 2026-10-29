@@ -252,18 +252,22 @@ async function handleMe(request, env, session) {
 async function handleRoles(request, env, session) {
     if (!['admin', 'coordinador'].includes(session.rol)) return err('Acceso denegado', 403);
     if (request.method === 'GET') {
-        const rows = await env.DB.prepare('SELECT id, nombre, activo FROM seguridad_rol ORDER BY id').all();
+        const rows = await env.DB.prepare(
+            `SELECT id, nombre, activo, requiere_proyecto FROM seguridad_rol WHERE nombre != 'admin' ORDER BY id`
+        ).all();
         return ok({ roles: rows.results });
     }
     if (request.method === 'POST') {
         if (session.rol !== 'admin') return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
-        const { nombre, activo = 1 } = body;
+        const { nombre, activo = 1, requiere_proyecto = 1 } = body;
         if (!nombre) return err('nombre es requerido');
         try {
             const r = await env.DB.prepare(
-                `INSERT INTO seguridad_rol (nombre, activo) VALUES (?, ?)`
-            ).bind(nombre.trim(), activo ? 1 : 0).run();
+                `INSERT INTO seguridad_rol (nombre, activo, requiere_proyecto, creado_por, actualizado_por)
+                 VALUES (?, ?, ?, ?, ?)`
+            ).bind(nombre.trim(), activo ? 1 : 0, requiere_proyecto ? 1 : 0,
+                   session.login ?? '', session.login ?? '').run();
             return ok({ id: r.meta.last_row_id, message: 'Rol creado' }, 201);
         } catch (e) {
             if (e.message?.includes('UNIQUE')) return err('Nombre de rol ya existe', 409);
@@ -276,18 +280,22 @@ async function handleRoles(request, env, session) {
 async function handleRol(request, env, session, id) {
     if (session.rol !== 'admin') return err('Acceso denegado', 403);
     if (request.method === 'GET') {
-        const row = await env.DB.prepare('SELECT id, nombre, activo FROM seguridad_rol WHERE id = ?').bind(id).first();
+        const row = await env.DB.prepare(
+            'SELECT id, nombre, activo, requiere_proyecto FROM seguridad_rol WHERE id = ?'
+        ).bind(id).first();
         if (!row) return err('Rol no encontrado', 404);
         return ok({ rol: row });
     }
     if (request.method === 'PUT') {
         const body = await request.json().catch(() => ({}));
-        const { nombre, activo } = body;
+        const { nombre, activo, requiere_proyecto } = body;
         const sets = [];
         const vals = [];
         if (nombre !== undefined) { sets.push('nombre = ?'); vals.push(nombre.trim()); }
         if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
+        if (requiere_proyecto !== undefined) { sets.push('requiere_proyecto = ?'); vals.push(requiere_proyecto ? 1 : 0); }
         if (!sets.length) return err('Nada que actualizar');
+        sets.push('actualizado_por = ?'); vals.push(session.login ?? '');
         vals.push(id);
         try {
             await env.DB.prepare(`UPDATE seguridad_rol SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
@@ -296,6 +304,18 @@ async function handleRol(request, env, session, id) {
             if (e.message?.includes('UNIQUE')) return err('Nombre de rol ya existe', 409);
             throw e;
         }
+    }
+    if (request.method === 'DELETE') {
+        const existing = await env.DB.prepare('SELECT nombre FROM seguridad_rol WHERE id = ?').bind(id).first();
+        if (!existing) return err('Rol no encontrado', 404);
+        if (existing.nombre === 'admin') return err('No se puede eliminar el rol administrador', 403);
+        const count = await env.DB.prepare(
+            'SELECT COUNT(*) AS c FROM seguridad_usuario WHERE rol_id = ?'
+        ).bind(id).first();
+        if ((count?.c ?? 0) > 0) return err('No se puede eliminar un rol con usuarios asignados', 409);
+        await env.DB.prepare('DELETE FROM seguridad_menu_x_rol WHERE rol_id = ?').bind(id).run();
+        await env.DB.prepare('DELETE FROM seguridad_rol WHERE id = ?').bind(id).run();
+        return ok({ message: 'Rol eliminado' });
     }
     return err('Method Not Allowed', 405);
 }
@@ -379,7 +399,8 @@ async function handleUsers(request, env, session) {
         if (!nombre) return err('nombre es requerido');
         if (!correo) return err('correo es requerido');
         if (!login) return err('login es requerido');
-        if (newRol && !['coordinador', 'gestor', 'estudiante'].includes(newRol)) return err('Rol invalido');
+        if (!newRol) return err('Rol es requerido');
+        if (!['coordinador', 'gestor', 'estudiante'].includes(newRol)) return err('Rol invalido');
 
         const hash = await hashPassword('12345678');
         try {
@@ -1024,43 +1045,43 @@ export default {
         }
 
         try {
-            if (path === '/api/setup') return handleSetup(request, env);
-            if (path === '/api/auth/login') return handleLogin(request, env);
-            if (path === '/api/auth/logout') return handleLogout(request, env, session, token);
-            if (path === '/api/auth/change-password') return handleChangePassword(request, env, session);
-            if (path === '/api/me') return handleMe(request, env, session);
-            if (path === '/api/roles') return handleRoles(request, env, session);
-            if (path === '/api/users') return handleUsers(request, env, session);
-            if (path === '/api/projects') return handleProjects(request, env, session);
-            if (path === '/api/blocks') return handleBlocks(request, env, session);
-            if (path === '/api/questions') return handleQuestions(request, env, session);
-            if (path === '/api/progress') return handleProgress(request, env, session);
-            if (path === '/api/reports') return handleReports(request, env, session);
+            if (path === '/api/setup') return await handleSetup(request, env);
+            if (path === '/api/auth/login') return await handleLogin(request, env);
+            if (path === '/api/auth/logout') return await handleLogout(request, env, session, token);
+            if (path === '/api/auth/change-password') return await handleChangePassword(request, env, session);
+            if (path === '/api/me') return await handleMe(request, env, session);
+            if (path === '/api/roles') return await handleRoles(request, env, session);
+            if (path === '/api/users') return await handleUsers(request, env, session);
+            if (path === '/api/projects') return await handleProjects(request, env, session);
+            if (path === '/api/blocks') return await handleBlocks(request, env, session);
+            if (path === '/api/questions') return await handleQuestions(request, env, session);
+            if (path === '/api/progress') return await handleProgress(request, env, session);
+            if (path === '/api/reports') return await handleReports(request, env, session);
 
             const userResetMatch = path.match(/^\/api\/users\/(\d+)\/reset-password$/);
-            if (userResetMatch) return handleUserResetPassword(request, env, session, Number(userResetMatch[1]));
+            if (userResetMatch) return await handleUserResetPassword(request, env, session, Number(userResetMatch[1]));
 
             const userMatch = path.match(/^\/api\/users\/(\d+)$/);
-            if (userMatch) return handleUser(request, env, session, Number(userMatch[1]));
+            if (userMatch) return await handleUser(request, env, session, Number(userMatch[1]));
 
             const rolMatch = path.match(/^\/api\/roles\/(\d+)$/);
-            if (rolMatch) return handleRol(request, env, session, Number(rolMatch[1]));
+            if (rolMatch) return await handleRol(request, env, session, Number(rolMatch[1]));
 
             const projectMatch = path.match(/^\/api\/projects\/(\d+)$/);
-            if (projectMatch) return handleProject(request, env, session, Number(projectMatch[1]));
+            if (projectMatch) return await handleProject(request, env, session, Number(projectMatch[1]));
 
             const blockMatch = path.match(/^\/api\/blocks\/(\d+)$/);
-            if (blockMatch) return handleBlock(request, env, session, Number(blockMatch[1]));
+            if (blockMatch) return await handleBlock(request, env, session, Number(blockMatch[1]));
 
             const questionMatch = path.match(/^\/api\/questions\/(\d+)$/);
-            if (questionMatch) return handleQuestion(request, env, session, Number(questionMatch[1]));
+            if (questionMatch) return await handleQuestion(request, env, session, Number(questionMatch[1]));
 
-            if (path === '/api/opciones') return handleOpciones(request, env, session);
-            if (path === '/api/opciones-x-rol') return handleOpcionesXRol(request, env, session);
-            if (path === '/api/mis-opciones') return handleMisOpciones(request, env, session);
+            if (path === '/api/opciones') return await handleOpciones(request, env, session);
+            if (path === '/api/opciones-x-rol') return await handleOpcionesXRol(request, env, session);
+            if (path === '/api/mis-opciones') return await handleMisOpciones(request, env, session);
 
             const opcionMatch = path.match(/^\/api\/opciones\/(\d+)$/);
-            if (opcionMatch) return handleOpcion(request, env, session, Number(opcionMatch[1]));
+            if (opcionMatch) return await handleOpcion(request, env, session, Number(opcionMatch[1]));
 
             return err('Not Found', 404);
         } catch (e) {
