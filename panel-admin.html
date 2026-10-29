@@ -94,10 +94,10 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
 
       <!-- Proyectos -->
       <div id="section-proyectos" class="section">
-        <div class="table-actions">
-          <button class="btn btn-primary btn-sm" id="btn-nuevo-proyecto" title="Nuevo proyecto">
-            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            Nuevo proyecto
+        <div class="table-actions" style="display:flex;gap:8px;align-items:center">
+          <input type="search" id="busqueda-proyectos" placeholder="Buscar por nombre o descripción..." style="flex:1;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:.875rem">
+          <button class="btn-icon" id="btn-nuevo-proyecto" title="Nuevo proyecto" style="width:34px;height:34px;background:var(--primary);color:#fff;border-color:var(--primary)">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           </button>
         </div>
         <div class="card">
@@ -368,12 +368,13 @@ window.eliminarUsuario = (id, nombre) => {
 };
 
 // Proyectos
-async function cargarProyectos() {
-  try {
-    const d = await apiCall('GET', '/api/projects');
-    proyectos = d.proyectos;
-    const tbody = document.getElementById('tabla-proyectos');
-    tbody.innerHTML = d.proyectos.map(p => `
+function filtrarYRenderProyectos() {
+  const q = document.getElementById('busqueda-proyectos').value.toLowerCase();
+  const lista = q ? proyectos.filter(p =>
+    p.nombre.toLowerCase().includes(q) || (p.descripcion || '').toLowerCase().includes(q)
+  ) : proyectos;
+  const tbody = document.getElementById('tabla-proyectos');
+  tbody.innerHTML = lista.map(p => `
       <tr>
         <td><strong>${esc(p.nombre)}</strong></td>
         <td style="color:var(--fg-muted)">${esc(p.descripcion || '-')}</td>
@@ -387,7 +388,21 @@ async function cargarProyectos() {
           </button>
         </td>
       </tr>`).join('');
+}
+
+async function cargarProyectos() {
+  try {
+    const d = await apiCall('GET', '/api/projects');
+    proyectos = d.proyectos;
+    filtrarYRenderProyectos();
   } catch (e) { showToast(e.message, 'error'); }
+}
+
+document.getElementById('busqueda-proyectos').addEventListener('input', filtrarYRenderProyectos);
+
+function abrirModalProyecto() {
+  document.getElementById('modal-proyecto').classList.remove('hidden');
+  setTimeout(() => document.getElementById('p-nombre').focus(), 50);
 }
 
 document.getElementById('btn-nuevo-proyecto').addEventListener('click', () => {
@@ -395,7 +410,7 @@ document.getElementById('btn-nuevo-proyecto').addEventListener('click', () => {
   document.getElementById('form-proyecto').reset();
   document.getElementById('p-activo').checked = true;
   document.getElementById('modal-proyecto-titulo').textContent = 'Nuevo proyecto';
-  document.getElementById('modal-proyecto').classList.remove('hidden');
+  abrirModalProyecto();
 });
 document.getElementById('btn-cancelar-proyecto').addEventListener('click', () => document.getElementById('modal-proyecto').classList.add('hidden'));
 
@@ -424,7 +439,7 @@ window.editarProyecto = (id) => {
   document.getElementById('p-descripcion').value = p.descripcion || '';
   document.getElementById('p-activo').checked = !!p.activo;
   document.getElementById('modal-proyecto-titulo').textContent = 'Editar proyecto';
-  document.getElementById('modal-proyecto').classList.remove('hidden');
+  abrirModalProyecto();
 };
 
 window.eliminarProyecto = (id, nombre) => {
