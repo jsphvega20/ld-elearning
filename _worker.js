@@ -1,4 +1,4 @@
-// _worker.js - Single bundled ESM worker for Cloudflare Pages
+﻿// _worker.js - Single bundled ESM worker for Cloudflare Pages
 // All API routes handled here; static files delegated to env.ASSETS
 
 // ============================================================
@@ -94,7 +94,7 @@ async function handleSetup(request, env) {
     if (body.token !== env.SETUP_TOKEN) return err('Token invalido', 403);
 
     const existing = await env.DB.prepare(
-        `SELECT u.id FROM usuarios u JOIN roles r ON r.id = u.rol_id WHERE r.nombre = ? LIMIT 1`
+        `SELECT u.id FROM usuarios u JOIN usuario_roles r ON r.id = u.rol_id WHERE r.nombre = ? LIMIT 1`
     ).bind('admin').first();
     if (existing) return err('El sistema ya fue inicializado', 409);
 
@@ -115,7 +115,7 @@ async function handleSetup(request, env) {
         stmts.push(
             env.DB.prepare(
                 `INSERT INTO usuarios (nombre, correo, login, password_hash, rol_id, proyecto_id, activo, primer_ingreso, creado_por, actualizado_por)
-                 VALUES (?, ?, ?, ?, (SELECT id FROM roles WHERE nombre = ?), ?, 1, ?, 'system', 'system')`
+                 VALUES (?, ?, ?, ?, (SELECT id FROM usuario_roles WHERE nombre = ?), ?, 1, ?, 'system', 'system')`
             ).bind(u.nombre, u.correo, u.login, hash, u.rol, u.proyecto_id, u.primer_ingreso)
         );
     }
@@ -137,13 +137,13 @@ async function handleLogin(request, env) {
     if (usuario) {
         row = await env.DB.prepare(
             `SELECT u.*, r.nombre AS rol FROM usuarios u
-             JOIN roles r ON r.id = u.rol_id
+             JOIN usuario_roles r ON r.id = u.rol_id
              WHERE u.login = ? AND r.nombre = ? LIMIT 1`
         ).bind(usuario, 'admin').first();
     } else if (correo) {
         row = await env.DB.prepare(
             `SELECT u.*, r.nombre AS rol FROM usuarios u
-             JOIN roles r ON r.id = u.rol_id
+             JOIN usuario_roles r ON r.id = u.rol_id
              WHERE u.correo = ? AND r.nombre != ? LIMIT 1`
         ).bind(correo, 'admin').first();
     } else {
@@ -193,7 +193,7 @@ async function handleChangePassword(request, env, session) {
 
     const row = await env.DB.prepare(
         `SELECT u.password_hash, r.nombre AS rol FROM usuarios u
-         JOIN roles r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
+         JOIN usuario_roles r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
     ).bind(session.userId).first();
     if (!row) return err('Usuario no encontrado', 404);
 
@@ -218,7 +218,7 @@ async function handleMe(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
     const row = await env.DB.prepare(
         `SELECT u.id, u.nombre, u.correo, u.login, r.nombre AS rol, u.proyecto_id, u.activo, u.primer_ingreso
-         FROM usuarios u JOIN roles r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
+         FROM usuarios u JOIN usuario_roles r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
     ).bind(session.userId).first();
     if (!row) return err('Usuario no encontrado', 404);
     return ok({ usuario: row });
@@ -230,7 +230,7 @@ async function handleMe(request, env, session) {
 async function handleRoles(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
     if (!['admin', 'coordinador'].includes(session.rol)) return err('Acceso denegado', 403);
-    const rows = await env.DB.prepare('SELECT id, nombre, activo FROM roles ORDER BY id').all();
+    const rows = await env.DB.prepare('SELECT id, nombre, activo FROM usuario_roles ORDER BY id').all();
     return ok({ roles: rows.results });
 }
 
@@ -249,7 +249,7 @@ async function handleUsers(request, env, session) {
                         p.nombre AS proyecto_nombre
                  FROM usuarios u
                  LEFT JOIN proyectos p ON p.id = u.proyecto_id
-                 JOIN roles r ON r.id = u.rol_id
+                 JOIN usuario_roles r ON r.id = u.rol_id
                  WHERE u.proyecto_id = ? AND r.nombre = 'estudiante'
                  ORDER BY u.nombre`
             ).bind(proyectoId).all();
@@ -261,7 +261,7 @@ async function handleUsers(request, env, session) {
                             p.nombre AS proyecto_nombre
                      FROM usuarios u
                      LEFT JOIN proyectos p ON p.id = u.proyecto_id
-                     JOIN roles r ON r.id = u.rol_id
+                     JOIN usuario_roles r ON r.id = u.rol_id
                      WHERE r.nombre != 'admin'`;
             const params = [];
             if (proyecto) { q += ' AND u.proyecto_id = ?'; params.push(Number(proyecto)); }
@@ -305,7 +305,7 @@ async function handleUsers(request, env, session) {
             const result = await env.DB.prepare(
                 `INSERT INTO usuarios (nombre, correo, login, password_hash, rol_id, proyecto_id, activo, primer_ingreso,
                  creado_en, actualizado_en, creado_por, actualizado_por)
-                 VALUES (?, ?, ?, ?, (SELECT id FROM roles WHERE nombre = ?), ?, ?, 1,
+                 VALUES (?, ?, ?, ?, (SELECT id FROM usuario_roles WHERE nombre = ?), ?, ?, 1,
                  datetime('now', '-6 hours'), datetime('now', '-6 hours'), ?, ?)`
             ).bind(nombre, correo ?? null, login ?? null, hash, newRol, proyecto_id ?? null, activo ? 1 : 0,
                    session.login ?? '', session.login ?? '').run();
@@ -331,7 +331,7 @@ async function handleUser(request, env, session, id) {
         const { nombre, correo, rol, proyecto_id, activo } = body;
 
         const existing = await env.DB.prepare(
-            `SELECT u.id, r.nombre AS rol FROM usuarios u JOIN roles r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
+            `SELECT u.id, r.nombre AS rol FROM usuarios u JOIN usuario_roles r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
         ).bind(id).first();
         if (!existing) return err('Usuario no encontrado', 404);
         if (existing.rol === 'admin') return err('No se puede modificar el administrador', 403);
@@ -340,7 +340,7 @@ async function handleUser(request, env, session, id) {
         const vals = [];
         if (nombre !== undefined) { sets.push('nombre = ?'); vals.push(nombre); }
         if (correo !== undefined) { sets.push('correo = ?'); vals.push(correo); }
-        if (rol !== undefined) { sets.push('rol_id = (SELECT id FROM roles WHERE nombre = ?)'); vals.push(rol); }
+        if (rol !== undefined) { sets.push('rol_id = (SELECT id FROM usuario_roles WHERE nombre = ?)'); vals.push(rol); }
         if (proyecto_id !== undefined) { sets.push('proyecto_id = ?'); vals.push(proyecto_id); }
         if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
         sets.push("actualizado_en = datetime('now', '-6 hours')");
@@ -354,7 +354,7 @@ async function handleUser(request, env, session, id) {
     if (request.method === 'DELETE') {
         if (session.rol !== 'admin') return err('Acceso denegado', 403);
         const row = await env.DB.prepare(
-            `SELECT r.nombre AS rol FROM usuarios u JOIN roles r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
+            `SELECT r.nombre AS rol FROM usuarios u JOIN usuario_roles r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
         ).bind(id).first();
         if (!row) return err('Usuario no encontrado', 404);
         if (row.rol === 'admin') return err('No se puede eliminar el administrador', 403);
@@ -378,7 +378,7 @@ async function handleProjects(request, env, session) {
                     COUNT(DISTINCT CASE WHEN r.nombre = 'gestor' THEN u.id END) AS gestores
              FROM proyectos p
              LEFT JOIN usuarios u ON u.proyecto_id = p.id AND u.activo = 1
-             LEFT JOIN roles r ON r.id = u.rol_id
+             LEFT JOIN usuario_roles r ON r.id = u.rol_id
              GROUP BY p.id ORDER BY p.nombre`
         ).all();
         return ok({ proyectos: rows.results });
@@ -587,7 +587,7 @@ async function handleProgress(request, env, session) {
                         (SELECT COUNT(*) FROM preguntas WHERE activo = 1) AS total
                  FROM usuarios u
                  LEFT JOIN progreso pr ON pr.usuario_id = u.id
-                 JOIN roles r ON r.id = u.rol_id
+                 JOIN usuario_roles r ON r.id = u.rol_id
                  WHERE u.proyecto_id = ? AND r.nombre = 'estudiante' AND u.activo = 1
                  GROUP BY u.id ORDER BY u.nombre`
             ).bind(proyectoId).all();
@@ -603,7 +603,7 @@ async function handleProgress(request, env, session) {
                      FROM usuarios u
                      LEFT JOIN proyectos p ON p.id = u.proyecto_id
                      LEFT JOIN progreso pr ON pr.usuario_id = u.id
-                     JOIN roles r ON r.id = u.rol_id
+                     JOIN usuario_roles r ON r.id = u.rol_id
                      WHERE r.nombre = 'estudiante'`;
             const params = [];
             if (proyectoFilter) { q += ' AND u.proyecto_id = ?'; params.push(Number(proyectoFilter)); }
@@ -659,8 +659,8 @@ async function handleReports(request, env, session) {
     if (!['admin', 'coordinador'].includes(session.rol)) return err('Acceso denegado', 403);
 
     const [totalUsuarios, totalEstudiantes, totalProyectos, totalPreguntas] = await Promise.all([
-        env.DB.prepare(`SELECT COUNT(*) AS c FROM usuarios u JOIN roles r ON r.id = u.rol_id WHERE r.nombre != 'admin'`).first(),
-        env.DB.prepare(`SELECT COUNT(*) AS c FROM usuarios u JOIN roles r ON r.id = u.rol_id WHERE r.nombre = 'estudiante' AND u.activo = 1`).first(),
+        env.DB.prepare(`SELECT COUNT(*) AS c FROM usuarios u JOIN usuario_roles r ON r.id = u.rol_id WHERE r.nombre != 'admin'`).first(),
+        env.DB.prepare(`SELECT COUNT(*) AS c FROM usuarios u JOIN usuario_roles r ON r.id = u.rol_id WHERE r.nombre = 'estudiante' AND u.activo = 1`).first(),
         env.DB.prepare('SELECT COUNT(*) AS c FROM proyectos WHERE activo = 1').first(),
         env.DB.prepare('SELECT COUNT(*) AS c FROM preguntas WHERE activo = 1').first(),
     ]);
@@ -675,7 +675,7 @@ async function handleReports(request, env, session) {
                  CAST(COUNT(DISTINCT CASE WHEN pr.correcto = 1 THEN pr.pregunta_id END) AS REAL)
                  / ? * 100 AS pct
                FROM usuarios u
-               JOIN roles r ON r.id = u.rol_id
+               JOIN usuario_roles r ON r.id = u.rol_id
                LEFT JOIN progreso pr ON pr.usuario_id = u.id
                WHERE r.nombre = 'estudiante' AND u.activo = 1
                GROUP BY u.id
@@ -709,7 +709,7 @@ async function handleReports(request, env, session) {
                 END AS avance_promedio
          FROM proyectos proj
          LEFT JOIN usuarios u ON u.proyecto_id = proj.id AND u.activo = 1
-         LEFT JOIN roles r ON r.id = u.rol_id AND r.nombre = 'estudiante'
+         LEFT JOIN usuario_roles r ON r.id = u.rol_id AND r.nombre = 'estudiante'
          LEFT JOIN progreso pr ON pr.usuario_id = u.id AND pr.correcto = 1
          WHERE proj.activo = 1
          GROUP BY proj.id
@@ -787,3 +787,4 @@ export default {
         }
     },
 };
+
