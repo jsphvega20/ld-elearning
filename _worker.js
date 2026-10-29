@@ -62,9 +62,9 @@ function cors() {
 // ============================================================
 const SESSION_TTL = 86400;
 
-async function createSession(kv, userId, rol, proyectoId) {
+async function createSession(kv, userId, rol, proyectoId, login) {
     const token = randomToken(32);
-    const data = { userId, rol, proyectoId: proyectoId ?? null };
+    const data = { userId, rol, proyectoId: proyectoId ?? null, login: login ?? '' };
     await kv.put(`session:${token}`, JSON.stringify(data), { expirationTtl: SESSION_TTL });
     return token;
 }
@@ -91,30 +91,32 @@ function tokenFromRequest(request) {
 async function handleSetup(request, env) {
     if (request.method !== 'POST') return err('Method Not Allowed', 405);
     const body = await request.json().catch(() => ({}));
-    if (body.token !== env.SETUP_TOKEN) return err('Token inválido', 403);
+    if (body.token !== env.SETUP_TOKEN) return err('Token invalido', 403);
 
-    const existing = await env.DB.prepare('SELECT id FROM usuarios WHERE rol = ? LIMIT 1')
-        .bind('admin').first();
+    const existing = await env.DB.prepare(
+        `SELECT u.id FROM usuarios u JOIN roles r ON r.id = u.rol_id WHERE r.nombre = ? LIMIT 1`
+    ).bind('admin').first();
     if (existing) return err('El sistema ya fue inicializado', 409);
 
     const users = [
-        { nombre: 'Administrador',  correo: null,                     usuario: 'logical',           password: 'P@ssword.2026', rol: 'admin',       proyecto_id: null, primer_ingreso: 0 },
-        { nombre: 'Coordinador LD', correo: 'coordinador@ld.co.cr',   usuario: null,                password: '12345678',       rol: 'coordinador', proyecto_id: null, primer_ingreso: 1 },
-        { nombre: 'Gestor DP',      correo: 'gestor@ld.co.cr',        usuario: null,                password: '12345678',       rol: 'gestor',      proyecto_id: 1,    primer_ingreso: 1 },
-        { nombre: 'Estudiante DP',  correo: 'estudiante@ld.co.cr',    usuario: null,                password: '12345678',       rol: 'estudiante',  proyecto_id: 1,    primer_ingreso: 1 },
+        { nombre: 'Administrador',  correo: null,                   login: 'logical',     password: 'P@ssword.2026', rol: 'admin',       proyecto_id: null, primer_ingreso: 0 },
+        { nombre: 'Coordinador LD', correo: 'coordinador@ld.co.cr', login: null,          password: '12345678',       rol: 'coordinador', proyecto_id: null, primer_ingreso: 1 },
+        { nombre: 'Gestor DP',      correo: 'gestor@ld.co.cr',      login: null,          password: '12345678',       rol: 'gestor',      proyecto_id: 1,    primer_ingreso: 1 },
+        { nombre: 'Estudiante DP',  correo: 'estudiante@ld.co.cr',  login: null,          password: '12345678',       rol: 'estudiante',  proyecto_id: 1,    primer_ingreso: 1 },
     ];
 
-    await env.DB.prepare('INSERT INTO proyectos (nombre, descripcion) VALUES (?, ?)')
-        .bind('Dos Pinos - Demo', 'Proyecto de prueba inicial').run();
+    await env.DB.prepare(
+        `INSERT INTO proyectos (nombre, descripcion, creado_en, actualizado_en) VALUES (?, ?, datetime('now', '-6 hours'), datetime('now', '-6 hours'))`
+    ).bind('Dos Pinos - Demo', 'Proyecto de prueba inicial').run();
 
     const stmts = [];
     for (const u of users) {
         const hash = await hashPassword(u.password);
         stmts.push(
             env.DB.prepare(
-                `INSERT INTO usuarios (nombre, correo, usuario, password_hash, rol, proyecto_id, activo, primer_ingreso)
-                 VALUES (?, ?, ?, ?, ?, ?, 1, ?)`
-            ).bind(u.nombre, u.correo, u.usuario, hash, u.rol, u.proyecto_id, u.primer_ingreso)
+                `INSERT INTO usuarios (nombre, correo, login, password_hash, rol_id, proyecto_id, activo, primer_ingreso, creado_por, actualizado_por)
+                 VALUES (?, ?, ?, ?, (SELECT id FROM roles WHERE nombre = ?), ?, 1, ?, 'system', 'system')`
+            ).bind(u.nombre, u.correo, u.login, hash, u.rol, u.proyecto_id, u.primer_ingreso)
         );
     }
 
@@ -129,15 +131,21 @@ async function handleLogin(request, env) {
     if (request.method !== 'POST') return err('Method Not Allowed', 405);
     const body = await request.json().catch(() => ({}));
     const { correo, usuario, password } = body;
-    if (!password) return err('Contraseña requerida');
+    if (!password) return err('Contrasena requerida');
 
     let row;
     if (usuario) {
-        row = await env.DB.prepare('SELECT * FROM usuarios WHERE usuario = ? AND rol = ? LIMIT 1')
-            .bind(usuario, 'admin').first();
+        row = await env.DB.prepare(
+            `SELECT u.*, r.nombre AS rol FROM usuarios u
+             JOIN roles r ON r.id = u.rol_id
+             WHERE u.login = ? AND r.nombre = ? LIMIT 1`
+        ).bind(usuario, 'admin').first();
     } else if (correo) {
-        row = await env.DB.prepare('SELECT * FROM usuarios WHERE correo = ? AND rol != ? LIMIT 1')
-            .bind(correo, 'admin').first();
+        row = await env.DB.prepare(
+            `SELECT u.*, r.nombre AS rol FROM usuarios u
+             JOIN roles r ON r.id = u.rol_id
+             WHERE u.correo = ? AND r.nombre != ? LIMIT 1`
+        ).bind(correo, 'admin').first();
     } else {
         return err('Correo o usuario requerido');
     }
@@ -148,14 +156,14 @@ async function handleLogin(request, env) {
     const valid = await verifyPassword(password, row.password_hash);
     if (!valid) return err('Credenciales incorrectas', 401);
 
-    const token = await createSession(env.SESSIONS, row.id, row.rol, row.proyecto_id);
+    const token = await createSession(env.SESSIONS, row.id, row.rol, row.proyecto_id, row.login ?? '');
     return ok({
         token,
         usuario: {
             id: row.id,
             nombre: row.nombre,
             correo: row.correo,
-            usuario: row.usuario,
+            login: row.login,
             rol: row.rol,
             proyecto_id: row.proyecto_id,
             primer_ingreso: row.primer_ingreso === 1,
@@ -169,7 +177,7 @@ async function handleLogin(request, env) {
 async function handleLogout(request, env, session, token) {
     if (request.method !== 'POST') return err('Method Not Allowed', 405);
     if (token) await deleteSession(env.SESSIONS, token);
-    return ok({ message: 'Sesión cerrada' });
+    return ok({ message: 'Sesion cerrada' });
 }
 
 // ============================================================
@@ -181,23 +189,26 @@ async function handleChangePassword(request, env, session) {
     const { password_actual, password_nueva } = body;
 
     if (!password_nueva || password_nueva.length < 8)
-        return err('La contraseña debe tener al menos 8 caracteres');
+        return err('La contrasena debe tener al menos 8 caracteres');
 
-    const row = await env.DB.prepare('SELECT password_hash, rol FROM usuarios WHERE id = ? LIMIT 1')
-        .bind(session.userId).first();
+    const row = await env.DB.prepare(
+        `SELECT u.password_hash, r.nombre AS rol FROM usuarios u
+         JOIN roles r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
+    ).bind(session.userId).first();
     if (!row) return err('Usuario no encontrado', 404);
 
     if (row.rol === 'admin' && password_actual) {
         const valid = await verifyPassword(password_actual, row.password_hash);
-        if (!valid) return err('Contraseña actual incorrecta', 401);
+        if (!valid) return err('Contrasena actual incorrecta', 401);
     }
 
     const hash = await hashPassword(password_nueva);
     await env.DB.prepare(
-        "UPDATE usuarios SET password_hash = ?, primer_ingreso = 0, actualizado_en = datetime('now') WHERE id = ?"
-    ).bind(hash, session.userId).run();
+        `UPDATE usuarios SET password_hash = ?, primer_ingreso = 0,
+         actualizado_en = datetime('now', '-6 hours'), actualizado_por = ? WHERE id = ?`
+    ).bind(hash, session.login ?? '', session.userId).run();
 
-    return ok({ message: 'Contraseña actualizada correctamente' });
+    return ok({ message: 'Contrasena actualizada correctamente' });
 }
 
 // ============================================================
@@ -206,10 +217,21 @@ async function handleChangePassword(request, env, session) {
 async function handleMe(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
     const row = await env.DB.prepare(
-        'SELECT id, nombre, correo, usuario, rol, proyecto_id, activo, primer_ingreso FROM usuarios WHERE id = ? LIMIT 1'
+        `SELECT u.id, u.nombre, u.correo, u.login, r.nombre AS rol, u.proyecto_id, u.activo, u.primer_ingreso
+         FROM usuarios u JOIN roles r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
     ).bind(session.userId).first();
     if (!row) return err('Usuario no encontrado', 404);
     return ok({ usuario: row });
+}
+
+// ============================================================
+// API: /api/roles  (GET, authed)
+// ============================================================
+async function handleRoles(request, env, session) {
+    if (request.method !== 'GET') return err('Method Not Allowed', 405);
+    if (!['admin', 'coordinador'].includes(session.rol)) return err('Acceso denegado', 403);
+    const rows = await env.DB.prepare('SELECT id, nombre, activo FROM roles ORDER BY id').all();
+    return ok({ roles: rows.results });
 }
 
 // ============================================================
@@ -223,23 +245,27 @@ async function handleUsers(request, env, session) {
         let rows;
         if (rol === 'gestor') {
             rows = await env.DB.prepare(
-                `SELECT u.id, u.nombre, u.correo, u.rol, u.proyecto_id, u.activo, u.primer_ingreso,
+                `SELECT u.id, u.nombre, u.correo, r.nombre AS rol, u.proyecto_id, u.activo, u.primer_ingreso,
                         p.nombre AS proyecto_nombre
-                 FROM usuarios u LEFT JOIN proyectos p ON p.id = u.proyecto_id
-                 WHERE u.proyecto_id = ? AND u.rol = 'estudiante'
+                 FROM usuarios u
+                 LEFT JOIN proyectos p ON p.id = u.proyecto_id
+                 JOIN roles r ON r.id = u.rol_id
+                 WHERE u.proyecto_id = ? AND r.nombre = 'estudiante'
                  ORDER BY u.nombre`
             ).bind(proyectoId).all();
         } else if (ALLOWED.includes(rol)) {
             const url = new URL(request.url);
             const proyecto = url.searchParams.get('proyecto_id');
             const rolFilter = url.searchParams.get('rol');
-            let q = `SELECT u.id, u.nombre, u.correo, u.usuario, u.rol, u.proyecto_id, u.activo, u.primer_ingreso,
+            let q = `SELECT u.id, u.nombre, u.correo, u.login, r.nombre AS rol, u.proyecto_id, u.activo, u.primer_ingreso,
                             p.nombre AS proyecto_nombre
-                     FROM usuarios u LEFT JOIN proyectos p ON p.id = u.proyecto_id
-                     WHERE u.rol != 'admin'`;
+                     FROM usuarios u
+                     LEFT JOIN proyectos p ON p.id = u.proyecto_id
+                     JOIN roles r ON r.id = u.rol_id
+                     WHERE r.nombre != 'admin'`;
             const params = [];
             if (proyecto) { q += ' AND u.proyecto_id = ?'; params.push(Number(proyecto)); }
-            if (rolFilter) { q += ' AND u.rol = ?'; params.push(rolFilter); }
+            if (rolFilter) { q += ' AND r.nombre = ?'; params.push(rolFilter); }
             q += ' ORDER BY u.nombre';
             rows = await env.DB.prepare(q).bind(...params).all();
         } else {
@@ -267,22 +293,25 @@ async function handleUsers(request, env, session) {
     if (request.method === 'POST') {
         if (!ALLOWED.includes(rol)) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
-        const { nombre, correo, usuario, rol: newRol, proyecto_id, activo = 1 } = body;
+        const { nombre, correo, login, rol: newRol, proyecto_id, activo = 1 } = body;
 
         if (!nombre || !newRol) return err('nombre y rol son requeridos');
-        if (!['coordinador', 'gestor', 'estudiante'].includes(newRol)) return err('Rol inválido');
+        if (!['coordinador', 'gestor', 'estudiante'].includes(newRol)) return err('Rol invalido');
         if ((newRol === 'gestor' || newRol === 'estudiante') && !proyecto_id)
             return err('proyecto_id requerido para este rol');
 
         const hash = await hashPassword('12345678');
         try {
             const result = await env.DB.prepare(
-                `INSERT INTO usuarios (nombre, correo, usuario, password_hash, rol, proyecto_id, activo, primer_ingreso)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, 1)`
-            ).bind(nombre, correo ?? null, usuario ?? null, hash, newRol, proyecto_id ?? null, activo ? 1 : 0).run();
+                `INSERT INTO usuarios (nombre, correo, login, password_hash, rol_id, proyecto_id, activo, primer_ingreso,
+                 creado_en, actualizado_en, creado_por, actualizado_por)
+                 VALUES (?, ?, ?, ?, (SELECT id FROM roles WHERE nombre = ?), ?, ?, 1,
+                 datetime('now', '-6 hours'), datetime('now', '-6 hours'), ?, ?)`
+            ).bind(nombre, correo ?? null, login ?? null, hash, newRol, proyecto_id ?? null, activo ? 1 : 0,
+                   session.login ?? '', session.login ?? '').run();
             return ok({ id: result.meta.last_row_id, message: 'Usuario creado' }, 201);
         } catch (e) {
-            if (e.message?.includes('UNIQUE')) return err('Correo o usuario ya registrado', 409);
+            if (e.message?.includes('UNIQUE')) return err('Correo o login ya registrado', 409);
             throw e;
         }
     }
@@ -301,7 +330,9 @@ async function handleUser(request, env, session, id) {
         const body = await request.json().catch(() => ({}));
         const { nombre, correo, rol, proyecto_id, activo } = body;
 
-        const existing = await env.DB.prepare('SELECT id, rol FROM usuarios WHERE id = ? LIMIT 1').bind(id).first();
+        const existing = await env.DB.prepare(
+            `SELECT u.id, r.nombre AS rol FROM usuarios u JOIN roles r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
+        ).bind(id).first();
         if (!existing) return err('Usuario no encontrado', 404);
         if (existing.rol === 'admin') return err('No se puede modificar el administrador', 403);
 
@@ -309,10 +340,11 @@ async function handleUser(request, env, session, id) {
         const vals = [];
         if (nombre !== undefined) { sets.push('nombre = ?'); vals.push(nombre); }
         if (correo !== undefined) { sets.push('correo = ?'); vals.push(correo); }
-        if (rol !== undefined) { sets.push('rol = ?'); vals.push(rol); }
+        if (rol !== undefined) { sets.push('rol_id = (SELECT id FROM roles WHERE nombre = ?)'); vals.push(rol); }
         if (proyecto_id !== undefined) { sets.push('proyecto_id = ?'); vals.push(proyecto_id); }
         if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
-        sets.push("actualizado_en = datetime('now')");
+        sets.push("actualizado_en = datetime('now', '-6 hours')");
+        sets.push('actualizado_por = ?'); vals.push(session.login ?? '');
         vals.push(id);
 
         await env.DB.prepare(`UPDATE usuarios SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
@@ -321,7 +353,9 @@ async function handleUser(request, env, session, id) {
 
     if (request.method === 'DELETE') {
         if (session.rol !== 'admin') return err('Acceso denegado', 403);
-        const row = await env.DB.prepare('SELECT rol FROM usuarios WHERE id = ? LIMIT 1').bind(id).first();
+        const row = await env.DB.prepare(
+            `SELECT r.nombre AS rol FROM usuarios u JOIN roles r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
+        ).bind(id).first();
         if (!row) return err('Usuario no encontrado', 404);
         if (row.rol === 'admin') return err('No se puede eliminar el administrador', 403);
 
@@ -340,9 +374,11 @@ async function handleProjects(request, env, session) {
     if (request.method === 'GET') {
         const rows = await env.DB.prepare(
             `SELECT p.id, p.nombre, p.descripcion, p.activo, p.creado_en,
-                    COUNT(DISTINCT CASE WHEN u.rol = 'estudiante' THEN u.id END) AS estudiantes,
-                    COUNT(DISTINCT CASE WHEN u.rol = 'gestor' THEN u.id END) AS gestores
-             FROM proyectos p LEFT JOIN usuarios u ON u.proyecto_id = p.id AND u.activo = 1
+                    COUNT(DISTINCT CASE WHEN r.nombre = 'estudiante' THEN u.id END) AS estudiantes,
+                    COUNT(DISTINCT CASE WHEN r.nombre = 'gestor' THEN u.id END) AS gestores
+             FROM proyectos p
+             LEFT JOIN usuarios u ON u.proyecto_id = p.id AND u.activo = 1
+             LEFT JOIN roles r ON r.id = u.rol_id
              GROUP BY p.id ORDER BY p.nombre`
         ).all();
         return ok({ proyectos: rows.results });
@@ -353,8 +389,9 @@ async function handleProjects(request, env, session) {
         const body = await request.json().catch(() => ({}));
         const { nombre, descripcion = '' } = body;
         if (!nombre) return err('nombre es requerido');
-        const result = await env.DB.prepare('INSERT INTO proyectos (nombre, descripcion) VALUES (?, ?)')
-            .bind(nombre, descripcion).run();
+        const result = await env.DB.prepare(
+            `INSERT INTO proyectos (nombre, descripcion, creado_en, actualizado_en) VALUES (?, ?, datetime('now', '-6 hours'), datetime('now', '-6 hours'))`
+        ).bind(nombre, descripcion).run();
         return ok({ id: result.meta.last_row_id, message: 'Proyecto creado' }, 201);
     }
 
@@ -374,7 +411,7 @@ async function handleProject(request, env, session, id) {
         if (nombre !== undefined) { sets.push('nombre = ?'); vals.push(nombre); }
         if (descripcion !== undefined) { sets.push('descripcion = ?'); vals.push(descripcion); }
         if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
-        sets.push("actualizado_en = datetime('now')");
+        sets.push("actualizado_en = datetime('now', '-6 hours')");
         vals.push(id);
         await env.DB.prepare(`UPDATE proyectos SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
         return ok({ message: 'Proyecto actualizado' });
@@ -410,8 +447,9 @@ async function handleBlocks(request, env, session) {
         const body = await request.json().catch(() => ({}));
         const { titulo, descripcion = '', orden = 0 } = body;
         if (!titulo) return err('titulo es requerido');
-        const result = await env.DB.prepare('INSERT INTO bloques (titulo, descripcion, orden) VALUES (?, ?, ?)')
-            .bind(titulo, descripcion, orden).run();
+        const result = await env.DB.prepare(
+            `INSERT INTO bloques (titulo, descripcion, orden, actualizado_en) VALUES (?, ?, ?, datetime('now', '-6 hours'))`
+        ).bind(titulo, descripcion, orden).run();
         return ok({ id: result.meta.last_row_id, message: 'Bloque creado' }, 201);
     }
 
@@ -433,7 +471,7 @@ async function handleBlock(request, env, session, id) {
         if (contenido !== undefined) { sets.push('contenido = ?'); vals.push(contenido); }
         if (orden !== undefined) { sets.push('orden = ?'); vals.push(orden); }
         if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
-        sets.push("actualizado_en = datetime('now')");
+        sets.push("actualizado_en = datetime('now', '-6 hours')");
         vals.push(id);
         await env.DB.prepare(`UPDATE bloques SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
         return ok({ message: 'Bloque actualizado' });
@@ -478,8 +516,8 @@ async function handleQuestions(request, env, session) {
         if (!bloque_id || !texto || respuesta_correcta === undefined)
             return err('bloque_id, texto y respuesta_correcta son requeridos');
         const result = await env.DB.prepare(
-            `INSERT INTO preguntas (bloque_id, texto, tipo, opciones, respuesta_correcta, orden)
-             VALUES (?, ?, ?, ?, ?, ?)`
+            `INSERT INTO preguntas (bloque_id, texto, tipo, opciones, respuesta_correcta, orden, actualizado_en)
+             VALUES (?, ?, ?, ?, ?, ?, datetime('now', '-6 hours'))`
         ).bind(bloque_id, texto, tipo, JSON.stringify(opciones), String(respuesta_correcta), orden).run();
         return ok({ id: result.meta.last_row_id, message: 'Pregunta creada' }, 201);
     }
@@ -503,7 +541,7 @@ async function handleQuestion(request, env, session, id) {
         if (respuesta_correcta !== undefined) { sets.push('respuesta_correcta = ?'); vals.push(String(respuesta_correcta)); }
         if (orden !== undefined) { sets.push('orden = ?'); vals.push(orden); }
         if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
-        sets.push("actualizado_en = datetime('now')");
+        sets.push("actualizado_en = datetime('now', '-6 hours')");
         vals.push(id);
         await env.DB.prepare(`UPDATE preguntas SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
         return ok({ message: 'Pregunta actualizada' });
@@ -549,7 +587,8 @@ async function handleProgress(request, env, session) {
                         (SELECT COUNT(*) FROM preguntas WHERE activo = 1) AS total
                  FROM usuarios u
                  LEFT JOIN progreso pr ON pr.usuario_id = u.id
-                 WHERE u.proyecto_id = ? AND u.rol = 'estudiante' AND u.activo = 1
+                 JOIN roles r ON r.id = u.rol_id
+                 WHERE u.proyecto_id = ? AND r.nombre = 'estudiante' AND u.activo = 1
                  GROUP BY u.id ORDER BY u.nombre`
             ).bind(proyectoId).all();
             return ok({ progreso_equipo: rows.results });
@@ -564,7 +603,8 @@ async function handleProgress(request, env, session) {
                      FROM usuarios u
                      LEFT JOIN proyectos p ON p.id = u.proyecto_id
                      LEFT JOIN progreso pr ON pr.usuario_id = u.id
-                     WHERE u.rol = 'estudiante'`;
+                     JOIN roles r ON r.id = u.rol_id
+                     WHERE r.nombre = 'estudiante'`;
             const params = [];
             if (proyectoFilter) { q += ' AND u.proyecto_id = ?'; params.push(Number(proyectoFilter)); }
             q += ' GROUP BY u.id ORDER BY u.nombre';
@@ -595,13 +635,13 @@ async function handleProgress(request, env, session) {
         if (existing) {
             await env.DB.prepare(
                 `UPDATE progreso SET respuesta = ?, correcto = ?, intentos = intentos + 1,
-                 completado_en = CASE WHEN ? = 1 THEN datetime('now') ELSE completado_en END
+                 completado_en = CASE WHEN ? = 1 THEN datetime('now', '-6 hours') ELSE completado_en END
                  WHERE usuario_id = ? AND pregunta_id = ?`
             ).bind(String(respuesta), correcto, correcto, userId, Number(pregunta_id)).run();
         } else {
             await env.DB.prepare(
                 `INSERT INTO progreso (usuario_id, pregunta_id, respuesta, correcto, intentos, completado_en)
-                 VALUES (?, ?, ?, ?, 1, CASE WHEN ? = 1 THEN datetime('now') ELSE NULL END)`
+                 VALUES (?, ?, ?, ?, 1, CASE WHEN ? = 1 THEN datetime('now', '-6 hours') ELSE NULL END)`
             ).bind(userId, Number(pregunta_id), String(respuesta), correcto, correcto).run();
         }
 
@@ -619,15 +659,14 @@ async function handleReports(request, env, session) {
     if (!['admin', 'coordinador'].includes(session.rol)) return err('Acceso denegado', 403);
 
     const [totalUsuarios, totalEstudiantes, totalProyectos, totalPreguntas] = await Promise.all([
-        env.DB.prepare("SELECT COUNT(*) AS c FROM usuarios WHERE rol != 'admin'").first(),
-        env.DB.prepare("SELECT COUNT(*) AS c FROM usuarios WHERE rol = 'estudiante' AND activo = 1").first(),
+        env.DB.prepare(`SELECT COUNT(*) AS c FROM usuarios u JOIN roles r ON r.id = u.rol_id WHERE r.nombre != 'admin'`).first(),
+        env.DB.prepare(`SELECT COUNT(*) AS c FROM usuarios u JOIN roles r ON r.id = u.rol_id WHERE r.nombre = 'estudiante' AND u.activo = 1`).first(),
         env.DB.prepare('SELECT COUNT(*) AS c FROM proyectos WHERE activo = 1').first(),
         env.DB.prepare('SELECT COUNT(*) AS c FROM preguntas WHERE activo = 1').first(),
     ]);
 
     const totalPreguntasCount = totalPreguntas?.c ?? 0;
 
-    // Promedio general: get total correct per student, divide by total preguntas
     let promedioGeneral = 0;
     if (totalPreguntasCount > 0) {
         const progresoStats = await env.DB.prepare(
@@ -636,8 +675,9 @@ async function handleReports(request, env, session) {
                  CAST(COUNT(DISTINCT CASE WHEN pr.correcto = 1 THEN pr.pregunta_id END) AS REAL)
                  / ? * 100 AS pct
                FROM usuarios u
+               JOIN roles r ON r.id = u.rol_id
                LEFT JOIN progreso pr ON pr.usuario_id = u.id
-               WHERE u.rol = 'estudiante' AND u.activo = 1
+               WHERE r.nombre = 'estudiante' AND u.activo = 1
                GROUP BY u.id
              )`
         ).bind(totalPreguntasCount).first();
@@ -657,7 +697,6 @@ async function handleReports(request, env, session) {
          LIMIT 5`
     ).all();
 
-    // Progress per project: use bound param to avoid nested aggregates
     const progresoPorProyecto = await env.DB.prepare(
         `SELECT proj.id, proj.nombre,
                 COUNT(DISTINCT u.id) AS estudiantes,
@@ -669,7 +708,8 @@ async function handleReports(request, env, session) {
                   )
                 END AS avance_promedio
          FROM proyectos proj
-         LEFT JOIN usuarios u ON u.proyecto_id = proj.id AND u.rol = 'estudiante' AND u.activo = 1
+         LEFT JOIN usuarios u ON u.proyecto_id = proj.id AND u.activo = 1
+         LEFT JOIN roles r ON r.id = u.rol_id AND r.nombre = 'estudiante'
          LEFT JOIN progreso pr ON pr.usuario_id = u.id AND pr.correcto = 1
          WHERE proj.activo = 1
          GROUP BY proj.id
@@ -699,15 +739,12 @@ export default {
         const url = new URL(request.url);
         const path = url.pathname;
 
-        // CORS preflight
         if (request.method === 'OPTIONS') return cors();
 
-        // Static files
         if (!path.startsWith('/api/')) {
             return env.ASSETS.fetch(request);
         }
 
-        // Auth: public endpoints skip session check
         let session = null;
         let token = null;
         if (!PUBLIC_PATHS.includes(path)) {
@@ -718,12 +755,12 @@ export default {
         }
 
         try {
-            // Exact routes
             if (path === '/api/setup') return handleSetup(request, env);
             if (path === '/api/auth/login') return handleLogin(request, env);
             if (path === '/api/auth/logout') return handleLogout(request, env, session, token);
             if (path === '/api/auth/change-password') return handleChangePassword(request, env, session);
             if (path === '/api/me') return handleMe(request, env, session);
+            if (path === '/api/roles') return handleRoles(request, env, session);
             if (path === '/api/users') return handleUsers(request, env, session);
             if (path === '/api/projects') return handleProjects(request, env, session);
             if (path === '/api/blocks') return handleBlocks(request, env, session);
@@ -731,7 +768,6 @@ export default {
             if (path === '/api/progress') return handleProgress(request, env, session);
             if (path === '/api/reports') return handleReports(request, env, session);
 
-            // Parameterized routes
             const userMatch = path.match(/^\/api\/users\/(\d+)$/);
             if (userMatch) return handleUser(request, env, session, Number(userMatch[1]));
 
