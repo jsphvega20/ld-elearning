@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Cambiar Contrasena - Dos Pinos</title>
+<title>Cambiar Contraseña - Dos Pinos</title>
 <link rel="stylesheet" href="/assets/app.css">
 <style>
   .strength-bar { height: 6px; border-radius: 3px; background: var(--border); margin-top: 6px; overflow: hidden; }
@@ -22,31 +22,31 @@
 <div class="login-page">
   <div class="login-card">
     <div class="login-logo">
-      <h1>Cambio de Contrasena</h1>
-      <p style="color:var(--fg-muted);font-size:.85rem;margin-top:4px">Es necesario cambiar su contrasena antes de continuar</p>
+      <h1>Cambio de Contraseña</h1>
+      <p style="color:var(--fg-muted);font-size:.85rem;margin-top:4px">Es necesario cambiar su contraseña antes de continuar</p>
     </div>
 
     <div id="msg-error" class="error-msg"></div>
 
     <form id="form-cambio">
       <div class="form-group" id="grupo-actual" style="display:none">
-        <label for="password-actual">Contrasena actual</label>
+        <label for="password-actual">Contraseña actual</label>
         <input type="password" id="password-actual" name="password_actual">
       </div>
       <div class="form-group">
-        <label for="password-nueva">Nueva contrasena</label>
+        <label for="password-nueva">Nueva contraseña</label>
         <input type="password" id="password-nueva" name="password_nueva" required>
         <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
-        <div class="strength-label" id="strength-label">Ingrese una contrasena</div>
+        <div class="strength-label" id="strength-label">Ingrese una contraseña</div>
         <ul class="req-list" id="req-list">
           <li data-req="len">Al menos 8 caracteres</li>
-          <li data-req="upper">Una letra mayuscula</li>
-          <li data-req="num">Un numero</li>
-          <li data-req="special">Un caracter especial</li>
+          <li data-req="upper">Una letra mayúscula</li>
+          <li data-req="num">Un número</li>
+          <li data-req="special">Un carácter especial</li>
         </ul>
       </div>
       <div class="form-group">
-        <label for="password-confirmar">Confirmar contrasena</label>
+        <label for="password-confirmar">Confirmar contraseña</label>
         <input type="password" id="password-confirmar" required>
       </div>
       <button type="submit" class="btn btn-primary login-btn" id="btn-cambiar">Cambiar y continuar</button>
@@ -86,10 +86,10 @@ inputNueva.addEventListener('input', () => {
   });
   const pct = (met / 4) * 100;
   const colors = ['', '#e74c3c', '#e67e22', '#f1c40f', '#2ecc71'];
-  const labels = ['', 'Muy debil', 'Debil', 'Aceptable', 'Fuerte'];
+  const labels = ['', 'Muy débil', 'Débil', 'Aceptable', 'Fuerte'];
   fill.style.width = pct + '%';
   fill.style.background = colors[met] || '';
-  label.textContent = val ? labels[met] : 'Ingrese una contrasena';
+  label.textContent = val ? labels[met] : 'Ingrese una contraseña';
 });
 
 function showError(msg) {
@@ -103,8 +103,8 @@ document.getElementById('form-cambio').addEventListener('submit', async e => {
   const confirmar = document.getElementById('password-confirmar').value;
   const actual = document.getElementById('password-actual').value;
 
-  if (nueva.length < 8) { showError('La contrasena debe tener al menos 8 caracteres'); return; }
-  if (nueva !== confirmar) { showError('Las contrasenas no coinciden'); return; }
+  if (nueva.length < 8) { showError('La contraseña debe tener al menos 8 caracteres'); return; }
+  if (nueva !== confirmar) { showError('Las contraseñas no coinciden'); return; }
 
   const btn = document.getElementById('btn-cambiar');
   btn.disabled = true; btn.textContent = 'Guardando...';
@@ -123,7 +123,7 @@ document.getElementById('form-cambio').addEventListener('submit', async e => {
     saveSession({ ...session, primer_ingreso: false });
     const map = { admin: '/panel-admin.html', coordinador: '/panel-coordinador.html', gestor: '/panel-gestor.html', estudiante: '/panel-estudiante.html' };
     window.location.href = map[session.rol] || '/';
-  } catch { showError('Error de conexion'); }
+  } catch { showError('Error de conexión'); }
   finally { btn.disabled = false; btn.textContent = 'Cambiar y continuar'; }
 });
 </script>

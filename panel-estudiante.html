@@ -44,7 +44,7 @@
     </nav>
     <div class="sidebar-footer">
       <div class="sidebar-user"><strong id="nombre-usuario"></strong>Estudiante</div>
-      <button class="btn btn-secondary btn-sm" id="btn-logout" style="width:100%">Cerrar sesion</button>
+      <button class="btn btn-secondary btn-sm" id="btn-logout" style="width:100%">Cerrar sesión</button>
     </div>
   </aside>
 
@@ -220,7 +220,7 @@ async function cargarProgreso() {
         </div>
         <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
       </div>`;
-    }).join('') || '<p style="color:var(--fg-muted)">Aun no has respondido ninguna pregunta.</p>';
+    }).join('') || '<p style="color:var(--fg-muted)">Aún no has respondido ninguna pregunta.</p>';
   } catch (e) { showToast(e.message, 'error'); }
 }
 

@@ -91,7 +91,7 @@ function tokenFromRequest(request) {
 async function handleSetup(request, env) {
     if (request.method !== 'POST') return err('Method Not Allowed', 405);
     const body = await request.json().catch(() => ({}));
-    if (body.token !== env.SETUP_TOKEN) return err('Token invalido', 403);
+    if (body.token !== env.SETUP_TOKEN) return err('Token inválido', 403);
 
     const existing = await env.DB.prepare('SELECT id FROM usuarios WHERE rol = ? LIMIT 1')
         .bind('admin').first();
@@ -129,7 +129,7 @@ async function handleLogin(request, env) {
     if (request.method !== 'POST') return err('Method Not Allowed', 405);
     const body = await request.json().catch(() => ({}));
     const { correo, usuario, password } = body;
-    if (!password) return err('Contrasena requerida');
+    if (!password) return err('Contraseña requerida');
 
     let row;
     if (usuario) {
@@ -169,7 +169,7 @@ async function handleLogin(request, env) {
 async function handleLogout(request, env, session, token) {
     if (request.method !== 'POST') return err('Method Not Allowed', 405);
     if (token) await deleteSession(env.SESSIONS, token);
-    return ok({ message: 'Sesion cerrada' });
+    return ok({ message: 'Sesión cerrada' });
 }
 
 // ============================================================
@@ -181,7 +181,7 @@ async function handleChangePassword(request, env, session) {
     const { password_actual, password_nueva } = body;
 
     if (!password_nueva || password_nueva.length < 8)
-        return err('La contrasena debe tener al menos 8 caracteres');
+        return err('La contraseña debe tener al menos 8 caracteres');
 
     const row = await env.DB.prepare('SELECT password_hash, rol FROM usuarios WHERE id = ? LIMIT 1')
         .bind(session.userId).first();
@@ -189,7 +189,7 @@ async function handleChangePassword(request, env, session) {
 
     if (row.rol === 'admin' && password_actual) {
         const valid = await verifyPassword(password_actual, row.password_hash);
-        if (!valid) return err('Contrasena actual incorrecta', 401);
+        if (!valid) return err('Contraseña actual incorrecta', 401);
     }
 
     const hash = await hashPassword(password_nueva);
@@ -197,7 +197,7 @@ async function handleChangePassword(request, env, session) {
         "UPDATE usuarios SET password_hash = ?, primer_ingreso = 0, actualizado_en = datetime('now') WHERE id = ?"
     ).bind(hash, session.userId).run();
 
-    return ok({ message: 'Contrasena actualizada correctamente' });
+    return ok({ message: 'Contraseña actualizada correctamente' });
 }
 
 // ============================================================
@@ -270,7 +270,7 @@ async function handleUsers(request, env, session) {
         const { nombre, correo, usuario, rol: newRol, proyecto_id, activo = 1 } = body;
 
         if (!nombre || !newRol) return err('nombre y rol son requeridos');
-        if (!['coordinador', 'gestor', 'estudiante'].includes(newRol)) return err('Rol invalido');
+        if (!['coordinador', 'gestor', 'estudiante'].includes(newRol)) return err('Rol inválido');
         if ((newRol === 'gestor' || newRol === 'estudiante') && !proyecto_id)
             return err('proyecto_id requerido para este rol');
 

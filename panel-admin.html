@@ -99,7 +99,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
         </div>
         <div class="card">
           <div class="table-wrap"><table>
-            <thead><tr><th>Nombre</th><th>Descripcion</th><th>Estudiantes</th><th>Gestores</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <thead><tr><th>Nombre</th><th>Descripción</th><th>Estudiantes</th><th>Gestores</th><th>Estado</th><th>Acciones</th></tr></thead>
             <tbody id="tabla-proyectos"></tbody>
           </table></div>
         </div>
@@ -117,7 +117,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
       <div id="section-reportes" class="section">
         <div class="stats-grid" id="stats-reporte"></div>
         <div class="card" style="margin-top:0">
-          <h3 style="margin-bottom:14px;font-size:1rem">Preguntas con mas errores</h3>
+          <h3 style="margin-bottom:14px;font-size:1rem">Preguntas con más errores</h3>
           <div class="table-wrap"><table>
             <thead><tr><th>Pregunta</th><th>Bloque</th><th>Errores</th><th>Intentos</th></tr></thead>
             <tbody id="tabla-dificiles"></tbody>
@@ -136,7 +136,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
     <form id="form-usuario">
       <input type="hidden" id="usuario-id">
       <div class="form-group"><label>Nombre completo</label><input type="text" id="u-nombre" required></div>
-      <div class="form-group"><label>Correo electronico</label><input type="email" id="u-correo"></div>
+      <div class="form-group"><label>Correo electrónico</label><input type="email" id="u-correo"></div>
       <div class="form-group">
         <label>Rol</label>
         <select id="u-rol" required>
@@ -171,7 +171,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
     <form id="form-proyecto">
       <input type="hidden" id="proyecto-id">
       <div class="form-group"><label>Nombre</label><input type="text" id="p-nombre" required></div>
-      <div class="form-group"><label>Descripcion</label><textarea id="p-descripcion" rows="3"></textarea></div>
+      <div class="form-group"><label>Descripción</label><textarea id="p-descripcion" rows="3"></textarea></div>
       <div class="form-group">
         <label class="status-toggle">
           <input type="checkbox" id="p-activo" checked>
@@ -192,8 +192,8 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
   <div class="modal">
     <h3>Nuevo bloque de contenido</h3>
     <form id="form-bloque">
-      <div class="form-group"><label>Titulo</label><input type="text" id="b-titulo" required></div>
-      <div class="form-group"><label>Descripcion</label><textarea id="b-descripcion" rows="2"></textarea></div>
+      <div class="form-group"><label>Título</label><input type="text" id="b-titulo" required></div>
+      <div class="form-group"><label>Descripción</label><textarea id="b-descripcion" rows="2"></textarea></div>
       <div class="form-group"><label>Orden</label><input type="number" id="b-orden" value="0" min="0"></div>
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" id="btn-cancelar-bloque">Cancelar</button>
@@ -332,7 +332,7 @@ document.getElementById('form-usuario').addEventListener('submit', async e => {
     if (id) await apiCall('PUT', `/api/users/${id}`, payload);
     else await apiCall('POST', '/api/users', payload);
     document.getElementById('modal-usuario').classList.add('hidden');
-    showToast(id ? 'Usuario actualizado' : 'Usuario creado. Contrasena inicial: 12345678', 'ok');
+    showToast(id ? 'Usuario actualizado' : 'Usuario creado. Contraseña inicial: 12345678', 'ok');
     cargarUsuarios();
   } catch (err) { showToast(err.message, 'error'); }
 });
@@ -355,7 +355,7 @@ window.editarUsuario = async (id) => {
 };
 
 window.eliminarUsuario = async (id, nombre) => {
-  if (!confirm(`Eliminar a "${nombre}"? Esta accion no se puede deshacer.`)) return;
+  if (!confirm(`Eliminar a "${nombre}"? Esta acción no se puede deshacer.`)) return;
   try {
     await apiCall('DELETE', `/api/users/${id}`);
     showToast('Usuario eliminado', 'ok');
@@ -436,7 +436,7 @@ async function cargarContenido() {
     const d = await apiCall('GET', '/api/blocks');
     const cont = document.getElementById('lista-bloques');
     if (!d.bloques.length) {
-      cont.innerHTML = '<p style="color:var(--fg-muted);text-align:center;padding:32px">No hay bloques de contenido todavia.</p>';
+      cont.innerHTML = '<p style="color:var(--fg-muted);text-align:center;padding:32px">No hay bloques de contenido todavía.</p>';
       return;
     }
     cont.innerHTML = d.bloques.map(b => `

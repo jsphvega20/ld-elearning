@@ -27,7 +27,7 @@
     </nav>
     <div class="sidebar-footer">
       <div class="sidebar-user"><strong id="nombre-usuario"></strong>Coordinador</div>
-      <button class="btn btn-secondary btn-sm" id="btn-logout" style="width:100%">Cerrar sesion</button>
+      <button class="btn btn-secondary btn-sm" id="btn-logout" style="width:100%">Cerrar sesión</button>
     </div>
   </aside>
 
@@ -75,7 +75,7 @@
         <div class="card">
           <p style="font-size:.85rem;color:var(--fg-muted);margin-bottom:14px">Vista de solo lectura. Para crear o eliminar proyectos, contacte al administrador.</p>
           <div class="table-wrap"><table>
-            <thead><tr><th>Nombre</th><th>Descripcion</th><th>Estudiantes</th><th>Gestores</th><th>Estado</th></tr></thead>
+            <thead><tr><th>Nombre</th><th>Descripción</th><th>Estudiantes</th><th>Gestores</th><th>Estado</th></tr></thead>
             <tbody id="tabla-proyectos-coord"></tbody>
           </table></div>
         </div>
@@ -92,7 +92,7 @@
     <form id="form-usuario">
       <input type="hidden" id="usuario-id">
       <div class="form-group"><label>Nombre completo</label><input type="text" id="u-nombre" required></div>
-      <div class="form-group"><label>Correo electronico</label><input type="email" id="u-correo"></div>
+      <div class="form-group"><label>Correo electrónico</label><input type="email" id="u-correo"></div>
       <div class="form-group"><label>Rol</label>
         <select id="u-rol" required>
           <option value="gestor">Gestor</option>
@@ -219,7 +219,7 @@ document.getElementById('form-usuario').addEventListener('submit', async e => {
     if (id) await apiCall('PUT', `/api/users/${id}`, payload);
     else await apiCall('POST', '/api/users', payload);
     document.getElementById('modal-usuario').classList.add('hidden');
-    showToast(id ? 'Usuario actualizado' : 'Usuario creado. Contrasena inicial: 12345678', 'ok');
+    showToast(id ? 'Usuario actualizado' : 'Usuario creado. Contraseña inicial: 12345678', 'ok');
     cargarUsuarios();
   } catch (err) { showToast(err.message, 'error'); }
 });

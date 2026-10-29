@@ -23,7 +23,7 @@
     </nav>
     <div class="sidebar-footer">
       <div class="sidebar-user"><strong id="nombre-usuario"></strong>Gestor</div>
-      <button class="btn btn-secondary btn-sm" id="btn-logout" style="width:100%">Cerrar sesion</button>
+      <button class="btn btn-secondary btn-sm" id="btn-logout" style="width:100%">Cerrar sesión</button>
     </div>
   </aside>
 
@@ -72,7 +72,7 @@
     <form id="form-estudiante">
       <input type="hidden" id="estudiante-id">
       <div class="form-group"><label>Nombre completo</label><input type="text" id="e-nombre" required></div>
-      <div class="form-group"><label>Correo electronico</label><input type="email" id="e-correo" required></div>
+      <div class="form-group"><label>Correo electrónico</label><input type="email" id="e-correo" required></div>
       <div class="form-group">
         <label class="status-toggle"><input type="checkbox" id="e-activo" checked><span class="toggle-track"></span>Activo</label>
       </div>
@@ -175,7 +175,7 @@ document.getElementById('form-estudiante').addEventListener('submit', async e =>
     if (id) await apiCall('PUT', `/api/users/${id}`, payload);
     else await apiCall('POST', '/api/users', payload);
     document.getElementById('modal-estudiante').classList.add('hidden');
-    showToast(id ? 'Estudiante actualizado' : 'Estudiante creado. Contrasena inicial: 12345678', 'ok');
+    showToast(id ? 'Estudiante actualizado' : 'Estudiante creado. Contraseña inicial: 12345678', 'ok');
     cargarEstudiantes();
   } catch (err) { showToast(err.message, 'error'); }
 });
