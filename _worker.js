@@ -1482,9 +1482,9 @@ const PAGE_ROLES = {
 };
 
 const ROLE_HOME = {
-    admin:       '/main/main.html',
-    coordinador: '/main/main.html',
-    gestor:      '/main/main.html',
+    admin:       '/view/main/main.html',
+    coordinador: '/view/main/main.html',
+    gestor:      '/view/main/main.html',
     estudiante:  '/panel-estudiante.html',
 };
 
