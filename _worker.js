@@ -801,7 +801,6 @@ async function handleProgress(request, env, session) {
 // ============================================================
 async function handleReports(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
-    if (!isAdmin(session)) return err('Acceso denegado', 403);
 
     const [totalUsuarios, totalEstudiantes, totalProyectos, totalPreguntas] = await Promise.all([
         env.DB.prepare(`SELECT COUNT(*) AS c FROM seguridad_usuario u JOIN seguridad_rol r ON r.id = u.rol_id WHERE r.id != 1`).first(),
@@ -886,7 +885,6 @@ async function handleOpciones(request, env, session) {
     }
 
     if (request.method === 'POST') {
-        if (!isAdmin(session)) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
         const { padre_id = null, nombre, icono = '', ruta = '', orden = 0 } = body;
         if (!nombre) return err('nombre es requerido');
@@ -904,7 +902,6 @@ async function handleOpciones(request, env, session) {
 // API: /api/opciones/:id  (PUT/DELETE, authed admin)
 // ============================================================
 async function handleOpcion(request, env, session, id) {
-    if (!isAdmin(session)) return err('Acceso denegado', 403);
 
     if (request.method === 'PUT') {
         const body = await request.json().catch(() => ({}));
@@ -1086,7 +1083,6 @@ async function handleCaso(request, env, session, id) {
 // ============================================================
 async function handleDashboard(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
-    if (!isAdmin(session)) return err('Acceso denegado', 403);
 
     const [totalUsuarios, totalProyectos, totalBloques] = await Promise.all([
         env.DB.prepare(`SELECT COUNT(*) AS c FROM seguridad_usuario WHERE activo = 1`).first(),
@@ -1137,7 +1133,6 @@ async function handleDashboard(request, env, session) {
 // ============================================================
 async function handleReporteProgreso(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
-    if (!isAdmin(session)) return err('Acceso denegado', 403);
 
     const url = new URL(request.url);
     const proyectoId = url.searchParams.get('proyecto_id');
@@ -1421,7 +1416,6 @@ async function handleQuizSubmit(request, env, session) {
 // ============================================================
 async function handleProgresoEstudiantes(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
-    if (!isAdmin(session)) return err('Acceso denegado', 403);
 
     const url = new URL(request.url);
     const proyectoId = url.searchParams.get('proyecto_id');
