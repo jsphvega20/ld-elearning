@@ -673,9 +673,9 @@ async function handleQuestions(request, env, session) {
         if (!bloque_id || !texto || respuesta_correcta === undefined)
             return err('bloque_id, texto y respuesta_correcta son requeridos');
         const result = await env.DB.prepare(
-            `INSERT INTO bloque_pregunta (bloque_id, texto, tipo, opciones, respuesta_correcta, explicacion, orden, actualizado_en)
-             VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now', '-6 hours'))`
-        ).bind(bloque_id, texto, tipo, JSON.stringify(opciones), String(respuesta_correcta), explicacion, orden).run();
+            `INSERT INTO bloque_pregunta (bloque_id, texto, tipo, opciones, respuesta_correcta, explicacion, orden, creado_en, creado_por, actualizado_en, actualizado_por)
+             VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now', '-6 hours'), ?, datetime('now', '-6 hours'), ?)`
+        ).bind(bloque_id, texto, tipo, JSON.stringify(opciones), Number(respuesta_correcta), explicacion, orden, session.login ?? '', session.login ?? '').run();
         return ok({ id: result.meta.last_row_id, message: 'Pregunta creada' }, 201);
     }
 
@@ -695,11 +695,12 @@ async function handleQuestion(request, env, session, id) {
         if (texto !== undefined) { sets.push('texto = ?'); vals.push(texto); }
         if (tipo !== undefined) { sets.push('tipo = ?'); vals.push(tipo); }
         if (opciones !== undefined) { sets.push('opciones = ?'); vals.push(JSON.stringify(opciones)); }
-        if (respuesta_correcta !== undefined) { sets.push('respuesta_correcta = ?'); vals.push(String(respuesta_correcta)); }
+        if (respuesta_correcta !== undefined) { sets.push('respuesta_correcta = ?'); vals.push(Number(respuesta_correcta)); }
         if (explicacion !== undefined) { sets.push('explicacion = ?'); vals.push(explicacion); }
         if (orden !== undefined) { sets.push('orden = ?'); vals.push(orden); }
         if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
         sets.push("actualizado_en = datetime('now', '-6 hours')");
+        sets.push('actualizado_por = ?'); vals.push(session.login ?? '');
         vals.push(id);
         await env.DB.prepare(`UPDATE bloque_pregunta SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
         return ok({ message: 'Pregunta actualizada' });
@@ -779,7 +780,7 @@ async function handleProgress(request, env, session) {
         ).bind(Number(pregunta_id)).first();
         if (!pregunta) return err('Pregunta no encontrada', 404);
 
-        const correcto = String(respuesta).trim() === String(pregunta.respuesta_correcta).trim() ? 1 : 0;
+        const correcto = Number(respuesta) === Number(pregunta.respuesta_correcta) ? 1 : 0;
 
         const existing = await env.DB.prepare(
             'SELECT intentos FROM bloque_progreso WHERE usuario_id = ? AND pregunta_id = ? LIMIT 1'
@@ -1380,7 +1381,7 @@ async function handleQuizSubmit(request, env, session) {
         for (const r of respuestas) {
             const pregunta = correctaMap[r.pregunta_id];
             if (!pregunta) continue;
-            const esCorrecto = String(r.respuesta_dada) === String(pregunta.respuesta_correcta) ? 1 : 0;
+            const esCorrecto = Number(r.respuesta_dada) === Number(pregunta.respuesta_correcta) ? 1 : 0;
             if (esCorrecto) correctas++;
             detalles.push({
                 pregunta_id: r.pregunta_id,
