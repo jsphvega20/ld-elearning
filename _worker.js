@@ -62,12 +62,15 @@ function cors() {
 // ============================================================
 const SESSION_TTL = 86400;
 
-async function createSession(kv, userId, rol, proyectoId, login) {
+async function createSession(kv, userId, rol, rolId, proyectoId, login) {
     const token = randomToken(32);
-    const data = { userId, rol, proyectoId: proyectoId ?? null, login: login ?? '' };
+    const data = { userId, rol, rolId: rolId ? Number(rolId) : null, proyectoId: proyectoId ?? null, login: login ?? '' };
     await kv.put(`session:${token}`, JSON.stringify(data), { expirationTtl: SESSION_TTL });
     return token;
 }
+
+function isAdmin(session) { return session.rolId === 1; }
+function isAdminOrCoord(session) { return session.rolId === 1 || session.rol === 'coordinador'; }
 
 async function getSession(kv, token) {
     if (!token) return null;
@@ -100,8 +103,8 @@ async function handleSetup(request, env) {
     if (body.token !== env.SETUP_TOKEN) return err('Token invalido', 403);
 
     const existing = await env.DB.prepare(
-        `SELECT u.id FROM seguridad_usuario u JOIN seguridad_rol r ON r.id = u.rol_id WHERE r.nombre = ? LIMIT 1`
-    ).bind('admin').first();
+        `SELECT u.id FROM seguridad_usuario u JOIN seguridad_rol r ON r.id = u.rol_id WHERE r.id = 1 LIMIT 1`
+    ).first();
     if (existing) return err('El sistema ya fue inicializado', 409);
 
     const users = [
@@ -142,16 +145,16 @@ async function handleLogin(request, env) {
     let row;
     if (usuario) {
         row = await env.DB.prepare(
-            `SELECT u.*, r.nombre AS rol FROM seguridad_usuario u
+            `SELECT u.*, r.nombre AS rol, r.id AS rol_id FROM seguridad_usuario u
              JOIN seguridad_rol r ON r.id = u.rol_id
-             WHERE u.login = ? AND r.nombre = ? LIMIT 1`
-        ).bind(usuario, 'admin').first();
+             WHERE u.login = ? AND r.id = 1 LIMIT 1`
+        ).bind(usuario).first();
     } else if (correo) {
         row = await env.DB.prepare(
-            `SELECT u.*, r.nombre AS rol FROM seguridad_usuario u
+            `SELECT u.*, r.nombre AS rol, r.id AS rol_id FROM seguridad_usuario u
              JOIN seguridad_rol r ON r.id = u.rol_id
-             WHERE u.correo = ? AND r.nombre != ? LIMIT 1`
-        ).bind(correo, 'admin').first();
+             WHERE u.correo = ? AND r.id != 1 LIMIT 1`
+        ).bind(correo).first();
     } else {
         return err('Correo o usuario requerido');
     }
@@ -162,7 +165,7 @@ async function handleLogin(request, env) {
     const valid = await verifyPassword(password, row.password_hash);
     if (!valid) return err('Credenciales incorrectas', 401);
 
-    const token = await createSession(env.SESSIONS, row.id, row.rol, row.proyecto_id, row.login ?? '');
+    const token = await createSession(env.SESSIONS, row.id, row.rol, row.rol_id, row.proyecto_id, row.login ?? '');
     // Cookie siempre se setea para que el page-guard funcione al activar ENFORCE_PAGE_AUTH
     return new Response(JSON.stringify({
         ok: true,
@@ -215,12 +218,11 @@ async function handleChangePassword(request, env, session) {
         return err('La contrasena debe tener al menos 8 caracteres');
 
     const row = await env.DB.prepare(
-        `SELECT u.password_hash, r.nombre AS rol FROM seguridad_usuario u
-         LEFT JOIN seguridad_rol r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
+        `SELECT u.password_hash FROM seguridad_usuario u WHERE u.id = ? LIMIT 1`
     ).bind(session.userId).first();
     if (!row) return err('Usuario no encontrado', 404);
 
-    if (row.rol === 'admin' && password_actual) {
+    if (isAdmin(session) && password_actual) {
         const valid = await verifyPassword(password_actual, row.password_hash);
         if (!valid) return err('Contrasena actual incorrecta', 401);
     }
@@ -251,15 +253,15 @@ async function handleMe(request, env, session) {
 // API: /api/roles  (GET, authed)
 // ============================================================
 async function handleRoles(request, env, session) {
-    if (!['admin', 'coordinador'].includes(session.rol)) return err('Acceso denegado', 403);
+    if (!isAdminOrCoord(session)) return err('Acceso denegado', 403);
     if (request.method === 'GET') {
         const rows = await env.DB.prepare(
-            `SELECT id, nombre, activo, requiere_proyecto FROM seguridad_rol WHERE nombre != 'admin' ORDER BY id`
+            `SELECT id, nombre, activo, requiere_proyecto FROM seguridad_rol WHERE id != 1 ORDER BY id`
         ).all();
         return ok({ roles: rows.results });
     }
     if (request.method === 'POST') {
-        if (session.rol !== 'admin') return err('Acceso denegado', 403);
+        if (!isAdmin(session)) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
         const { nombre, activo = 1, requiere_proyecto = 1 } = body;
         if (!nombre) return err('nombre es requerido');
@@ -279,7 +281,7 @@ async function handleRoles(request, env, session) {
 }
 
 async function handleRol(request, env, session, id) {
-    if (session.rol !== 'admin') return err('Acceso denegado', 403);
+    if (!isAdmin(session)) return err('Acceso denegado', 403);
     if (request.method === 'GET') {
         const row = await env.DB.prepare(
             'SELECT id, nombre, activo, requiere_proyecto FROM seguridad_rol WHERE id = ?'
@@ -309,7 +311,7 @@ async function handleRol(request, env, session, id) {
     if (request.method === 'DELETE') {
         const existing = await env.DB.prepare('SELECT nombre FROM seguridad_rol WHERE id = ?').bind(id).first();
         if (!existing) return err('Rol no encontrado', 404);
-        if (existing.nombre === 'admin') return err('No se puede eliminar el rol administrador', 403);
+        if (Number(id) === 1) return err('No se puede eliminar el rol administrador', 403);
         const count = await env.DB.prepare(
             'SELECT COUNT(*) AS c FROM seguridad_usuario WHERE rol_id = ?'
         ).bind(id).first();
@@ -323,12 +325,12 @@ async function handleRol(request, env, session, id) {
 
 async function handleUserResetPassword(request, env, session, id) {
     if (request.method !== 'POST') return err('Method Not Allowed', 405);
-    if (!['admin', 'coordinador'].includes(session.rol)) return err('Acceso denegado', 403);
+    if (!isAdminOrCoord(session)) return err('Acceso denegado', 403);
     const row = await env.DB.prepare(
-        `SELECT r.nombre AS rol FROM seguridad_usuario u JOIN seguridad_rol r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
+        `SELECT r.id AS rol_id FROM seguridad_usuario u JOIN seguridad_rol r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
     ).bind(id).first();
     if (!row) return err('Usuario no encontrado', 404);
-    if (row.rol === 'admin') return err('No se puede reiniciar la contrasena del administrador', 403);
+    if (row.rol_id === 1) return err('No se puede reiniciar la contrasena del administrador', 403);
     const hash = await hashPassword('12345678');
     await env.DB.prepare(
         `UPDATE seguridad_usuario SET password_hash = ?, primer_ingreso = 1, actualizado_en = datetime('now', '-6 hours'), actualizado_por = ? WHERE id = ?`
@@ -340,7 +342,6 @@ async function handleUserResetPassword(request, env, session, id) {
 // API: /api/users  (GET/POST, authed)
 // ============================================================
 async function handleUsers(request, env, session) {
-    const ALLOWED = ['admin', 'coordinador'];
     const { rol, proyectoId } = session;
 
     if (request.method === 'GET') {
@@ -355,7 +356,7 @@ async function handleUsers(request, env, session) {
                  WHERE u.proyecto_id = ? AND r.nombre = 'estudiante'
                  ORDER BY u.nombre`
             ).bind(proyectoId).all();
-        } else if (ALLOWED.includes(rol)) {
+        } else if (isAdminOrCoord(session)) {
             const url = new URL(request.url);
             const proyecto = url.searchParams.get('proyecto_id');
             const rolFilter = url.searchParams.get('rol');
@@ -364,7 +365,7 @@ async function handleUsers(request, env, session) {
                      FROM seguridad_usuario u
                      LEFT JOIN proyecto p ON p.id = u.proyecto_id
                      LEFT JOIN seguridad_rol r ON r.id = u.rol_id
-                     WHERE (r.nombre IS NULL OR r.nombre != 'admin')`;
+                     WHERE (r.id IS NULL OR r.id != 1)`;
             const params = [];
             if (proyecto) { q += ' AND u.proyecto_id = ?'; params.push(Number(proyecto)); }
             if (rolFilter) { q += ' AND r.nombre = ?'; params.push(rolFilter); }
@@ -393,7 +394,7 @@ async function handleUsers(request, env, session) {
     }
 
     if (request.method === 'POST') {
-        if (!ALLOWED.includes(rol)) return err('Acceso denegado', 403);
+        if (!isAdminOrCoord(session)) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
         const { nombre, apellido = '', correo, login, rol: newRol, rol_id: newRolId, proyecto_id, activo = 1 } = body;
 
@@ -404,13 +405,13 @@ async function handleUsers(request, env, session) {
         let finalRolId = null;
         if (newRolId != null && newRolId !== '') {
             const check = await env.DB.prepare(
-                `SELECT id FROM seguridad_rol WHERE id = ? AND nombre != 'admin'`
+                `SELECT id FROM seguridad_rol WHERE id = ? AND id != 1`
             ).bind(Number(newRolId)).first();
             if (!check) return err('Rol no encontrado');
             finalRolId = Number(newRolId);
         } else if (newRol) {
             const rolRow = await env.DB.prepare(
-                `SELECT id FROM seguridad_rol WHERE nombre = ? AND nombre != 'admin'`
+                `SELECT id FROM seguridad_rol WHERE nombre = ? AND id != 1`
             ).bind(newRol).first();
             if (!rolRow) return err('Rol no encontrado');
             finalRolId = rolRow.id;
@@ -439,18 +440,16 @@ async function handleUsers(request, env, session) {
 // API: /api/users/:id  (PUT/DELETE, authed)
 // ============================================================
 async function handleUser(request, env, session, id) {
-    const ALLOWED = ['admin', 'coordinador'];
-
     if (request.method === 'PUT') {
-        if (!ALLOWED.includes(session.rol)) return err('Acceso denegado', 403);
+        if (!isAdminOrCoord(session)) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
         const { nombre, apellido, correo, login, rol, proyecto_id, activo } = body;
 
         const existing = await env.DB.prepare(
-            `SELECT u.id, r.nombre AS rol FROM seguridad_usuario u LEFT JOIN seguridad_rol r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
+            `SELECT u.id, r.nombre AS rol, r.id AS rol_id FROM seguridad_usuario u LEFT JOIN seguridad_rol r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
         ).bind(id).first();
         if (!existing) return err('Usuario no encontrado', 404);
-        if (existing.rol === 'admin') return err('No se puede modificar el administrador', 403);
+        if (existing.rol_id === 1) return err('No se puede modificar el administrador', 403);
 
         const sets = [];
         const vals = [];
@@ -470,12 +469,12 @@ async function handleUser(request, env, session, id) {
     }
 
     if (request.method === 'DELETE') {
-        if (session.rol !== 'admin') return err('Acceso denegado', 403);
+        if (!isAdmin(session)) return err('Acceso denegado', 403);
         const row = await env.DB.prepare(
-            `SELECT u.id, r.nombre AS rol FROM seguridad_usuario u LEFT JOIN seguridad_rol r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
+            `SELECT u.id, r.id AS rol_id FROM seguridad_usuario u LEFT JOIN seguridad_rol r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
         ).bind(id).first();
         if (!row) return err('Usuario no encontrado', 404);
-        if (row.rol === 'admin') return err('No se puede eliminar el administrador', 403);
+        if (row.rol_id === 1) return err('No se puede eliminar el administrador', 403);
 
         await env.DB.prepare('DELETE FROM bloque_progreso WHERE usuario_id = ?').bind(id).run();
         await env.DB.prepare('DELETE FROM seguridad_usuario WHERE id = ?').bind(id).run();
@@ -504,7 +503,7 @@ async function handleProjects(request, env, session) {
     }
 
     if (request.method === 'POST') {
-        if (session.rol !== 'admin') return err('Solo el administrador puede crear proyectos', 403);
+        if (!isAdmin(session)) return err('Solo el administrador puede crear proyectos', 403);
         const body = await request.json().catch(() => ({}));
         const { nombre, descripcion = '', activo = 1 } = body;
         if (!nombre) return err('nombre es requerido');
@@ -523,7 +522,7 @@ async function handleProjects(request, env, session) {
 // ============================================================
 async function handleProject(request, env, session, id) {
     if (request.method === 'PUT') {
-        if (session.rol !== 'admin') return err('Solo el administrador puede editar proyectos', 403);
+        if (!isAdmin(session)) return err('Solo el administrador puede editar proyectos', 403);
         const body = await request.json().catch(() => ({}));
         const { nombre, descripcion, activo } = body;
         const sets = [];
@@ -539,7 +538,7 @@ async function handleProject(request, env, session, id) {
     }
 
     if (request.method === 'DELETE') {
-        if (session.rol !== 'admin') return err('Solo el administrador puede eliminar proyectos', 403);
+        if (!isAdmin(session)) return err('Solo el administrador puede eliminar proyectos', 403);
         const usuarios = await env.DB.prepare('SELECT COUNT(*) AS c FROM seguridad_usuario WHERE proyecto_id = ?').bind(id).first();
         if (usuarios?.c > 0) return err('No se puede eliminar un proyecto con usuarios asignados', 409);
         await env.DB.prepare('DELETE FROM proyecto WHERE id = ?').bind(id).run();
@@ -573,7 +572,7 @@ async function handleBlocks(request, env, session) {
     }
 
     if (request.method === 'POST') {
-        if (session.rol !== 'admin') return err('Solo el administrador puede crear bloques', 403);
+        if (!isAdmin(session)) return err('Solo el administrador puede crear bloques', 403);
         const body = await request.json().catch(() => ({}));
         const { titulo, descripcion = '', orden = 0, proyecto_id, activo = 1 } = body;
         if (!titulo) return err('titulo es requerido');
@@ -599,7 +598,7 @@ async function handleBlocks(request, env, session) {
 // ============================================================
 async function handleBlock(request, env, session, id) {
     if (request.method === 'PUT') {
-        if (session.rol !== 'admin') return err('Solo el administrador puede editar bloques', 403);
+        if (!isAdmin(session)) return err('Solo el administrador puede editar bloques', 403);
         const body = await request.json().catch(() => ({}));
         const { titulo, descripcion, contenido, orden, activo, proyecto_id } = body;
         const sets = [];
@@ -625,7 +624,7 @@ async function handleBlock(request, env, session, id) {
     }
 
     if (request.method === 'DELETE') {
-        if (session.rol !== 'admin') return err('Solo el administrador puede eliminar bloques', 403);
+        if (!isAdmin(session)) return err('Solo el administrador puede eliminar bloques', 403);
         const preguntas = await env.DB.prepare('SELECT COUNT(*) AS c FROM bloque_preguntas WHERE bloque_id = ?').bind(id).first();
         if (preguntas?.c > 0) return err('No se puede eliminar un bloque con preguntas', 409);
         await env.DB.prepare('DELETE FROM bloque WHERE id = ?').bind(id).run();
@@ -657,7 +656,7 @@ async function handleQuestions(request, env, session) {
     }
 
     if (request.method === 'POST') {
-        if (session.rol !== 'admin') return err('Solo el administrador puede crear preguntas', 403);
+        if (!isAdmin(session)) return err('Solo el administrador puede crear preguntas', 403);
         const body = await request.json().catch(() => ({}));
         const { bloque_id, texto, tipo = 'opcion_multiple', opciones = [], respuesta_correcta, orden = 0 } = body;
         if (!bloque_id || !texto || respuesta_correcta === undefined)
@@ -677,7 +676,7 @@ async function handleQuestions(request, env, session) {
 // ============================================================
 async function handleQuestion(request, env, session, id) {
     if (request.method === 'PUT') {
-        if (session.rol !== 'admin') return err('Solo el administrador puede editar preguntas', 403);
+        if (!isAdmin(session)) return err('Solo el administrador puede editar preguntas', 403);
         const body = await request.json().catch(() => ({}));
         const { texto, tipo, opciones, respuesta_correcta, orden, activo } = body;
         const sets = [];
@@ -695,7 +694,7 @@ async function handleQuestion(request, env, session, id) {
     }
 
     if (request.method === 'DELETE') {
-        if (session.rol !== 'admin') return err('Solo el administrador puede eliminar preguntas', 403);
+        if (!isAdmin(session)) return err('Solo el administrador puede eliminar preguntas', 403);
         await env.DB.prepare('DELETE FROM bloque_progreso WHERE pregunta_id = ?').bind(id).run();
         await env.DB.prepare('DELETE FROM bloque_preguntas WHERE id = ?').bind(id).run();
         return ok({ message: 'Pregunta eliminada' });
@@ -741,7 +740,7 @@ async function handleProgress(request, env, session) {
             return ok({ progreso_equipo: rows.results });
         }
 
-        if (['admin', 'coordinador'].includes(rol)) {
+        if (isAdminOrCoord(session)) {
             const url = new URL(request.url);
             const proyectoFilter = url.searchParams.get('proyecto_id');
             let q = `SELECT u.id, u.nombre, u.correo, u.proyecto_id, p.nombre AS proyecto_nombre,
@@ -803,10 +802,10 @@ async function handleProgress(request, env, session) {
 // ============================================================
 async function handleReports(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
-    if (!['admin', 'coordinador'].includes(session.rol)) return err('Acceso denegado', 403);
+    if (!isAdminOrCoord(session)) return err('Acceso denegado', 403);
 
     const [totalUsuarios, totalEstudiantes, totalProyectos, totalPreguntas] = await Promise.all([
-        env.DB.prepare(`SELECT COUNT(*) AS c FROM seguridad_usuario u JOIN seguridad_rol r ON r.id = u.rol_id WHERE r.nombre != 'admin'`).first(),
+        env.DB.prepare(`SELECT COUNT(*) AS c FROM seguridad_usuario u JOIN seguridad_rol r ON r.id = u.rol_id WHERE r.id != 1`).first(),
         env.DB.prepare(`SELECT COUNT(*) AS c FROM seguridad_usuario u JOIN seguridad_rol r ON r.id = u.rol_id WHERE r.nombre = 'estudiante' AND u.activo = 1`).first(),
         env.DB.prepare('SELECT COUNT(*) AS c FROM proyecto WHERE activo = 1').first(),
         env.DB.prepare('SELECT COUNT(*) AS c FROM bloque_preguntas WHERE activo = 1').first(),
@@ -888,7 +887,7 @@ async function handleOpciones(request, env, session) {
     }
 
     if (request.method === 'POST') {
-        if (session.rol !== 'admin') return err('Acceso denegado', 403);
+        if (!isAdmin(session)) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
         const { padre_id = null, nombre, icono = '', ruta = '', orden = 0 } = body;
         if (!nombre) return err('nombre es requerido');
@@ -906,7 +905,7 @@ async function handleOpciones(request, env, session) {
 // API: /api/opciones/:id  (PUT/DELETE, authed admin)
 // ============================================================
 async function handleOpcion(request, env, session, id) {
-    if (session.rol !== 'admin') return err('Acceso denegado', 403);
+    if (!isAdmin(session)) return err('Acceso denegado', 403);
 
     if (request.method === 'PUT') {
         const body = await request.json().catch(() => ({}));
@@ -940,7 +939,7 @@ async function handleOpcion(request, env, session, id) {
 // API: /api/opciones-x-rol  (GET/POST/DELETE, authed admin)
 // ============================================================
 async function handleOpcionesXRol(request, env, session) {
-    if (session.rol !== 'admin') return err('Acceso denegado', 403);
+    if (!isAdmin(session)) return err('Acceso denegado', 403);
 
     if (request.method === 'GET') {
         const url = new URL(request.url);
@@ -997,10 +996,9 @@ async function handleMisOpciones(request, env, session) {
         `SELECT o.id, o.padre_id, o.nombre, o.icono, o.ruta, o.orden
          FROM seguridad_menu o
          JOIN seguridad_menu_x_rol oxr ON oxr.opcion_id = o.id
-         JOIN seguridad_rol r ON r.id = oxr.rol_id
-         WHERE r.nombre = ? AND o.activo = 1 AND o.padre_id IS NOT NULL
+         WHERE oxr.rol_id = ? AND o.activo = 1 AND o.padre_id IS NOT NULL
          ORDER BY o.orden, o.nombre`
-    ).bind(session.rol).all();
+    ).bind(session.rolId).all();
 
     const padreIds = [...new Set(n2Rows.results.map(r => r.padre_id).filter(Boolean))];
 
