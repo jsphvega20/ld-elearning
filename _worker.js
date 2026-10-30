@@ -565,12 +565,10 @@ async function handleBlocks(request, env, session) {
                 `SELECT b.id, b.titulo, b.descripcion, b.orden, b.activo, b.proyecto_id,
                         pr.nombre AS proyecto_nombre,
                         b.creado_en, b.actualizado_en,
-                        (uc.nombre || ' ' || uc.apellido) AS creado_por_nombre,
-                        (ua.nombre || ' ' || ua.apellido) AS actualizado_por_nombre
+                        b.creado_por AS creado_por_nombre,
+                        b.actualizado_por AS actualizado_por_nombre
                  FROM bloque b
                  LEFT JOIN proyecto pr ON pr.id = b.proyecto_id
-                 LEFT JOIN seguridad_usuario uc ON uc.id = b.creado_por
-                 LEFT JOIN seguridad_usuario ua ON ua.id = b.actualizado_por
                  ORDER BY b.orden, b.titulo`
             ).all();
         } catch (_) {
@@ -597,7 +595,7 @@ async function handleBlocks(request, env, session) {
         }
         const result = await env.DB.prepare(
             `INSERT INTO bloque (titulo, descripcion, orden, proyecto_id, activo, creado_en, creado_por, actualizado_en) VALUES (?, ?, ?, ?, ?, datetime('now', '-6 hours'), ?, datetime('now', '-6 hours'))`
-        ).bind(titulo, descripcion, orden, finalPId, activo ? 1 : 0, session.userId || null).run();
+        ).bind(titulo, descripcion, orden, finalPId, activo ? 1 : 0, session.login ?? '').run();
         return ok({ id: result.meta.last_row_id, message: 'Bloque creado' }, 201);
     }
 
@@ -627,7 +625,7 @@ async function handleBlock(request, env, session, id) {
                 sets.push('proyecto_id = ?'); vals.push(null);
             }
         }
-        sets.push("actualizado_por = ?"); vals.push(session.userId || null);
+        sets.push("actualizado_por = ?"); vals.push(session.login ?? '');
         sets.push("actualizado_en = datetime('now', '-6 hours')");
         vals.push(id);
         await env.DB.prepare(`UPDATE bloque SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
