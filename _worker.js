@@ -177,6 +177,7 @@ async function handleLogin(request, env) {
             correo: row.correo,
             login: row.login,
             rol: row.rol,
+            rolId: row.rol_id,
             proyecto_id: row.proyecto_id,
             primer_ingreso: row.primer_ingreso === 1,
         },

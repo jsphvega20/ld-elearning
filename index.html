@@ -67,11 +67,11 @@
 </div>
 
 <script type="module">
-import { saveSession, getSession, showToast } from '/assets/app.js';
+import { saveSession, getSession, clearSession, showToast } from '/assets/app.js';
 
 const existing = getSession();
 if (existing && !existing.primer_ingreso) {
-  redirectByRole(existing.rol);
+  redirectByRole(existing.rol, existing.rolId);
 }
 
 document.querySelectorAll('.tab').forEach(tab => {
@@ -114,7 +114,7 @@ async function doLogin(payload, btn) {
     if (data.usuario.primer_ingreso) {
       window.location.href = '/primer-ingreso.html';
     } else {
-      redirectByRole(data.usuario.rol);
+      redirectByRole(data.usuario.rol, data.usuario.rolId);
     }
   } catch {
     showError('No se pudo conectar con el servidor');
@@ -140,9 +140,12 @@ document.getElementById('form-admin').addEventListener('submit', async e => {
   );
 });
 
-function redirectByRole(rol) {
-  const map = { admin: '/main.html', coordinador: '/panel-coordinador.html', gestor: '/panel-gestor.html', estudiante: '/panel-estudiante.html' };
-  window.location.href = map[rol] || '/';
+function redirectByRole(rol, rolId) {
+  if (rolId === 1 || rol === 'admin') { window.location.href = '/main.html'; return; }
+  const map = { coordinador: '/panel-coordinador.html', gestor: '/panel-gestor.html', estudiante: '/panel-estudiante.html' };
+  const dest = map[rol];
+  if (dest) { window.location.href = dest; return; }
+  clearSession();
 }
 </script>
 </body>

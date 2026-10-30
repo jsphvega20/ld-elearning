@@ -18,7 +18,10 @@ export function clearSession() {
 export function checkAuth(roles = []) {
     const session = getSession();
     if (!session) { window.location.href = '/'; return null; }
-    if (roles.length && !roles.includes(session.rol)) { window.location.href = '/'; return null; }
+    if (roles.length) {
+        const isAdminById = session.rolId === 1 && roles.includes('admin');
+        if (!isAdminById && !roles.includes(session.rol)) { window.location.href = '/'; return null; }
+    }
     if (session.primer_ingreso) { window.location.href = '/primer-ingreso.html'; return null; }
     return session;
 }
