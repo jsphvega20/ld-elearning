@@ -78,6 +78,12 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
     <div class="table-actions">
       <input type="search" id="busqueda-preguntas" placeholder="Buscar por texto..." style="flex:1;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:.875rem">
       <div class="filter-group">
+        <label>Proyecto</label>
+        <select class="filter" id="filtro-proyecto-preguntas" style="max-width:200px">
+          <option value="">Seleccione...</option>
+        </select>
+      </div>
+      <div class="filter-group">
         <label>Bloque</label>
         <select class="filter" id="filtro-bloque" style="max-width:200px">
           <option value="">Todos</option>
@@ -154,7 +160,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
         </div>
       </div>
       <div id="panel-resultado-preg-masiva" style="border:1px solid var(--border);border-radius:8px;padding:16px;max-height:480px;overflow-y:auto;display:flex;flex-direction:column;min-height:200px">
-        <p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Sube un archivo para ver el resultado de la validacion.</p>
+        <p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Sube un archivo para ver el resultado de la validación.</p>
       </div>
     </div>
   </div>
@@ -190,8 +196,8 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
         <select id="p-respuesta" required></select>
       </div>
       <div class="form-group">
-        <label>Explicacion de la respuesta</label>
-        <textarea id="p-explicacion" rows="2" placeholder="Por que esta es la respuesta correcta..."></textarea>
+        <label>Explicación de la respuesta</label>
+        <textarea id="p-explicacion" rows="2" placeholder="¿Por qué esta es la respuesta correcta?"></textarea>
       </div>
       <div class="form-group" style="display:flex;gap:12px">
         <div style="flex:1"><label>Orden</label><input type="number" id="p-orden" value="0" min="0"></div>
@@ -278,7 +284,7 @@ function iconSvg(k) {
 buildSidebar();
 
 // ---- Preguntas ----
-let preguntas = [], bloques = [], bloquesCargados = false;
+let preguntas = [], bloques = [], bloquesCargados = false, proyectos = [], proyectosCargados = false;
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
 function tipoLabel(t) {
@@ -286,17 +292,25 @@ function tipoLabel(t) {
 }
 
 function filtrarYRender() {
+  const proyF = document.getElementById('filtro-proyecto-preguntas').value;
+  const tbody = document.getElementById('tabla-preguntas');
+  if (!proyF) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--fg-muted)">Selecciona un proyecto para ver sus preguntas</td></tr>';
+    return;
+  }
+  const bloquesProyecto = new Set(bloques.filter(b => String(b.proyecto_id) === proyF).map(b => b.id));
   const q = document.getElementById('busqueda-preguntas').value.toLowerCase();
   const bloqueF = document.getElementById('filtro-bloque').value;
   const tipoF = document.getElementById('filtro-tipo').value;
   const lista = preguntas.filter(p => {
+    if (!bloquesProyecto.has(p.bloque_id)) return false;
     if (bloqueF && String(p.bloque_id) !== bloqueF) return false;
     if (tipoF && p.tipo !== tipoF) return false;
     if (q && !p.texto.toLowerCase().includes(q)) return false;
     return true;
   });
   const bloquePorId = Object.fromEntries(bloques.map(b => [b.id, b.titulo]));
-  document.getElementById('tabla-preguntas').innerHTML = lista.map(p => `
+  tbody.innerHTML = lista.length ? lista.map(p => `
     <tr>
       <td style="max-width:320px;white-space:normal">${esc(p.texto)}</td>
       <td>${esc(bloquePorId[p.bloque_id] || '-')}</td>
@@ -313,7 +327,8 @@ function filtrarYRender() {
           </button>
         </div>
       </td>
-    </tr>`).join('');
+    </tr>`).join('')
+    : '<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--fg-muted)">No hay preguntas para este proyecto</td></tr>';
 }
 
 async function cargarBloques() {
@@ -321,20 +336,51 @@ async function cargarBloques() {
     const d = await apiCall('GET', '/api/blocks');
     bloques = d.bloques;
     bloquesCargados = true;
-    const selF = document.getElementById('filtro-bloque');
-    const selM = document.getElementById('p-bloque');
-    selF.innerHTML = '<option value="">Todos</option>';
-    selM.innerHTML = '<option value="">Seleccione...</option>';
-    bloques.forEach(b => {
-      selF.innerHTML += `<option value="${b.id}">${esc(b.titulo)}</option>`;
-      selM.innerHTML += `<option value="${b.id}">${esc(b.titulo)}</option>`;
-    });
   }
+}
+
+async function cargarProyectos() {
+  if (!proyectosCargados) {
+    const selF = document.getElementById('filtro-proyecto-preguntas');
+    const valorAnterior = selF.value;
+    const d = await apiCall('GET', '/api/projects');
+    proyectos = d.proyectos;
+    proyectosCargados = true;
+    selF.innerHTML = '<option value="">Seleccione...</option>';
+    proyectos.forEach(p => {
+      selF.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`;
+    });
+    if (valorAnterior && proyectos.some(p => String(p.id) === valorAnterior)) {
+      selF.value = valorAnterior;
+    } else if (proyectos.length === 1) {
+      selF.value = String(proyectos[0].id);
+    }
+  }
+}
+
+function actualizarFiltroBloque(proyectoId) {
+  const selF = document.getElementById('filtro-bloque');
+  const del = proyectoId
+    ? bloques.filter(b => String(b.proyecto_id) === String(proyectoId))
+    : [];
+  selF.innerHTML = '<option value="">Todos</option>';
+  del.forEach(b => { selF.innerHTML += `<option value="${b.id}">${esc(b.titulo)}</option>`; });
+}
+
+function poblarBloquesModal(proyectoId) {
+  const sel = document.getElementById('p-bloque');
+  const activos = proyectoId
+    ? bloques.filter(b => b.activo && String(b.proyecto_id) === String(proyectoId))
+    : [];
+  sel.innerHTML = '<option value="">Seleccione...</option>';
+  activos.forEach(b => { sel.innerHTML += `<option value="${b.id}">${esc(b.titulo)}</option>`; });
 }
 
 async function cargarPreguntas() {
   try {
-    await cargarBloques();
+    await Promise.all([cargarProyectos(), cargarBloques()]);
+    const proyF = document.getElementById('filtro-proyecto-preguntas').value;
+    actualizarFiltroBloque(proyF);
     const d = await apiCall('GET', '/api/questions');
     preguntas = d.preguntas;
     filtrarYRender();
@@ -342,6 +388,10 @@ async function cargarPreguntas() {
 }
 
 document.getElementById('busqueda-preguntas').addEventListener('input', filtrarYRender);
+document.getElementById('filtro-proyecto-preguntas').addEventListener('change', () => {
+  actualizarFiltroBloque(document.getElementById('filtro-proyecto-preguntas').value);
+  filtrarYRender();
+});
 document.getElementById('filtro-bloque').addEventListener('change', filtrarYRender);
 document.getElementById('filtro-tipo').addEventListener('change', filtrarYRender);
 
@@ -404,15 +454,18 @@ document.getElementById('btn-add-opcion').addEventListener('click', () => {
 
 // ---- Modal nueva/editar ----
 document.getElementById('btn-nueva-pregunta').addEventListener('click', async () => {
+  const proyF = document.getElementById('filtro-proyecto-preguntas').value;
+  const proy = proyectos.find(p => String(p.id) === proyF);
+  if (!proy) { showToast('Selecciona un proyecto antes de agregar una pregunta', 'error'); return; }
   document.getElementById('pregunta-id').value = '';
   document.getElementById('form-pregunta').reset();
   document.getElementById('p-activo').checked = true;
   document.getElementById('p-tipo').value = 'opcion_multiple';
   opcionesActuales = ['', ''];
   renderOpciones();
-  document.getElementById('modal-pregunta-titulo').textContent = 'Nueva pregunta';
+  poblarBloquesModal(proy.id);
+  document.getElementById('modal-pregunta-titulo').textContent = `Nueva pregunta - ${proy.nombre}`;
   document.getElementById('modal-pregunta').classList.remove('hidden');
-  await cargarBloques();
   setTimeout(() => document.getElementById('p-texto').focus(), 50);
 });
 document.getElementById('btn-cancelar-pregunta').addEventListener('click', () => document.getElementById('modal-pregunta').classList.add('hidden'));
@@ -449,9 +502,10 @@ document.getElementById('form-pregunta').addEventListener('submit', async e => {
 
 window.editarPregunta = async (id) => {
   try {
-    await cargarBloques();
     const p = preguntas.find(x => x.id === id);
     if (!p) return;
+    const bloque = bloques.find(b => b.id === p.bloque_id);
+    poblarBloquesModal(bloque?.proyecto_id);
     document.getElementById('pregunta-id').value = p.id;
     document.getElementById('p-bloque').value = p.bloque_id;
     document.getElementById('p-tipo').value = p.tipo;
@@ -486,7 +540,7 @@ async function cargarXLSX_preg() {
     const s = document.createElement('script');
     s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
     s.onload = resolve;
-    s.onerror = () => reject(new Error('No se pudo cargar la libreria de Excel.'));
+    s.onerror = () => reject(new Error('No se pudo cargar la librería de Excel.'));
     document.head.appendChild(s);
   });
 }
@@ -495,7 +549,7 @@ document.getElementById('btn-carga-masiva-pregunta').addEventListener('click', (
   archivoMasivaPreguntas = null;
   document.getElementById('nombre-archivo-preg-masiva').textContent = 'Ninguno seleccionado';
   document.getElementById('btn-validar-cargar-preguntas').disabled = true;
-  document.getElementById('panel-resultado-preg-masiva').innerHTML = '<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Sube un archivo para ver el resultado de la validacion.</p>';
+  document.getElementById('panel-resultado-preg-masiva').innerHTML = '<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Sube un archivo para ver el resultado de la validación.</p>';
   document.getElementById('modal-carga-masiva-pregunta').classList.remove('hidden');
 });
 

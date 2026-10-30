@@ -119,8 +119,8 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
           </thead>
           <tbody>
             <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">titulo</td><td style="padding:5px 0;color:var(--fg-muted)">Titulo del bloque (requerido)</td></tr>
-            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">descripcion</td><td style="padding:5px 0;color:var(--fg-muted)">Descripcion. Opcional</td></tr>
-            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">orden</td><td style="padding:5px 0;color:var(--fg-muted)">Numero de orden. Opcional</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">descripcion</td><td style="padding:5px 0;color:var(--fg-muted)">Descripción. Opcional</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">orden</td><td style="padding:5px 0;color:var(--fg-muted)">Número de orden. Opcional</td></tr>
             <tr><td style="padding:5px 6px 5px 0;font-family:monospace">activo</td><td style="padding:5px 0;color:var(--fg-muted)">1 = Activo, 0 = Inactivo</td></tr>
           </tbody>
         </table>
@@ -159,14 +159,6 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
       <div class="form-group"><label>Descripción</label><textarea id="b-descripcion" rows="3"></textarea></div>
       <div class="form-group"><label>Orden</label><input type="number" id="b-orden" value="0" min="0" style="width:100px"></div>
       <div class="form-group"><label class="status-toggle"><input type="checkbox" id="b-activo" checked><span class="toggle-track"></span>Activo</label></div>
-      <div id="bloque-auditoria" style="display:none;margin-top:8px;padding:10px 12px;background:var(--surface);border-radius:6px;border:1px solid var(--border);font-size:.78rem;color:var(--fg-muted)">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 16px">
-          <div><span style="font-weight:600">Creado:</span> <span id="b-creado-en">-</span></div>
-          <div><span style="font-weight:600">Por:</span> <span id="b-creado-por">-</span></div>
-          <div><span style="font-weight:600">Actualizado:</span> <span id="b-actualizado-en">-</span></div>
-          <div><span style="font-weight:600">Por:</span> <span id="b-actualizado-por">-</span></div>
-        </div>
-      </div>
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" id="btn-cancelar-bloque">Cancelar</button>
         <button type="submit" class="btn btn-primary">Guardar</button>
@@ -332,7 +324,6 @@ document.getElementById('btn-nuevo-bloque').addEventListener('click', async () =
   document.getElementById('bloque-id').value = '';
   document.getElementById('form-bloque').reset();
   document.getElementById('b-activo').checked = true;
-  document.getElementById('bloque-auditoria').style.display = 'none';
   modalProyectoId = proy.id;
   document.getElementById('modal-bloque-titulo').textContent = `Nuevo bloque - ${proy.nombre}`;
   document.getElementById('modal-bloque').classList.remove('hidden');
@@ -370,12 +361,6 @@ window.editarBloque = async (id) => {
     document.getElementById('b-descripcion').value = b.descripcion || '';
     document.getElementById('b-orden').value = b.orden ?? 0;
     document.getElementById('b-activo').checked = !!b.activo;
-    const fmtDate = d => d ? d.replace('T', ' ').substring(0, 16) : '-';
-    document.getElementById('b-creado-en').textContent = fmtDate(b.creado_en);
-    document.getElementById('b-creado-por').textContent = b.creado_por_nombre || '-';
-    document.getElementById('b-actualizado-en').textContent = fmtDate(b.actualizado_en);
-    document.getElementById('b-actualizado-por').textContent = b.actualizado_por_nombre || '-';
-    document.getElementById('bloque-auditoria').style.display = '';
     document.getElementById('modal-bloque-titulo').textContent = `Editar bloque - ${b.proyecto_nombre || ''}`;
     document.getElementById('modal-bloque').classList.remove('hidden');
     setTimeout(() => document.getElementById('b-titulo').focus(), 50);

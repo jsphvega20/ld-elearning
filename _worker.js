@@ -547,6 +547,8 @@ async function handleProject(request, env, session, id) {
         if (!session.userId) return err('Acceso denegado', 403);
         const usuarios = await env.DB.prepare('SELECT COUNT(*) AS c FROM seguridad_usuario WHERE proyecto_id = ?').bind(id).first();
         if (usuarios?.c > 0) return err('No se puede eliminar un proyecto con usuarios asignados', 409);
+        const bloques = await env.DB.prepare('SELECT COUNT(*) AS c FROM bloque WHERE proyecto_id = ?').bind(id).first();
+        if (bloques?.c > 0) return err('No se puede eliminar un proyecto que tiene bloques asignados', 409);
         await env.DB.prepare('DELETE FROM proyecto WHERE id = ?').bind(id).run();
         return ok({ message: 'Proyecto eliminado' });
     }
