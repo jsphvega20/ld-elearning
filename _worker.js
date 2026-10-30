@@ -1017,6 +1017,72 @@ async function handleMisOpciones(request, env, session) {
 }
 
 // ============================================================
+// API: /api/casos  (GET/POST, authed admin)
+// ============================================================
+async function handleCasos(request, env, session) {
+    if (request.method === 'GET') {
+        const url = new URL(request.url);
+        const bloqueId = url.searchParams.get('bloque_id');
+        let q = `SELECT c.id, c.bloque_id, c.titulo, c.descripcion, c.contenido, c.orden, c.activo,
+                        b.titulo AS bloque_titulo
+                 FROM caso c
+                 LEFT JOIN bloque b ON b.id = c.bloque_id
+                 WHERE 1=1`;
+        const params = [];
+        if (bloqueId) { q += ' AND c.bloque_id = ?'; params.push(Number(bloqueId)); }
+        q += ' ORDER BY c.orden, c.titulo';
+        const rows = await env.DB.prepare(q).bind(...params).all();
+        return ok({ casos: rows.results });
+    }
+
+    if (request.method === 'POST') {
+        if (!isAdmin(session)) return err('Solo el administrador puede crear casos', 403);
+        const body = await request.json().catch(() => ({}));
+        const { bloque_id, titulo, descripcion = '', contenido = '', orden = 0, activo = 1 } = body;
+        if (!titulo) return err('titulo es requerido');
+        const result = await env.DB.prepare(
+            `INSERT INTO caso (bloque_id, titulo, descripcion, contenido, orden, activo, actualizado_en)
+             VALUES (?, ?, ?, ?, ?, ?, datetime('now', '-6 hours'))`
+        ).bind(bloque_id ? Number(bloque_id) : null, titulo, descripcion, contenido, orden, activo ? 1 : 0).run();
+        return ok({ id: result.meta.last_row_id, message: 'Caso creado' }, 201);
+    }
+
+    return err('Method Not Allowed', 405);
+}
+
+// ============================================================
+// API: /api/casos/:id  (PUT/DELETE, authed admin)
+// ============================================================
+async function handleCaso(request, env, session, id) {
+    if (!isAdmin(session)) return err('Solo el administrador puede gestionar casos', 403);
+
+    if (request.method === 'PUT') {
+        const body = await request.json().catch(() => ({}));
+        const { bloque_id, titulo, descripcion, contenido, orden, activo } = body;
+        const sets = [];
+        const vals = [];
+        if (bloque_id !== undefined) { sets.push('bloque_id = ?'); vals.push(bloque_id ? Number(bloque_id) : null); }
+        if (titulo !== undefined) { sets.push('titulo = ?'); vals.push(titulo); }
+        if (descripcion !== undefined) { sets.push('descripcion = ?'); vals.push(descripcion); }
+        if (contenido !== undefined) { sets.push('contenido = ?'); vals.push(contenido); }
+        if (orden !== undefined) { sets.push('orden = ?'); vals.push(orden); }
+        if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
+        if (!sets.length) return err('Nada que actualizar');
+        sets.push("actualizado_en = datetime('now', '-6 hours')");
+        vals.push(id);
+        await env.DB.prepare(`UPDATE caso SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
+        return ok({ message: 'Caso actualizado' });
+    }
+
+    if (request.method === 'DELETE') {
+        await env.DB.prepare('DELETE FROM caso WHERE id = ?').bind(id).run();
+        return ok({ message: 'Caso eliminado' });
+    }
+
+    return err('Method Not Allowed', 405);
+}
+
+// ============================================================
 // ROUTER
 // ============================================================
 const PUBLIC_PATHS = ['/api/auth/login', '/api/setup'];
@@ -1118,9 +1184,13 @@ export default {
             if (path === '/api/opciones') return await handleOpciones(request, env, session);
             if (path === '/api/opciones-x-rol') return await handleOpcionesXRol(request, env, session);
             if (path === '/api/mis-opciones') return await handleMisOpciones(request, env, session);
+            if (path === '/api/casos') return await handleCasos(request, env, session);
 
             const opcionMatch = path.match(/^\/api\/opciones\/(\d+)$/);
             if (opcionMatch) return await handleOpcion(request, env, session, Number(opcionMatch[1]));
+
+            const casoMatch = path.match(/^\/api\/casos\/(\d+)$/);
+            if (casoMatch) return await handleCaso(request, env, session, Number(casoMatch[1]));
 
             return err('Not Found', 404);
         } catch (e) {
