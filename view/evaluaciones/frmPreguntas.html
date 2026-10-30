@@ -553,6 +553,10 @@ async function cargarXLSX_preg() {
 }
 
 document.getElementById('btn-carga-masiva-pregunta').addEventListener('click', () => {
+  if (!document.getElementById('filtro-proyecto-preguntas').value) {
+    showToast('Selecciona un proyecto antes de abrir la carga masiva', 'error');
+    return;
+  }
   archivoMasivaPreguntas = null;
   document.getElementById('nombre-archivo-preg-masiva').textContent = 'Ninguno seleccionado';
   document.getElementById('btn-validar-cargar-preguntas').disabled = true;
