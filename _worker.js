@@ -1035,7 +1035,7 @@ async function handleCasos(request, env, session) {
     if (request.method === 'GET') {
         const url = new URL(request.url);
         const bloqueId = url.searchParams.get('bloque_id');
-        let q = `SELECT c.id, c.bloque_id, c.titulo, c.descripcion, c.contenido, c.tiempo_min, c.pregunta_final, c.orden, c.activo,
+        let q = `SELECT c.id, c.bloque_id, c.titulo, c.contexto, c.contenido, c.tiempo_min, c.pregunta_final, c.orden, c.activo,
                         b.titulo AS bloque_titulo
                  FROM bloque_caso c
                  LEFT JOIN bloque b ON b.id = c.bloque_id
@@ -1050,12 +1050,13 @@ async function handleCasos(request, env, session) {
     if (request.method === 'POST') {
         if (!session.userId) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
-        const { bloque_id, titulo, descripcion = '', contenido = '', tiempo_min = 0, pregunta_final = '', orden = 0, activo = 1 } = body;
+        const { bloque_id, titulo, contexto = '', contenido = '', tiempo_min = 0, pregunta_final = '', orden = 0, activo = 1 } = body;
         if (!titulo) return err('titulo es requerido');
+        const login = session.login || '';
         const result = await env.DB.prepare(
-            `INSERT INTO bloque_caso (bloque_id, titulo, descripcion, contenido, tiempo_min, pregunta_final, orden, activo, actualizado_en)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now', '-6 hours'))`
-        ).bind(bloque_id ? Number(bloque_id) : null, titulo, descripcion, contenido, tiempo_min, pregunta_final, orden, activo ? 1 : 0).run();
+            `INSERT INTO bloque_caso (bloque_id, titulo, contexto, contenido, tiempo_min, pregunta_final, orden, activo, creado_en, creado_por, actualizado_por, actualizado_en)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now', '-6 hours'), ?, ?, datetime('now', '-6 hours'))`
+        ).bind(bloque_id ? Number(bloque_id) : null, titulo, contexto, contenido, tiempo_min, pregunta_final, orden, activo ? 1 : 0, login, login).run();
         return ok({ id: result.meta.last_row_id, message: 'Caso creado' }, 201);
     }
 
@@ -1070,18 +1071,19 @@ async function handleCaso(request, env, session, id) {
 
     if (request.method === 'PUT') {
         const body = await request.json().catch(() => ({}));
-        const { bloque_id, titulo, descripcion, contenido, tiempo_min, pregunta_final, orden, activo } = body;
+        const { bloque_id, titulo, contexto, contenido, tiempo_min, pregunta_final, orden, activo } = body;
         const sets = [];
         const vals = [];
         if (bloque_id !== undefined) { sets.push('bloque_id = ?'); vals.push(bloque_id ? Number(bloque_id) : null); }
         if (titulo !== undefined) { sets.push('titulo = ?'); vals.push(titulo); }
-        if (descripcion !== undefined) { sets.push('descripcion = ?'); vals.push(descripcion); }
+        if (contexto !== undefined) { sets.push('contexto = ?'); vals.push(contexto); }
         if (contenido !== undefined) { sets.push('contenido = ?'); vals.push(contenido); }
         if (tiempo_min !== undefined) { sets.push('tiempo_min = ?'); vals.push(Number(tiempo_min)); }
         if (pregunta_final !== undefined) { sets.push('pregunta_final = ?'); vals.push(pregunta_final); }
         if (orden !== undefined) { sets.push('orden = ?'); vals.push(orden); }
         if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
         if (!sets.length) return err('Nada que actualizar');
+        sets.push("actualizado_por = ?"); vals.push(session.login || '');
         sets.push("actualizado_en = datetime('now', '-6 hours')");
         vals.push(id);
         await env.DB.prepare(`UPDATE bloque_caso SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
@@ -1219,7 +1221,7 @@ async function handleAsignacionDetalle(request, env, session, bloqueId) {
 
     const [casosRows, preguntasRows, quizIntento] = await Promise.all([
         env.DB.prepare(
-            `SELECT c.id, c.titulo, c.descripcion, c.contenido, c.tiempo_min, c.pregunta_final, c.orden,
+            `SELECT c.id, c.titulo, c.contexto, c.contenido, c.tiempo_min, c.pregunta_final, c.orden,
                     bcr.respuesta AS respuesta_usuario, bcr.creado_en AS respondido_en
              FROM bloque_caso c
              LEFT JOIN bloque_caso_respuesta bcr ON bcr.caso_id = c.id AND bcr.usuario_id = ?

@@ -70,10 +70,16 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
   <header class="topbar"><h1>Casos</h1></header>
   <div class="content">
     <div class="table-actions">
+      <div class="filter-group">
+        <label>Proyecto</label>
+        <select class="filter" id="filtro-proyecto-caso" style="min-width:264px">
+          <option value="">Todos los proyectos</option>
+        </select>
+      </div>
       <input type="search" id="busqueda-casos" placeholder="Buscar por título..." style="flex:1;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:.875rem">
       <div class="filter-group">
         <label>Bloque</label>
-        <select class="filter" id="filtro-bloque-caso" style="max-width:200px">
+        <select class="filter" id="filtro-bloque-caso" style="min-width:210px">
           <option value="">Todos</option>
         </select>
       </div>
@@ -86,7 +92,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
     </div>
     <div class="card">
       <div class="table-wrap"><table>
-        <thead><tr><th>Título</th><th>Bloque</th><th>Descripción</th><th>Orden</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
+        <thead><tr><th>Bloque</th><th>Orden</th><th>Título</th><th>Contexto</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
         <tbody id="tabla-casos"></tbody>
       </table></div>
     </div>
@@ -103,6 +109,10 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
+    <div id="masiva-proyecto-aviso-caso" style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px 12px;margin-bottom:12px;font-size:.8rem;display:flex;align-items:center;gap:8px">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0;opacity:.6"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      <span>Proyecto: <strong id="masiva-proyecto-nombre-caso" style="color:var(--primary)">-</strong></span>
+    </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
       <div>
         <table style="width:100%;font-size:.8rem;border-collapse:collapse;margin-bottom:14px">
@@ -113,10 +123,10 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
             </tr>
           </thead>
           <tbody>
-            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">bloque_id</td><td style="padding:5px 0;color:var(--fg-muted)">Requerido. ID del bloque</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">bloque_id</td><td style="padding:5px 0;color:var(--fg-muted)">ID del bloque. Requerido</td></tr>
             <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">titulo</td><td style="padding:5px 0;color:var(--fg-muted)">Requerido</td></tr>
-            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">descripcion</td><td style="padding:5px 0;color:var(--fg-muted)">Opcional</td></tr>
-            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">contenido</td><td style="padding:5px 0;color:var(--fg-muted)">Opcional</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">contexto</td><td style="padding:5px 0;color:var(--fg-muted)">Opcional</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">contenido</td><td style="padding:5px 0;color:var(--fg-muted)">Requerido. Detalle del caso</td></tr>
             <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">pregunta_final</td><td style="padding:5px 0;color:var(--fg-muted)">Opcional</td></tr>
             <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">tiempo_min</td><td style="padding:5px 0;color:var(--fg-muted)">Minutos estimados. Opcional</td></tr>
             <tr><td style="padding:5px 6px 5px 0;font-family:monospace">orden</td><td style="padding:5px 0;color:var(--fg-muted)">Opcional. 0 por defecto</td></tr>
@@ -129,7 +139,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
           <input type="file" id="archivo-casos-masivo" accept=".xlsx,.xls,.csv" style="display:none">
         </div>
         <div style="display:flex;gap:10px;align-items:center">
-          <button class="btn btn-secondary" id="btn-descargar-plantilla-casos" style="display:flex;align-items:center;gap:6px;font-size:.8rem">
+          <button class="btn btn-secondary" id="btn-descargar-plantilla-casos" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;font-size:.8rem">
             <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             Descargar plantilla
           </button>
@@ -160,12 +170,20 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
         <input type="text" id="c-titulo" required>
       </div>
       <div class="form-group">
-        <label>Descripción</label>
-        <textarea id="c-descripcion" rows="2"></textarea>
+        <label>Contexto</label>
+        <textarea id="c-contexto" rows="2"></textarea>
       </div>
       <div class="form-group">
-        <label>Contenido</label>
-        <textarea id="c-contenido" rows="6" placeholder="Detalle del caso práctico..."></textarea>
+        <label>Contenido <span style="color:var(--danger)">*</span></label>
+        <div style="border:1px solid var(--border);border-radius:7px;overflow:hidden">
+          <div style="display:flex;gap:2px;padding:4px 6px;background:var(--surface);border-bottom:1px solid var(--border)">
+            <button type="button" class="btn-icon" style="width:28px;height:26px;font-size:.85rem;font-weight:700" title="Negrita" onmousedown="event.preventDefault()" onclick="document.execCommand('bold')"><strong>B</strong></button>
+            <button type="button" class="btn-icon" style="width:28px;height:26px;font-size:.85rem" title="Lista con viñetas" onmousedown="event.preventDefault()" onclick="document.execCommand('insertUnorderedList')">*</button>
+            <button type="button" class="btn-icon" style="width:28px;height:26px;font-size:.85rem" title="Lista numerada" onmousedown="event.preventDefault()" onclick="document.execCommand('insertOrderedList')">1.</button>
+            <button type="button" class="btn-icon" style="width:28px;height:26px;font-size:.85rem" title="Salto de linea" onmousedown="event.preventDefault()" onclick="(()=>{const s=window.getSelection();if(!s.rangeCount)return;const r=s.getRangeAt(0);r.deleteContents();const br=document.createElement('br');r.insertNode(br);r.setStartAfter(br);r.collapse(true);s.removeAllRanges();s.addRange(r)})()">&#8629;</button>
+          </div>
+          <div id="c-contenido" contenteditable="true" style="min-height:120px;padding:8px 10px;outline:none;font-size:.875rem;line-height:1.5" placeholder="Detalle del caso practico..."></div>
+        </div>
       </div>
       <div class="form-group">
         <label>Pregunta final</label>
@@ -250,6 +268,11 @@ function iconSvg(k) {
     settings: '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
     file: '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>',
     clipboard: '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>',
+    help: '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    list: '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>',
+    activity: '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>',
+    shield: '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+    layers: '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
   };
   return m[k] ?? m.book;
 }
@@ -257,13 +280,50 @@ function iconSvg(k) {
 buildSidebar();
 
 // ---- Casos ----
-let casos = [], bloques = [], bloquesCargados = false;
+let casos = [], bloques = [], proyectos = [], bloquesCargados = false;
+
+function proyectoSeleccionado() {
+  const selF = document.getElementById('filtro-proyecto-caso');
+  const id = selF.value;
+  if (!id) return null;
+  const p = proyectos.find(x => String(x.id) === String(id));
+  return p ? { id: p.id, nombre: p.titulo } : null;
+}
+
+async function cargarProyectos() {
+  const d = await apiCall('GET', '/api/projects');
+  proyectos = d.proyectos || d.projects || [];
+  const sel = document.getElementById('filtro-proyecto-caso');
+  sel.innerHTML = '<option value="">Todos los proyectos</option>';
+  proyectos.forEach(p => { sel.innerHTML += `<option value="${p.id}">${esc(p.titulo)}</option>`; });
+}
+
+function actualizarFiltroBloque(proyectoId) {
+  const selF = document.getElementById('filtro-bloque-caso');
+  selF.innerHTML = '<option value="">Todos</option>';
+  const lista = proyectoId ? bloques.filter(b => String(b.proyecto_id) === String(proyectoId)) : bloques;
+  lista.forEach(b => { selF.innerHTML += `<option value="${b.id}">${esc(b.titulo)}</option>`; });
+}
+
+function poblarBloquesModal(proyectoId) {
+  const selM = document.getElementById('c-bloque');
+  selM.innerHTML = '<option value="">Seleccione...</option>';
+  const lista = bloques.filter(b => b.activo && String(b.proyecto_id) === String(proyectoId));
+  lista.forEach(b => { selM.innerHTML += `<option value="${b.id}">${esc(b.titulo)}</option>`; });
+}
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
 function filtrarYRender() {
+  const proy = proyectoSeleccionado();
   const q = document.getElementById('busqueda-casos').value.toLowerCase();
   const bloqueF = document.getElementById('filtro-bloque-caso').value;
+  if (!proy) {
+    document.getElementById('tabla-casos').innerHTML = '<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--fg-muted)">Selecciona un proyecto para ver los casos.</td></tr>';
+    return;
+  }
+  const bloquesProyecto = new Set(bloques.filter(b => String(b.proyecto_id) === String(proy.id)).map(b => b.id));
   const lista = casos.filter(c => {
+    if (!bloquesProyecto.has(c.bloque_id)) return false;
     if (bloqueF && String(c.bloque_id) !== bloqueF) return false;
     if (q && !c.titulo.toLowerCase().includes(q)) return false;
     return true;
@@ -271,10 +331,10 @@ function filtrarYRender() {
   const bloquePorId = Object.fromEntries(bloques.map(b => [b.id, b.titulo]));
   document.getElementById('tabla-casos').innerHTML = lista.map(c => `
     <tr>
-      <td><strong>${esc(c.titulo)}</strong></td>
       <td>${esc(bloquePorId[c.bloque_id] || '-')}</td>
-      <td style="color:var(--fg-muted)">${esc(c.descripcion || '-')}</td>
       <td>${c.orden}</td>
+      <td><strong>${esc(c.titulo)}</strong></td>
+      <td style="color:var(--fg-muted)">${esc(c.contexto || '-')}</td>
       <td><span class="badge ${c.activo ? 'badge-success' : 'badge-danger'}">${c.activo ? 'Activo' : 'Inactivo'}</span></td>
       <td style="text-align:right">
         <div style="display:inline-flex;gap:6px">
@@ -294,20 +354,11 @@ async function cargarBloques() {
     const d = await apiCall('GET', '/api/blocks');
     bloques = d.bloques;
     bloquesCargados = true;
-    const selF = document.getElementById('filtro-bloque-caso');
-    const selM = document.getElementById('c-bloque');
-    selF.innerHTML = '<option value="">Todos</option>';
-    selM.innerHTML = '<option value="">Seleccione...</option>';
-    bloques.forEach(b => {
-      selF.innerHTML += `<option value="${b.id}">${esc(b.titulo)}</option>`;
-      selM.innerHTML += `<option value="${b.id}">${esc(b.titulo)}</option>`;
-    });
   }
 }
 
 async function cargarCasos() {
   try {
-    await cargarBloques();
     const d = await apiCall('GET', '/api/casos');
     casos = d.casos;
     filtrarYRender();
@@ -316,14 +367,26 @@ async function cargarCasos() {
 
 document.getElementById('busqueda-casos').addEventListener('input', filtrarYRender);
 document.getElementById('filtro-bloque-caso').addEventListener('change', filtrarYRender);
+document.getElementById('filtro-proyecto-caso').addEventListener('change', async () => {
+  const proy = proyectoSeleccionado();
+  if (proy) actualizarFiltroBloque(proy.id);
+  else {
+    document.getElementById('filtro-bloque-caso').innerHTML = '<option value="">Todos</option>';
+  }
+  filtrarYRender();
+});
 
 document.getElementById('btn-nuevo-caso').addEventListener('click', async () => {
+  const proy = proyectoSeleccionado();
+  if (!proy) { showToast('Selecciona un proyecto primero.', 'error'); return; }
+  await cargarBloques();
   document.getElementById('caso-id').value = '';
   document.getElementById('form-caso').reset();
+  document.getElementById('c-contenido').innerHTML = '';
   document.getElementById('c-activo').checked = true;
   document.getElementById('modal-caso-titulo').textContent = 'Nuevo caso';
+  poblarBloquesModal(proy.id);
   document.getElementById('modal-caso').classList.remove('hidden');
-  await cargarBloques();
   setTimeout(() => document.getElementById('c-titulo').focus(), 50);
 });
 document.getElementById('btn-cancelar-caso').addEventListener('click', () => document.getElementById('modal-caso').classList.add('hidden'));
@@ -331,11 +394,15 @@ document.getElementById('btn-cancelar-caso').addEventListener('click', () => doc
 document.getElementById('form-caso').addEventListener('submit', async e => {
   e.preventDefault();
   const id = document.getElementById('caso-id').value;
+  const contenidoEl = document.getElementById('c-contenido');
+  if (!contenidoEl.innerHTML.trim() || contenidoEl.innerHTML.trim() === '<br>') {
+    showToast('El contenido es obligatorio.', 'error'); return;
+  }
   const payload = {
     bloque_id: Number(document.getElementById('c-bloque').value) || undefined,
     titulo: document.getElementById('c-titulo').value,
-    descripcion: document.getElementById('c-descripcion').value,
-    contenido: document.getElementById('c-contenido').value,
+    contexto: document.getElementById('c-contexto').value,
+    contenido: contenidoEl.innerHTML,
     pregunta_final: document.getElementById('c-pregunta-final').value,
     tiempo_min: Number(document.getElementById('c-tiempo-min').value) || 0,
     orden: Number(document.getElementById('c-orden').value) || 0,
@@ -345,9 +412,15 @@ document.getElementById('form-caso').addEventListener('submit', async e => {
     if (id) await apiCall('PUT', `/api/casos/${id}`, payload);
     else await apiCall('POST', '/api/casos', payload);
     document.getElementById('modal-caso').classList.add('hidden');
+    document.getElementById('c-contenido').innerHTML = '';
     showToast(id ? 'Caso actualizado' : 'Caso creado', 'ok');
     bloquesCargados = false;
-    cargarCasos();
+    (async () => {
+  await cargarProyectos();
+  await cargarBloques();
+  actualizarFiltroBloque(null);
+  await cargarCasos();
+})();
   } catch (err) { showToast(err.message, 'error'); }
 });
 
@@ -356,11 +429,13 @@ window.editarCaso = async (id) => {
     await cargarBloques();
     const c = casos.find(x => x.id === id);
     if (!c) return;
+    const proy = proyectoSeleccionado();
+    if (proy) poblarBloquesModal(proy.id);
     document.getElementById('caso-id').value = c.id;
     document.getElementById('c-bloque').value = c.bloque_id || '';
     document.getElementById('c-titulo').value = c.titulo;
-    document.getElementById('c-descripcion').value = c.descripcion || '';
-    document.getElementById('c-contenido').value = c.contenido || '';
+    document.getElementById('c-contexto').value = c.contexto || '';
+    document.getElementById('c-contenido').innerHTML = c.contenido || '';
     document.getElementById('c-pregunta-final').value = c.pregunta_final || '';
     document.getElementById('c-tiempo-min').value = c.tiempo_min || 0;
     document.getElementById('c-orden').value = c.orden;
@@ -395,10 +470,13 @@ async function cargarXLSX_casos() {
 }
 
 document.getElementById('btn-carga-masiva-caso').addEventListener('click', async () => {
+  const proy = proyectoSeleccionado();
+  if (!proy) { showToast('Selecciona un proyecto primero.', 'error'); return; }
   archivoMasivaCasos = null;
   document.getElementById('nombre-archivo-casos-masiva').textContent = 'Ninguno seleccionado';
   document.getElementById('btn-validar-cargar-casos').disabled = true;
   document.getElementById('panel-resultado-casos-masiva').innerHTML = '<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Sube un archivo para ver el resultado de la validacion.</p>';
+  document.getElementById('masiva-proyecto-nombre-caso').textContent = proy.nombre;
   document.getElementById('modal-carga-masiva-caso').classList.remove('hidden');
 });
 
@@ -410,9 +488,8 @@ document.getElementById('btn-descargar-plantilla-casos').addEventListener('click
   try {
     await cargarXLSX_casos();
     const wb = XLSX.utils.book_new();
-    const encabezados = ['bloque_id', 'titulo', 'descripcion', 'contenido', 'pregunta_final', 'tiempo_min', 'orden'];
-    const ejemplo = [1, 'Titulo del caso', 'Descripcion breve', 'Contenido del caso', 'Pregunta de reflexion', 10, 1];
-    const ws = XLSX.utils.aoa_to_sheet([encabezados, ejemplo]);
+    const encabezados = ['bloque_id', 'titulo', 'contexto', 'contenido', 'pregunta_final', 'tiempo_min', 'orden'];
+    const ws = XLSX.utils.aoa_to_sheet([encabezados]);
     ws['!cols'] = [10, 28, 22, 30, 30, 12, 8].map(w => ({ wch: w }));
     XLSX.utils.book_append_sheet(wb, ws, 'Casos');
     XLSX.writeFile(wb, 'plantilla_casos.xlsx');
@@ -449,19 +526,29 @@ document.getElementById('btn-validar-cargar-casos').addEventListener('click', as
   panel.innerHTML = '<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Cargando registros...</p>';
   let insertados = 0;
   const errores = [];
+  const bloquesIds = new Set(bloques.map(b => b.id));
   for (const [idx, fila] of archivoMasivaCasos.entries()) {
     const titulo = String(fila.titulo ?? '').trim();
+    const contenido = String(fila.contenido ?? '').trim();
     const bloqueId = Number(fila.bloque_id);
     if (!titulo || !bloqueId) {
       errores.push({ fila: idx + 2, msg: 'bloque_id y titulo son requeridos' });
+      continue;
+    }
+    if (!bloquesIds.has(bloqueId)) {
+      errores.push({ fila: idx + 2, msg: `bloque_id ${bloqueId} no existe en la base de datos` });
+      continue;
+    }
+    if (!contenido) {
+      errores.push({ fila: idx + 2, msg: 'contenido es obligatorio' });
       continue;
     }
     try {
       await apiCall('POST', '/api/casos', {
         bloque_id: bloqueId,
         titulo,
-        descripcion: String(fila.descripcion ?? '').trim(),
-        contenido: String(fila.contenido ?? '').trim(),
+        contexto: String(fila.contexto ?? '').trim(),
+        contenido,
         pregunta_final: String(fila.pregunta_final ?? '').trim(),
         tiempo_min: Number(fila.tiempo_min) || 0,
         orden: Number(fila.orden) || idx + 1,
