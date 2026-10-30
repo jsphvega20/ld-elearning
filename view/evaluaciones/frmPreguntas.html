@@ -76,16 +76,16 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
   <header class="topbar"><h1>Preguntas</h1></header>
   <div class="content">
     <div class="table-actions">
-      <input type="search" id="busqueda-preguntas" placeholder="Buscar por texto..." style="flex:1;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:.875rem">
       <div class="filter-group">
         <label>Proyecto</label>
-        <select class="filter" id="filtro-proyecto-preguntas" style="max-width:200px">
+        <select class="filter" id="filtro-proyecto-preguntas" style="min-width:240px">
           <option value="">Seleccione...</option>
         </select>
       </div>
+      <input type="search" id="busqueda-preguntas" placeholder="Buscar por texto..." style="flex:1;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:.875rem">
       <div class="filter-group">
         <label>Bloque</label>
-        <select class="filter" id="filtro-bloque" style="max-width:200px">
+        <select class="filter" id="filtro-bloque" style="min-width:210px">
           <option value="">Todos</option>
         </select>
       </div>
@@ -106,7 +106,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
     </div>
     <div class="card">
       <div class="table-wrap"><table>
-        <thead><tr><th>Texto</th><th>Bloque</th><th>Tipo</th><th>Orden</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
+        <thead><tr><th>Bloque</th><th>Orden</th><th>Pregunta</th><th>Tipo</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
         <tbody id="tabla-preguntas"></tbody>
       </table></div>
     </div>
@@ -312,10 +312,10 @@ function filtrarYRender() {
   const bloquePorId = Object.fromEntries(bloques.map(b => [b.id, b.titulo]));
   tbody.innerHTML = lista.length ? lista.map(p => `
     <tr>
-      <td style="max-width:320px;white-space:normal">${esc(p.texto)}</td>
       <td>${esc(bloquePorId[p.bloque_id] || '-')}</td>
-      <td>${esc(tipoLabel(p.tipo))}</td>
       <td>${p.orden}</td>
+      <td style="max-width:320px;white-space:normal">${esc(p.texto)}</td>
+      <td>${esc(tipoLabel(p.tipo))}</td>
       <td><span class="badge ${p.activo ? 'badge-success' : 'badge-danger'}">${p.activo ? 'Activo' : 'Inactivo'}</span></td>
       <td style="text-align:right">
         <div style="display:inline-flex;gap:6px">
