@@ -344,34 +344,20 @@ async function handleUsers(request, env, session) {
     const { rol, proyectoId } = session;
 
     if (request.method === 'GET') {
-        let rows;
-        if (isAdmin(session)) {
-            const url = new URL(request.url);
-            const proyecto = url.searchParams.get('proyecto_id');
-            const rolFilter = url.searchParams.get('rol');
-            let q = `SELECT u.id, u.nombre, u.apellido, u.correo, u.login, r.nombre AS rol, u.proyecto_id, u.activo, u.primer_ingreso,
-                            p.nombre AS proyecto_nombre
-                     FROM seguridad_usuario u
-                     LEFT JOIN proyecto p ON p.id = u.proyecto_id
-                     LEFT JOIN seguridad_rol r ON r.id = u.rol_id
-                     WHERE (r.id IS NULL OR r.id != 1)`;
-            const params = [];
-            if (proyecto) { q += ' AND u.proyecto_id = ?'; params.push(Number(proyecto)); }
-            if (rolFilter) { q += ' AND r.nombre = ?'; params.push(rolFilter); }
-            q += ' ORDER BY u.nombre';
-            rows = await env.DB.prepare(q).bind(...params).all();
-        } else {
-            if (!proyectoId) return ok({ usuarios: [] });
-            rows = await env.DB.prepare(
-                `SELECT u.id, u.nombre, u.apellido, u.correo, r.nombre AS rol, u.proyecto_id, u.activo, u.primer_ingreso,
+        const url = new URL(request.url);
+        const proyecto = url.searchParams.get('proyecto_id');
+        const rolFilter = url.searchParams.get('rol');
+        let q = `SELECT u.id, u.nombre, u.apellido, u.correo, u.login, r.nombre AS rol, u.proyecto_id, u.activo, u.primer_ingreso,
                         p.nombre AS proyecto_nombre
                  FROM seguridad_usuario u
                  LEFT JOIN proyecto p ON p.id = u.proyecto_id
                  LEFT JOIN seguridad_rol r ON r.id = u.rol_id
-                 WHERE u.proyecto_id = ?
-                 ORDER BY u.nombre`
-            ).bind(proyectoId).all();
-        }
+                 WHERE (r.id IS NULL OR r.id != 1)`;
+        const params = [];
+        if (proyecto) { q += ' AND u.proyecto_id = ?'; params.push(Number(proyecto)); }
+        if (rolFilter) { q += ' AND r.nombre = ?'; params.push(rolFilter); }
+        q += ' ORDER BY u.nombre';
+        const rows = await env.DB.prepare(q).bind(...params).all();
 
         const progresoMap = {};
         if (rows.results.length > 0) {
