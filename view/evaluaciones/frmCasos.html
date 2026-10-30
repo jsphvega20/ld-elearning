@@ -125,6 +125,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
           <tbody>
             <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">bloque_id</td><td style="padding:5px 0;color:var(--fg-muted)">ID del bloque. Requerido</td></tr>
             <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">titulo</td><td style="padding:5px 0;color:var(--fg-muted)">Requerido</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">subtitulo</td><td style="padding:5px 0;color:var(--fg-muted)">Opcional</td></tr>
             <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">contexto</td><td style="padding:5px 0;color:var(--fg-muted)">Opcional</td></tr>
             <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">contenido</td><td style="padding:5px 0;color:var(--fg-muted)">Requerido. Detalle del caso</td></tr>
             <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">pregunta_final</td><td style="padding:5px 0;color:var(--fg-muted)">Opcional</td></tr>
@@ -168,6 +169,10 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
       <div class="form-group">
         <label>Título <span style="color:var(--danger)">*</span></label>
         <input type="text" id="c-titulo" required>
+      </div>
+      <div class="form-group">
+        <label>Subtítulo</label>
+        <input type="text" id="c-subtitulo" placeholder="Opcional">
       </div>
       <div class="form-group">
         <label>Contexto</label>
@@ -401,6 +406,7 @@ document.getElementById('form-caso').addEventListener('submit', async e => {
   const payload = {
     bloque_id: Number(document.getElementById('c-bloque').value) || undefined,
     titulo: document.getElementById('c-titulo').value,
+    subtitulo: document.getElementById('c-subtitulo').value,
     contexto: document.getElementById('c-contexto').value,
     contenido: contenidoEl.innerHTML,
     pregunta_final: document.getElementById('c-pregunta-final').value,
@@ -434,6 +440,7 @@ window.editarCaso = async (id) => {
     document.getElementById('caso-id').value = c.id;
     document.getElementById('c-bloque').value = c.bloque_id || '';
     document.getElementById('c-titulo').value = c.titulo;
+    document.getElementById('c-subtitulo').value = c.subtitulo || '';
     document.getElementById('c-contexto').value = c.contexto || '';
     document.getElementById('c-contenido').innerHTML = c.contenido || '';
     document.getElementById('c-pregunta-final').value = c.pregunta_final || '';
@@ -488,9 +495,9 @@ document.getElementById('btn-descargar-plantilla-casos').addEventListener('click
   try {
     await cargarXLSX_casos();
     const wb = XLSX.utils.book_new();
-    const encabezados = ['bloque_id', 'titulo', 'contexto', 'contenido', 'pregunta_final', 'tiempo_min', 'orden'];
+    const encabezados = ['bloque_id', 'titulo', 'subtitulo', 'contexto', 'contenido', 'pregunta_final', 'tiempo_min', 'orden'];
     const ws = XLSX.utils.aoa_to_sheet([encabezados]);
-    ws['!cols'] = [10, 28, 22, 30, 30, 12, 8].map(w => ({ wch: w }));
+    ws['!cols'] = [10, 28, 22, 22, 30, 30, 12, 8].map(w => ({ wch: w }));
     XLSX.utils.book_append_sheet(wb, ws, 'Casos');
     XLSX.writeFile(wb, 'plantilla_casos.xlsx');
   } catch (err) { showToast(err.message, 'error'); }
@@ -547,6 +554,7 @@ document.getElementById('btn-validar-cargar-casos').addEventListener('click', as
       await apiCall('POST', '/api/casos', {
         bloque_id: bloqueId,
         titulo,
+        subtitulo: String(fila.subtitulo ?? '').trim(),
         contexto: String(fila.contexto ?? '').trim(),
         contenido,
         pregunta_final: String(fila.pregunta_final ?? '').trim(),
