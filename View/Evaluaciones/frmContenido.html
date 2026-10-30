@@ -143,7 +143,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
     <form id="form-bloque">
       <input type="hidden" id="bloque-id">
       <div class="form-group"><label>Título <span style="color:var(--danger)">*</span></label><input type="text" id="b-titulo" required></div>
-      <div class="form-group" style="display:none"><select id="b-proyecto"><option value="">Seleccione...</option></select></div>
+      <input type="hidden" id="b-proyecto-id">
       <div class="form-group"><label>Descripción</label><textarea id="b-descripcion" rows="3"></textarea></div>
       <div class="form-group"><label>Orden</label><input type="number" id="b-orden" value="0" min="0" style="width:100px"></div>
       <div class="form-group"><label class="status-toggle"><input type="checkbox" id="b-activo" checked><span class="toggle-track"></span>Activo</label></div>
@@ -272,10 +272,12 @@ async function cargarProyectos() {
     proyectos = d.proyectos.filter(p => p.activo);
     proyectosCargados = true;
     const selF = document.getElementById('filtro-proyecto-contenido');
+    const valorActual = selF.value || (() => { try { return localStorage.getItem('contenido_proyecto_id') || ''; } catch { return ''; } })();
     selF.innerHTML = '<option value="">Sin proyecto</option>';
     proyectos.forEach(p => {
       selF.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`;
     });
+    if (valorActual) selF.value = valorActual;
   }
 }
 
@@ -296,7 +298,11 @@ async function cargarContenido() {
 }
 
 document.getElementById('busqueda-contenido').addEventListener('input', filtrarYRender);
-document.getElementById('filtro-proyecto-contenido').addEventListener('change', filtrarYRender);
+document.getElementById('filtro-proyecto-contenido').addEventListener('change', () => {
+  const val = document.getElementById('filtro-proyecto-contenido').value;
+  try { localStorage.setItem('contenido_proyecto_id', val); } catch {}
+  filtrarYRender();
+});
 
 document.getElementById('btn-nuevo-bloque').addEventListener('click', async () => {
   await cargarProyectos();
@@ -305,7 +311,7 @@ document.getElementById('btn-nuevo-bloque').addEventListener('click', async () =
   document.getElementById('bloque-id').value = '';
   document.getElementById('form-bloque').reset();
   document.getElementById('b-activo').checked = true;
-  document.getElementById('b-proyecto').value = proy.id;
+  document.getElementById('b-proyecto-id').value = proy.id;
   document.getElementById('modal-bloque-titulo').textContent = `Nuevo bloque - ${proy.nombre}`;
   document.getElementById('modal-bloque').classList.remove('hidden');
   setTimeout(() => document.getElementById('b-titulo').focus(), 50);
@@ -317,7 +323,7 @@ document.getElementById('form-bloque').addEventListener('submit', async e => {
   const id = document.getElementById('bloque-id').value;
   const payload = {
     titulo: document.getElementById('b-titulo').value,
-    proyecto_id: Number(document.getElementById('b-proyecto').value) || undefined,
+    proyecto_id: Number(document.getElementById('b-proyecto-id').value) || undefined,
     descripcion: document.getElementById('b-descripcion').value,
     orden: Number(document.getElementById('b-orden').value) || 0,
     activo: document.getElementById('b-activo').checked,
@@ -327,7 +333,6 @@ document.getElementById('form-bloque').addEventListener('submit', async e => {
     else await apiCall('POST', '/api/blocks', payload);
     document.getElementById('modal-bloque').classList.add('hidden');
     showToast(id ? 'Bloque actualizado' : 'Bloque creado', 'ok');
-    proyectosCargados = false;
     cargarContenido();
   } catch (err) { showToast(err.message, 'error'); }
 });
@@ -339,7 +344,7 @@ window.editarBloque = async (id) => {
     if (!b) return;
     document.getElementById('bloque-id').value = b.id;
     document.getElementById('b-titulo').value = b.titulo;
-    document.getElementById('b-proyecto').value = b.proyecto_id || '';
+    document.getElementById('b-proyecto-id').value = b.proyecto_id || '';
     document.getElementById('b-descripcion').value = b.descripcion || '';
     document.getElementById('b-orden').value = b.orden ?? 0;
     document.getElementById('b-activo').checked = !!b.activo;
