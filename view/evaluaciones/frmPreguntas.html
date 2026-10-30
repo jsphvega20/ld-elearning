@@ -78,7 +78,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
     <div class="table-actions">
       <div class="filter-group">
         <label>Proyecto</label>
-        <select class="filter" id="filtro-proyecto-preguntas" style="min-width:240px">
+        <select class="filter" id="filtro-proyecto-preguntas" style="min-width:264px">
           <option value="">Seleccione...</option>
         </select>
       </div>
@@ -133,11 +133,14 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
             </tr>
           </thead>
           <tbody>
-            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">bloque_id</td><td style="padding:5px 0;color:var(--fg-muted)">Requerido</td></tr>
-            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">texto</td><td style="padding:5px 0;color:var(--fg-muted)">Requerido. Texto de la pregunta</td></tr>
-            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">tipo</td><td style="padding:5px 0;color:var(--fg-muted)">opcion_multiple o verdadero_falso</td></tr>
-            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">opciones</td><td style="padding:5px 0;color:var(--fg-muted)">Separadas por | para opcion_multiple</td></tr>
-            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">respuesta_correcta</td><td style="padding:5px 0;color:var(--fg-muted)">Requerido</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">bloque</td><td style="padding:5px 0;color:var(--fg-muted)">ID del bloque. Requerido</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">pregunta</td><td style="padding:5px 0;color:var(--fg-muted)">Texto de la pregunta. Requerido</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">tipo</td><td style="padding:5px 0;color:var(--fg-muted)">1 = opción múltiple, 2 = verdadero/falso</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">opcion1</td><td style="padding:5px 0;color:var(--fg-muted)">Requerida si tipo=1</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">opcion2</td><td style="padding:5px 0;color:var(--fg-muted)">Requerida si tipo=1</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">opcion3</td><td style="padding:5px 0;color:var(--fg-muted)">Opcional</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">opcion4</td><td style="padding:5px 0;color:var(--fg-muted)">Opcional</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">respuesta_correcta</td><td style="padding:5px 0;color:var(--fg-muted)">Número del 1 al 4. Requerido</td></tr>
             <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">explicacion</td><td style="padding:5px 0;color:var(--fg-muted)">Opcional</td></tr>
             <tr><td style="padding:5px 6px 5px 0;font-family:monospace">orden</td><td style="padding:5px 0;color:var(--fg-muted)">Opcional</td></tr>
           </tbody>
@@ -149,7 +152,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
           <input type="file" id="archivo-preguntas-masivo" accept=".xlsx,.xls,.csv" style="display:none">
         </div>
         <div style="display:flex;gap:10px;align-items:center">
-          <button class="btn btn-secondary" id="btn-descargar-plantilla-preguntas" style="display:flex;align-items:center;gap:6px;font-size:.8rem">
+          <button class="btn btn-secondary" id="btn-descargar-plantilla-preguntas" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;font-size:.8rem">
             <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             Descargar plantilla
           </button>
@@ -565,11 +568,11 @@ document.getElementById('btn-descargar-plantilla-preguntas').addEventListener('c
   try {
     await cargarXLSX_preg();
     const wb = XLSX.utils.book_new();
-    const encabezados = ['bloque_id', 'texto', 'tipo', 'opciones', 'respuesta_correcta', 'explicacion', 'orden'];
-    const ej1 = [1, 'Pregunta de ejemplo', 'opcion_multiple', 'Opcion A|Opcion B|Opcion C', 'Opcion A', 'Porque A es correcta', 1];
-    const ej2 = [1, 'Es verdadero esto?', 'verdadero_falso', '', 'verdadero', 'Explicacion', 2];
+    const encabezados = ['bloque', 'pregunta', 'tipo', 'opcion1', 'opcion2', 'opcion3', 'opcion4', 'respuesta_correcta', 'explicacion', 'orden'];
+    const ej1 = [1, 'Pregunta de ejemplo', 1, 'Opcion A', 'Opcion B', 'Opcion C', '', 1, 'Porque A es correcta', 1];
+    const ej2 = [1, 'Es verdadero esto?', 2, '', '', '', '', 1, 'Explicacion', 2];
     const ws = XLSX.utils.aoa_to_sheet([encabezados, ej1, ej2]);
-    ws['!cols'] = [10, 34, 18, 30, 20, 28, 8].map(w => ({ wch: w }));
+    ws['!cols'] = [10, 34, 8, 16, 16, 16, 16, 18, 28, 8].map(w => ({ wch: w }));
     XLSX.utils.book_append_sheet(wb, ws, 'Preguntas');
     XLSX.writeFile(wb, 'plantilla_preguntas.xlsx');
   } catch (err) { showToast(err.message, 'error'); }
@@ -606,20 +609,47 @@ document.getElementById('btn-validar-cargar-preguntas').addEventListener('click'
   let insertadas = 0;
   const errores = [];
   for (const [idx, fila] of archivoMasivaPreguntas.entries()) {
-    const texto = String(fila.texto ?? '').trim();
-    const respuestaCorrecta = String(fila.respuesta_correcta ?? '').trim();
-    const bloqueId = Number(fila.bloque_id);
-    if (!texto || !respuestaCorrecta || !bloqueId) {
-      errores.push({ fila: idx + 2, msg: 'bloque_id, texto y respuesta_correcta son requeridos' });
+    const texto = String(fila.pregunta ?? '').trim();
+    const bloqueId = Number(fila.bloque);
+    const tipoRaw = String(fila.tipo ?? '').trim();
+    const tipo = tipoRaw === '1' || tipoRaw === 'opcion_multiple' ? 'opcion_multiple'
+      : tipoRaw === '2' || tipoRaw === 'verdadero_falso' ? 'verdadero_falso'
+      : '';
+    const respNum = Number(fila.respuesta_correcta);
+    const op1 = String(fila.opcion1 ?? '').trim();
+    const op2 = String(fila.opcion2 ?? '').trim();
+    const op3 = String(fila.opcion3 ?? '').trim();
+    const op4 = String(fila.opcion4 ?? '').trim();
+
+    if (!texto || !bloqueId) {
+      errores.push({ fila: idx + 2, msg: 'bloque y pregunta son requeridos' });
       continue;
     }
-    const tipo = String(fila.tipo || 'opcion_multiple').trim();
-    const opcionesStr = String(fila.opciones ?? '').trim();
-    const opciones = tipo === 'verdadero_falso' ? ['verdadero', 'falso']
-      : opcionesStr.split('|').map(o => o.trim()).filter(Boolean);
-    if (tipo === 'opcion_multiple' && opciones.length < 2) {
-      errores.push({ fila: idx + 2, msg: 'opcion_multiple requiere al menos 2 opciones separadas por |' });
+    if (!tipo) {
+      errores.push({ fila: idx + 2, msg: 'tipo debe ser 1 (opcion_multiple) o 2 (verdadero/falso)' });
       continue;
+    }
+    if (!Number.isInteger(respNum) || respNum < 1 || respNum > 4) {
+      errores.push({ fila: idx + 2, msg: 'respuesta_correcta debe ser un numero del 1 al 4' });
+      continue;
+    }
+    let opciones;
+    if (tipo === 'opcion_multiple') {
+      if (!op1 || !op2) {
+        errores.push({ fila: idx + 2, msg: 'opcion_multiple requiere al menos opcion1 y opcion2' });
+        continue;
+      }
+      opciones = [op1, op2, op3, op4].filter(Boolean);
+      if (respNum > opciones.length) {
+        errores.push({ fila: idx + 2, msg: `respuesta_correcta (${respNum}) supera el numero de opciones (${opciones.length})` });
+        continue;
+      }
+    } else {
+      if (op1 || op2 || op3 || op4) {
+        errores.push({ fila: idx + 2, msg: 'verdadero/falso no debe tener opciones; deja las 4 columnas vacias' });
+        continue;
+      }
+      opciones = ['verdadero', 'falso'];
     }
     try {
       await apiCall('POST', '/api/questions', {
@@ -627,7 +657,7 @@ document.getElementById('btn-validar-cargar-preguntas').addEventListener('click'
         texto,
         tipo,
         opciones,
-        respuesta_correcta: respuestaCorrecta,
+        respuesta_correcta: String(respNum),
         explicacion: String(fila.explicacion ?? '').trim(),
         orden: Number(fila.orden) || idx + 1,
       });
