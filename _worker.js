@@ -375,7 +375,7 @@ async function handleUsers(request, env, session) {
 
         const progresoMap = {};
         if (rows.results.length > 0) {
-            const totalPreguntas = await env.DB.prepare('SELECT COUNT(*) AS c FROM bloque_preguntas WHERE activo = 1').first();
+            const totalPreguntas = await env.DB.prepare('SELECT COUNT(*) AS c FROM bloque_pregunta WHERE activo = 1').first();
             const total = totalPreguntas?.c ?? 0;
             if (total > 0) {
                 for (const u of rows.results) {
@@ -523,7 +523,7 @@ async function handleProjects(request, env, session) {
     }
 
     if (request.method === 'POST') {
-        if (!isAdmin(session)) return err('Solo el administrador puede crear proyectos', 403);
+        if (!session.userId) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
         const { nombre, descripcion = '', activo = 1 } = body;
         if (!nombre) return err('nombre es requerido');
@@ -542,7 +542,7 @@ async function handleProjects(request, env, session) {
 // ============================================================
 async function handleProject(request, env, session, id) {
     if (request.method === 'PUT') {
-        if (!isAdmin(session)) return err('Solo el administrador puede editar proyectos', 403);
+        if (!session.userId) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
         const { nombre, descripcion, activo } = body;
         const sets = [];
@@ -558,7 +558,7 @@ async function handleProject(request, env, session, id) {
     }
 
     if (request.method === 'DELETE') {
-        if (!isAdmin(session)) return err('Solo el administrador puede eliminar proyectos', 403);
+        if (!session.userId) return err('Acceso denegado', 403);
         const usuarios = await env.DB.prepare('SELECT COUNT(*) AS c FROM seguridad_usuario WHERE proyecto_id = ?').bind(id).first();
         if (usuarios?.c > 0) return err('No se puede eliminar un proyecto con usuarios asignados', 409);
         await env.DB.prepare('DELETE FROM proyecto WHERE id = ?').bind(id).run();
@@ -642,7 +642,7 @@ async function handleBlock(request, env, session, id) {
 
     if (request.method === 'DELETE') {
         if (!isAdmin(session)) return err('Solo el administrador puede eliminar bloques', 403);
-        const preguntas = await env.DB.prepare('SELECT COUNT(*) AS c FROM bloque_preguntas WHERE bloque_id = ?').bind(id).first();
+        const preguntas = await env.DB.prepare('SELECT COUNT(*) AS c FROM bloque_pregunta WHERE bloque_id = ?').bind(id).first();
         if (preguntas?.c > 0) return err('No se puede eliminar un bloque con preguntas', 409);
         await env.DB.prepare('DELETE FROM bloque WHERE id = ?').bind(id).run();
         return ok({ message: 'Bloque eliminado' });
@@ -658,7 +658,7 @@ async function handleQuestions(request, env, session) {
     if (request.method === 'GET') {
         const url = new URL(request.url);
         const bloqueId = url.searchParams.get('bloque_id');
-        let q = 'SELECT id, bloque_id, texto, tipo, opciones, respuesta_correcta, orden, activo FROM bloque_preguntas WHERE 1=1';
+        let q = 'SELECT id, bloque_id, texto, tipo, opciones, respuesta_correcta, orden, activo FROM bloque_pregunta WHERE 1=1';
         const params = [];
         if (!isAdmin(session)) q += ' AND activo = 1';
         if (bloqueId) { q += ' AND bloque_id = ?'; params.push(Number(bloqueId)); }
@@ -679,7 +679,7 @@ async function handleQuestions(request, env, session) {
         if (!bloque_id || !texto || respuesta_correcta === undefined)
             return err('bloque_id, texto y respuesta_correcta son requeridos');
         const result = await env.DB.prepare(
-            `INSERT INTO bloque_preguntas (bloque_id, texto, tipo, opciones, respuesta_correcta, orden, actualizado_en)
+            `INSERT INTO bloque_pregunta (bloque_id, texto, tipo, opciones, respuesta_correcta, orden, actualizado_en)
              VALUES (?, ?, ?, ?, ?, ?, datetime('now', '-6 hours'))`
         ).bind(bloque_id, texto, tipo, JSON.stringify(opciones), String(respuesta_correcta), orden).run();
         return ok({ id: result.meta.last_row_id, message: 'Pregunta creada' }, 201);
@@ -706,14 +706,14 @@ async function handleQuestion(request, env, session, id) {
         if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
         sets.push("actualizado_en = datetime('now', '-6 hours')");
         vals.push(id);
-        await env.DB.prepare(`UPDATE bloque_preguntas SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
+        await env.DB.prepare(`UPDATE bloque_pregunta SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
         return ok({ message: 'Pregunta actualizada' });
     }
 
     if (request.method === 'DELETE') {
         if (!isAdmin(session)) return err('Solo el administrador puede eliminar preguntas', 403);
         await env.DB.prepare('DELETE FROM bloque_progreso WHERE pregunta_id = ?').bind(id).run();
-        await env.DB.prepare('DELETE FROM bloque_preguntas WHERE id = ?').bind(id).run();
+        await env.DB.prepare('DELETE FROM bloque_pregunta WHERE id = ?').bind(id).run();
         return ok({ message: 'Pregunta eliminada' });
     }
 
@@ -732,7 +732,7 @@ async function handleProgress(request, env, session) {
             const proyectoFilter = url.searchParams.get('proyecto_id');
             let q = `SELECT u.id, u.nombre, u.correo, u.proyecto_id, p.nombre AS proyecto_nombre,
                             COUNT(DISTINCT CASE WHEN pr.correcto = 1 THEN pr.pregunta_id END) AS correctas,
-                            (SELECT COUNT(*) FROM bloque_preguntas WHERE activo = 1) AS total
+                            (SELECT COUNT(*) FROM bloque_pregunta WHERE activo = 1) AS total
                      FROM seguridad_usuario u
                      LEFT JOIN proyecto p ON p.id = u.proyecto_id
                      LEFT JOIN bloque_progreso pr ON pr.usuario_id = u.id
@@ -749,7 +749,7 @@ async function handleProgress(request, env, session) {
             const rows = await env.DB.prepare(
                 `SELECT u.id, u.nombre, u.correo,
                         COUNT(DISTINCT CASE WHEN pr.correcto = 1 THEN pr.pregunta_id END) AS correctas,
-                        (SELECT COUNT(*) FROM bloque_preguntas WHERE activo = 1) AS total
+                        (SELECT COUNT(*) FROM bloque_pregunta WHERE activo = 1) AS total
                  FROM seguridad_usuario u
                  LEFT JOIN bloque_progreso pr ON pr.usuario_id = u.id
                  JOIN seguridad_rol r ON r.id = u.rol_id
@@ -763,12 +763,12 @@ async function handleProgress(request, env, session) {
             `SELECT pr.pregunta_id, pr.respuesta, pr.correcto, pr.intentos, pr.completado_en,
                     p.texto, p.tipo, p.bloque_id, b.titulo AS bloque_titulo
              FROM bloque_progreso pr
-             JOIN bloque_preguntas p ON p.id = pr.pregunta_id
+             JOIN bloque_pregunta p ON p.id = pr.pregunta_id
              JOIN bloque b ON b.id = p.bloque_id
              WHERE pr.usuario_id = ?
              ORDER BY b.orden, p.orden`
         ).bind(userId).all();
-        const totalPreguntas = await env.DB.prepare('SELECT COUNT(*) AS c FROM bloque_preguntas WHERE activo = 1').first();
+        const totalPreguntas = await env.DB.prepare('SELECT COUNT(*) AS c FROM bloque_pregunta WHERE activo = 1').first();
         const correctas = rows.results.filter(r => r.correcto).length;
         const porcentaje = totalPreguntas?.c > 0 ? Math.round((correctas / totalPreguntas.c) * 100) : 0;
         return ok({ progreso: rows.results, resumen: { correctas, total: totalPreguntas?.c ?? 0, porcentaje } });
@@ -780,7 +780,7 @@ async function handleProgress(request, env, session) {
         if (!pregunta_id || respuesta === undefined) return err('pregunta_id y respuesta son requeridos');
 
         const pregunta = await env.DB.prepare(
-            'SELECT respuesta_correcta FROM bloque_preguntas WHERE id = ? AND activo = 1 LIMIT 1'
+            'SELECT respuesta_correcta FROM bloque_pregunta WHERE id = ? AND activo = 1 LIMIT 1'
         ).bind(Number(pregunta_id)).first();
         if (!pregunta) return err('Pregunta no encontrada', 404);
 
@@ -820,7 +820,7 @@ async function handleReports(request, env, session) {
         env.DB.prepare(`SELECT COUNT(*) AS c FROM seguridad_usuario u JOIN seguridad_rol r ON r.id = u.rol_id WHERE r.id != 1`).first(),
         env.DB.prepare(`SELECT COUNT(*) AS c FROM seguridad_usuario u JOIN seguridad_rol r ON r.id = u.rol_id WHERE r.id != 1 AND u.activo = 1`).first(),
         env.DB.prepare('SELECT COUNT(*) AS c FROM proyecto WHERE activo = 1').first(),
-        env.DB.prepare('SELECT COUNT(*) AS c FROM bloque_preguntas WHERE activo = 1').first(),
+        env.DB.prepare('SELECT COUNT(*) AS c FROM bloque_pregunta WHERE activo = 1').first(),
     ]);
 
     const totalPreguntasCount = totalPreguntas?.c ?? 0;
@@ -846,7 +846,7 @@ async function handleReports(request, env, session) {
         `SELECT p.id, p.texto, b.titulo AS bloque,
                 SUM(CASE WHEN pr.correcto = 0 THEN 1 ELSE 0 END) AS errores,
                 COUNT(pr.id) AS intentos
-         FROM bloque_preguntas p
+         FROM bloque_pregunta p
          JOIN bloque b ON b.id = p.bloque_id
          LEFT JOIN bloque_progreso pr ON pr.pregunta_id = p.id
          WHERE p.activo = 1
@@ -1037,7 +1037,7 @@ async function handleCasos(request, env, session) {
         const bloqueId = url.searchParams.get('bloque_id');
         let q = `SELECT c.id, c.bloque_id, c.titulo, c.descripcion, c.contenido, c.orden, c.activo,
                         b.titulo AS bloque_titulo
-                 FROM caso c
+                 FROM bloque_caso c
                  LEFT JOIN bloque b ON b.id = c.bloque_id
                  WHERE 1=1`;
         const params = [];
@@ -1053,7 +1053,7 @@ async function handleCasos(request, env, session) {
         const { bloque_id, titulo, descripcion = '', contenido = '', orden = 0, activo = 1 } = body;
         if (!titulo) return err('titulo es requerido');
         const result = await env.DB.prepare(
-            `INSERT INTO caso (bloque_id, titulo, descripcion, contenido, orden, activo, actualizado_en)
+            `INSERT INTO bloque_caso (bloque_id, titulo, descripcion, contenido, orden, activo, actualizado_en)
              VALUES (?, ?, ?, ?, ?, ?, datetime('now', '-6 hours'))`
         ).bind(bloque_id ? Number(bloque_id) : null, titulo, descripcion, contenido, orden, activo ? 1 : 0).run();
         return ok({ id: result.meta.last_row_id, message: 'Caso creado' }, 201);
@@ -1082,12 +1082,12 @@ async function handleCaso(request, env, session, id) {
         if (!sets.length) return err('Nada que actualizar');
         sets.push("actualizado_en = datetime('now', '-6 hours')");
         vals.push(id);
-        await env.DB.prepare(`UPDATE caso SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
+        await env.DB.prepare(`UPDATE bloque_caso SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
         return ok({ message: 'Caso actualizado' });
     }
 
     if (request.method === 'DELETE') {
-        await env.DB.prepare('DELETE FROM caso WHERE id = ?').bind(id).run();
+        await env.DB.prepare('DELETE FROM bloque_caso WHERE id = ?').bind(id).run();
         return ok({ message: 'Caso eliminado' });
     }
 
