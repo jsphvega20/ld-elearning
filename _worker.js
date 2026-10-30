@@ -938,8 +938,6 @@ async function handleOpcion(request, env, session, id) {
 // API: /api/opciones-x-rol  (GET/POST/DELETE, authed admin)
 // ============================================================
 async function handleOpcionesXRol(request, env, session) {
-    if (!isAdmin(session)) return err('Acceso denegado', 403);
-
     if (request.method === 'GET') {
         const url = new URL(request.url);
         const rolId = url.searchParams.get('rol_id');
@@ -956,6 +954,7 @@ async function handleOpcionesXRol(request, env, session) {
     }
 
     if (request.method === 'POST') {
+        if (!isAdmin(session)) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
         const { rol_id, opcion_id } = body;
         if (!rol_id || !opcion_id) return err('rol_id y opcion_id son requeridos');
@@ -972,6 +971,7 @@ async function handleOpcionesXRol(request, env, session) {
     }
 
     if (request.method === 'DELETE') {
+        if (!isAdmin(session)) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
         const { rol_id, opcion_id } = body;
         if (!rol_id || !opcion_id) return err('rol_id y opcion_id son requeridos');
