@@ -374,13 +374,13 @@ async function handleUsers(request, env, session) {
         } else {
             if (!proyectoId) return ok({ usuarios: [] });
             rows = await env.DB.prepare(
-                SELECT u.id, u.nombre, u.apellido, u.correo, r.nombre AS rol, u.proyecto_id, u.activo, u.primer_ingreso,
+                `SELECT u.id, u.nombre, u.apellido, u.correo, r.nombre AS rol, u.proyecto_id, u.activo, u.primer_ingreso,
                         p.nombre AS proyecto_nombre
                  FROM seguridad_usuario u
                  LEFT JOIN proyecto p ON p.id = u.proyecto_id
                  LEFT JOIN seguridad_rol r ON r.id = u.rol_id
                  WHERE u.proyecto_id = ? AND r.nombre = 'estudiante'
-                 ORDER BY u.nombre
+                 ORDER BY u.nombre`
             ).bind(proyectoId).all();
         }
 
