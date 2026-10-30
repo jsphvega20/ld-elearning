@@ -70,7 +70,6 @@ async function createSession(kv, userId, rol, rolId, proyectoId, login) {
 }
 
 function isAdmin(session) { return session.rolId === 1; }
-function isAdminOrCoord(session) { return session.rolId === 1 || session.rol === 'coordinador'; }
 
 async function getSession(kv, token) {
     if (!token) return null;
@@ -325,7 +324,7 @@ async function handleRol(request, env, session, id) {
 
 async function handleUserResetPassword(request, env, session, id) {
     if (request.method !== 'POST') return err('Method Not Allowed', 405);
-    if (!isAdminOrCoord(session)) return err('Acceso denegado', 403);
+    if (!isAdmin(session)) return err('Acceso denegado', 403);
     const row = await env.DB.prepare(
         `SELECT r.id AS rol_id FROM seguridad_usuario u JOIN seguridad_rol r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
     ).bind(id).first();
@@ -346,17 +345,7 @@ async function handleUsers(request, env, session) {
 
     if (request.method === 'GET') {
         let rows;
-        if (rol === 'gestor') {
-            rows = await env.DB.prepare(
-                `SELECT u.id, u.nombre, u.apellido, u.correo, r.nombre AS rol, u.proyecto_id, u.activo, u.primer_ingreso,
-                        p.nombre AS proyecto_nombre
-                 FROM seguridad_usuario u
-                 LEFT JOIN proyecto p ON p.id = u.proyecto_id
-                 LEFT JOIN seguridad_rol r ON r.id = u.rol_id
-                 WHERE u.proyecto_id = ? AND r.nombre = 'estudiante'
-                 ORDER BY u.nombre`
-            ).bind(proyectoId).all();
-        } else if (isAdminOrCoord(session)) {
+        if (isAdmin(session)) {
             const url = new URL(request.url);
             const proyecto = url.searchParams.get('proyecto_id');
             const rolFilter = url.searchParams.get('rol');
@@ -379,7 +368,7 @@ async function handleUsers(request, env, session) {
                  FROM seguridad_usuario u
                  LEFT JOIN proyecto p ON p.id = u.proyecto_id
                  LEFT JOIN seguridad_rol r ON r.id = u.rol_id
-                 WHERE u.proyecto_id = ? AND r.nombre = 'estudiante'
+                 WHERE u.proyecto_id = ?
                  ORDER BY u.nombre`
             ).bind(proyectoId).all();
         }
@@ -403,7 +392,7 @@ async function handleUsers(request, env, session) {
     }
 
     if (request.method === 'POST') {
-        if (!isAdminOrCoord(session)) return err('Acceso denegado', 403);
+        if (!isAdmin(session)) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
         const { nombre, apellido = '', correo, login, rol: newRol, rol_id: newRolId, proyecto_id, activo = 1 } = body;
 
@@ -457,7 +446,7 @@ async function handleUsers(request, env, session) {
 // ============================================================
 async function handleUser(request, env, session, id) {
     if (request.method === 'PUT') {
-        if (!isAdminOrCoord(session)) return err('Acceso denegado', 403);
+        if (!isAdmin(session)) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
         const { nombre, apellido, correo, login, rol, proyecto_id, activo } = body;
 
@@ -524,8 +513,7 @@ async function handleProjects(request, env, session) {
         const rows = await env.DB.prepare(
             `SELECT p.id, p.nombre, p.descripcion, p.activo, p.creado_en, p.creado_por,
                     p.actualizado_en, p.actualizado_por,
-                    COUNT(DISTINCT CASE WHEN r.nombre = 'estudiante' THEN u.id END) AS estudiantes,
-                    COUNT(DISTINCT CASE WHEN r.nombre = 'gestor' THEN u.id END) AS gestores
+                    COUNT(DISTINCT u.id) AS participantes
              FROM proyecto p
              LEFT JOIN seguridad_usuario u ON u.proyecto_id = p.id AND u.activo = 1
              LEFT JOIN seguridad_rol r ON r.id = u.rol_id
@@ -672,13 +660,13 @@ async function handleQuestions(request, env, session) {
         const bloqueId = url.searchParams.get('bloque_id');
         let q = 'SELECT id, bloque_id, texto, tipo, opciones, respuesta_correcta, orden, activo FROM bloque_preguntas WHERE 1=1';
         const params = [];
-        if (session.rol === 'estudiante') q += ' AND activo = 1';
+        if (!isAdmin(session)) q += ' AND activo = 1';
         if (bloqueId) { q += ' AND bloque_id = ?'; params.push(Number(bloqueId)); }
         q += ' ORDER BY orden, id';
         const rows = await env.DB.prepare(q).bind(...params).all();
         const preguntas = rows.results.map(r => {
             const p = { ...r, opciones: JSON.parse(r.opciones || '[]') };
-            if (session.rol === 'estudiante') delete p.respuesta_correcta;
+            if (!isAdmin(session)) delete p.respuesta_correcta;
             return p;
         });
         return ok({ preguntas });
@@ -739,37 +727,7 @@ async function handleProgress(request, env, session) {
     const { userId, rol, proyectoId } = session;
 
     if (request.method === 'GET') {
-        if (rol === 'estudiante') {
-            const rows = await env.DB.prepare(
-                `SELECT pr.pregunta_id, pr.respuesta, pr.correcto, pr.intentos, pr.completado_en,
-                        p.texto, p.tipo, p.bloque_id, b.titulo AS bloque_titulo
-                 FROM bloque_progreso pr
-                 JOIN bloque_preguntas p ON p.id = pr.pregunta_id
-                 JOIN bloque b ON b.id = p.bloque_id
-                 WHERE pr.usuario_id = ?
-                 ORDER BY b.orden, p.orden`
-            ).bind(userId).all();
-            const totalPreguntas = await env.DB.prepare('SELECT COUNT(*) AS c FROM bloque_preguntas WHERE activo = 1').first();
-            const correctas = rows.results.filter(r => r.correcto).length;
-            const porcentaje = totalPreguntas?.c > 0 ? Math.round((correctas / totalPreguntas.c) * 100) : 0;
-            return ok({ progreso: rows.results, resumen: { correctas, total: totalPreguntas?.c ?? 0, porcentaje } });
-        }
-
-        if (rol === 'gestor') {
-            const rows = await env.DB.prepare(
-                `SELECT u.id, u.nombre, u.correo,
-                        COUNT(DISTINCT CASE WHEN pr.correcto = 1 THEN pr.pregunta_id END) AS correctas,
-                        (SELECT COUNT(*) FROM bloque_preguntas WHERE activo = 1) AS total
-                 FROM seguridad_usuario u
-                 LEFT JOIN bloque_progreso pr ON pr.usuario_id = u.id
-                 JOIN seguridad_rol r ON r.id = u.rol_id
-                 WHERE u.proyecto_id = ? AND r.nombre = 'estudiante' AND u.activo = 1
-                 GROUP BY u.id ORDER BY u.nombre`
-            ).bind(proyectoId).all();
-            return ok({ progreso_equipo: rows.results });
-        }
-
-        if (isAdminOrCoord(session)) {
+        if (isAdmin(session)) {
             const url = new URL(request.url);
             const proyectoFilter = url.searchParams.get('proyecto_id');
             let q = `SELECT u.id, u.nombre, u.correo, u.proyecto_id, p.nombre AS proyecto_nombre,
@@ -779,7 +737,7 @@ async function handleProgress(request, env, session) {
                      LEFT JOIN proyecto p ON p.id = u.proyecto_id
                      LEFT JOIN bloque_progreso pr ON pr.usuario_id = u.id
                      JOIN seguridad_rol r ON r.id = u.rol_id
-                     WHERE r.nombre = 'estudiante'`;
+                     WHERE r.id != 1`;
             const params = [];
             if (proyectoFilter) { q += ' AND u.proyecto_id = ?'; params.push(Number(proyectoFilter)); }
             q += ' GROUP BY u.id ORDER BY u.nombre';
@@ -787,11 +745,36 @@ async function handleProgress(request, env, session) {
             return ok({ progreso_global: rows.results });
         }
 
-        return err('Acceso denegado', 403);
+        if (proyectoId) {
+            const rows = await env.DB.prepare(
+                `SELECT u.id, u.nombre, u.correo,
+                        COUNT(DISTINCT CASE WHEN pr.correcto = 1 THEN pr.pregunta_id END) AS correctas,
+                        (SELECT COUNT(*) FROM bloque_preguntas WHERE activo = 1) AS total
+                 FROM seguridad_usuario u
+                 LEFT JOIN bloque_progreso pr ON pr.usuario_id = u.id
+                 JOIN seguridad_rol r ON r.id = u.rol_id
+                 WHERE u.proyecto_id = ? AND r.id != 1 AND u.activo = 1
+                 GROUP BY u.id ORDER BY u.nombre`
+            ).bind(proyectoId).all();
+            return ok({ progreso_equipo: rows.results });
+        }
+
+        const rows = await env.DB.prepare(
+            `SELECT pr.pregunta_id, pr.respuesta, pr.correcto, pr.intentos, pr.completado_en,
+                    p.texto, p.tipo, p.bloque_id, b.titulo AS bloque_titulo
+             FROM bloque_progreso pr
+             JOIN bloque_preguntas p ON p.id = pr.pregunta_id
+             JOIN bloque b ON b.id = p.bloque_id
+             WHERE pr.usuario_id = ?
+             ORDER BY b.orden, p.orden`
+        ).bind(userId).all();
+        const totalPreguntas = await env.DB.prepare('SELECT COUNT(*) AS c FROM bloque_preguntas WHERE activo = 1').first();
+        const correctas = rows.results.filter(r => r.correcto).length;
+        const porcentaje = totalPreguntas?.c > 0 ? Math.round((correctas / totalPreguntas.c) * 100) : 0;
+        return ok({ progreso: rows.results, resumen: { correctas, total: totalPreguntas?.c ?? 0, porcentaje } });
     }
 
     if (request.method === 'POST') {
-        if (rol !== 'estudiante') return err('Solo los estudiantes pueden responder preguntas', 403);
         const body = await request.json().catch(() => ({}));
         const { pregunta_id, respuesta } = body;
         if (!pregunta_id || respuesta === undefined) return err('pregunta_id y respuesta son requeridos');
@@ -831,11 +814,11 @@ async function handleProgress(request, env, session) {
 // ============================================================
 async function handleReports(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
-    if (!isAdminOrCoord(session)) return err('Acceso denegado', 403);
+    if (!isAdmin(session)) return err('Acceso denegado', 403);
 
     const [totalUsuarios, totalEstudiantes, totalProyectos, totalPreguntas] = await Promise.all([
         env.DB.prepare(`SELECT COUNT(*) AS c FROM seguridad_usuario u JOIN seguridad_rol r ON r.id = u.rol_id WHERE r.id != 1`).first(),
-        env.DB.prepare(`SELECT COUNT(*) AS c FROM seguridad_usuario u JOIN seguridad_rol r ON r.id = u.rol_id WHERE r.nombre = 'estudiante' AND u.activo = 1`).first(),
+        env.DB.prepare(`SELECT COUNT(*) AS c FROM seguridad_usuario u JOIN seguridad_rol r ON r.id = u.rol_id WHERE r.id != 1 AND u.activo = 1`).first(),
         env.DB.prepare('SELECT COUNT(*) AS c FROM proyecto WHERE activo = 1').first(),
         env.DB.prepare('SELECT COUNT(*) AS c FROM bloque_preguntas WHERE activo = 1').first(),
     ]);
@@ -852,7 +835,7 @@ async function handleReports(request, env, session) {
                FROM seguridad_usuario u
                JOIN seguridad_rol r ON r.id = u.rol_id
                LEFT JOIN bloque_progreso pr ON pr.usuario_id = u.id
-               WHERE r.nombre = 'estudiante' AND u.activo = 1
+               WHERE r.id != 1 AND u.activo = 1
                GROUP BY u.id
              )`
         ).bind(totalPreguntasCount).first();
@@ -884,7 +867,7 @@ async function handleReports(request, env, session) {
                 END AS avance_promedio
          FROM proyecto proj
          LEFT JOIN seguridad_usuario u ON u.proyecto_id = proj.id AND u.activo = 1
-         LEFT JOIN seguridad_rol r ON r.id = u.rol_id AND r.nombre = 'estudiante'
+         LEFT JOIN seguridad_rol r ON r.id = u.rol_id AND r.id != 1
          LEFT JOIN bloque_progreso pr ON pr.usuario_id = u.id AND pr.correcto = 1
          WHERE proj.activo = 1
          GROUP BY proj.id
