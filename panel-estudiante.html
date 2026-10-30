@@ -80,7 +80,7 @@
 
 <script type="module">
 import { checkAuth, apiCall, logout, showToast, setNombreUsuario } from '/assets/app.js';
-const session = checkAuth(['admin', 'coordinador', 'gestor', 'estudiante']);
+const session = checkAuth();
 if (!session) throw new Error('auth');
 setNombreUsuario('#nombre-usuario');
 document.getElementById('btn-logout').addEventListener('click', logout);

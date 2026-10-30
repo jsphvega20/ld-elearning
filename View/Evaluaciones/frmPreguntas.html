@@ -149,7 +149,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
 <script type="module">
 import { checkAuth, apiCall, logout, showToast, showConfirm } from '/assets/app.js';
 
-const session = checkAuth(['admin', 'estudiante']);
+const session = checkAuth();
 if (!session) throw new Error('auth');
 
 const initials = (session.nombre ?? '?').split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();

@@ -88,7 +88,7 @@ body { display: flex; }
 <script type="module">
 import { checkAuth, apiCall, logout, showToast } from '/assets/app.js';
 
-const session = checkAuth(['admin', 'coordinador', 'gestor', 'estudiante']);
+const session = checkAuth();
 if (!session) throw new Error('auth');
 
 const initials = (session.nombre ?? '?').split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();
