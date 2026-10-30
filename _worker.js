@@ -254,7 +254,6 @@ async function handleMe(request, env, session) {
 // API: /api/roles  (GET, authed)
 // ============================================================
 async function handleRoles(request, env, session) {
-    if (!isAdminOrCoord(session)) return err('Acceso denegado', 403);
     if (request.method === 'GET') {
         const rows = await env.DB.prepare(
             `SELECT id, nombre, activo, requiere_proyecto FROM seguridad_rol WHERE id != 1 ORDER BY id`
@@ -373,7 +372,16 @@ async function handleUsers(request, env, session) {
             q += ' ORDER BY u.nombre';
             rows = await env.DB.prepare(q).bind(...params).all();
         } else {
-            return err('Acceso denegado', 403);
+            if (!proyectoId) return ok({ usuarios: [] });
+            rows = await env.DB.prepare(
+                SELECT u.id, u.nombre, u.apellido, u.correo, r.nombre AS rol, u.proyecto_id, u.activo, u.primer_ingreso,
+                        p.nombre AS proyecto_nombre
+                 FROM seguridad_usuario u
+                 LEFT JOIN proyecto p ON p.id = u.proyecto_id
+                 LEFT JOIN seguridad_rol r ON r.id = u.rol_id
+                 WHERE u.proyecto_id = ? AND r.nombre = 'estudiante'
+                 ORDER BY u.nombre
+            ).bind(proyectoId).all();
         }
 
         const progresoMap = {};
