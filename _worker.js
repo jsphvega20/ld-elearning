@@ -985,13 +985,23 @@ async function handleOpcionesXRol(request, env, session) {
 async function handleMisOpciones(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
 
-    // N2: todos los items hoja activos (sin filtro por rol)
-    const n2Rows = await env.DB.prepare(
-        `SELECT id, padre_id, nombre, icono, ruta, orden
-         FROM seguridad_menu
-         WHERE activo = 1 AND padre_id IS NOT NULL
-         ORDER BY orden, nombre`
-    ).all();
+    let n2Rows;
+    if (isAdmin(session)) {
+        n2Rows = await env.DB.prepare(
+            `SELECT id, padre_id, nombre, icono, ruta, orden
+             FROM seguridad_menu
+             WHERE activo = 1 AND padre_id IS NOT NULL
+             ORDER BY orden, nombre`
+        ).all();
+    } else {
+        n2Rows = await env.DB.prepare(
+            `SELECT sm.id, sm.padre_id, sm.nombre, sm.icono, sm.ruta, sm.orden
+             FROM seguridad_menu sm
+             INNER JOIN seguridad_menu_x_rol smr ON smr.opcion_id = sm.id AND smr.rol_id = ?
+             WHERE sm.activo = 1 AND sm.padre_id IS NOT NULL
+             ORDER BY sm.orden, sm.nombre`
+        ).bind(session.rolId).all();
+    }
 
     const padreIds = [...new Set(n2Rows.results.map(r => r.padre_id).filter(Boolean))];
 
