@@ -319,7 +319,7 @@ function initUser(u) {
   document.getElementById('user-apellido').textContent = u.apellido ?? '';
   document.getElementById('user-rol').textContent = u.rol ?? '';
   document.getElementById('topbar-rol').textContent = u.rol ?? '';
-  document.getElementById('welcome-heading').textContent = `Hola, ${(u.nombre ?? '').split(' ')[0]}`;
+  document.getElementById('welcome-heading').textContent = `Hola, ${[u.nombre, u.apellido].filter(Boolean).join(' ')}`;
 }
 
 function buildMenu(opciones) {

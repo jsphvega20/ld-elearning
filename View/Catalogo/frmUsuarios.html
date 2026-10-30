@@ -61,7 +61,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
     </div>
     <button class="btn-logout-side" id="btn-logout">
       <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-      Cerrar sesion
+      Cerrar sesión
     </button>
   </div>
 </aside>
@@ -70,7 +70,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
   <header class="topbar"><h1>Usuarios</h1></header>
   <div class="content">
     <div class="table-actions">
-      <input type="search" id="busqueda-usuario" placeholder="Buscar por nombre o apellido" title="Buscar por nombre o apellido del usuario" style="width:160px;flex-shrink:0;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:.875rem">
+      <input type="search" id="busqueda-usuario" placeholder="Buscar por nombre o apellido" title="Buscar por nombre o apellido del usuario" style="flex:1;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:.875rem">
       <div class="filter-group">
         <label>Rol</label>
         <select class="filter" id="filtro-rol-usuario" title="Filtrar por rol asignado" style="min-width:160px">
@@ -91,6 +91,10 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
           <option value="0">Inactivos</option>
         </select>
       </div>
+      <button class="btn btn-secondary" id="btn-carga-masiva-usuario" title="Carga masiva de usuarios desde Excel" style="flex-shrink:0;font-size:.8rem;display:flex;align-items:center;gap:6px;padding:6px 12px;height:34px;white-space:nowrap">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Carga masiva
+      </button>
       <button class="btn-icon" id="btn-nuevo-usuario" title="Nuevo usuario" style="width:34px;height:34px;background:var(--primary);color:#fff;border-color:var(--primary);flex-shrink:0">
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </button>
@@ -100,6 +104,64 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
         <thead><tr><th>Nombre</th><th>Login</th><th>Correo</th><th>Rol</th><th>Proyecto</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
         <tbody id="tabla-usuarios"></tbody>
       </table></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal carga masiva de usuarios -->
+<div class="modal-overlay hidden" id="modal-carga-masiva-usuario">
+  <div class="modal" style="max-width:900px;width:95vw">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+      <h3 style="margin:0">Carga masiva de usuarios</h3>
+      <button class="btn-icon" id="btn-cerrar-carga-masiva" title="Cerrar">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      <!-- Izquierda: instrucciones y carga -->
+      <div>
+        <p style="font-size:.875rem;color:var(--fg-muted);margin:0 0 14px">Descarga la plantilla, llena los datos y sube el archivo. Solo se guardan los registros si todos pasan la validacion.</p>
+        <h4 style="font-size:.78rem;font-weight:600;margin:0 0 8px;text-transform:uppercase;letter-spacing:.06em;color:var(--fg-muted)">Campos de la plantilla</h4>
+        <table style="width:100%;font-size:.8rem;border-collapse:collapse;margin-bottom:10px">
+          <thead>
+            <tr style="border-bottom:2px solid var(--border)">
+              <th style="text-align:left;padding:4px 6px 4px 0;font-weight:600">Campo</th>
+              <th style="text-align:left;padding:4px 6px;font-weight:600">Requerido</th>
+              <th style="text-align:left;padding:4px 0;font-weight:600;color:var(--fg-muted)">Notas</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">nombre</td><td style="padding:5px 6px"><span style="color:var(--danger)">Si</span></td><td style="padding:5px 0;color:var(--fg-muted)">Nombre del usuario</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">apellido</td><td style="padding:5px 6px">No</td><td style="padding:5px 0;color:var(--fg-muted)">Apellido del usuario</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">correo</td><td style="padding:5px 6px"><span style="color:var(--danger)">Si</span></td><td style="padding:5px 0;color:var(--fg-muted)">Email valido y unico</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">login</td><td style="padding:5px 6px"><span style="color:var(--danger)">Si</span></td><td style="padding:5px 0;color:var(--fg-muted)">Unico, sin espacios</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">rol</td><td style="padding:5px 6px">No</td><td style="padding:5px 0;color:var(--fg-muted)">Nombre exacto del rol activo</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">proyecto</td><td style="padding:5px 6px">Condicional</td><td style="padding:5px 0;color:var(--fg-muted)">Nombre exacto del proyecto. Requerido si el rol lo exige</td></tr>
+            <tr><td style="padding:5px 6px 5px 0;font-family:monospace">activo</td><td style="padding:5px 6px">No</td><td style="padding:5px 0;color:var(--fg-muted)">1 = Activo, 0 = Inactivo (defecto: 1)</td></tr>
+          </tbody>
+        </table>
+        <p style="font-size:.75rem;color:var(--fg-muted);background:var(--surface-alt,rgba(0,0,0,.04));border-radius:6px;padding:8px 10px;margin:0 0 14px">
+          <strong>Contrasena:</strong> Se asigna automaticamente como <code style="font-size:.78rem">12345678</code>. El usuario la modifica desde su perfil.
+        </p>
+        <button class="btn btn-secondary" id="btn-descargar-plantilla-usuario" style="margin-bottom:14px;display:flex;align-items:center;gap:6px;font-size:.8rem">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Descargar plantilla
+        </button>
+        <div id="drop-zone-usuarios" style="border:2px dashed var(--border);border-radius:8px;padding:22px 16px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;margin-bottom:12px">
+          <svg width="26" height="26" fill="none" stroke="var(--fg-muted)" stroke-width="1.5" viewBox="0 0 24 24" style="margin-bottom:6px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <p style="font-size:.875rem;color:var(--fg-muted);margin:0 0 6px">Arrastra el archivo aqui o haz clic para seleccionar</p>
+          <p id="nombre-archivo-masiva" style="font-size:.8rem;color:var(--fg-muted);margin:0">Ninguno seleccionado</p>
+          <input type="file" id="archivo-usuarios-masivo" accept=".xlsx,.xls,.csv" style="display:none">
+        </div>
+        <button class="btn btn-primary" id="btn-validar-cargar-usuarios" style="width:100%;display:flex;align-items:center;justify-content:center;gap:6px" disabled>
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+          Validar y cargar
+        </button>
+      </div>
+      <!-- Derecha: resultado de validacion -->
+      <div id="panel-resultado-masiva" style="border:1px solid var(--border);border-radius:8px;padding:16px;max-height:480px;overflow-y:auto;display:flex;flex-direction:column;min-height:200px">
+        <p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Sube un archivo para ver el resultado de la validacion.</p>
+      </div>
     </div>
   </div>
 </div>
@@ -233,13 +295,8 @@ let proyectosDisponibles = [];
 
 async function cargarFiltros() {
   try {
-    const [dr, dp] = await Promise.all([
-      apiCall('GET', '/api/roles'),
-      apiCall('GET', '/api/projects'),
-    ]);
+    const dr = await apiCall('GET', '/api/roles');
     rolesDisponibles = dr.roles ?? [];
-    proyectosDisponibles = dp.projects ?? [];
-
     const selRol = document.getElementById('filtro-rol-usuario');
     rolesDisponibles.forEach(r => {
       const o = document.createElement('option');
@@ -247,7 +304,10 @@ async function cargarFiltros() {
       o.textContent = displayRol(r.nombre);
       selRol.appendChild(o);
     });
-
+  } catch {}
+  try {
+    const dp = await apiCall('GET', '/api/projects');
+    proyectosDisponibles = dp.proyectos ?? [];
     const selProy = document.getElementById('filtro-proyecto-usuario');
     proyectosDisponibles.forEach(p => {
       const o = document.createElement('option');
@@ -255,16 +315,15 @@ async function cargarFiltros() {
       o.textContent = p.nombre;
       selProy.appendChild(o);
     });
-
-    poblarSelectRol();
-    poblarSelectProyecto();
   } catch {}
+  poblarSelectRol();
+  poblarSelectProyecto();
 }
 
 function poblarSelectRol() {
   const sel = document.getElementById('u-rol');
   sel.innerHTML = '<option value="">Sin rol</option>';
-  rolesDisponibles.forEach(r => {
+  rolesDisponibles.filter(r => r.activo).forEach(r => {
     const o = document.createElement('option');
     o.value = r.nombre;
     o.textContent = displayRol(r.nombre);
@@ -275,12 +334,21 @@ function poblarSelectRol() {
 function poblarSelectProyecto() {
   const sel = document.getElementById('u-proyecto');
   sel.innerHTML = '<option value="">Sin proyecto</option>';
-  proyectosDisponibles.forEach(p => {
+  proyectosDisponibles.filter(p => p.activo).forEach(p => {
     const o = document.createElement('option');
     o.value = p.id;
     o.textContent = p.nombre;
     sel.appendChild(o);
   });
+}
+
+function actualizarEstadoProyecto(limpiar = true) {
+  const rolNombre = document.getElementById('u-rol').value;
+  const rol = rolesDisponibles.find(r => r.nombre === rolNombre);
+  const selProy = document.getElementById('u-proyecto');
+  const requiere = !!(rol && rol.requiere_proyecto);
+  selProy.disabled = !requiere;
+  if (limpiar && !requiere) selProy.value = '';
 }
 
 function filtrarYRender() {
@@ -331,6 +399,7 @@ document.getElementById('busqueda-usuario').addEventListener('input', filtrarYRe
 document.getElementById('filtro-rol-usuario').addEventListener('change', filtrarYRender);
 document.getElementById('filtro-proyecto-usuario').addEventListener('change', filtrarYRender);
 document.getElementById('filtro-activo-usuario').addEventListener('change', filtrarYRender);
+document.getElementById('u-rol').addEventListener('change', () => actualizarEstadoProyecto(true));
 
 // ---- Modal ----
 function abrirModal(modoEdicion) {
@@ -351,6 +420,7 @@ document.getElementById('btn-nuevo-usuario').addEventListener('click', () => {
   document.getElementById('u-activo').checked = true;
   poblarSelectRol();
   poblarSelectProyecto();
+  actualizarEstadoProyecto(false);
   abrirModal(false);
 });
 
@@ -421,6 +491,7 @@ window.editarUsuario = (id) => {
   document.getElementById('u-correo').value = u.correo ?? '';
   document.getElementById('u-login').value = u.login ?? '';
   document.getElementById('u-rol').value = u.rol ?? '';
+  actualizarEstadoProyecto(false);
   document.getElementById('u-proyecto').value = u.proyecto_id ?? '';
   document.getElementById('u-activo').checked = !!u.activo;
   abrirModal(true);
@@ -435,6 +506,191 @@ window.eliminarUsuario = (id, nombre) => {
     } catch (err) { showToast(err.message, 'error'); }
   }, 'Eliminar');
 };
+
+// ---- Carga masiva ----
+let archivoMasivaData = null;
+
+async function cargarXLSX() {
+  if (window.XLSX) return;
+  await new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    s.onload = resolve;
+    s.onerror = () => reject(new Error('No se pudo cargar la libreria de Excel.'));
+    document.head.appendChild(s);
+  });
+}
+
+document.getElementById('btn-carga-masiva-usuario').addEventListener('click', () => {
+  archivoMasivaData = null;
+  document.getElementById('nombre-archivo-masiva').textContent = 'Ninguno seleccionado';
+  document.getElementById('btn-validar-cargar-usuarios').disabled = true;
+  document.getElementById('panel-resultado-masiva').innerHTML = '<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Sube un archivo para ver el resultado de la validacion.</p>';
+  document.getElementById('modal-carga-masiva-usuario').classList.remove('hidden');
+});
+
+document.getElementById('btn-cerrar-carga-masiva').addEventListener('click', () => {
+  document.getElementById('modal-carga-masiva-usuario').classList.add('hidden');
+});
+
+document.getElementById('btn-descargar-plantilla-usuario').addEventListener('click', async () => {
+  try {
+    await cargarXLSX();
+    const wb = XLSX.utils.book_new();
+    const encabezados = ['nombre', 'apellido', 'correo', 'login', 'rol', 'proyecto', 'activo'];
+    const ws = XLSX.utils.aoa_to_sheet([encabezados]);
+    ws['!cols'] = [16, 16, 28, 18, 18, 24, 8].map(w => ({ wch: w }));
+    XLSX.utils.book_append_sheet(wb, ws, 'Usuarios');
+    XLSX.writeFile(wb, 'plantilla_usuarios.xlsx');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+});
+
+const dropZona = document.getElementById('drop-zone-usuarios');
+dropZona.addEventListener('click', () => document.getElementById('archivo-usuarios-masivo').click());
+dropZona.addEventListener('dragover', e => { e.preventDefault(); dropZona.style.borderColor = 'var(--primary)'; dropZona.style.background = 'rgba(79,124,255,.06)'; });
+dropZona.addEventListener('dragleave', () => { dropZona.style.borderColor = ''; dropZona.style.background = ''; });
+dropZona.addEventListener('drop', e => { e.preventDefault(); dropZona.style.borderColor = ''; dropZona.style.background = ''; procesarArchivoMasivo(e.dataTransfer.files[0]); });
+document.getElementById('archivo-usuarios-masivo').addEventListener('change', e => procesarArchivoMasivo(e.target.files[0]));
+
+async function procesarArchivoMasivo(archivo) {
+  if (!archivo) return;
+  try {
+    await cargarXLSX();
+    const buffer = await archivo.arrayBuffer();
+    const wb = XLSX.read(buffer, { type: 'array' });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const filas = XLSX.utils.sheet_to_json(ws, { defval: '' });
+    archivoMasivaData = filas;
+    document.getElementById('nombre-archivo-masiva').textContent = `${archivo.name} - ${filas.length} fila(s)`;
+    document.getElementById('btn-validar-cargar-usuarios').disabled = filas.length === 0;
+    document.getElementById('panel-resultado-masiva').innerHTML = `<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">${filas.length} fila(s) listas para validar.</p>`;
+  } catch (err) {
+    showToast('Error al leer el archivo: ' + err.message, 'error');
+  }
+}
+
+function validarFilasMasiva(filas) {
+  const errores = [];
+  const correosVistos = new Set();
+  const loginsVistos = new Set();
+  filas.forEach((fila, idx) => {
+    const n = idx + 2;
+    const errs = [];
+    if (!String(fila.nombre ?? '').trim()) errs.push('nombre requerido');
+    const correo = String(fila.correo ?? '').trim().toLowerCase();
+    if (!correo) {
+      errs.push('correo requerido');
+    } else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) {
+      errs.push('correo con formato invalido');
+    } else if (correosVistos.has(correo)) {
+      errs.push('correo duplicado en el archivo');
+    } else if (usuarios.some(u => (u.correo ?? '').toLowerCase() === correo)) {
+      errs.push('correo ya registrado en el sistema');
+    }
+    if (correo) correosVistos.add(correo);
+    const login = String(fila.login ?? '').trim().toLowerCase();
+    if (!login) {
+      errs.push('login requerido');
+    } else if (/\s/.test(login)) {
+      errs.push('login no puede tener espacios');
+    } else if (loginsVistos.has(login)) {
+      errs.push('login duplicado en el archivo');
+    } else if (usuarios.some(u => (u.login ?? '').toLowerCase() === login)) {
+      errs.push('login ya registrado en el sistema');
+    }
+    if (login) loginsVistos.add(login);
+    const rolNombre = String(fila.rol ?? '').trim();
+    let rolObj = null;
+    if (rolNombre) {
+      rolObj = rolesDisponibles.find(r => r.nombre?.toLowerCase() === rolNombre.toLowerCase());
+      if (!rolObj) errs.push(`rol "${rolNombre}" no existe`);
+      else if (!rolObj.activo) errs.push(`rol "${rolNombre}" no esta activo`);
+    }
+    const proyNombre = String(fila.proyecto ?? '').trim();
+    if (rolObj && rolObj.requiere_proyecto) {
+      if (!proyNombre) {
+        errs.push(`el rol "${rolNombre}" requiere un proyecto`);
+      } else {
+        const proy = proyectosDisponibles.find(p => p.nombre?.toLowerCase() === proyNombre.toLowerCase());
+        if (!proy) errs.push(`proyecto "${proyNombre}" no existe`);
+        else if (!proy.activo) errs.push(`proyecto "${proyNombre}" no esta activo`);
+      }
+    } else if (proyNombre) {
+      const proy = proyectosDisponibles.find(p => p.nombre?.toLowerCase() === proyNombre.toLowerCase());
+      if (!proy) errs.push(`proyecto "${proyNombre}" no existe`);
+      else if (!proy.activo) errs.push(`proyecto "${proyNombre}" no esta activo`);
+    }
+    const activoStr = String(fila.activo ?? '').trim().toLowerCase();
+    if (activoStr && !['0', '1'].includes(activoStr)) errs.push('activo debe ser 0 o 1');
+    if (errs.length) errores.push({ fila: n, errores: errs });
+  });
+  return errores;
+}
+
+document.getElementById('btn-validar-cargar-usuarios').addEventListener('click', async () => {
+  if (!archivoMasivaData?.length) return;
+  const panel = document.getElementById('panel-resultado-masiva');
+  const btn = document.getElementById('btn-validar-cargar-usuarios');
+  btn.disabled = true;
+  panel.innerHTML = '<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Validando...</p>';
+  const errores = validarFilasMasiva(archivoMasivaData);
+  if (errores.length) {
+    panel.innerHTML = `
+      <div style="margin-bottom:10px;display:flex;align-items:center;gap:8px">
+        <svg width="16" height="16" fill="none" stroke="var(--danger)" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <strong style="font-size:.875rem;color:var(--danger)">${errores.length} fila(s) con error. No se cargo ningun registro.</strong>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        ${errores.map(e => `
+          <div style="border-left:3px solid var(--danger);padding:6px 10px;border-radius:0 6px 6px 0;background:rgba(var(--danger-rgb,220,53,69),.07)">
+            <div style="font-size:.78rem;font-weight:600;color:var(--danger);margin-bottom:2px">Fila ${e.fila}</div>
+            <div style="font-size:.8rem;color:var(--fg)">- ${e.errores.join('<br>- ')}</div>
+          </div>`).join('')}
+      </div>`;
+    btn.disabled = false;
+    return;
+  }
+  panel.innerHTML = '<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Cargando registros...</p>';
+  let insertados = 0;
+  const erroresInsert = [];
+  for (const [idx, fila] of archivoMasivaData.entries()) {
+    try {
+      const rolNombre = String(fila.rol ?? '').trim();
+      const rolObj = rolNombre ? rolesDisponibles.find(r => r.nombre?.toLowerCase() === rolNombre.toLowerCase()) : null;
+      const proyNombre = String(fila.proyecto ?? '').trim();
+      const proyObj = proyNombre ? proyectosDisponibles.find(p => p.nombre?.toLowerCase() === proyNombre.toLowerCase()) : null;
+      const activoStr = String(fila.activo ?? '1').trim();
+      await apiCall('POST', '/api/users', {
+        nombre: String(fila.nombre ?? '').trim(),
+        apellido: String(fila.apellido ?? '').trim(),
+        correo: String(fila.correo ?? '').trim(),
+        login: String(fila.login ?? '').trim(),
+        rol: rolObj?.nombre || null,
+        proyecto_id: proyObj?.id || null,
+        activo: activoStr === '0' ? false : true,
+      });
+      insertados++;
+    } catch (err) {
+      erroresInsert.push({ fila: idx + 2, msg: err.message });
+    }
+  }
+  if (erroresInsert.length) {
+    panel.innerHTML = `
+      <div style="color:var(--danger);font-size:.875rem;margin-bottom:10px"><strong>${erroresInsert.length} error(es) al guardar.</strong> ${insertados} usuario(s) creados antes del primer fallo.</div>
+      ${erroresInsert.map(e => `<div style="font-size:.8rem;color:var(--danger)">Fila ${e.fila}: ${esc(e.msg)}</div>`).join('')}`;
+    btn.disabled = false;
+  } else {
+    panel.innerHTML = `
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:10px">
+        <svg width="40" height="40" fill="none" stroke="var(--success,#28a745)" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/></svg>
+        <p style="font-size:.95rem;font-weight:600;color:var(--success,#28a745);margin:0">${insertados} usuario(s) creados correctamente</p>
+      </div>`;
+    showToast(`${insertados} usuario(s) creados`, 'ok');
+    cargarUsuarios();
+  }
+});
 
 await cargarFiltros();
 cargarUsuarios();
