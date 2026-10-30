@@ -260,7 +260,7 @@ async function handleRoles(request, env, session) {
         return ok({ roles: rows.results });
     }
     if (request.method === 'POST') {
-        if (!isAdmin(session)) return err('Acceso denegado', 403);
+        if (!session.userId) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
         const { nombre, activo = 1, requiere_proyecto = 1 } = body;
         if (!nombre) return err('nombre es requerido');
@@ -280,7 +280,7 @@ async function handleRoles(request, env, session) {
 }
 
 async function handleRol(request, env, session, id) {
-    if (!isAdmin(session)) return err('Acceso denegado', 403);
+    if (!session.userId) return err('Acceso denegado', 403);
     if (request.method === 'GET') {
         const row = await env.DB.prepare(
             'SELECT id, nombre, activo, requiere_proyecto FROM seguridad_rol WHERE id = ?'
@@ -324,7 +324,7 @@ async function handleRol(request, env, session, id) {
 
 async function handleUserResetPassword(request, env, session, id) {
     if (request.method !== 'POST') return err('Method Not Allowed', 405);
-    if (!isAdmin(session)) return err('Acceso denegado', 403);
+    if (!session.userId) return err('Acceso denegado', 403);
     const row = await env.DB.prepare(
         `SELECT r.id AS rol_id FROM seguridad_usuario u JOIN seguridad_rol r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
     ).bind(id).first();
@@ -392,7 +392,7 @@ async function handleUsers(request, env, session) {
     }
 
     if (request.method === 'POST') {
-        if (!isAdmin(session)) return err('Acceso denegado', 403);
+        if (!session.userId) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
         const { nombre, apellido = '', correo, login, rol: newRol, rol_id: newRolId, proyecto_id, activo = 1 } = body;
 
@@ -446,7 +446,7 @@ async function handleUsers(request, env, session) {
 // ============================================================
 async function handleUser(request, env, session, id) {
     if (request.method === 'PUT') {
-        if (!isAdmin(session)) return err('Acceso denegado', 403);
+        if (!session.userId) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
         const { nombre, apellido, correo, login, rol, proyecto_id, activo } = body;
 
@@ -490,7 +490,7 @@ async function handleUser(request, env, session, id) {
     }
 
     if (request.method === 'DELETE') {
-        if (!isAdmin(session)) return err('Acceso denegado', 403);
+        if (!session.userId) return err('Acceso denegado', 403);
         const row = await env.DB.prepare(
             `SELECT u.id, r.id AS rol_id FROM seguridad_usuario u LEFT JOIN seguridad_rol r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
         ).bind(id).first();
