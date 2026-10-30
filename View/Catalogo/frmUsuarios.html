@@ -91,9 +91,8 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
           <option value="0">Inactivos</option>
         </select>
       </div>
-      <button class="btn btn-secondary" id="btn-carga-masiva-usuario" title="Carga masiva de usuarios desde Excel" style="flex-shrink:0;font-size:.8rem;display:flex;align-items:center;gap:6px;padding:6px 12px;height:34px;white-space:nowrap">
+      <button class="btn-icon" id="btn-carga-masiva-usuario" title="Carga masiva de usuarios desde Excel" style="width:34px;height:34px;background:var(--surface);border:1px solid var(--border);flex-shrink:0">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-        Carga masiva
       </button>
       <button class="btn-icon" id="btn-nuevo-usuario" title="Nuevo usuario" style="width:34px;height:34px;background:var(--primary);color:#fff;border-color:var(--primary);flex-shrink:0">
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -120,33 +119,31 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
       <!-- Izquierda: instrucciones y carga -->
       <div>
-        <p style="font-size:.875rem;color:var(--fg-muted);margin:0 0 14px">Descarga la plantilla, llena los datos y sube el archivo. Solo se guardan los registros si todos pasan la validacion.</p>
         <h4 style="font-size:.78rem;font-weight:600;margin:0 0 8px;text-transform:uppercase;letter-spacing:.06em;color:var(--fg-muted)">Campos de la plantilla</h4>
-        <table style="width:100%;font-size:.8rem;border-collapse:collapse;margin-bottom:10px">
+        <table style="width:100%;font-size:.8rem;border-collapse:collapse;margin-bottom:14px">
           <thead>
             <tr style="border-bottom:2px solid var(--border)">
               <th style="text-align:left;padding:4px 6px 4px 0;font-weight:600">Campo</th>
-              <th style="text-align:left;padding:4px 6px;font-weight:600">Requerido</th>
               <th style="text-align:left;padding:4px 0;font-weight:600;color:var(--fg-muted)">Notas</th>
             </tr>
           </thead>
           <tbody>
-            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">nombre</td><td style="padding:5px 6px"><span style="color:var(--danger)">Si</span></td><td style="padding:5px 0;color:var(--fg-muted)">Nombre del usuario</td></tr>
-            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">apellido</td><td style="padding:5px 6px">No</td><td style="padding:5px 0;color:var(--fg-muted)">Apellido del usuario</td></tr>
-            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">correo</td><td style="padding:5px 6px"><span style="color:var(--danger)">Si</span></td><td style="padding:5px 0;color:var(--fg-muted)">Email valido y unico</td></tr>
-            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">login</td><td style="padding:5px 6px"><span style="color:var(--danger)">Si</span></td><td style="padding:5px 0;color:var(--fg-muted)">Unico, sin espacios</td></tr>
-            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">rol</td><td style="padding:5px 6px">No</td><td style="padding:5px 0;color:var(--fg-muted)">Nombre exacto del rol activo</td></tr>
-            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">proyecto</td><td style="padding:5px 6px">Condicional</td><td style="padding:5px 0;color:var(--fg-muted)">Nombre exacto del proyecto. Requerido si el rol lo exige</td></tr>
-            <tr><td style="padding:5px 6px 5px 0;font-family:monospace">activo</td><td style="padding:5px 6px">No</td><td style="padding:5px 0;color:var(--fg-muted)">1 = Activo, 0 = Inactivo (defecto: 1)</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">nombre</td><td style="padding:5px 0;color:var(--fg-muted)">Nombre del usuario</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">apellido</td><td style="padding:5px 0;color:var(--fg-muted)">Apellido del usuario</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">correo</td><td style="padding:5px 0;color:var(--fg-muted)">Correo electronico unico</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">login</td><td style="padding:5px 0;color:var(--fg-muted)">Unico, sin espacios</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">rol_id</td><td style="padding:5px 0;color:var(--fg-muted)">ID del rol. Opcional</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">proyecto_id</td><td style="padding:5px 0;color:var(--fg-muted)">ID del proyecto. Opcional, requerido si el rol lo exige</td></tr>
+            <tr><td style="padding:5px 6px 5px 0;font-family:monospace">activo</td><td style="padding:5px 0;color:var(--fg-muted)">1 = Activo, 0 = Inactivo. Opcional (defecto: 1)</td></tr>
           </tbody>
         </table>
-        <p style="font-size:.75rem;color:var(--fg-muted);background:var(--surface-alt,rgba(0,0,0,.04));border-radius:6px;padding:8px 10px;margin:0 0 14px">
-          <strong>Contrasena:</strong> Se asigna automaticamente como <code style="font-size:.78rem">12345678</code>. El usuario la modifica desde su perfil.
-        </p>
-        <button class="btn btn-secondary" id="btn-descargar-plantilla-usuario" style="margin-bottom:14px;display:flex;align-items:center;gap:6px;font-size:.8rem">
-          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          Descargar plantilla
-        </button>
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px">
+          <button class="btn btn-secondary" id="btn-descargar-plantilla-usuario" style="display:flex;align-items:center;gap:6px;font-size:.8rem">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Descargar plantilla
+          </button>
+          <span style="font-size:.78rem;color:var(--fg-muted)">o arrastra tu archivo abajo</span>
+        </div>
         <div id="drop-zone-usuarios" style="border:2px dashed var(--border);border-radius:8px;padding:22px 16px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;margin-bottom:12px">
           <svg width="26" height="26" fill="none" stroke="var(--fg-muted)" stroke-width="1.5" viewBox="0 0 24 24" style="margin-bottom:6px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           <p style="font-size:.875rem;color:var(--fg-muted);margin:0 0 6px">Arrastra el archivo aqui o haz clic para seleccionar</p>
@@ -178,8 +175,8 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
           <input type="text" id="u-nombre" required>
         </div>
         <div class="form-group">
-          <label>Apellido</label>
-          <input type="text" id="u-apellido">
+          <label>Apellido <span style="color:var(--danger)">*</span></label>
+          <input type="text" id="u-apellido" required>
         </div>
       </div>
       <div class="form-group">
@@ -346,9 +343,10 @@ function actualizarEstadoProyecto(limpiar = true) {
   const rolNombre = document.getElementById('u-rol').value;
   const rol = rolesDisponibles.find(r => r.nombre === rolNombre);
   const selProy = document.getElementById('u-proyecto');
-  const requiere = !!(rol && rol.requiere_proyecto);
-  selProy.disabled = !requiere;
-  if (limpiar && !requiere) selProy.value = '';
+  // Deshabilitar proyecto solo cuando hay un rol seleccionado Y ese rol no requiere proyecto
+  const deshabilitar = !!rol && !rol.requiere_proyecto;
+  selProy.disabled = deshabilitar;
+  if (limpiar && deshabilitar) selProy.value = '';
 }
 
 function filtrarYRender() {
@@ -537,9 +535,9 @@ document.getElementById('btn-descargar-plantilla-usuario').addEventListener('cli
   try {
     await cargarXLSX();
     const wb = XLSX.utils.book_new();
-    const encabezados = ['nombre', 'apellido', 'correo', 'login', 'rol', 'proyecto', 'activo'];
+    const encabezados = ['nombre', 'apellido', 'correo', 'login', 'rol_id', 'proyecto_id', 'activo'];
     const ws = XLSX.utils.aoa_to_sheet([encabezados]);
-    ws['!cols'] = [16, 16, 28, 18, 18, 24, 8].map(w => ({ wch: w }));
+    ws['!cols'] = [16, 16, 28, 18, 10, 12, 8].map(w => ({ wch: w }));
     XLSX.utils.book_append_sheet(wb, ws, 'Usuarios');
     XLSX.writeFile(wb, 'plantilla_usuarios.xlsx');
   } catch (err) {
@@ -579,6 +577,7 @@ function validarFilasMasiva(filas) {
     const n = idx + 2;
     const errs = [];
     if (!String(fila.nombre ?? '').trim()) errs.push('nombre requerido');
+    if (!String(fila.apellido ?? '').trim()) errs.push('apellido requerido');
     const correo = String(fila.correo ?? '').trim().toLowerCase();
     if (!correo) {
       errs.push('correo requerido');
@@ -601,26 +600,33 @@ function validarFilasMasiva(filas) {
       errs.push('login ya registrado en el sistema');
     }
     if (login) loginsVistos.add(login);
-    const rolNombre = String(fila.rol ?? '').trim();
+    const rolIdStr = String(fila.rol_id ?? '').trim();
     let rolObj = null;
-    if (rolNombre) {
-      rolObj = rolesDisponibles.find(r => r.nombre?.toLowerCase() === rolNombre.toLowerCase());
-      if (!rolObj) errs.push(`rol "${rolNombre}" no existe`);
-      else if (!rolObj.activo) errs.push(`rol "${rolNombre}" no esta activo`);
-    }
-    const proyNombre = String(fila.proyecto ?? '').trim();
-    if (rolObj && rolObj.requiere_proyecto) {
-      if (!proyNombre) {
-        errs.push(`el rol "${rolNombre}" requiere un proyecto`);
+    if (rolIdStr !== '') {
+      const rolId = Number(rolIdStr);
+      if (!Number.isInteger(rolId) || rolId <= 0) {
+        errs.push(`rol_id "${rolIdStr}" debe ser un numero entero positivo`);
       } else {
-        const proy = proyectosDisponibles.find(p => p.nombre?.toLowerCase() === proyNombre.toLowerCase());
-        if (!proy) errs.push(`proyecto "${proyNombre}" no existe`);
-        else if (!proy.activo) errs.push(`proyecto "${proyNombre}" no esta activo`);
+        rolObj = rolesDisponibles.find(r => r.id === rolId);
+        if (!rolObj) errs.push(`rol_id ${rolId} no existe`);
+        else if (!rolObj.activo) errs.push(`rol_id ${rolId} no esta activo`);
       }
-    } else if (proyNombre) {
-      const proy = proyectosDisponibles.find(p => p.nombre?.toLowerCase() === proyNombre.toLowerCase());
-      if (!proy) errs.push(`proyecto "${proyNombre}" no existe`);
-      else if (!proy.activo) errs.push(`proyecto "${proyNombre}" no esta activo`);
+    }
+    const proyIdStr = String(fila.proyecto_id ?? '').trim();
+    if (rolObj && rolObj.requiere_proyecto) {
+      if (proyIdStr === '') {
+        errs.push(`el rol "${rolObj.nombre}" requiere un proyecto_id`);
+      } else {
+        const proyId = Number(proyIdStr);
+        const proy = proyectosDisponibles.find(p => p.id === proyId);
+        if (!proy) errs.push(`proyecto_id ${proyId} no existe`);
+        else if (!proy.activo) errs.push(`proyecto_id ${proyId} no esta activo`);
+      }
+    } else if (proyIdStr !== '') {
+      const proyId = Number(proyIdStr);
+      const proy = proyectosDisponibles.find(p => p.id === proyId);
+      if (!proy) errs.push(`proyecto_id ${proyId} no existe`);
+      else if (!proy.activo) errs.push(`proyecto_id ${proyId} no esta activo`);
     }
     const activoStr = String(fila.activo ?? '').trim().toLowerCase();
     if (activoStr && !['0', '1'].includes(activoStr)) errs.push('activo debe ser 0 o 1');
@@ -657,18 +663,16 @@ document.getElementById('btn-validar-cargar-usuarios').addEventListener('click',
   const erroresInsert = [];
   for (const [idx, fila] of archivoMasivaData.entries()) {
     try {
-      const rolNombre = String(fila.rol ?? '').trim();
-      const rolObj = rolNombre ? rolesDisponibles.find(r => r.nombre?.toLowerCase() === rolNombre.toLowerCase()) : null;
-      const proyNombre = String(fila.proyecto ?? '').trim();
-      const proyObj = proyNombre ? proyectosDisponibles.find(p => p.nombre?.toLowerCase() === proyNombre.toLowerCase()) : null;
+      const rolIdStr = String(fila.rol_id ?? '').trim();
+      const proyIdStr = String(fila.proyecto_id ?? '').trim();
       const activoStr = String(fila.activo ?? '1').trim();
       await apiCall('POST', '/api/users', {
         nombre: String(fila.nombre ?? '').trim(),
         apellido: String(fila.apellido ?? '').trim(),
         correo: String(fila.correo ?? '').trim(),
         login: String(fila.login ?? '').trim(),
-        rol: rolObj?.nombre || null,
-        proyecto_id: proyObj?.id || null,
+        rol_id: rolIdStr !== '' ? Number(rolIdStr) : null,
+        proyecto_id: proyIdStr !== '' ? Number(proyIdStr) : null,
         activo: activoStr === '0' ? false : true,
       });
       insertados++;

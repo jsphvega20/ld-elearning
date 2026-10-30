@@ -216,7 +216,7 @@ async function handleChangePassword(request, env, session) {
 
     const row = await env.DB.prepare(
         `SELECT u.password_hash, r.nombre AS rol FROM seguridad_usuario u
-         JOIN seguridad_rol r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
+         LEFT JOIN seguridad_rol r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
     ).bind(session.userId).first();
     if (!row) return err('Usuario no encontrado', 404);
 
@@ -240,8 +240,8 @@ async function handleChangePassword(request, env, session) {
 async function handleMe(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
     const row = await env.DB.prepare(
-        `SELECT u.id, u.nombre, u.correo, u.login, r.nombre AS rol, u.proyecto_id, u.activo, u.primer_ingreso
-         FROM seguridad_usuario u JOIN seguridad_rol r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
+        `SELECT u.id, u.nombre, u.apellido, u.correo, u.login, r.nombre AS rol, u.proyecto_id, u.activo, u.primer_ingreso
+         FROM seguridad_usuario u LEFT JOIN seguridad_rol r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
     ).bind(session.userId).first();
     if (!row) return err('Usuario no encontrado', 404);
     return ok({ usuario: row });
@@ -351,7 +351,7 @@ async function handleUsers(request, env, session) {
                         p.nombre AS proyecto_nombre
                  FROM seguridad_usuario u
                  LEFT JOIN proyecto p ON p.id = u.proyecto_id
-                 JOIN seguridad_rol r ON r.id = u.rol_id
+                 LEFT JOIN seguridad_rol r ON r.id = u.rol_id
                  WHERE u.proyecto_id = ? AND r.nombre = 'estudiante'
                  ORDER BY u.nombre`
             ).bind(proyectoId).all();
@@ -363,8 +363,8 @@ async function handleUsers(request, env, session) {
                             p.nombre AS proyecto_nombre
                      FROM seguridad_usuario u
                      LEFT JOIN proyecto p ON p.id = u.proyecto_id
-                     JOIN seguridad_rol r ON r.id = u.rol_id
-                     WHERE r.nombre != 'admin'`;
+                     LEFT JOIN seguridad_rol r ON r.id = u.rol_id
+                     WHERE (r.nombre IS NULL OR r.nombre != 'admin')`;
             const params = [];
             if (proyecto) { q += ' AND u.proyecto_id = ?'; params.push(Number(proyecto)); }
             if (rolFilter) { q += ' AND r.nombre = ?'; params.push(rolFilter); }
@@ -395,17 +395,26 @@ async function handleUsers(request, env, session) {
     if (request.method === 'POST') {
         if (!ALLOWED.includes(rol)) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
-        const { nombre, apellido = '', correo, login, rol: newRol, proyecto_id, activo = 1 } = body;
+        const { nombre, apellido = '', correo, login, rol: newRol, rol_id: newRolId, proyecto_id, activo = 1 } = body;
 
         if (!nombre) return err('nombre es requerido');
         if (!correo) return err('correo es requerido');
         if (!login) return err('login es requerido');
-        if (!newRol) return err('Rol es requerido');
 
-        const rolRow = await env.DB.prepare(
-            `SELECT id FROM seguridad_rol WHERE nombre = ? AND nombre != 'admin'`
-        ).bind(newRol).first();
-        if (!rolRow) return err('Rol no encontrado');
+        let finalRolId = null;
+        if (newRolId != null && newRolId !== '') {
+            const check = await env.DB.prepare(
+                `SELECT id FROM seguridad_rol WHERE id = ? AND nombre != 'admin'`
+            ).bind(Number(newRolId)).first();
+            if (!check) return err('Rol no encontrado');
+            finalRolId = Number(newRolId);
+        } else if (newRol) {
+            const rolRow = await env.DB.prepare(
+                `SELECT id FROM seguridad_rol WHERE nombre = ? AND nombre != 'admin'`
+            ).bind(newRol).first();
+            if (!rolRow) return err('Rol no encontrado');
+            finalRolId = rolRow.id;
+        }
 
         const hash = await hashPassword('12345678');
         try {
@@ -414,7 +423,7 @@ async function handleUsers(request, env, session) {
                  creado_en, actualizado_en, creado_por, actualizado_por)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1,
                  datetime('now', '-6 hours'), datetime('now', '-6 hours'), ?, ?)`
-            ).bind(nombre, apellido, correo ?? null, login ?? null, hash, rolRow.id, proyecto_id ?? null, activo ? 1 : 0,
+            ).bind(nombre, apellido, correo ?? null, login ?? null, hash, finalRolId, proyecto_id ?? null, activo ? 1 : 0,
                    session.login ?? '', session.login ?? '').run();
             return ok({ id: result.meta.last_row_id, message: 'Usuario creado' }, 201);
         } catch (e) {
@@ -438,7 +447,7 @@ async function handleUser(request, env, session, id) {
         const { nombre, apellido, correo, login, rol, proyecto_id, activo } = body;
 
         const existing = await env.DB.prepare(
-            `SELECT u.id, r.nombre AS rol FROM seguridad_usuario u JOIN seguridad_rol r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
+            `SELECT u.id, r.nombre AS rol FROM seguridad_usuario u LEFT JOIN seguridad_rol r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
         ).bind(id).first();
         if (!existing) return err('Usuario no encontrado', 404);
         if (existing.rol === 'admin') return err('No se puede modificar el administrador', 403);

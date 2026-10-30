@@ -307,7 +307,7 @@ body { background: var(--bg); color: var(--fg); min-height: 100vh; display: flex
 </div>
 
 <script type="module">
-import { getSession, clearSession } from '/assets/app.js';
+import { getSession, saveSession, clearSession } from '/assets/app.js';
 
 const session = getSession();
 if (!session) { window.location.href = '/'; }
@@ -427,7 +427,10 @@ async function init() {
     const meData = await meRes.json();
     const opData = await opRes.json();
 
-    if (meData.ok) initUser(meData.usuario);
+    if (meData.ok) {
+      initUser(meData.usuario);
+      saveSession({ ...session, ...meData.usuario });
+    }
     buildMenu(opData.ok ? opData.opciones : []);
   } catch {
     document.getElementById('sidebar-nav').innerHTML =

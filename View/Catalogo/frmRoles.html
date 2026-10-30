@@ -134,6 +134,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
     </div>
     <div id="lista-opciones" style="max-height:400px;overflow-y:auto;margin-bottom:14px"></div>
     <div style="display:flex;justify-content:flex-end;gap:8px">
+      <button class="btn btn-secondary" id="btn-cancelar-opciones">Cancelar</button>
       <button class="btn btn-primary" id="btn-guardar-opciones">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="margin-right:6px"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
         Guardar
@@ -349,6 +350,7 @@ function cerrarModalOpciones() {
 }
 
 document.getElementById('btn-cerrar-opciones').addEventListener('click', cerrarModalOpciones);
+document.getElementById('btn-cancelar-opciones').addEventListener('click', cerrarModalOpciones);
 
 document.getElementById('btn-guardar-opciones').addEventListener('click', async () => {
   if (!rolOpcionesActivo) return;
