@@ -592,7 +592,7 @@ async function handleBlocks(request, env, session) {
     }
 
     if (request.method === 'POST') {
-        if (!isAdmin(session)) return err('Solo el administrador puede crear bloques', 403);
+        if (!session.userId) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
         const { titulo, descripcion = '', orden = 0, proyecto_id, activo = 1 } = body;
         if (!titulo) return err('titulo es requerido');
@@ -616,7 +616,7 @@ async function handleBlocks(request, env, session) {
 // ============================================================
 async function handleBlock(request, env, session, id) {
     if (request.method === 'PUT') {
-        if (!isAdmin(session)) return err('Solo el administrador puede editar bloques', 403);
+        if (!session.userId) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
         const { titulo, descripcion, orden, activo, proyecto_id } = body;
         const sets = [];
@@ -641,7 +641,7 @@ async function handleBlock(request, env, session, id) {
     }
 
     if (request.method === 'DELETE') {
-        if (!isAdmin(session)) return err('Solo el administrador puede eliminar bloques', 403);
+        if (!session.userId) return err('Acceso denegado', 403);
         const preguntas = await env.DB.prepare('SELECT COUNT(*) AS c FROM bloque_pregunta WHERE bloque_id = ?').bind(id).first();
         if (preguntas?.c > 0) return err('No se puede eliminar un bloque con preguntas', 409);
         await env.DB.prepare('DELETE FROM bloque WHERE id = ?').bind(id).run();
@@ -673,7 +673,7 @@ async function handleQuestions(request, env, session) {
     }
 
     if (request.method === 'POST') {
-        if (!isAdmin(session)) return err('Solo el administrador puede crear preguntas', 403);
+        if (!session.userId) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
         const { bloque_id, texto, tipo = 'opcion_multiple', opciones = [], respuesta_correcta, orden = 0 } = body;
         if (!bloque_id || !texto || respuesta_correcta === undefined)
@@ -693,7 +693,7 @@ async function handleQuestions(request, env, session) {
 // ============================================================
 async function handleQuestion(request, env, session, id) {
     if (request.method === 'PUT') {
-        if (!isAdmin(session)) return err('Solo el administrador puede editar preguntas', 403);
+        if (!session.userId) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
         const { texto, tipo, opciones, respuesta_correcta, orden, activo } = body;
         const sets = [];
@@ -711,7 +711,7 @@ async function handleQuestion(request, env, session, id) {
     }
 
     if (request.method === 'DELETE') {
-        if (!isAdmin(session)) return err('Solo el administrador puede eliminar preguntas', 403);
+        if (!session.userId) return err('Acceso denegado', 403);
         await env.DB.prepare('DELETE FROM bloque_progreso WHERE pregunta_id = ?').bind(id).run();
         await env.DB.prepare('DELETE FROM bloque_pregunta WHERE id = ?').bind(id).run();
         return ok({ message: 'Pregunta eliminada' });
@@ -1047,7 +1047,7 @@ async function handleCasos(request, env, session) {
     }
 
     if (request.method === 'POST') {
-        if (!isAdmin(session)) return err('Solo el administrador puede crear casos', 403);
+        if (!session.userId) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
         const { bloque_id, titulo, descripcion = '', contenido = '', orden = 0, activo = 1 } = body;
         if (!titulo) return err('titulo es requerido');
@@ -1065,7 +1065,7 @@ async function handleCasos(request, env, session) {
 // API: /api/casos/:id  (PUT/DELETE, authed admin)
 // ============================================================
 async function handleCaso(request, env, session, id) {
-    if (!isAdmin(session)) return err('Solo el administrador puede gestionar casos', 403);
+    if (!session.userId) return err('Acceso denegado', 403);
 
     if (request.method === 'PUT') {
         const body = await request.json().catch(() => ({}));
