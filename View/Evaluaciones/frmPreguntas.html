@@ -91,6 +91,9 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
           <option value="verdadero_falso">Verdadero / Falso</option>
         </select>
       </div>
+      <button class="btn-icon" id="btn-carga-masiva-pregunta" title="Carga masiva de preguntas desde Excel" style="width:34px;height:34px;background:var(--surface);border:1px solid var(--border);flex-shrink:0">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </button>
       <button class="btn-icon" id="btn-nueva-pregunta" title="Nueva pregunta" style="width:34px;height:34px;background:var(--primary);color:#fff;border-color:var(--primary)">
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </button>
@@ -105,6 +108,58 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
 </div>
 
 <!-- Modal pregunta -->
+<!-- Modal carga masiva de preguntas -->
+<div class="modal-overlay hidden" id="modal-carga-masiva-pregunta">
+  <div class="modal" style="max-width:900px;width:95vw">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+      <h3 style="margin:0">Carga masiva de preguntas</h3>
+      <button class="btn-icon" id="btn-cerrar-carga-masiva-pregunta" title="Cerrar">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      <div>
+        <table style="width:100%;font-size:.8rem;border-collapse:collapse;margin-bottom:14px">
+          <thead>
+            <tr style="border-bottom:2px solid var(--border)">
+              <th style="text-align:left;padding:4px 6px 4px 0;font-weight:600">Campo</th>
+              <th style="text-align:left;padding:4px 0;font-weight:600;color:var(--fg-muted)">Notas</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">bloque_id</td><td style="padding:5px 0;color:var(--fg-muted)">Requerido</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">texto</td><td style="padding:5px 0;color:var(--fg-muted)">Requerido. Texto de la pregunta</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">tipo</td><td style="padding:5px 0;color:var(--fg-muted)">opcion_multiple o verdadero_falso</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">opciones</td><td style="padding:5px 0;color:var(--fg-muted)">Separadas por | para opcion_multiple</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">respuesta_correcta</td><td style="padding:5px 0;color:var(--fg-muted)">Requerido</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">explicacion</td><td style="padding:5px 0;color:var(--fg-muted)">Opcional</td></tr>
+            <tr><td style="padding:5px 6px 5px 0;font-family:monospace">orden</td><td style="padding:5px 0;color:var(--fg-muted)">Opcional</td></tr>
+          </tbody>
+        </table>
+        <div id="drop-zone-preguntas" style="border:2px dashed var(--border);border-radius:8px;padding:22px 16px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;margin-bottom:12px">
+          <svg width="26" height="26" fill="none" stroke="var(--fg-muted)" stroke-width="1.5" viewBox="0 0 24 24" style="margin-bottom:6px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <p style="font-size:.875rem;color:var(--fg-muted);margin:0 0 6px">Arrastra el archivo aqui o haz clic para seleccionar</p>
+          <p id="nombre-archivo-preg-masiva" style="font-size:.8rem;color:var(--fg-muted);margin:0">Ninguno seleccionado</p>
+          <input type="file" id="archivo-preguntas-masivo" accept=".xlsx,.xls,.csv" style="display:none">
+        </div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <button class="btn btn-secondary" id="btn-descargar-plantilla-preguntas" style="display:flex;align-items:center;gap:6px;font-size:.8rem">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Descargar plantilla
+          </button>
+          <button class="btn btn-primary" id="btn-validar-cargar-preguntas" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px" disabled>
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            Validar y cargar
+          </button>
+        </div>
+      </div>
+      <div id="panel-resultado-preg-masiva" style="border:1px solid var(--border);border-radius:8px;padding:16px;max-height:480px;overflow-y:auto;display:flex;flex-direction:column;min-height:200px">
+        <p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Sube un archivo para ver el resultado de la validacion.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay hidden" id="modal-pregunta">
   <div class="modal" style="max-width:560px">
     <h3 id="modal-pregunta-titulo">Nueva pregunta</h3>
@@ -214,6 +269,8 @@ function iconSvg(k) {
     book: '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
     check: '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>',
     settings: '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+    file: '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>',
+    clipboard: '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>',
   };
   return m[k] ?? m.book;
 }
@@ -419,6 +476,121 @@ window.eliminarPregunta = (id, texto) => {
 };
 
 cargarPreguntas();
+
+// ---- Carga masiva de preguntas ----
+let archivoMasivaPreguntas = null;
+
+async function cargarXLSX_preg() {
+  if (window.XLSX) return;
+  await new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    s.onload = resolve;
+    s.onerror = () => reject(new Error('No se pudo cargar la libreria de Excel.'));
+    document.head.appendChild(s);
+  });
+}
+
+document.getElementById('btn-carga-masiva-pregunta').addEventListener('click', () => {
+  archivoMasivaPreguntas = null;
+  document.getElementById('nombre-archivo-preg-masiva').textContent = 'Ninguno seleccionado';
+  document.getElementById('btn-validar-cargar-preguntas').disabled = true;
+  document.getElementById('panel-resultado-preg-masiva').innerHTML = '<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Sube un archivo para ver el resultado de la validacion.</p>';
+  document.getElementById('modal-carga-masiva-pregunta').classList.remove('hidden');
+});
+
+document.getElementById('btn-cerrar-carga-masiva-pregunta').addEventListener('click', () => {
+  document.getElementById('modal-carga-masiva-pregunta').classList.add('hidden');
+});
+
+document.getElementById('btn-descargar-plantilla-preguntas').addEventListener('click', async () => {
+  try {
+    await cargarXLSX_preg();
+    const wb = XLSX.utils.book_new();
+    const encabezados = ['bloque_id', 'texto', 'tipo', 'opciones', 'respuesta_correcta', 'explicacion', 'orden'];
+    const ej1 = [1, 'Pregunta de ejemplo', 'opcion_multiple', 'Opcion A|Opcion B|Opcion C', 'Opcion A', 'Porque A es correcta', 1];
+    const ej2 = [1, 'Es verdadero esto?', 'verdadero_falso', '', 'verdadero', 'Explicacion', 2];
+    const ws = XLSX.utils.aoa_to_sheet([encabezados, ej1, ej2]);
+    ws['!cols'] = [10, 34, 18, 30, 20, 28, 8].map(w => ({ wch: w }));
+    XLSX.utils.book_append_sheet(wb, ws, 'Preguntas');
+    XLSX.writeFile(wb, 'plantilla_preguntas.xlsx');
+  } catch (err) { showToast(err.message, 'error'); }
+});
+
+const dropZonaPreg = document.getElementById('drop-zone-preguntas');
+dropZonaPreg.addEventListener('click', () => document.getElementById('archivo-preguntas-masivo').click());
+dropZonaPreg.addEventListener('dragover', e => { e.preventDefault(); dropZonaPreg.style.borderColor = 'var(--primary)'; dropZonaPreg.style.background = 'rgba(79,124,255,.06)'; });
+dropZonaPreg.addEventListener('dragleave', () => { dropZonaPreg.style.borderColor = ''; dropZonaPreg.style.background = ''; });
+dropZonaPreg.addEventListener('drop', e => { e.preventDefault(); dropZonaPreg.style.borderColor = ''; dropZonaPreg.style.background = ''; procesarArchivoPregMasivo(e.dataTransfer.files[0]); });
+document.getElementById('archivo-preguntas-masivo').addEventListener('change', e => procesarArchivoPregMasivo(e.target.files[0]));
+
+async function procesarArchivoPregMasivo(archivo) {
+  if (!archivo) return;
+  try {
+    await cargarXLSX_preg();
+    const buffer = await archivo.arrayBuffer();
+    const wb = XLSX.read(buffer, { type: 'array' });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const filas = XLSX.utils.sheet_to_json(ws, { defval: '' });
+    archivoMasivaPreguntas = filas;
+    document.getElementById('nombre-archivo-preg-masiva').textContent = `${archivo.name} - ${filas.length} fila(s)`;
+    document.getElementById('btn-validar-cargar-preguntas').disabled = filas.length === 0;
+    document.getElementById('panel-resultado-preg-masiva').innerHTML = `<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">${filas.length} fila(s) listas para validar.</p>`;
+  } catch (err) { showToast('Error al leer el archivo: ' + err.message, 'error'); }
+}
+
+document.getElementById('btn-validar-cargar-preguntas').addEventListener('click', async () => {
+  if (!archivoMasivaPreguntas?.length) return;
+  const panel = document.getElementById('panel-resultado-preg-masiva');
+  const btn = document.getElementById('btn-validar-cargar-preguntas');
+  btn.disabled = true;
+  panel.innerHTML = '<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Cargando registros...</p>';
+  let insertadas = 0;
+  const errores = [];
+  for (const [idx, fila] of archivoMasivaPreguntas.entries()) {
+    const texto = String(fila.texto ?? '').trim();
+    const respuestaCorrecta = String(fila.respuesta_correcta ?? '').trim();
+    const bloqueId = Number(fila.bloque_id);
+    if (!texto || !respuestaCorrecta || !bloqueId) {
+      errores.push({ fila: idx + 2, msg: 'bloque_id, texto y respuesta_correcta son requeridos' });
+      continue;
+    }
+    const tipo = String(fila.tipo || 'opcion_multiple').trim();
+    const opcionesStr = String(fila.opciones ?? '').trim();
+    const opciones = tipo === 'verdadero_falso' ? ['verdadero', 'falso']
+      : opcionesStr.split('|').map(o => o.trim()).filter(Boolean);
+    if (tipo === 'opcion_multiple' && opciones.length < 2) {
+      errores.push({ fila: idx + 2, msg: 'opcion_multiple requiere al menos 2 opciones separadas por |' });
+      continue;
+    }
+    try {
+      await apiCall('POST', '/api/questions', {
+        bloque_id: bloqueId,
+        texto,
+        tipo,
+        opciones,
+        respuesta_correcta: respuestaCorrecta,
+        explicacion: String(fila.explicacion ?? '').trim(),
+        orden: Number(fila.orden) || idx + 1,
+      });
+      insertadas++;
+    } catch (err) { errores.push({ fila: idx + 2, msg: err.message }); }
+  }
+  if (errores.length) {
+    panel.innerHTML = `
+      <div style="margin-bottom:10px;display:flex;align-items:center;gap:8px">
+        <svg width="16" height="16" fill="none" stroke="var(--danger)" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <strong style="font-size:.875rem;color:var(--danger)">${insertadas} cargadas, ${errores.length} con error.</strong>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        ${errores.map(e => `<div style="border-left:3px solid var(--danger);padding:6px 10px;border-radius:0 6px 6px 0;background:rgba(239,68,68,.07)"><div style="font-size:.78rem;font-weight:600;color:var(--danger);margin-bottom:2px">Fila ${e.fila}</div><div style="font-size:.8rem">${e.msg}</div></div>`).join('')}
+      </div>`;
+  } else {
+    panel.innerHTML = `<div style="display:flex;align-items:center;gap:8px;margin:auto"><svg width="18" height="18" fill="none" stroke="#22c55e" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg><strong>${insertadas} preguntas cargadas correctamente.</strong></div>`;
+    cargarPreguntas();
+  }
+  btn.disabled = false;
+});
 </script>
 </body>
 </html>
