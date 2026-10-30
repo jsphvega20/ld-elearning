@@ -77,15 +77,56 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
           <option value="">Todos</option>
         </select>
       </div>
+      <button class="btn-icon" id="btn-carga-masiva-contenido" title="Carga masiva de bloques desde Excel" style="width:34px;height:34px;background:var(--surface);border:1px solid var(--border);flex-shrink:0">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </button>
       <button class="btn-icon" id="btn-nuevo-bloque" title="Nuevo bloque" style="width:34px;height:34px;background:var(--primary);color:#fff;border-color:var(--primary)">
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </button>
     </div>
     <div class="card">
       <div class="table-wrap"><table>
-        <thead><tr><th style="width:48px">ID</th><th>Título</th><th>Proyecto</th><th>Descripción</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
+        <thead><tr><th style="width:48px">ID</th><th style="width:60px">Orden</th><th>Título</th><th>Proyecto</th><th>Descripción</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
         <tbody id="tabla-contenido"></tbody>
       </table></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal carga masiva contenido -->
+<div class="modal-overlay hidden" id="modal-carga-masiva-contenido">
+  <div class="modal" style="max-width:760px">
+    <h3>Carga masiva de bloques</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      <div>
+        <p style="font-size:.8rem;color:var(--fg-muted);margin-bottom:10px">Campos del archivo:</p>
+        <table style="width:100%;font-size:.8rem;border-collapse:collapse;margin-bottom:14px">
+          <thead><tr><th style="text-align:left;padding:4px 6px 4px 0;border-bottom:1px solid var(--border)">Campo</th><th style="text-align:left;padding:4px 0;border-bottom:1px solid var(--border);color:var(--fg-muted)">Descripción</th></tr></thead>
+          <tbody>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">titulo</td><td style="padding:5px 0;color:var(--fg-muted)">Título del bloque (requerido)</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">proyecto_id</td><td style="padding:5px 0;color:var(--fg-muted)">ID del proyecto (requerido)</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">descripcion</td><td style="padding:5px 0;color:var(--fg-muted)">Descripción. Opcional</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">orden</td><td style="padding:5px 0;color:var(--fg-muted)">Número de orden. Opcional</td></tr>
+            <tr><td style="padding:5px 6px 5px 0;font-family:monospace">activo</td><td style="padding:5px 0;color:var(--fg-muted)">1 = Activo, 0 = Inactivo</td></tr>
+          </tbody>
+        </table>
+        <div id="drop-zone-contenido" style="border:2px dashed var(--border);border-radius:8px;padding:24px;text-align:center;cursor:pointer;transition:border-color .2s;margin-bottom:10px">
+          <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" style="margin:0 auto 8px;display:block;opacity:.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <p style="font-size:.85rem;color:var(--fg-muted);margin:0">Arrastra tu archivo aquí o haz clic para seleccionar</p>
+          <p style="font-size:.75rem;color:var(--fg-muted);margin:4px 0 0;opacity:.6">.xlsx, .xls o .csv</p>
+        </div>
+        <input type="file" id="input-file-contenido" accept=".xlsx,.xls,.csv" style="display:none">
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button type="button" class="btn btn-secondary" id="btn-plantilla-contenido" style="flex:1;font-size:.8rem">Descargar plantilla</button>
+          <button type="button" class="btn btn-primary" id="btn-validar-contenido" style="flex:1;font-size:.8rem" disabled>Validar y cargar</button>
+        </div>
+      </div>
+      <div id="panel-resultado-masiva-contenido" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:16px;font-size:.8rem;min-height:200px;display:flex;align-items:center;justify-content:center">
+        <p style="color:var(--fg-muted);text-align:center">Selecciona un archivo para ver la vista previa</p>
+      </div>
+    </div>
+    <div class="modal-actions" style="margin-top:16px">
+      <button type="button" class="btn btn-secondary" id="btn-cancelar-carga-contenido">Cerrar</button>
     </div>
   </div>
 </div>
@@ -196,6 +237,7 @@ function filtrarYRender() {
   document.getElementById('tabla-contenido').innerHTML = lista.map(b => `
     <tr>
       <td style="color:var(--fg-muted);font-size:.85rem">${b.id}</td>
+      <td style="text-align:center;color:var(--fg-muted)">${b.orden ?? 0}</td>
       <td><strong>${esc(b.titulo)}</strong></td>
       <td>${esc(b.proyecto_nombre || '-')}</td>
       <td style="color:var(--fg-muted)">${esc(b.descripcion || '-')}</td>
@@ -297,6 +339,151 @@ window.eliminarBloque = (id, titulo) => {
 };
 
 cargarContenido();
+
+// ---- Carga masiva de bloques ----
+let archivoMasivoContenido = null;
+let filasMasivasContenido = [];
+
+function cargarXLSX_contenido() {
+  return new Promise(resolve => {
+    if (window.XLSX) { resolve(); return; }
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    s.onload = resolve;
+    document.head.appendChild(s);
+  });
+}
+
+document.getElementById('btn-carga-masiva-contenido').addEventListener('click', () => {
+  archivoMasivoContenido = null;
+  filasMasivasContenido = [];
+  document.getElementById('input-file-contenido').value = '';
+  document.getElementById('panel-resultado-masiva-contenido').innerHTML =
+    '<p style="color:var(--fg-muted);text-align:center">Selecciona un archivo para ver la vista previa</p>';
+  document.getElementById('btn-validar-contenido').disabled = true;
+  document.getElementById('modal-carga-masiva-contenido').classList.remove('hidden');
+});
+
+document.getElementById('btn-cancelar-carga-contenido').addEventListener('click', () => {
+  document.getElementById('modal-carga-masiva-contenido').classList.add('hidden');
+});
+
+const dropZoneC = document.getElementById('drop-zone-contenido');
+dropZoneC.addEventListener('dragover', e => { e.preventDefault(); dropZoneC.style.borderColor = 'var(--primary)'; });
+dropZoneC.addEventListener('dragleave', () => { dropZoneC.style.borderColor = 'var(--border)'; });
+dropZoneC.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZoneC.style.borderColor = 'var(--border)';
+  const f = e.dataTransfer.files[0];
+  if (f) procesarArchivoContenidoMasivo(f);
+});
+dropZoneC.addEventListener('click', () => document.getElementById('input-file-contenido').click());
+document.getElementById('input-file-contenido').addEventListener('change', e => {
+  if (e.target.files[0]) procesarArchivoContenidoMasivo(e.target.files[0]);
+});
+
+async function procesarArchivoContenidoMasivo(archivo) {
+  archivoMasivoContenido = archivo;
+  const panel = document.getElementById('panel-resultado-masiva-contenido');
+  panel.innerHTML = '<p style="color:var(--fg-muted);text-align:center">Leyendo archivo...</p>';
+  try {
+    await cargarXLSX_contenido();
+    const buf = await archivo.arrayBuffer();
+    const wb = XLSX.read(buf, { type: 'array' });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const filas = XLSX.utils.sheet_to_json(ws, { defval: '' });
+    filasMasivasContenido = validarFilasContenidoMasivo(filas);
+    mostrarResultadoMasivoContenido(filasMasivasContenido, panel);
+    document.getElementById('btn-validar-contenido').disabled =
+      filasMasivasContenido.filter(f => f._error).length === filasMasivasContenido.length;
+  } catch (err) {
+    panel.innerHTML = `<p style="color:var(--danger);text-align:center">Error al leer el archivo: ${err.message}</p>`;
+  }
+}
+
+function validarFilasContenidoMasivo(filas) {
+  return filas.map((f, i) => {
+    const errores = [];
+    if (!String(f.titulo || '').trim()) errores.push('titulo es requerido');
+    if (!f.proyecto_id && f.proyecto_id !== 0) errores.push('proyecto_id es requerido');
+    return {
+      _fila: i + 2,
+      titulo: String(f.titulo || '').trim(),
+      proyecto_id: Number(f.proyecto_id) || 0,
+      descripcion: String(f.descripcion || '').trim(),
+      orden: Number(f.orden) || 0,
+      activo: f.activo === 0 || f.activo === '0' || f.activo === false ? 0 : 1,
+      _error: errores.length ? errores.join(', ') : null,
+    };
+  });
+}
+
+function mostrarResultadoMasivoContenido(filas, panel) {
+  const ok = filas.filter(f => !f._error).length;
+  const mal = filas.filter(f => f._error).length;
+  panel.innerHTML = `
+    <div style="width:100%">
+      <p style="margin:0 0 10px;font-size:.8rem">
+        <strong>${filas.length}</strong> filas leidas -
+        <span style="color:var(--success)">${ok} validas</span>,
+        <span style="color:var(--danger)">${mal} con error</span>
+      </p>
+      <div style="max-height:220px;overflow-y:auto;font-size:.75rem">
+        <table style="width:100%;border-collapse:collapse">
+          <thead><tr style="background:var(--surface)">
+            <th style="padding:4px;text-align:left;border-bottom:1px solid var(--border)">Fila</th>
+            <th style="padding:4px;text-align:left;border-bottom:1px solid var(--border)">Titulo</th>
+            <th style="padding:4px;text-align:left;border-bottom:1px solid var(--border)">Proyecto ID</th>
+            <th style="padding:4px;text-align:left;border-bottom:1px solid var(--border)">Estado</th>
+          </tr></thead>
+          <tbody>
+            ${filas.map(f => `
+              <tr style="border-bottom:1px solid var(--border)">
+                <td style="padding:4px">${f._fila}</td>
+                <td style="padding:4px">${f.titulo || '<em style="opacity:.5">vacio</em>'}</td>
+                <td style="padding:4px">${f.proyecto_id || '<em style="opacity:.5">-</em>'}</td>
+                <td style="padding:4px;color:${f._error ? 'var(--danger)' : 'var(--success)'}">
+                  ${f._error ? f._error : 'OK'}
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+document.getElementById('btn-validar-contenido').addEventListener('click', async () => {
+  const validas = filasMasivasContenido.filter(f => !f._error);
+  if (!validas.length) { showToast('No hay filas validas para cargar', 'error'); return; }
+  const btn = document.getElementById('btn-validar-contenido');
+  btn.disabled = true;
+  btn.textContent = 'Cargando...';
+  let exitosos = 0, fallidos = 0;
+  for (const f of validas) {
+    try {
+      await apiCall('POST', '/api/blocks', {
+        titulo: f.titulo,
+        proyecto_id: f.proyecto_id,
+        descripcion: f.descripcion,
+        orden: f.orden,
+        activo: f.activo,
+      });
+      exitosos++;
+    } catch { fallidos++; }
+  }
+  btn.disabled = false;
+  btn.textContent = 'Validar y cargar';
+  showToast(`Carga finalizada: ${exitosos} exitosos, ${fallidos} fallidos`, exitosos > 0 ? 'ok' : 'error');
+  if (exitosos > 0) { document.getElementById('modal-carga-masiva-contenido').classList.add('hidden'); cargarContenido(); }
+});
+
+document.getElementById('btn-plantilla-contenido').addEventListener('click', async () => {
+  await cargarXLSX_contenido();
+  const ws = XLSX.utils.aoa_to_sheet([['titulo', 'proyecto_id', 'descripcion', 'orden', 'activo']]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Bloques');
+  XLSX.writeFile(wb, 'plantilla_bloques.xlsx');
+});
 </script>
 </body>
 </html>
