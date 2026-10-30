@@ -69,20 +69,22 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
 <div class="main-wrap">
   <header class="topbar"><h1>Contenido</h1></header>
   <div class="content">
-    <div class="table-actions">
-      <input type="search" id="busqueda-contenido" placeholder="Buscar por título..." style="flex:1;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:.875rem">
-      <div class="filter-group">
+    <div class="table-actions" style="flex-wrap:wrap;gap:10px">
+      <div class="filter-group" style="flex:1;min-width:200px">
         <label>Proyecto</label>
-        <select class="filter" id="filtro-proyecto-contenido" style="max-width:160px">
-          <option value="">Todos</option>
+        <select class="filter" id="filtro-proyecto-contenido" style="width:100%">
+          <option value="">Sin proyecto</option>
         </select>
       </div>
-      <button class="btn-icon" id="btn-carga-masiva-contenido" title="Carga masiva de bloques desde Excel" style="width:34px;height:34px;background:var(--surface);border:1px solid var(--border);flex-shrink:0">
-        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-      </button>
-      <button class="btn-icon" id="btn-nuevo-bloque" title="Nuevo bloque" style="width:34px;height:34px;background:var(--primary);color:#fff;border-color:var(--primary)">
-        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      </button>
+      <input type="search" id="busqueda-contenido" placeholder="Buscar por título..." style="flex:1;min-width:160px;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:.875rem">
+      <div style="display:flex;gap:8px;align-items:flex-end">
+        <button class="btn-icon" id="btn-carga-masiva-contenido" title="Carga masiva de bloques desde Excel" style="width:34px;height:34px;background:var(--surface);border:1px solid var(--border);flex-shrink:0">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </button>
+        <button class="btn-icon" id="btn-nuevo-bloque" title="Nuevo bloque" style="width:34px;height:34px;background:var(--primary);color:#fff;border-color:var(--primary)">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+      </div>
     </div>
     <div class="card">
       <div class="table-wrap"><table>
@@ -99,12 +101,15 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
     <h3>Carga masiva de bloques</h3>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
       <div>
-        <p style="font-size:.8rem;color:var(--fg-muted);margin-bottom:10px">Campos del archivo:</p>
+        <div id="masiva-proyecto-aviso" style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px 12px;margin-bottom:12px;font-size:.8rem;display:flex;align-items:center;gap:8px">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0;opacity:.6"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          <span>Proyecto: <strong id="masiva-proyecto-nombre" style="color:var(--primary)">-</strong></span>
+        </div>
+        <p style="font-size:.8rem;color:var(--fg-muted);margin-bottom:10px">Campos del archivo (el proyecto se toma del filtro):</p>
         <table style="width:100%;font-size:.8rem;border-collapse:collapse;margin-bottom:14px">
           <thead><tr><th style="text-align:left;padding:4px 6px 4px 0;border-bottom:1px solid var(--border)">Campo</th><th style="text-align:left;padding:4px 0;border-bottom:1px solid var(--border);color:var(--fg-muted)">Descripción</th></tr></thead>
           <tbody>
             <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">titulo</td><td style="padding:5px 0;color:var(--fg-muted)">Título del bloque (requerido)</td></tr>
-            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">proyecto_id</td><td style="padding:5px 0;color:var(--fg-muted)">ID del proyecto (requerido)</td></tr>
             <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">descripcion</td><td style="padding:5px 0;color:var(--fg-muted)">Descripción. Opcional</td></tr>
             <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">orden</td><td style="padding:5px 0;color:var(--fg-muted)">Número de orden. Opcional</td></tr>
             <tr><td style="padding:5px 6px 5px 0;font-family:monospace">activo</td><td style="padding:5px 0;color:var(--fg-muted)">1 = Activo, 0 = Inactivo</td></tr>
@@ -138,7 +143,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
     <form id="form-bloque">
       <input type="hidden" id="bloque-id">
       <div class="form-group"><label>Título <span style="color:var(--danger)">*</span></label><input type="text" id="b-titulo" required></div>
-      <div class="form-group"><label>Proyecto <span style="color:var(--danger)">*</span></label><select id="b-proyecto" required><option value="">Seleccione...</option></select></div>
+      <div class="form-group" style="display:none"><select id="b-proyecto"><option value="">Seleccione...</option></select></div>
       <div class="form-group"><label>Descripción</label><textarea id="b-descripcion" rows="3"></textarea></div>
       <div class="form-group"><label>Orden</label><input type="number" id="b-orden" value="0" min="0" style="width:100px"></div>
       <div class="form-group"><label class="status-toggle"><input type="checkbox" id="b-activo" checked><span class="toggle-track"></span>Activo</label></div>
@@ -227,14 +232,19 @@ let bloques = [], proyectos = [], proyectosCargados = false;
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
 function filtrarYRender() {
-  const q = document.getElementById('busqueda-contenido').value.toLowerCase();
   const proyF = document.getElementById('filtro-proyecto-contenido').value;
+  const tbody = document.getElementById('tabla-contenido');
+  if (!proyF) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--fg-muted)">Selecciona un proyecto para ver sus bloques</td></tr>';
+    return;
+  }
+  const q = document.getElementById('busqueda-contenido').value.toLowerCase();
   const lista = bloques.filter(b => {
-    if (proyF && String(b.proyecto_id) !== proyF) return false;
+    if (String(b.proyecto_id) !== proyF) return false;
     if (q && !b.titulo.toLowerCase().includes(q)) return false;
     return true;
   });
-  document.getElementById('tabla-contenido').innerHTML = lista.map(b => `
+  tbody.innerHTML = lista.length ? lista.map(b => `
     <tr>
       <td style="color:var(--fg-muted);font-size:.85rem">${b.id}</td>
       <td style="text-align:center;color:var(--fg-muted)">${b.orden ?? 0}</td>
@@ -252,23 +262,28 @@ function filtrarYRender() {
           </button>
         </div>
       </td>
-    </tr>`).join('');
+    </tr>`).join('')
+    : '<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--fg-muted)">No hay bloques para este proyecto</td></tr>';
 }
 
 async function cargarProyectos() {
   if (!proyectosCargados) {
     const d = await apiCall('GET', '/api/projects');
-    proyectos = d.proyectos;
+    proyectos = d.proyectos.filter(p => p.activo);
     proyectosCargados = true;
     const selF = document.getElementById('filtro-proyecto-contenido');
-    const selM = document.getElementById('b-proyecto');
-    selF.innerHTML = '<option value="">Todos</option>';
-    selM.innerHTML = '<option value="">Seleccione...</option>';
+    selF.innerHTML = '<option value="">Sin proyecto</option>';
     proyectos.forEach(p => {
       selF.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`;
-      selM.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`;
     });
   }
+}
+
+function proyectoSeleccionado() {
+  const selF = document.getElementById('filtro-proyecto-contenido');
+  const id = selF.value;
+  if (!id) return null;
+  return proyectos.find(p => String(p.id) === id) || null;
 }
 
 async function cargarContenido() {
@@ -284,12 +299,15 @@ document.getElementById('busqueda-contenido').addEventListener('input', filtrarY
 document.getElementById('filtro-proyecto-contenido').addEventListener('change', filtrarYRender);
 
 document.getElementById('btn-nuevo-bloque').addEventListener('click', async () => {
+  await cargarProyectos();
+  const proy = proyectoSeleccionado();
+  if (!proy) { showToast('Selecciona un proyecto antes de agregar un bloque', 'error'); return; }
   document.getElementById('bloque-id').value = '';
   document.getElementById('form-bloque').reset();
   document.getElementById('b-activo').checked = true;
-  document.getElementById('modal-bloque-titulo').textContent = 'Nuevo bloque';
+  document.getElementById('b-proyecto').value = proy.id;
+  document.getElementById('modal-bloque-titulo').textContent = `Nuevo bloque - ${proy.nombre}`;
   document.getElementById('modal-bloque').classList.remove('hidden');
-  await cargarProyectos();
   setTimeout(() => document.getElementById('b-titulo').focus(), 50);
 });
 document.getElementById('btn-cancelar-bloque').addEventListener('click', () => document.getElementById('modal-bloque').classList.add('hidden'));
@@ -325,7 +343,7 @@ window.editarBloque = async (id) => {
     document.getElementById('b-descripcion').value = b.descripcion || '';
     document.getElementById('b-orden').value = b.orden ?? 0;
     document.getElementById('b-activo').checked = !!b.activo;
-    document.getElementById('modal-bloque-titulo').textContent = 'Editar bloque';
+    document.getElementById('modal-bloque-titulo').textContent = `Editar bloque - ${b.proyecto_nombre || ''}`;
     document.getElementById('modal-bloque').classList.remove('hidden');
     setTimeout(() => document.getElementById('b-titulo').focus(), 50);
   } catch (err) { showToast(err.message, 'error'); }
@@ -354,13 +372,17 @@ function cargarXLSX_contenido() {
   });
 }
 
-document.getElementById('btn-carga-masiva-contenido').addEventListener('click', () => {
+document.getElementById('btn-carga-masiva-contenido').addEventListener('click', async () => {
+  await cargarProyectos();
+  const proy = proyectoSeleccionado();
+  if (!proy) { showToast('Selecciona un proyecto antes de realizar una carga masiva', 'error'); return; }
   archivoMasivoContenido = null;
   filasMasivasContenido = [];
   document.getElementById('input-file-contenido').value = '';
   document.getElementById('panel-resultado-masiva-contenido').innerHTML =
     '<p style="color:var(--fg-muted);text-align:center">Selecciona un archivo para ver la vista previa</p>';
   document.getElementById('btn-validar-contenido').disabled = true;
+  document.getElementById('masiva-proyecto-nombre').textContent = proy.nombre;
   document.getElementById('modal-carga-masiva-contenido').classList.remove('hidden');
 });
 
@@ -404,12 +426,10 @@ async function procesarArchivoContenidoMasivo(archivo) {
 function validarFilasContenidoMasivo(filas) {
   return filas.map((f, i) => {
     const errores = [];
-    if (!String(f.titulo || '').trim()) errores.push('titulo es requerido');
-    if (!f.proyecto_id && f.proyecto_id !== 0) errores.push('proyecto_id es requerido');
+    if (!String(f.titulo || '').trim()) errores.push('Título es requerido');
     return {
       _fila: i + 2,
       titulo: String(f.titulo || '').trim(),
-      proyecto_id: Number(f.proyecto_id) || 0,
       descripcion: String(f.descripcion || '').trim(),
       orden: Number(f.orden) || 0,
       activo: f.activo === 0 || f.activo === '0' || f.activo === false ? 0 : 1,
@@ -432,16 +452,16 @@ function mostrarResultadoMasivoContenido(filas, panel) {
         <table style="width:100%;border-collapse:collapse">
           <thead><tr style="background:var(--surface)">
             <th style="padding:4px;text-align:left;border-bottom:1px solid var(--border)">Fila</th>
-            <th style="padding:4px;text-align:left;border-bottom:1px solid var(--border)">Titulo</th>
-            <th style="padding:4px;text-align:left;border-bottom:1px solid var(--border)">Proyecto ID</th>
+            <th style="padding:4px;text-align:left;border-bottom:1px solid var(--border)">Título</th>
+            <th style="padding:4px;text-align:left;border-bottom:1px solid var(--border)">Orden</th>
             <th style="padding:4px;text-align:left;border-bottom:1px solid var(--border)">Estado</th>
           </tr></thead>
           <tbody>
             ${filas.map(f => `
               <tr style="border-bottom:1px solid var(--border)">
                 <td style="padding:4px">${f._fila}</td>
-                <td style="padding:4px">${f.titulo || '<em style="opacity:.5">vacio</em>'}</td>
-                <td style="padding:4px">${f.proyecto_id || '<em style="opacity:.5">-</em>'}</td>
+                <td style="padding:4px">${f.titulo || '<em style="opacity:.5">vacío</em>'}</td>
+                <td style="padding:4px;text-align:center">${f.orden}</td>
                 <td style="padding:4px;color:${f._error ? 'var(--danger)' : 'var(--success)'}">
                   ${f._error ? f._error : 'OK'}
                 </td>
@@ -453,8 +473,10 @@ function mostrarResultadoMasivoContenido(filas, panel) {
 }
 
 document.getElementById('btn-validar-contenido').addEventListener('click', async () => {
+  const proy = proyectoSeleccionado();
+  if (!proy) { showToast('Selecciona un proyecto antes de cargar', 'error'); return; }
   const validas = filasMasivasContenido.filter(f => !f._error);
-  if (!validas.length) { showToast('No hay filas validas para cargar', 'error'); return; }
+  if (!validas.length) { showToast('No hay filas válidas para cargar', 'error'); return; }
   const btn = document.getElementById('btn-validar-contenido');
   btn.disabled = true;
   btn.textContent = 'Cargando...';
@@ -463,7 +485,7 @@ document.getElementById('btn-validar-contenido').addEventListener('click', async
     try {
       await apiCall('POST', '/api/blocks', {
         titulo: f.titulo,
-        proyecto_id: f.proyecto_id,
+        proyecto_id: proy.id,
         descripcion: f.descripcion,
         orden: f.orden,
         activo: f.activo,
@@ -479,7 +501,7 @@ document.getElementById('btn-validar-contenido').addEventListener('click', async
 
 document.getElementById('btn-plantilla-contenido').addEventListener('click', async () => {
   await cargarXLSX_contenido();
-  const ws = XLSX.utils.aoa_to_sheet([['titulo', 'proyecto_id', 'descripcion', 'orden', 'activo']]);
+  const ws = XLSX.utils.aoa_to_sheet([['titulo', 'descripcion', 'orden', 'activo']]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Bloques');
   XLSX.writeFile(wb, 'plantilla_bloques.xlsx');
