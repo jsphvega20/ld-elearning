@@ -1,4 +1,4 @@
-// _worker.js - Single bundled ESM worker for Cloudflare Pages
+﻿// _worker.js - Single bundled ESM worker for Cloudflare Pages
 // All API routes handled here; static files delegated to env.ASSETS
 
 // ============================================================
@@ -1116,16 +1116,14 @@ const PUBLIC_PATHS = ['/api/auth/login', '/api/setup'];
 const ENFORCE_PAGE_AUTH = false;
 
 const PAGE_ROLES = {
-    '/panel-coordinador.html':                    ['admin', 'coordinador'],
-    '/panel-gestor.html':                         ['admin', 'gestor'],
     '/panel-estudiante.html':                     ['admin', 'estudiante'],
     '/View/Credenciales/primer-ingreso.html':     ['admin', 'coordinador', 'gestor', 'estudiante'],
 };
 
 const ROLE_HOME = {
     admin:       '/main.html',
-    coordinador: '/panel-coordinador.html',
-    gestor:      '/panel-gestor.html',
+    coordinador: '/main.html',
+    gestor:      '/main.html',
     estudiante:  '/panel-estudiante.html',
 };
 
