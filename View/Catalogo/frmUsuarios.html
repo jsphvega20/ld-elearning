@@ -7,68 +7,43 @@
 <link rel="stylesheet" href="/assets/app.css">
 <style>
 body { display: flex; }
-.sidebar {
-  width: 240px; min-height: 100vh; background: #1a1d27;
-  display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 100;
-}
+.sidebar { width: 240px; min-height: 100vh; background: #1a1d27; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 100; }
 .sidebar-logo { padding: 20px 20px 16px; border-bottom: 1px solid rgba(255,255,255,.06); }
 .sidebar-logo h2 { color: #fff; font-size: .95rem; font-weight: 600; }
 .sidebar-logo span { display: block; font-size: .72rem; color: #b0b8cc; margin-top: 2px; }
 .sidebar-nav { flex: 1; overflow-y: auto; padding: 12px 0; }
-.nav-group-title {
-  font-size: .68rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase;
-  color: rgba(176,184,204,.45); padding: 14px 20px 6px; cursor: pointer;
-  display: flex; align-items: center; justify-content: space-between; user-select: none;
-}
+.nav-group-title { font-size: .68rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: rgba(176,184,204,.45); padding: 14px 20px 6px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; user-select: none; }
 .nav-group-title svg { transition: transform .2s; }
 .nav-group-title.collapsed svg { transform: rotate(-90deg); }
 .nav-group-items { overflow: hidden; transition: max-height .2s ease; }
 .nav-group-items.hidden { max-height: 0 !important; }
-.nav-item {
-  display: flex; align-items: center; gap: 10px; padding: 9px 20px;
-  color: #b0b8cc; font-size: .855rem; cursor: pointer; text-decoration: none;
-  transition: background .15s, color .15s;
-}
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 20px; color: #b0b8cc; font-size: .855rem; cursor: pointer; text-decoration: none; transition: background .15s, color .15s; }
 .nav-item:hover { background: rgba(255,255,255,.06); color: #fff; }
 .nav-item.active { background: rgba(79,124,255,.18); color: #fff; font-weight: 500; }
 .nav-item svg { flex-shrink: 0; opacity: .7; }
 .nav-item.active svg { opacity: 1; }
 .sidebar-footer { padding: 14px 16px; border-top: 1px solid rgba(255,255,255,.06); }
 .user-chip { display: flex; align-items: center; gap: 10px; padding: 8px 10px; }
-.user-avatar {
-  width: 32px; height: 32px; border-radius: 50%; background: #4f7cff;
-  color: #fff; font-size: .8rem; font-weight: 600; display: flex; align-items: center; justify-content: center;
-}
+.user-avatar { width: 32px; height: 32px; border-radius: 50%; background: #4f7cff; color: #fff; font-size: .8rem; font-weight: 600; display: flex; align-items: center; justify-content: center; }
 .user-info { flex: 1; min-width: 0; }
 .user-name { font-size: .8rem; font-weight: 500; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .user-rol { font-size: .7rem; color: #b0b8cc; text-transform: capitalize; }
-.btn-logout-side {
-  display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 8px 10px;
-  width: 100%; background: none; border: none; border-radius: 6px;
-  color: rgba(176,184,204,.6); font-size: .8rem; cursor: pointer; transition: background .15s, color .15s; text-align: left;
-}
+.btn-logout-side { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 8px 10px; width: 100%; background: none; border: none; border-radius: 6px; color: rgba(176,184,204,.6); font-size: .8rem; cursor: pointer; transition: background .15s, color .15s; text-align: left; }
 .btn-logout-side:hover { background: rgba(255,80,80,.12); color: #ff6b6b; }
 .main-wrap { margin-left: 240px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
-.topbar {
-  background: var(--surface); border-bottom: 1px solid var(--border);
-  padding: 0 24px; height: 56px; display: flex; align-items: center; position: sticky; top: 0; z-index: 50;
-}
+.topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; height: 56px; display: flex; align-items: center; position: sticky; top: 0; z-index: 50; }
 .topbar h1 { font-size: 1rem; font-weight: 700; flex: 1; }
-.table-actions { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; }
+.table-actions { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 14px; }
 select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--fg); font-size: .875rem; }
-@media (max-width: 720px) {
-  .sidebar { transform: translateX(-100%); }
-  .main-wrap { margin-left: 0; }
-}
+.filter-group { display: flex; flex-direction: column; gap: 3px; }
+.filter-group label { font-size: .72rem; color: var(--fg-muted); }
+@keyframes spin { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
 
 <aside class="sidebar" id="sidebar">
-  <div class="sidebar-logo">
-    <h2>Logical Data</h2>
-    <span>E-Learning Admin</span>
-  </div>
+  <div class="sidebar-logo"><h2>Logical Data</h2><span>E-Learning</span></div>
   <nav class="sidebar-nav" id="sidebar-nav">
     <div style="display:flex;justify-content:center;align-items:center;height:80px">
       <div style="width:20px;height:20px;border:2px solid rgba(255,255,255,.1);border-top-color:#4f7cff;border-radius:50%;animation:spin .7s linear infinite"></div>
@@ -90,67 +65,96 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
 </aside>
 
 <div class="main-wrap">
-  <header class="topbar">
-    <h1>Usuarios</h1>
-  </header>
+  <header class="topbar"><h1>Usuarios</h1></header>
   <div class="content">
-
     <div class="table-actions">
-      <input type="search" id="busqueda-usuarios" placeholder="Buscar por nombre, correo o login..." style="flex:1;min-width:140px;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:.875rem">
-      <select class="filter" id="filtro-rol" style="max-width:130px">
-        <option value="">Todos los roles</option>
-      </select>
-      <select class="filter" id="filtro-proyecto-usuario" style="max-width:160px">
-        <option value="">Todos los proyectos</option>
-      </select>
-      <select class="filter" id="filtro-activo-usuario" style="max-width:110px">
-        <option value="">Todos</option>
-        <option value="1">Activos</option>
-        <option value="0">Inactivos</option>
-      </select>
-      <button class="btn-icon" id="btn-nuevo-usuario" title="Nuevo usuario" style="width:34px;height:34px;background:var(--primary);color:#fff;border-color:var(--primary)">
+      <input type="search" id="busqueda-usuario" placeholder="Buscar por nombre o apellido" title="Buscar por nombre o apellido del usuario" style="flex:1;min-width:180px;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:.875rem">
+      <div class="filter-group">
+        <label>Rol</label>
+        <select class="filter" id="filtro-rol-usuario" title="Filtrar por rol asignado">
+          <option value="">Todos</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Proyecto</label>
+        <select class="filter" id="filtro-proyecto-usuario" title="Filtrar por proyecto asignado">
+          <option value="">Todos</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Estado</label>
+        <select class="filter" id="filtro-activo-usuario" title="Filtrar por estado activo/inactivo">
+          <option value="">Todos</option>
+          <option value="1">Activos</option>
+          <option value="0">Inactivos</option>
+        </select>
+      </div>
+      <button class="btn-icon" id="btn-nuevo-usuario" title="Nuevo usuario" style="width:34px;height:34px;background:var(--primary);color:#fff;border-color:var(--primary);flex-shrink:0">
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </button>
     </div>
     <div class="card">
       <div class="table-wrap"><table>
-        <thead><tr><th>Nombre</th><th>Login</th><th>Correo</th><th>Rol</th><th>Proyecto</th><th>Progreso</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
+        <thead><tr><th>Nombre</th><th>Login</th><th>Correo</th><th>Rol</th><th>Proyecto</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
         <tbody id="tabla-usuarios"></tbody>
       </table></div>
     </div>
-
   </div>
 </div>
 
-<!-- Modal usuario -->
+<!-- Modal crear/editar usuario -->
 <div class="modal-overlay hidden" id="modal-usuario">
-  <div class="modal">
+  <div class="modal" style="max-width:480px">
     <h3 id="modal-usuario-titulo">Nuevo usuario</h3>
     <form id="form-usuario">
-      <input type="hidden" id="usuario-id">
-      <div class="form-group"><label>Nombre completo <span style="color:var(--danger)">*</span></label><input type="text" id="u-nombre" required></div>
-      <div class="form-group"><label>Correo electrónico <span style="color:var(--danger)">*</span></label><input type="email" id="u-correo" required></div>
-      <div class="form-group"><label>Login <span style="color:var(--danger)">*</span></label><input type="text" id="u-login" required autocomplete="off"></div>
+      <input type="hidden" id="usu-id">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-group">
+          <label>Nombre <span style="color:var(--danger)">*</span></label>
+          <input type="text" id="u-nombre" required>
+        </div>
+        <div class="form-group">
+          <label>Apellido</label>
+          <input type="text" id="u-apellido">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Correo <span style="color:var(--danger)">*</span></label>
+        <input type="email" id="u-correo" required>
+        <div id="u-correo-error" style="display:none;color:var(--danger);font-size:.8rem;margin-top:4px"></div>
+      </div>
+      <div class="form-group">
+        <label>Login <span style="color:var(--danger)">*</span></label>
+        <input type="text" id="u-login" required autocomplete="off">
+        <div id="u-login-error" style="display:none;color:var(--danger);font-size:.8rem;margin-top:4px"></div>
+      </div>
+      <div class="form-group">
+        <label id="u-password-label">Contrasena <span style="color:var(--danger)">*</span></label>
+        <input type="password" id="u-password" autocomplete="new-password">
+        <div style="font-size:.75rem;color:var(--fg-muted);margin-top:4px;display:none" id="u-password-hint">Dejar en blanco para no cambiar.</div>
+      </div>
       <div class="form-group">
         <label>Rol</label>
-        <select id="u-rol"><option value="">Sin rol asignado</option></select>
+        <select id="u-rol">
+          <option value="">Sin rol</option>
+        </select>
       </div>
       <div class="form-group">
         <label>Proyecto</label>
-        <select id="u-proyecto"><option value="">Sin proyecto</option></select>
+        <select id="u-proyecto">
+          <option value="">Sin proyecto</option>
+        </select>
       </div>
       <div class="form-group">
         <label class="status-toggle"><input type="checkbox" id="u-activo" checked><span class="toggle-track"></span>Activo</label>
       </div>
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" id="btn-cancelar-usuario">Cancelar</button>
-        <button type="submit" class="btn btn-primary">Guardar</button>
+        <button type="submit" class="btn btn-primary" id="btn-guardar-usuario">Guardar</button>
       </div>
     </form>
   </div>
 </div>
-
-<style>@keyframes spin { to { transform: rotate(360deg); } }</style>
 
 <script type="module">
 import { checkAuth, apiCall, logout, showToast, showConfirm } from '/assets/app.js';
@@ -164,7 +168,6 @@ document.getElementById('user-name').textContent = session.nombre ?? '';
 document.getElementById('user-rol').textContent = session.rol ?? '';
 document.getElementById('btn-logout').addEventListener('click', logout);
 
-// ---- Sidebar dinamico ----
 async function buildSidebar() {
   const nav = document.getElementById('sidebar-nav');
   try {
@@ -173,11 +176,15 @@ async function buildSidebar() {
     const opciones = d.ok ? d.opciones : [];
     nav.innerHTML = '';
     const currentPath = window.location.pathname;
+    const inicio = document.createElement('a');
+    inicio.className = 'nav-item' + (currentPath === '/main.html' ? ' active' : '');
+    inicio.href = '/main.html';
+    inicio.innerHTML = '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Inicio</span>';
+    nav.appendChild(inicio);
     const n1 = opciones.filter(o => !o.padre_id);
     const n2 = opciones.filter(o => o.padre_id);
     const byPadre = {};
     n2.forEach(o => { (byPadre[o.padre_id] ??= []).push(o); });
-    if (!n1.length) { n2.forEach(o => nav.appendChild(makeItem(o, currentPath))); return; }
     n1.forEach(g => {
       const hijos = byPadre[g.id] ?? [];
       if (!hijos.length) return;
@@ -206,7 +213,7 @@ function makeItem(o, currentPath) {
 
 function iconSvg(k) {
   const m = {
-    users: '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    users: '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>',
     project: '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
     chart: '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
     book: '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
@@ -218,46 +225,95 @@ function iconSvg(k) {
 
 buildSidebar();
 
-// ---- Usuarios ----
-let todosUsuarios = [], proyectos = [], roles = [], filtrosPopulados = false;
-
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function displayRol(n) { return n === 'admin' ? 'Administrador' : (n ?? '-'); }
+
+// ---- datos ----
+let usuarios = [];
+let rolesDisponibles = [];
+let proyectosDisponibles = [];
+
+async function cargarFiltros() {
+  try {
+    const [dr, dp] = await Promise.all([
+      apiCall('GET', '/api/roles'),
+      apiCall('GET', '/api/proyectos'),
+    ]);
+    rolesDisponibles = dr.roles ?? [];
+    proyectosDisponibles = dp.proyectos ?? [];
+
+    const selRol = document.getElementById('filtro-rol-usuario');
+    rolesDisponibles.forEach(r => {
+      const o = document.createElement('option');
+      o.value = r.nombre;
+      o.textContent = displayRol(r.nombre);
+      selRol.appendChild(o);
+    });
+
+    const selProy = document.getElementById('filtro-proyecto-usuario');
+    proyectosDisponibles.forEach(p => {
+      const o = document.createElement('option');
+      o.value = p.id;
+      o.textContent = p.nombre;
+      selProy.appendChild(o);
+    });
+
+    poblarSelectRol();
+    poblarSelectProyecto();
+  } catch {}
+}
+
+function poblarSelectRol() {
+  const sel = document.getElementById('u-rol');
+  sel.innerHTML = '<option value="">Sin rol</option>';
+  rolesDisponibles.forEach(r => {
+    const o = document.createElement('option');
+    o.value = r.nombre;
+    o.textContent = displayRol(r.nombre);
+    sel.appendChild(o);
+  });
+}
+
+function poblarSelectProyecto() {
+  const sel = document.getElementById('u-proyecto');
+  sel.innerHTML = '<option value="">Sin proyecto</option>';
+  proyectosDisponibles.forEach(p => {
+    const o = document.createElement('option');
+    o.value = p.id;
+    o.textContent = p.nombre;
+    sel.appendChild(o);
+  });
+}
 
 function filtrarYRender() {
-  const q = document.getElementById('busqueda-usuarios').value.toLowerCase();
-  const rolF = document.getElementById('filtro-rol').value;
+  const q = document.getElementById('busqueda-usuario').value.toLowerCase();
+  const rolF = document.getElementById('filtro-rol-usuario').value;
   const proyF = document.getElementById('filtro-proyecto-usuario').value;
   const activoF = document.getElementById('filtro-activo-usuario').value;
-  const lista = todosUsuarios.filter(u => {
+
+  const lista = usuarios.filter(u => {
+    const nombreCompleto = ((u.nombre ?? '') + ' ' + (u.apellido ?? '')).toLowerCase();
+    if (q && !nombreCompleto.includes(q)) return false;
     if (rolF && u.rol !== rolF) return false;
     if (proyF && String(u.proyecto_id) !== proyF) return false;
     if (activoF !== '' && String(u.activo ? 1 : 0) !== activoF) return false;
-    if (q && !(u.nombre + ' ' + (u.correo||'') + ' ' + (u.login||'')).toLowerCase().includes(q)) return false;
     return true;
   });
+
   document.getElementById('tabla-usuarios').innerHTML = lista.map(u => `
     <tr>
-      <td>${esc(u.nombre)}</td>
-      <td style="font-family:monospace;font-size:.85rem">${esc(u.login||'-')}</td>
-      <td>${esc(u.correo||'-')}</td>
-      <td><span class="badge badge-info">${u.rol}</span></td>
-      <td>${esc(u.proyecto_nombre||'-')}</td>
-      <td>
-        <div style="display:flex;align-items:center;gap:6px">
-          <div class="progress-bar" style="width:80px"><div class="progress-fill" style="width:${u.progreso}%"></div></div>
-          <span style="font-size:.8rem">${u.progreso}%</span>
-        </div>
-      </td>
+      <td><strong>${esc((u.nombre ?? '') + (u.apellido ? ' ' + u.apellido : ''))}</strong></td>
+      <td><span style="font-size:.8rem;color:var(--fg-muted)">${esc(u.login ?? '-')}</span></td>
+      <td>${esc(u.correo ?? '-')}</td>
+      <td>${esc(displayRol(u.rol))}</td>
+      <td>${esc(u.proyecto_nombre || '-')}</td>
       <td><span class="badge ${u.activo ? 'badge-success' : 'badge-danger'}">${u.activo ? 'Activo' : 'Inactivo'}</span></td>
       <td style="white-space:nowrap;text-align:right">
         <div style="display:inline-flex;gap:6px">
-          <button class="btn-icon" title="Reiniciar contraseña" onclick="reiniciarPassword(${u.id},'${esc(u.nombre)}')">
-            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.9L1 10"/></svg>
-          </button>
           <button class="btn-icon" title="Editar" onclick="editarUsuario(${u.id})">
             <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
           </button>
-          <button class="btn-icon danger" title="Eliminar" onclick="eliminarUsuario(${u.id},'${esc(u.nombre)}')">
+          <button class="btn-icon danger" title="Eliminar" onclick="eliminarUsuario(${u.id},'${esc((u.nombre ?? '') + (u.apellido ? ' ' + u.apellido : ''))}')">
             <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
           </button>
         </div>
@@ -265,123 +321,139 @@ function filtrarYRender() {
     </tr>`).join('');
 }
 
-async function cargarFiltros() {
-  if (!proyectos.length) { const d = await apiCall('GET', '/api/projects'); proyectos = d.proyectos; }
-  if (!roles.length) { const d = await apiCall('GET', '/api/roles'); roles = d.roles; }
-  if (!filtrosPopulados) {
-    filtrosPopulados = true;
-    const selFP = document.getElementById('filtro-proyecto-usuario');
-    const selMP = document.getElementById('u-proyecto');
-    selFP.innerHTML = '<option value="">Todos los proyectos</option>';
-    selMP.innerHTML = '<option value="">Sin proyecto</option>';
-    proyectos.forEach(p => {
-      selFP.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`;
-      selMP.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`;
-    });
-    const selFR = document.getElementById('filtro-rol');
-    const selMR = document.getElementById('u-rol');
-    selFR.innerHTML = '<option value="">Todos los roles</option>';
-    selMR.innerHTML = '<option value="">Sin rol asignado</option>';
-    roles.filter(r => r.nombre !== 'admin').forEach(r => {
-      selFR.innerHTML += `<option value="${esc(r.nombre)}">${esc(r.nombre)}</option>`;
-      selMR.innerHTML += `<option value="${esc(r.nombre)}">${esc(r.nombre)}</option>`;
-    });
-  }
-}
-
 async function cargarUsuarios() {
   try {
-    await cargarFiltros();
     const d = await apiCall('GET', '/api/users');
-    todosUsuarios = d.usuarios;
+    usuarios = d.usuarios ?? [];
     filtrarYRender();
   } catch (e) { showToast(e.message, 'error'); }
 }
 
-function actualizarProyectoSegunRol() {
-  const rolNombre = document.getElementById('u-rol').value;
-  const rolEncontrado = roles.find(r => r.nombre === rolNombre);
-  const sel = document.getElementById('u-proyecto');
-  const requiere = !rolEncontrado || rolEncontrado.requiere_proyecto !== 0;
-  sel.disabled = !requiere;
-  sel.style.opacity = requiere ? '' : '0.5';
-  if (!requiere) sel.value = '';
-}
-
-document.getElementById('busqueda-usuarios').addEventListener('input', filtrarYRender);
-document.getElementById('filtro-rol').addEventListener('change', filtrarYRender);
+document.getElementById('busqueda-usuario').addEventListener('input', filtrarYRender);
+document.getElementById('filtro-rol-usuario').addEventListener('change', filtrarYRender);
 document.getElementById('filtro-proyecto-usuario').addEventListener('change', filtrarYRender);
 document.getElementById('filtro-activo-usuario').addEventListener('change', filtrarYRender);
-document.getElementById('u-rol').addEventListener('change', actualizarProyectoSegunRol);
 
-document.getElementById('btn-nuevo-usuario').addEventListener('click', async () => {
-  document.getElementById('usuario-id').value = '';
+// ---- Modal ----
+function abrirModal(modoEdicion) {
+  document.getElementById('modal-usuario-titulo').textContent = modoEdicion ? 'Editar usuario' : 'Nuevo usuario';
+  const passHint = document.getElementById('u-password-hint');
+  const passInput = document.getElementById('u-password');
+  const passLabel = document.getElementById('u-password-label');
+  if (modoEdicion) {
+    passHint.style.display = '';
+    passLabel.innerHTML = 'Contrasena';
+    passInput.required = false;
+  } else {
+    passHint.style.display = 'none';
+    passLabel.innerHTML = 'Contrasena <span style="color:var(--danger)">*</span>';
+    passInput.required = true;
+  }
+  limpiarErrores();
+  document.getElementById('modal-usuario').classList.remove('hidden');
+  setTimeout(() => document.getElementById('u-nombre').focus(), 50);
+}
+
+function limpiarErrores() {
+  document.getElementById('u-correo-error').style.display = 'none';
+  document.getElementById('u-login-error').style.display = 'none';
+}
+
+document.getElementById('btn-nuevo-usuario').addEventListener('click', () => {
+  document.getElementById('usu-id').value = '';
   document.getElementById('form-usuario').reset();
   document.getElementById('u-activo').checked = true;
-  document.getElementById('modal-usuario-titulo').textContent = 'Nuevo usuario';
-  document.getElementById('modal-usuario').classList.remove('hidden');
-  await cargarFiltros();
-  actualizarProyectoSegunRol();
-  setTimeout(() => document.getElementById('u-nombre').focus(), 50);
+  poblarSelectRol();
+  poblarSelectProyecto();
+  abrirModal(false);
 });
-document.getElementById('btn-cancelar-usuario').addEventListener('click', () => document.getElementById('modal-usuario').classList.add('hidden'));
+
+document.getElementById('btn-cancelar-usuario').addEventListener('click', () => {
+  document.getElementById('modal-usuario').classList.add('hidden');
+});
+
+async function validarDuplicados(correo, login, idActual) {
+  let ok = true;
+  const correoEl = document.getElementById('u-correo-error');
+  const loginEl = document.getElementById('u-login-error');
+  correoEl.style.display = 'none';
+  loginEl.style.display = 'none';
+  usuarios.forEach(u => {
+    if (idActual && u.id === Number(idActual)) return;
+    if (u.correo && correo && u.correo.toLowerCase() === correo.toLowerCase()) {
+      correoEl.textContent = 'Ya existe un usuario con este correo.';
+      correoEl.style.display = '';
+      ok = false;
+    }
+    if (u.login && login && u.login.toLowerCase() === login.toLowerCase()) {
+      loginEl.textContent = 'Ya existe un usuario con este login.';
+      loginEl.style.display = '';
+      ok = false;
+    }
+  });
+  return ok;
+}
 
 document.getElementById('form-usuario').addEventListener('submit', async e => {
   e.preventDefault();
-  const id = document.getElementById('usuario-id').value;
-  const sel = document.getElementById('u-proyecto');
+  const id = document.getElementById('usu-id').value;
+  const correo = document.getElementById('u-correo').value.trim();
+  const login = document.getElementById('u-login').value.trim();
+
+  if (!await validarDuplicados(correo, login, id)) return;
+
   const payload = {
-    nombre: document.getElementById('u-nombre').value,
-    correo: document.getElementById('u-correo').value,
-    login: document.getElementById('u-login').value,
-    rol: document.getElementById('u-rol').value || undefined,
-    proyecto_id: (!sel.disabled && sel.value) ? Number(sel.value) : undefined,
+    nombre: document.getElementById('u-nombre').value.trim(),
+    apellido: document.getElementById('u-apellido').value.trim(),
+    correo,
+    login,
+    rol: document.getElementById('u-rol').value || null,
+    proyecto_id: document.getElementById('u-proyecto').value ? Number(document.getElementById('u-proyecto').value) : null,
     activo: document.getElementById('u-activo').checked,
   };
+  const pass = document.getElementById('u-password').value;
+  if (pass) payload.password = pass;
+
+  const btn = document.getElementById('btn-guardar-usuario');
+  btn.disabled = true;
   try {
     if (id) await apiCall('PUT', `/api/users/${id}`, payload);
     else await apiCall('POST', '/api/users', payload);
     document.getElementById('modal-usuario').classList.add('hidden');
-    showToast(id ? 'Usuario actualizado' : 'Usuario creado. Contraseña inicial: 12345678', 'ok');
-    filtrosPopulados = false; proyectos = []; roles = [];
+    showToast(id ? 'Usuario actualizado' : 'Usuario creado', 'ok');
     cargarUsuarios();
   } catch (err) { showToast(err.message, 'error'); }
+  finally { btn.disabled = false; }
 });
 
-window.editarUsuario = async (id) => {
-  try {
-    await cargarFiltros();
-    const u = todosUsuarios.find(x => x.id === id);
-    if (!u) return;
-    document.getElementById('usuario-id').value = u.id;
-    document.getElementById('u-nombre').value = u.nombre;
-    document.getElementById('u-correo').value = u.correo || '';
-    document.getElementById('u-login').value = u.login || '';
-    document.getElementById('u-rol').value = u.rol || '';
-    actualizarProyectoSegunRol();
-    const selP = document.getElementById('u-proyecto');
-    if (!selP.disabled) selP.value = u.proyecto_id || '';
-    document.getElementById('u-activo').checked = !!u.activo;
-    document.getElementById('modal-usuario-titulo').textContent = 'Editar usuario';
-    document.getElementById('modal-usuario').classList.remove('hidden');
-    setTimeout(() => document.getElementById('u-nombre').focus(), 50);
-  } catch (err) { showToast(err.message, 'error'); }
+window.editarUsuario = (id) => {
+  const u = usuarios.find(x => x.id === id);
+  if (!u) return;
+  poblarSelectRol();
+  poblarSelectProyecto();
+  document.getElementById('usu-id').value = u.id;
+  document.getElementById('u-nombre').value = u.nombre ?? '';
+  document.getElementById('u-apellido').value = u.apellido ?? '';
+  document.getElementById('u-correo').value = u.correo ?? '';
+  document.getElementById('u-login').value = u.login ?? '';
+  document.getElementById('u-password').value = '';
+  document.getElementById('u-rol').value = u.rol ?? '';
+  document.getElementById('u-proyecto').value = u.proyecto_id ?? '';
+  document.getElementById('u-activo').checked = !!u.activo;
+  abrirModal(true);
 };
 
 window.eliminarUsuario = (id, nombre) => {
-  showConfirm(`Eliminar a "${nombre}"? Esta accion no se puede deshacer.`, async () => {
-    try { await apiCall('DELETE', `/api/users/${id}`); showToast('Usuario eliminado', 'ok'); cargarUsuarios(); }
-    catch (err) { showToast(err.message, 'error'); }
+  showConfirm(`Eliminar el usuario "${nombre}"? Esta accion no se puede deshacer.`, async () => {
+    try {
+      await apiCall('DELETE', `/api/users/${id}`);
+      showToast('Usuario eliminado', 'ok');
+      cargarUsuarios();
+    } catch (err) { showToast(err.message, 'error'); }
   }, 'Eliminar');
 };
 
-window.reiniciarPassword = (id, nombre) => {
-  showConfirm(`Reiniciar contrasena de "${nombre}"? Se establecera 12345678.`, async () => {
-    try { await apiCall('POST', `/api/users/${id}/reset-password`); showToast('Contrasena reiniciada', 'ok'); }
-    catch (err) { showToast(err.message, 'error'); }
-  }, 'Reiniciar');
-};
-
+await cargarFiltros();
 cargarUsuarios();
 </script>
 </body>

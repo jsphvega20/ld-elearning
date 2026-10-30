@@ -257,7 +257,7 @@ body { background: var(--bg); color: var(--fg); min-height: 100vh; display: flex
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-logo">
     <h2>Logical Data</h2>
-    <span>E-Learning Admin</span>
+    <span>E-Learning</span>
   </div>
 
   <nav class="sidebar-nav" id="sidebar-nav">
@@ -280,7 +280,7 @@ body { background: var(--bg); color: var(--fg); min-height: 100vh; display: flex
         <polyline points="16 17 21 12 16 7"/>
         <line x1="21" y1="12" x2="9" y2="12"/>
       </svg>
-      Cerrar sesion
+      Cerrar sesión
     </button>
   </div>
 </aside>
@@ -323,8 +323,13 @@ function buildMenu(opciones) {
   const nav = document.getElementById('sidebar-nav');
   nav.innerHTML = '';
 
+  const inicioEl = document.createElement('a');
+  inicioEl.className = 'nav-item active';
+  inicioEl.href = '/main.html';
+  inicioEl.innerHTML = '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Inicio</span>';
+  nav.appendChild(inicioEl);
+
   if (!opciones.length) {
-    nav.innerHTML = '<div class="empty-menu"><span>Sin opciones asignadas</span></div>';
     return;
   }
 
