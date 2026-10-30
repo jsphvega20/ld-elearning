@@ -569,9 +569,7 @@ document.getElementById('btn-descargar-plantilla-preguntas').addEventListener('c
     await cargarXLSX_preg();
     const wb = XLSX.utils.book_new();
     const encabezados = ['bloque', 'pregunta', 'tipo', 'opcion1', 'opcion2', 'opcion3', 'opcion4', 'respuesta_correcta', 'explicacion', 'orden'];
-    const ej1 = [1, 'Pregunta de ejemplo', 1, 'Opcion A', 'Opcion B', 'Opcion C', '', 1, 'Porque A es correcta', 1];
-    const ej2 = [1, 'Es verdadero esto?', 2, '', '', '', '', 1, 'Explicacion', 2];
-    const ws = XLSX.utils.aoa_to_sheet([encabezados, ej1, ej2]);
+    const ws = XLSX.utils.aoa_to_sheet([encabezados]);
     ws['!cols'] = [10, 34, 8, 16, 16, 16, 16, 18, 28, 8].map(w => ({ wch: w }));
     XLSX.utils.book_append_sheet(wb, ws, 'Preguntas');
     XLSX.writeFile(wb, 'plantilla_preguntas.xlsx');
