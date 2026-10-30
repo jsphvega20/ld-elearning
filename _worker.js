@@ -472,7 +472,7 @@ async function handleUser(request, env, session, id) {
     if (request.method === 'DELETE') {
         if (session.rol !== 'admin') return err('Acceso denegado', 403);
         const row = await env.DB.prepare(
-            `SELECT r.nombre AS rol FROM seguridad_usuario u JOIN seguridad_rol r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
+            `SELECT u.id, r.nombre AS rol FROM seguridad_usuario u LEFT JOIN seguridad_rol r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
         ).bind(id).first();
         if (!row) return err('Usuario no encontrado', 404);
         if (row.rol === 'admin') return err('No se puede eliminar el administrador', 403);

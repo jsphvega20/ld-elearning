@@ -119,7 +119,6 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
       <!-- Izquierda: instrucciones y carga -->
       <div>
-        <h4 style="font-size:.78rem;font-weight:600;margin:0 0 8px;text-transform:uppercase;letter-spacing:.06em;color:var(--fg-muted)">Campos de la plantilla</h4>
         <table style="width:100%;font-size:.8rem;border-collapse:collapse;margin-bottom:14px">
           <thead>
             <tr style="border-bottom:2px solid var(--border)">
@@ -133,27 +132,26 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
             <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">correo</td><td style="padding:5px 0;color:var(--fg-muted)">Correo electronico unico</td></tr>
             <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">login</td><td style="padding:5px 0;color:var(--fg-muted)">Unico, sin espacios</td></tr>
             <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">rol_id</td><td style="padding:5px 0;color:var(--fg-muted)">ID del rol. Opcional</td></tr>
-            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">proyecto_id</td><td style="padding:5px 0;color:var(--fg-muted)">ID del proyecto. Opcional, requerido si el rol lo exige</td></tr>
-            <tr><td style="padding:5px 6px 5px 0;font-family:monospace">activo</td><td style="padding:5px 0;color:var(--fg-muted)">1 = Activo, 0 = Inactivo. Opcional (defecto: 1)</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">proyecto_id</td><td style="padding:5px 0;color:var(--fg-muted)">ID del proyecto. Opcional</td></tr>
+            <tr><td style="padding:5px 6px 5px 0;font-family:monospace">activo</td><td style="padding:5px 0;color:var(--fg-muted)">1 = Activo, 0 = Inactivo</td></tr>
           </tbody>
         </table>
-        <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px">
-          <button class="btn btn-secondary" id="btn-descargar-plantilla-usuario" style="display:flex;align-items:center;gap:6px;font-size:.8rem">
-            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            Descargar plantilla
-          </button>
-          <span style="font-size:.78rem;color:var(--fg-muted)">o arrastra tu archivo abajo</span>
-        </div>
         <div id="drop-zone-usuarios" style="border:2px dashed var(--border);border-radius:8px;padding:22px 16px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;margin-bottom:12px">
           <svg width="26" height="26" fill="none" stroke="var(--fg-muted)" stroke-width="1.5" viewBox="0 0 24 24" style="margin-bottom:6px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           <p style="font-size:.875rem;color:var(--fg-muted);margin:0 0 6px">Arrastra el archivo aqui o haz clic para seleccionar</p>
           <p id="nombre-archivo-masiva" style="font-size:.8rem;color:var(--fg-muted);margin:0">Ninguno seleccionado</p>
           <input type="file" id="archivo-usuarios-masivo" accept=".xlsx,.xls,.csv" style="display:none">
         </div>
-        <button class="btn btn-primary" id="btn-validar-cargar-usuarios" style="width:100%;display:flex;align-items:center;justify-content:center;gap:6px" disabled>
-          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-          Validar y cargar
-        </button>
+        <div style="display:flex;gap:10px;align-items:center">
+          <button class="btn btn-secondary" id="btn-descargar-plantilla-usuario" style="display:flex;align-items:center;gap:6px;font-size:.8rem">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Descargar plantilla
+          </button>
+          <button class="btn btn-primary" id="btn-validar-cargar-usuarios" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px" disabled>
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            Validar y cargar
+          </button>
+        </div>
       </div>
       <!-- Derecha: resultado de validacion -->
       <div id="panel-resultado-masiva" style="border:1px solid var(--border);border-radius:8px;padding:16px;max-height:480px;overflow-y:auto;display:flex;flex-direction:column;min-height:200px">
