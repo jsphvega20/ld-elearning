@@ -418,6 +418,13 @@ async function handleUsers(request, env, session) {
             finalRolId = rolRow.id;
         }
 
+        let finalProyectoId = null;
+        if (proyecto_id != null && proyecto_id !== '') {
+            const pCheck = await env.DB.prepare('SELECT id FROM proyecto WHERE id = ?').bind(Number(proyecto_id)).first();
+            if (!pCheck) return err('Proyecto no encontrado');
+            finalProyectoId = Number(proyecto_id);
+        }
+
         const hash = await hashPassword('12345678');
         try {
             const result = await env.DB.prepare(
@@ -425,7 +432,7 @@ async function handleUsers(request, env, session) {
                  creado_en, actualizado_en, creado_por, actualizado_por)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1,
                  datetime('now', '-6 hours'), datetime('now', '-6 hours'), ?, ?)`
-            ).bind(nombre, apellido, correo ?? null, login ?? null, hash, finalRolId, proyecto_id ?? null, activo ? 1 : 0,
+            ).bind(nombre, apellido, correo ?? null, login ?? null, hash, finalRolId, finalProyectoId, activo ? 1 : 0,
                    session.login ?? '', session.login ?? '').run();
             return ok({ id: result.meta.last_row_id, message: 'Usuario creado' }, 201);
         } catch (e) {
@@ -458,8 +465,24 @@ async function handleUser(request, env, session, id) {
         if (apellido !== undefined) { sets.push('apellido = ?'); vals.push(apellido); }
         if (correo !== undefined) { sets.push('correo = ?'); vals.push(correo); }
         if (login !== undefined) { sets.push('login = ?'); vals.push(login || null); }
-        if (rol !== undefined) { sets.push('rol_id = (SELECT id FROM seguridad_rol WHERE nombre = ?)'); vals.push(rol); }
-        if (proyecto_id !== undefined) { sets.push('proyecto_id = ?'); vals.push(proyecto_id); }
+        if (rol !== undefined) {
+            if (rol) {
+                const rolRow = await env.DB.prepare('SELECT id FROM seguridad_rol WHERE nombre = ? AND id != 1').bind(rol).first();
+                if (!rolRow) return err('Rol no encontrado');
+                sets.push('rol_id = ?'); vals.push(rolRow.id);
+            } else {
+                sets.push('rol_id = ?'); vals.push(null);
+            }
+        }
+        if (proyecto_id !== undefined) {
+            if (proyecto_id != null && proyecto_id !== '') {
+                const pCheck = await env.DB.prepare('SELECT id FROM proyecto WHERE id = ?').bind(Number(proyecto_id)).first();
+                if (!pCheck) return err('Proyecto no encontrado');
+                sets.push('proyecto_id = ?'); vals.push(Number(proyecto_id));
+            } else {
+                sets.push('proyecto_id = ?'); vals.push(null);
+            }
+        }
         if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
         sets.push("actualizado_en = datetime('now', '-6 hours')");
         sets.push('actualizado_por = ?'); vals.push(session.login ?? '');
@@ -577,17 +600,15 @@ async function handleBlocks(request, env, session) {
         const body = await request.json().catch(() => ({}));
         const { titulo, descripcion = '', orden = 0, proyecto_id, activo = 1 } = body;
         if (!titulo) return err('titulo es requerido');
-        const pId = proyecto_id ? Number(proyecto_id) : null;
-        let result;
-        try {
-            result = await env.DB.prepare(
-                `INSERT INTO bloque (titulo, descripcion, orden, proyecto_id, activo, actualizado_en) VALUES (?, ?, ?, ?, ?, datetime('now', '-6 hours'))`
-            ).bind(titulo, descripcion, orden, pId, activo ? 1 : 0).run();
-        } catch (_) {
-            result = await env.DB.prepare(
-                `INSERT INTO bloque (titulo, descripcion, orden, activo, actualizado_en) VALUES (?, ?, ?, ?, datetime('now', '-6 hours'))`
-            ).bind(titulo, descripcion, orden, activo ? 1 : 0).run();
+        let finalPId = null;
+        if (proyecto_id != null && proyecto_id !== '') {
+            const pCheck = await env.DB.prepare('SELECT id FROM proyecto WHERE id = ?').bind(Number(proyecto_id)).first();
+            if (!pCheck) return err('Proyecto no encontrado');
+            finalPId = Number(proyecto_id);
         }
+        const result = await env.DB.prepare(
+            `INSERT INTO bloque (titulo, descripcion, orden, proyecto_id, activo, actualizado_en) VALUES (?, ?, ?, ?, ?, datetime('now', '-6 hours'))`
+        ).bind(titulo, descripcion, orden, finalPId, activo ? 1 : 0).run();
         return ok({ id: result.meta.last_row_id, message: 'Bloque creado' }, 201);
     }
 
@@ -609,18 +630,18 @@ async function handleBlock(request, env, session, id) {
         if (contenido !== undefined) { sets.push('contenido = ?'); vals.push(contenido); }
         if (orden !== undefined) { sets.push('orden = ?'); vals.push(orden); }
         if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
-        const proyIdx = sets.length;
-        if (proyecto_id !== undefined) { sets.push('proyecto_id = ?'); vals.push(proyecto_id ? Number(proyecto_id) : null); }
+        if (proyecto_id !== undefined) {
+            if (proyecto_id != null && proyecto_id !== '') {
+                const pCheck = await env.DB.prepare('SELECT id FROM proyecto WHERE id = ?').bind(Number(proyecto_id)).first();
+                if (!pCheck) return err('Proyecto no encontrado');
+                sets.push('proyecto_id = ?'); vals.push(Number(proyecto_id));
+            } else {
+                sets.push('proyecto_id = ?'); vals.push(null);
+            }
+        }
         sets.push("actualizado_en = datetime('now', '-6 hours')");
         vals.push(id);
-        try {
-            await env.DB.prepare(`UPDATE bloque SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
-        } catch (_) {
-            // columna proyecto_id aun no existe - reintentar sin ella
-            const sets2 = sets.filter((_, i) => i !== proyIdx);
-            const vals2 = vals.filter((_, i) => i !== proyIdx);
-            await env.DB.prepare(`UPDATE bloque SET ${sets2.join(', ')} WHERE id = ?`).bind(...vals2).run();
-        }
+        await env.DB.prepare(`UPDATE bloque SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
         return ok({ message: 'Bloque actualizado' });
     }
 
