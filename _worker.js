@@ -555,10 +555,10 @@ async function handleProject(request, env, session, id) {
 async function handleBlocks(request, env, session) {
     if (request.method === 'GET') {
         const rows = await env.DB.prepare(
-            `SELECT b.id, b.titulo, b.descripcion, b.orden, b.activo,
-                    COUNT(p.id) AS total_preguntas
-             FROM bloque b LEFT JOIN bloque_preguntas p ON p.bloque_id = b.id AND p.activo = 1
-             GROUP BY b.id ORDER BY b.orden, b.titulo`
+            `SELECT b.id, b.titulo, b.descripcion, b.orden, b.activo, b.proyecto_id,
+                    pr.nombre AS proyecto_nombre
+             FROM bloque b LEFT JOIN proyecto pr ON pr.id = b.proyecto_id
+             ORDER BY b.orden, b.titulo`
         ).all();
         return ok({ bloques: rows.results });
     }
@@ -566,11 +566,12 @@ async function handleBlocks(request, env, session) {
     if (request.method === 'POST') {
         if (session.rol !== 'admin') return err('Solo el administrador puede crear bloques', 403);
         const body = await request.json().catch(() => ({}));
-        const { titulo, descripcion = '', orden = 0 } = body;
+        const { titulo, descripcion = '', orden = 0, proyecto_id, activo = 1 } = body;
         if (!titulo) return err('titulo es requerido');
+        const pId = proyecto_id ? Number(proyecto_id) : null;
         const result = await env.DB.prepare(
-            `INSERT INTO bloque (titulo, descripcion, orden, actualizado_en) VALUES (?, ?, ?, datetime('now', '-6 hours'))`
-        ).bind(titulo, descripcion, orden).run();
+            `INSERT INTO bloque (titulo, descripcion, orden, proyecto_id, activo, actualizado_en) VALUES (?, ?, ?, ?, ?, datetime('now', '-6 hours'))`
+        ).bind(titulo, descripcion, orden, pId, activo ? 1 : 0).run();
         return ok({ id: result.meta.last_row_id, message: 'Bloque creado' }, 201);
     }
 
@@ -584,7 +585,7 @@ async function handleBlock(request, env, session, id) {
     if (request.method === 'PUT') {
         if (session.rol !== 'admin') return err('Solo el administrador puede editar bloques', 403);
         const body = await request.json().catch(() => ({}));
-        const { titulo, descripcion, contenido, orden, activo } = body;
+        const { titulo, descripcion, contenido, orden, activo, proyecto_id } = body;
         const sets = [];
         const vals = [];
         if (titulo !== undefined) { sets.push('titulo = ?'); vals.push(titulo); }
@@ -592,6 +593,7 @@ async function handleBlock(request, env, session, id) {
         if (contenido !== undefined) { sets.push('contenido = ?'); vals.push(contenido); }
         if (orden !== undefined) { sets.push('orden = ?'); vals.push(orden); }
         if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
+        if (proyecto_id !== undefined) { sets.push('proyecto_id = ?'); vals.push(proyecto_id ? Number(proyecto_id) : null); }
         sets.push("actualizado_en = datetime('now', '-6 hours')");
         vals.push(id);
         await env.DB.prepare(`UPDATE bloque SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();

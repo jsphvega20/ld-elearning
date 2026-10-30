@@ -34,8 +34,10 @@ body { display: flex; }
 .main-wrap { margin-left: 240px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
 .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; height: 56px; display: flex; align-items: center; position: sticky; top: 0; z-index: 50; }
 .topbar h1 { font-size: 1rem; font-weight: 700; flex: 1; }
-.table-actions { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; }
+.table-actions { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 14px; }
 select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--fg); font-size: .875rem; }
+.filter-group { display: flex; flex-direction: column; gap: 3px; }
+.filter-group label { font-size: .72rem; color: var(--fg-muted); }
 @keyframes spin { to { transform: rotate(360deg); } }
 </style>
 </head>
@@ -69,16 +71,19 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
   <div class="content">
     <div class="table-actions">
       <input type="search" id="busqueda-contenido" placeholder="Buscar por título..." style="flex:1;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:.875rem">
-      <select class="filter" id="filtro-proyecto-contenido" style="max-width:160px">
-        <option value="">Todos los proyectos</option>
-      </select>
+      <div class="filter-group">
+        <label>Proyecto</label>
+        <select class="filter" id="filtro-proyecto-contenido" style="max-width:160px">
+          <option value="">Todos</option>
+        </select>
+      </div>
       <button class="btn-icon" id="btn-nuevo-bloque" title="Nuevo bloque" style="width:34px;height:34px;background:var(--primary);color:#fff;border-color:var(--primary)">
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </button>
     </div>
     <div class="card">
       <div class="table-wrap"><table>
-        <thead><tr><th>Título</th><th>Proyecto</th><th>Descripción</th><th>Preguntas</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
+        <thead><tr><th>Título</th><th>Proyecto</th><th>Descripción</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
         <tbody id="tabla-contenido"></tbody>
       </table></div>
     </div>
@@ -190,7 +195,6 @@ function filtrarYRender() {
       <td><strong>${esc(b.titulo)}</strong></td>
       <td>${esc(b.proyecto_nombre || '-')}</td>
       <td style="color:var(--fg-muted)">${esc(b.descripcion || '-')}</td>
-      <td style="text-align:center">${b.total_preguntas ?? 0}</td>
       <td><span class="badge ${b.activo ? 'badge-success' : 'badge-danger'}">${b.activo ? 'Activo' : 'Inactivo'}</span></td>
       <td style="text-align:right">
         <div style="display:inline-flex;gap:6px">
@@ -212,7 +216,7 @@ async function cargarProyectos() {
     proyectosCargados = true;
     const selF = document.getElementById('filtro-proyecto-contenido');
     const selM = document.getElementById('b-proyecto');
-    selF.innerHTML = '<option value="">Todos los proyectos</option>';
+    selF.innerHTML = '<option value="">Todos</option>';
     selM.innerHTML = '<option value="">Seleccione...</option>';
     proyectos.forEach(p => {
       selF.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`;
