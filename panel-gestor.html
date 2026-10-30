@@ -86,7 +86,7 @@
 
 <script type="module">
 import { checkAuth, apiCall, logout, showToast, setNombreUsuario, getSession } from '/assets/app.js';
-const session = checkAuth(['gestor']);
+const session = checkAuth(['admin', 'gestor']);
 if (!session) throw new Error('auth');
 setNombreUsuario('#nombre-usuario');
 
