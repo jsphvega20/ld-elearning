@@ -27,6 +27,7 @@ body { display: flex; }
 .user-avatar { width: 32px; height: 32px; border-radius: 50%; background: #4f7cff; color: #fff; font-size: .8rem; font-weight: 600; display: flex; align-items: center; justify-content: center; }
 .user-info { flex: 1; min-width: 0; }
 .user-name { font-size: .8rem; font-weight: 500; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-apellido { font-size: .72rem; color: #b0b8cc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .user-rol { font-size: .7rem; color: #b0b8cc; text-transform: capitalize; }
 .btn-logout-side { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 8px 10px; width: 100%; background: none; border: none; border-radius: 6px; color: rgba(176,184,204,.6); font-size: .8rem; cursor: pointer; transition: background .15s, color .15s; text-align: left; }
 .btn-logout-side:hover { background: rgba(255,80,80,.12); color: #ff6b6b; }
@@ -55,12 +56,13 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
       <div class="user-avatar" id="user-avatar">?</div>
       <div class="user-info">
         <div class="user-name" id="user-name">Cargando...</div>
+        <div class="user-apellido" id="user-apellido"></div>
         <div class="user-rol" id="user-rol"></div>
       </div>
     </div>
     <button class="btn-logout-side" id="btn-logout">
       <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-      Cerrar sesión
+      Cerrar sesion
     </button>
   </div>
 </aside>
@@ -79,11 +81,9 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
         </select>
       </div>
       <div class="filter-group">
-        <label>Opciones asignadas</label>
-        <select class="filter" id="filtro-opciones-rol" title="Filtrar por roles con o sin opciones de menu asignadas">
-          <option value="">Todos</option>
-          <option value="1">Con opciones</option>
-          <option value="0">Sin opciones</option>
+        <label>Opciones</label>
+        <select class="filter" id="filtro-opciones-rol" title="Filtrar roles que tengan asignada esta opcion de menu">
+          <option value="">Todas</option>
         </select>
       </div>
       <button class="btn-icon" id="btn-nuevo-rol" title="Nuevo rol" style="width:34px;height:34px;background:var(--primary);color:#fff;border-color:var(--primary);flex-shrink:0">
@@ -92,7 +92,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
     </div>
     <div class="card">
       <div class="table-wrap"><table>
-        <thead><tr><th>Nombre</th><th>Req. proyecto</th><th>Req. BD</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
+        <thead><tr><th>Nombre</th><th>Proyecto</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
         <tbody id="tabla-roles"></tbody>
       </table></div>
     </div>
@@ -115,9 +115,6 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
       <div class="form-group">
         <label class="status-toggle"><input type="checkbox" id="r-req-proyecto" checked><span class="toggle-track"></span>Requiere proyecto</label>
       </div>
-      <div class="form-group">
-        <label class="status-toggle"><input type="checkbox" id="r-req-bd"><span class="toggle-track"></span>Requiere BD</label>
-      </div>
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" id="btn-cancelar-rol">Cancelar</button>
         <button type="submit" class="btn btn-primary">Guardar</button>
@@ -135,7 +132,14 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
-    <div id="lista-opciones" style="max-height:440px;overflow-y:auto"></div>
+    <div id="lista-opciones" style="max-height:400px;overflow-y:auto;margin-bottom:14px"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px">
+      <button class="btn btn-secondary" id="btn-cancelar-opciones">Cancelar</button>
+      <button class="btn btn-primary" id="btn-guardar-opciones">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="margin-right:6px"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        Guardar
+      </button>
+    </div>
   </div>
 </div>
 
@@ -148,6 +152,7 @@ if (!session) throw new Error('auth');
 const initials = (session.nombre ?? '?').split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();
 document.getElementById('user-avatar').textContent = initials;
 document.getElementById('user-name').textContent = session.nombre ?? '';
+document.getElementById('user-apellido').textContent = session.apellido ?? '';
 document.getElementById('user-rol').textContent = session.rol ?? '';
 document.getElementById('btn-logout').addEventListener('click', logout);
 
@@ -212,20 +217,33 @@ function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt
 
 // ---- datos ----
 let roles = [];
-let opcionesConteo = {};
+let opcionesAsig = {}; // rol_id -> Set<opcion_id>
+
+async function cargarFiltroOpciones() {
+  try {
+    const d = await apiCall('GET', '/api/opciones');
+    const n2 = (d.opciones ?? []).filter(o => o.padre_id);
+    const sel = document.getElementById('filtro-opciones-rol');
+    n2.forEach(o => {
+      const opt = document.createElement('option');
+      opt.value = o.id;
+      opt.textContent = o.nombre;
+      sel.appendChild(opt);
+    });
+  } catch {}
+}
 
 function filtrarYRender() {
   const q = document.getElementById('busqueda-rol').value.toLowerCase();
   const activoF = document.getElementById('filtro-activo-rol').value;
-  const opcionesF = document.getElementById('filtro-opciones-rol').value;
+  const opcionF = document.getElementById('filtro-opciones-rol').value;
 
   const lista = roles.filter(r => {
     if (activoF !== '' && String(r.activo ? 1 : 0) !== activoF) return false;
     if (q && !r.nombre.toLowerCase().includes(q)) return false;
-    if (opcionesF !== '') {
-      const cnt = opcionesConteo[r.id] ?? 0;
-      if (opcionesF === '1' && cnt === 0) return false;
-      if (opcionesF === '0' && cnt > 0) return false;
+    if (opcionF) {
+      const asig = opcionesAsig[r.id] ?? new Set();
+      if (!asig.has(Number(opcionF))) return false;
     }
     return true;
   });
@@ -233,8 +251,7 @@ function filtrarYRender() {
   document.getElementById('tabla-roles').innerHTML = lista.map(r => `
     <tr>
       <td><strong>${esc(r.nombre)}</strong></td>
-      <td>${r.requiere_proyecto ? '<span class="badge badge-info">Si</span>' : '<span style="color:var(--fg-muted)">No</span>'}</td>
-      <td>${r.requiere_bd ? '<span class="badge badge-info">Si</span>' : '<span style="color:var(--fg-muted)">No</span>'}</td>
+      <td>${r.requiere_proyecto ? 'Si' : 'No'}</td>
       <td><span class="badge ${r.activo ? 'badge-success' : 'badge-danger'}">${r.activo ? 'Activo' : 'Inactivo'}</span></td>
       <td style="white-space:nowrap;text-align:right">
         <div style="display:inline-flex;gap:6px">
@@ -256,12 +273,11 @@ async function cargarRoles() {
   try {
     const d = await apiCall('GET', '/api/roles');
     roles = d.roles ?? [];
-    // Cargar conteos de opciones
     await Promise.all(roles.map(async r => {
       try {
         const da = await apiCall('GET', `/api/opciones-x-rol?rol_id=${r.id}`);
-        opcionesConteo[r.id] = (da.asignaciones ?? []).length;
-      } catch { opcionesConteo[r.id] = 0; }
+        opcionesAsig[r.id] = new Set((da.asignaciones ?? []).map(a => a.opcion_id));
+      } catch { opcionesAsig[r.id] = new Set(); }
     }));
     filtrarYRender();
   } catch (e) { showToast(e.message, 'error'); }
@@ -277,7 +293,6 @@ document.getElementById('btn-nuevo-rol').addEventListener('click', () => {
   document.getElementById('form-rol').reset();
   document.getElementById('r-activo').checked = true;
   document.getElementById('r-req-proyecto').checked = true;
-  document.getElementById('r-req-bd').checked = false;
   document.getElementById('modal-rol-titulo').textContent = 'Nuevo rol';
   document.getElementById('modal-rol').classList.remove('hidden');
   setTimeout(() => document.getElementById('r-nombre').focus(), 50);
@@ -292,7 +307,6 @@ document.getElementById('form-rol').addEventListener('submit', async e => {
     nombre: document.getElementById('r-nombre').value.trim(),
     activo: document.getElementById('r-activo').checked,
     requiere_proyecto: document.getElementById('r-req-proyecto').checked,
-    requiere_bd: document.getElementById('r-req-bd').checked,
   };
   try {
     if (id) await apiCall('PUT', `/api/roles/${id}`, payload);
@@ -310,7 +324,6 @@ window.editarRol = (id) => {
   document.getElementById('r-nombre').value = r.nombre;
   document.getElementById('r-activo').checked = !!r.activo;
   document.getElementById('r-req-proyecto').checked = !!r.requiere_proyecto;
-  document.getElementById('r-req-bd').checked = !!r.requiere_bd;
   document.getElementById('modal-rol-titulo').textContent = 'Editar rol';
   document.getElementById('modal-rol').classList.remove('hidden');
   setTimeout(() => document.getElementById('r-nombre').focus(), 50);
@@ -326,17 +339,42 @@ window.eliminarRol = (id, nombre) => {
   }, 'Eliminar');
 };
 
-// ---- Modal opciones (arbol N1 / N2) ----
+// ---- Modal opciones (arbol N1/N2 con boton guardar) ----
 let rolOpcionesActivo = null;
+let originalAsig = new Set();
+let currentAsig = new Set();
 
-document.getElementById('btn-cerrar-opciones').addEventListener('click', () => {
+function cerrarModalOpciones() {
   document.getElementById('modal-opciones').classList.add('hidden');
   rolOpcionesActivo = null;
-  cargarRoles();
+}
+
+document.getElementById('btn-cerrar-opciones').addEventListener('click', cerrarModalOpciones);
+document.getElementById('btn-cancelar-opciones').addEventListener('click', cerrarModalOpciones);
+
+document.getElementById('btn-guardar-opciones').addEventListener('click', async () => {
+  if (!rolOpcionesActivo) return;
+  const btn = document.getElementById('btn-guardar-opciones');
+  btn.disabled = true;
+  try {
+    const toAdd = [...currentAsig].filter(id => !originalAsig.has(id));
+    const toRemove = [...originalAsig].filter(id => !currentAsig.has(id));
+    await Promise.all([
+      ...toAdd.map(id => apiCall('POST', '/api/opciones-x-rol', { rol_id: rolOpcionesActivo, opcion_id: id })),
+      ...toRemove.map(id => apiCall('DELETE', '/api/opciones-x-rol', { rol_id: rolOpcionesActivo, opcion_id: id })),
+    ]);
+    opcionesAsig[rolOpcionesActivo] = new Set(currentAsig);
+    showToast('Opciones guardadas', 'ok');
+    cerrarModalOpciones();
+    filtrarYRender();
+  } catch (err) { showToast(err.message, 'error'); }
+  finally { btn.disabled = false; }
 });
 
 window.abrirOpciones = async (rolId, rolNombre) => {
   rolOpcionesActivo = rolId;
+  originalAsig = new Set();
+  currentAsig = new Set();
   document.getElementById('modal-opciones-titulo').textContent = `Opciones: ${rolNombre}`;
   document.getElementById('lista-opciones').innerHTML = '<div style="text-align:center;padding:24px;color:var(--fg-muted);font-size:.875rem">Cargando...</div>';
   document.getElementById('modal-opciones').classList.remove('hidden');
@@ -349,6 +387,8 @@ window.abrirOpciones = async (rolId, rolNombre) => {
 
     const todasOpc = dOpc.opciones ?? [];
     const asignadas = new Set((dAsig.asignaciones ?? []).map(a => a.opcion_id));
+    originalAsig = new Set(asignadas);
+    currentAsig = new Set(asignadas);
 
     const n1Opc = todasOpc.filter(o => !o.padre_id);
     const n2Opc = todasOpc.filter(o => o.padre_id);
@@ -374,8 +414,6 @@ window.abrirOpciones = async (rolId, rolNombre) => {
       header.className = 'parent-check-label';
       const pCb = document.createElement('input');
       pCb.type = 'checkbox';
-      pCb.className = 'parent-check';
-      pCb.dataset.grupoId = g.id;
       pCb.style.cssText = 'width:16px;height:16px;flex-shrink:0';
       header.appendChild(pCb);
       const span = document.createElement('span');
@@ -390,9 +428,7 @@ window.abrirOpciones = async (rolId, rolNombre) => {
         lbl.style.cssText = 'display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:6px;cursor:pointer';
         const cb = document.createElement('input');
         cb.type = 'checkbox';
-        cb.className = 'child-check';
         cb.dataset.opcionId = h.id;
-        cb.dataset.grupoId = g.id;
         cb.checked = asignadas.has(h.id);
         cb.style.cssText = 'width:16px;height:16px;flex-shrink:0';
         lbl.appendChild(cb);
@@ -405,8 +441,7 @@ window.abrirOpciones = async (rolId, rolNombre) => {
       bloque.appendChild(hijosDiv);
       lista.appendChild(bloque);
 
-      // Estado del parent check
-      const children = () => hijosDiv.querySelectorAll('.child-check');
+      const children = () => hijosDiv.querySelectorAll('input[type=checkbox]');
       const updateParent = () => {
         const total = children().length;
         const checked = [...children()].filter(c => c.checked).length;
@@ -415,23 +450,19 @@ window.abrirOpciones = async (rolId, rolNombre) => {
       };
       updateParent();
 
-      pCb.addEventListener('change', async () => {
-        children().forEach(c => { c.checked = pCb.checked; });
-        for (const c of children()) {
-          try {
-            if (pCb.checked) await apiCall('POST', '/api/opciones-x-rol', { rol_id: rolId, opcion_id: Number(c.dataset.opcionId) });
-            else await apiCall('DELETE', '/api/opciones-x-rol', { rol_id: rolId, opcion_id: Number(c.dataset.opcionId) });
-          } catch {}
-        }
+      pCb.addEventListener('change', () => {
+        children().forEach(c => {
+          c.checked = pCb.checked;
+          if (pCb.checked) currentAsig.add(Number(c.dataset.opcionId));
+          else currentAsig.delete(Number(c.dataset.opcionId));
+        });
       });
 
       children().forEach(c => {
-        c.addEventListener('change', async () => {
+        c.addEventListener('change', () => {
+          if (c.checked) currentAsig.add(Number(c.dataset.opcionId));
+          else currentAsig.delete(Number(c.dataset.opcionId));
           updateParent();
-          try {
-            if (c.checked) await apiCall('POST', '/api/opciones-x-rol', { rol_id: rolId, opcion_id: Number(c.dataset.opcionId) });
-            else await apiCall('DELETE', '/api/opciones-x-rol', { rol_id: rolId, opcion_id: Number(c.dataset.opcionId) });
-          } catch (err) { showToast(err.message, 'error'); }
         });
       });
     });
@@ -441,6 +472,7 @@ window.abrirOpciones = async (rolId, rolNombre) => {
   }
 };
 
+cargarFiltroOpciones();
 cargarRoles();
 </script>
 </body>

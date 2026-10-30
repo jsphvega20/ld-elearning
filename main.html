@@ -145,6 +145,7 @@ body { background: var(--bg); color: var(--fg); min-height: 100vh; display: flex
 }
 .user-info { flex: 1; min-width: 0; }
 .user-name { font-size: .8rem; font-weight: 500; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-apellido { font-size: .72rem; color: var(--sidebar-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .user-rol { font-size: .7rem; color: var(--sidebar-fg); text-transform: capitalize; }
 .btn-logout {
   display: flex; align-items: center; gap: 6px;
@@ -271,6 +272,7 @@ body { background: var(--bg); color: var(--fg); min-height: 100vh; display: flex
       <div class="user-avatar" id="user-avatar">?</div>
       <div class="user-info">
         <div class="user-name" id="user-name">Cargando...</div>
+        <div class="user-apellido" id="user-apellido"></div>
         <div class="user-rol" id="user-rol"></div>
       </div>
     </div>
@@ -299,7 +301,7 @@ body { background: var(--bg); color: var(--fg); min-height: 100vh; display: flex
   <main class="content">
     <div class="welcome-card" id="welcome-card">
       <h1 id="welcome-heading">Bienvenido</h1>
-      <p id="welcome-sub">Selecciona una opcion del menu para continuar.</p>
+      <p id="welcome-sub">Selecciona una opción del menú para continuar.</p>
     </div>
   </main>
 </div>
@@ -314,6 +316,7 @@ function initUser(u) {
   const initials = (u.nombre ?? '?').split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
   document.getElementById('user-avatar').textContent = initials;
   document.getElementById('user-name').textContent = u.nombre ?? '';
+  document.getElementById('user-apellido').textContent = u.apellido ?? '';
   document.getElementById('user-rol').textContent = u.rol ?? '';
   document.getElementById('topbar-rol').textContent = u.rol ?? '';
   document.getElementById('welcome-heading').textContent = `Hola, ${(u.nombre ?? '').split(' ')[0]}`;

@@ -27,13 +27,14 @@ body { display: flex; }
 .user-avatar { width: 32px; height: 32px; border-radius: 50%; background: #4f7cff; color: #fff; font-size: .8rem; font-weight: 600; display: flex; align-items: center; justify-content: center; }
 .user-info { flex: 1; min-width: 0; }
 .user-name { font-size: .8rem; font-weight: 500; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-apellido { font-size: .72rem; color: #b0b8cc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .user-rol { font-size: .7rem; color: #b0b8cc; text-transform: capitalize; }
 .btn-logout-side { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 8px 10px; width: 100%; background: none; border: none; border-radius: 6px; color: rgba(176,184,204,.6); font-size: .8rem; cursor: pointer; transition: background .15s, color .15s; text-align: left; }
 .btn-logout-side:hover { background: rgba(255,80,80,.12); color: #ff6b6b; }
 .main-wrap { margin-left: 240px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
 .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; height: 56px; display: flex; align-items: center; position: sticky; top: 0; z-index: 50; }
 .topbar h1 { font-size: 1rem; font-weight: 700; flex: 1; }
-.table-actions { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; }
+.table-actions { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 14px; }
 select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--fg); font-size: .875rem; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (max-width: 720px) { .sidebar { transform: translateX(-100%); } .main-wrap { margin-left: 0; } }
@@ -53,6 +54,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
       <div class="user-avatar" id="user-avatar">?</div>
       <div class="user-info">
         <div class="user-name" id="user-name">Cargando...</div>
+        <div class="user-apellido" id="user-apellido"></div>
         <div class="user-rol" id="user-rol"></div>
       </div>
     </div>
@@ -67,7 +69,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
   <header class="topbar"><h1>Proyectos</h1></header>
   <div class="content">
     <div class="table-actions">
-      <input type="search" id="busqueda-proyectos" placeholder="Buscar por nombre o descripcion..." title="Buscar por nombre o descripcion" style="flex:1;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:.875rem">
+      <input type="search" id="busqueda-proyectos" placeholder="Buscar por nombre o descripción..." title="Buscar por nombre o descripción" style="flex:1;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:.875rem">
       <div style="display:flex;flex-direction:column;gap:3px">
         <label style="font-size:.72rem;color:var(--fg-muted)">Estado</label>
         <select class="filter" id="filtro-activo-proyecto" title="Filtrar por estado activo/inactivo" style="max-width:110px">
@@ -82,7 +84,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
     </div>
     <div class="card">
       <div class="table-wrap"><table>
-        <thead><tr><th>Nombre</th><th>Descripcion</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
+        <thead><tr><th>Nombre</th><th>Descripción</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
         <tbody id="tabla-proyectos"></tbody>
       </table></div>
     </div>
@@ -96,7 +98,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
     <form id="form-proyecto">
       <input type="hidden" id="proyecto-id">
       <div class="form-group"><label>Nombre <span style="color:var(--danger)">*</span></label><input type="text" id="p-nombre" required></div>
-      <div class="form-group"><label>Descripcion</label><textarea id="p-descripcion" rows="3"></textarea></div>
+      <div class="form-group"><label>Descripción</label><textarea id="p-descripcion" rows="3"></textarea></div>
       <div class="form-group"><label class="status-toggle"><input type="checkbox" id="p-activo" checked><span class="toggle-track"></span>Activo</label></div>
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" id="btn-cancelar-proyecto">Cancelar</button>
@@ -115,6 +117,7 @@ if (!session) throw new Error('auth');
 const initials = (session.nombre ?? '?').split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();
 document.getElementById('user-avatar').textContent = initials;
 document.getElementById('user-name').textContent = session.nombre ?? '';
+document.getElementById('user-apellido').textContent = session.apellido ?? '';
 document.getElementById('user-rol').textContent = session.rol ?? '';
 document.getElementById('btn-logout').addEventListener('click', logout);
 

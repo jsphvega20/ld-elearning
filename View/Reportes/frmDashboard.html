@@ -27,6 +27,7 @@ body { display: flex; }
 .user-avatar { width: 32px; height: 32px; border-radius: 50%; background: #4f7cff; color: #fff; font-size: .8rem; font-weight: 600; display: flex; align-items: center; justify-content: center; }
 .user-info { flex: 1; min-width: 0; }
 .user-name { font-size: .8rem; font-weight: 500; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-apellido { font-size: .72rem; color: #b0b8cc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .user-rol { font-size: .7rem; color: #b0b8cc; text-transform: capitalize; }
 .btn-logout-side { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 8px 10px; width: 100%; background: none; border: none; border-radius: 6px; color: rgba(176,184,204,.6); font-size: .8rem; cursor: pointer; transition: background .15s, color .15s; text-align: left; }
 .btn-logout-side:hover { background: rgba(255,80,80,.12); color: #ff6b6b; }
@@ -50,6 +51,7 @@ body { display: flex; }
       <div class="user-avatar" id="user-avatar">?</div>
       <div class="user-info">
         <div class="user-name" id="user-name">Cargando...</div>
+        <div class="user-apellido" id="user-apellido"></div>
         <div class="user-rol" id="user-rol"></div>
       </div>
     </div>
@@ -92,6 +94,7 @@ if (!session) throw new Error('auth');
 const initials = (session.nombre ?? '?').split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();
 document.getElementById('user-avatar').textContent = initials;
 document.getElementById('user-name').textContent = session.nombre ?? '';
+document.getElementById('user-apellido').textContent = session.apellido ?? '';
 document.getElementById('user-rol').textContent = session.rol ?? '';
 document.getElementById('btn-logout').addEventListener('click', logout);
 

@@ -170,6 +170,7 @@ async function handleLogin(request, env) {
         usuario: {
             id: row.id,
             nombre: row.nombre,
+            apellido: row.apellido ?? '',
             correo: row.correo,
             login: row.login,
             rol: row.rol,
@@ -253,20 +254,20 @@ async function handleRoles(request, env, session) {
     if (!['admin', 'coordinador'].includes(session.rol)) return err('Acceso denegado', 403);
     if (request.method === 'GET') {
         const rows = await env.DB.prepare(
-            `SELECT id, nombre, activo, requiere_proyecto, requiere_bd FROM seguridad_rol WHERE nombre != 'admin' ORDER BY id`
+            `SELECT id, nombre, activo, requiere_proyecto FROM seguridad_rol WHERE nombre != 'admin' ORDER BY id`
         ).all();
         return ok({ roles: rows.results });
     }
     if (request.method === 'POST') {
         if (session.rol !== 'admin') return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
-        const { nombre, activo = 1, requiere_proyecto = 1, requiere_bd = 0 } = body;
+        const { nombre, activo = 1, requiere_proyecto = 1 } = body;
         if (!nombre) return err('nombre es requerido');
         try {
             const r = await env.DB.prepare(
-                `INSERT INTO seguridad_rol (nombre, activo, requiere_proyecto, requiere_bd, creado_por, actualizado_por)
-                 VALUES (?, ?, ?, ?, ?, ?)`
-            ).bind(nombre.trim(), activo ? 1 : 0, requiere_proyecto ? 1 : 0, requiere_bd ? 1 : 0,
+                `INSERT INTO seguridad_rol (nombre, activo, requiere_proyecto, creado_por, actualizado_por)
+                 VALUES (?, ?, ?, ?, ?)`
+            ).bind(nombre.trim(), activo ? 1 : 0, requiere_proyecto ? 1 : 0,
                    session.login ?? '', session.login ?? '').run();
             return ok({ id: r.meta.last_row_id, message: 'Rol creado' }, 201);
         } catch (e) {
@@ -281,20 +282,19 @@ async function handleRol(request, env, session, id) {
     if (session.rol !== 'admin') return err('Acceso denegado', 403);
     if (request.method === 'GET') {
         const row = await env.DB.prepare(
-            'SELECT id, nombre, activo, requiere_proyecto, requiere_bd FROM seguridad_rol WHERE id = ?'
+            'SELECT id, nombre, activo, requiere_proyecto FROM seguridad_rol WHERE id = ?'
         ).bind(id).first();
         if (!row) return err('Rol no encontrado', 404);
         return ok({ rol: row });
     }
     if (request.method === 'PUT') {
         const body = await request.json().catch(() => ({}));
-        const { nombre, activo, requiere_proyecto, requiere_bd } = body;
+        const { nombre, activo, requiere_proyecto } = body;
         const sets = [];
         const vals = [];
         if (nombre !== undefined) { sets.push('nombre = ?'); vals.push(nombre.trim()); }
         if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
         if (requiere_proyecto !== undefined) { sets.push('requiere_proyecto = ?'); vals.push(requiere_proyecto ? 1 : 0); }
-        if (requiere_bd !== undefined) { sets.push('requiere_bd = ?'); vals.push(requiere_bd ? 1 : 0); }
         if (!sets.length) return err('Nada que actualizar');
         sets.push('actualizado_por = ?'); vals.push(session.login ?? '');
         vals.push(id);
