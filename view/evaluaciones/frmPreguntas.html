@@ -623,6 +623,16 @@ document.getElementById('btn-validar-cargar-preguntas').addEventListener('click'
       errores.push({ fila: idx + 2, msg: 'bloque y pregunta son requeridos' });
       continue;
     }
+    const bloqueExiste = bloques.find(b => b.id === bloqueId);
+    if (!bloqueExiste) {
+      errores.push({ fila: idx + 2, msg: `Bloque ${bloqueId} no existe` });
+      continue;
+    }
+    const proyF = document.getElementById('filtro-proyecto-preguntas').value;
+    if (proyF && String(bloqueExiste.proyecto_id) !== proyF) {
+      errores.push({ fila: idx + 2, msg: `Bloque ${bloqueId} no pertenece al proyecto seleccionado` });
+      continue;
+    }
     if (!tipo) {
       errores.push({ fila: idx + 2, msg: 'tipo debe ser 1 (opcion_multiple) o 2 (verdadero/falso)' });
       continue;
