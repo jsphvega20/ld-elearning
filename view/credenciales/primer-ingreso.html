@@ -119,7 +119,7 @@ document.getElementById('form-cambio').addEventListener('submit', async e => {
     if (!data.ok) { showError(data.error || 'Error al cambiar'); return; }
     // Actualizar primer_ingreso en sesion
     saveSession({ ...session, primer_ingreso: false });
-    window.location.href = '/main.html';
+    window.location.href = '/main/main.html';
   } catch { showError('Error de conexión'); }
   finally { btn.disabled = false; btn.textContent = 'Cambiar Contraseña'; }
 });
