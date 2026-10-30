@@ -440,6 +440,9 @@ function renderOpciones() {
       actualizarSelectRespuesta();
     });
   });
+  const btnAdd = document.getElementById('btn-add-opcion');
+  btnAdd.disabled = opcionesActuales.length >= 4;
+  btnAdd.title = opcionesActuales.length >= 4 ? 'Máximo 4 opciones' : 'Agregar opción';
   actualizarSelectRespuesta();
 }
 
@@ -448,6 +451,7 @@ document.getElementById('p-tipo').addEventListener('change', () => {
   actualizarSelectRespuesta();
 });
 document.getElementById('btn-add-opcion').addEventListener('click', () => {
+  if (opcionesActuales.length >= 4) return;
   opcionesActuales.push('');
   renderOpciones();
 });
