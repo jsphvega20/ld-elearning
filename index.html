@@ -115,7 +115,7 @@ async function doLogin(payload, btn) {
     if (!data.ok) { showError(data.error || 'Error al ingresar'); return; }
     saveSession({ token: data.token, ...data.usuario });
     if (data.usuario.primer_ingreso) {
-      window.location.href = '/primer-ingreso.html';
+      window.location.href = '/View/Credenciales/primer-ingreso.html';
     } else {
       redirectByRole(data.usuario.rol, data.usuario.rolId);
     }

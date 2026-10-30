@@ -22,7 +22,7 @@ export function checkAuth(roles = []) {
         const isAdminById = session.rolId === 1 && roles.includes('admin');
         if (!isAdminById && !roles.includes(session.rol)) { window.location.href = '/'; return null; }
     }
-    if (session.primer_ingreso) { window.location.href = '/primer-ingreso.html'; return null; }
+    if (session.primer_ingreso) { window.location.href = '/View/Credenciales/primer-ingreso.html'; return null; }
     return session;
 }
 

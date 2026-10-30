@@ -1116,15 +1116,14 @@ const PUBLIC_PATHS = ['/api/auth/login', '/api/setup'];
 const ENFORCE_PAGE_AUTH = false;
 
 const PAGE_ROLES = {
-    '/panel-admin.html':       ['admin'],
-    '/panel-coordinador.html': ['admin', 'coordinador'],
-    '/panel-gestor.html':      ['admin', 'gestor'],
-    '/panel-estudiante.html':  ['admin', 'estudiante'],
-    '/primer-ingreso.html':    ['admin', 'coordinador', 'gestor', 'estudiante'],
+    '/panel-coordinador.html':                    ['admin', 'coordinador'],
+    '/panel-gestor.html':                         ['admin', 'gestor'],
+    '/panel-estudiante.html':                     ['admin', 'estudiante'],
+    '/View/Credenciales/primer-ingreso.html':     ['admin', 'coordinador', 'gestor', 'estudiante'],
 };
 
 const ROLE_HOME = {
-    admin:       '/panel-admin.html',
+    admin:       '/main.html',
     coordinador: '/panel-coordinador.html',
     gestor:      '/panel-gestor.html',
     estudiante:  '/panel-estudiante.html',
