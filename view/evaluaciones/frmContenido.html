@@ -97,41 +97,53 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
 
 <!-- Modal carga masiva contenido -->
 <div class="modal-overlay hidden" id="modal-carga-masiva-contenido">
-  <div class="modal" style="max-width:760px">
-    <h3>Carga masiva de bloques</h3>
+  <div class="modal" style="max-width:900px;width:95vw">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+      <h3 style="margin:0">Carga masiva de bloques</h3>
+      <button class="btn-icon" id="btn-cancelar-carga-contenido" title="Cerrar">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
       <div>
         <div id="masiva-proyecto-aviso" style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px 12px;margin-bottom:12px;font-size:.8rem;display:flex;align-items:center;gap:8px">
           <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0;opacity:.6"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
           <span>Proyecto: <strong id="masiva-proyecto-nombre" style="color:var(--primary)">-</strong></span>
         </div>
-        <p style="font-size:.8rem;color:var(--fg-muted);margin-bottom:10px">Campos del archivo (el proyecto se toma del filtro):</p>
         <table style="width:100%;font-size:.8rem;border-collapse:collapse;margin-bottom:14px">
-          <thead><tr><th style="text-align:left;padding:4px 6px 4px 0;border-bottom:1px solid var(--border)">Campo</th><th style="text-align:left;padding:4px 0;border-bottom:1px solid var(--border);color:var(--fg-muted)">Descripción</th></tr></thead>
+          <thead>
+            <tr style="border-bottom:2px solid var(--border)">
+              <th style="text-align:left;padding:4px 6px 4px 0;font-weight:600">Campo</th>
+              <th style="text-align:left;padding:4px 0;font-weight:600;color:var(--fg-muted)">Notas</th>
+            </tr>
+          </thead>
           <tbody>
-            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">titulo</td><td style="padding:5px 0;color:var(--fg-muted)">Título del bloque (requerido)</td></tr>
-            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">descripcion</td><td style="padding:5px 0;color:var(--fg-muted)">Descripción. Opcional</td></tr>
-            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">orden</td><td style="padding:5px 0;color:var(--fg-muted)">Número de orden. Opcional</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">titulo</td><td style="padding:5px 0;color:var(--fg-muted)">Titulo del bloque (requerido)</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">descripcion</td><td style="padding:5px 0;color:var(--fg-muted)">Descripcion. Opcional</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">orden</td><td style="padding:5px 0;color:var(--fg-muted)">Numero de orden. Opcional</td></tr>
             <tr><td style="padding:5px 6px 5px 0;font-family:monospace">activo</td><td style="padding:5px 0;color:var(--fg-muted)">1 = Activo, 0 = Inactivo</td></tr>
           </tbody>
         </table>
-        <div id="drop-zone-contenido" style="border:2px dashed var(--border);border-radius:8px;padding:24px;text-align:center;cursor:pointer;transition:border-color .2s;margin-bottom:10px">
-          <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" style="margin:0 auto 8px;display:block;opacity:.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          <p style="font-size:.85rem;color:var(--fg-muted);margin:0">Arrastra tu archivo aquí o haz clic para seleccionar</p>
-          <p style="font-size:.75rem;color:var(--fg-muted);margin:4px 0 0;opacity:.6">.xlsx, .xls o .csv</p>
+        <div id="drop-zone-contenido" style="border:2px dashed var(--border);border-radius:8px;padding:22px 16px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;margin-bottom:12px">
+          <svg width="26" height="26" fill="none" stroke="var(--fg-muted)" stroke-width="1.5" viewBox="0 0 24 24" style="margin-bottom:6px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <p style="font-size:.875rem;color:var(--fg-muted);margin:0 0 6px">Arrastra el archivo aqui o haz clic para seleccionar</p>
+          <p id="nombre-archivo-masiva-contenido" style="font-size:.8rem;color:var(--fg-muted);margin:0">Ninguno seleccionado</p>
+          <input type="file" id="input-file-contenido" accept=".xlsx,.xls,.csv" style="display:none">
         </div>
-        <input type="file" id="input-file-contenido" accept=".xlsx,.xls,.csv" style="display:none">
-        <div style="display:flex;gap:8px;margin-top:8px">
-          <button type="button" class="btn btn-secondary" id="btn-plantilla-contenido" style="flex:1;font-size:.8rem">Descargar plantilla</button>
-          <button type="button" class="btn btn-primary" id="btn-validar-contenido" style="flex:1;font-size:.8rem" disabled>Validar y cargar</button>
+        <div style="display:flex;gap:10px;align-items:center">
+          <button type="button" class="btn btn-secondary" id="btn-plantilla-contenido" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;font-size:.8rem">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Descargar plantilla
+          </button>
+          <button type="button" class="btn btn-primary" id="btn-validar-contenido" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px" disabled>
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            Validar y cargar
+          </button>
         </div>
       </div>
-      <div id="panel-resultado-masiva-contenido" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:16px;font-size:.8rem;min-height:200px;display:flex;align-items:center;justify-content:center">
-        <p style="color:var(--fg-muted);text-align:center">Selecciona un archivo para ver la vista previa</p>
+      <div id="panel-resultado-masiva-contenido" style="border:1px solid var(--border);border-radius:8px;padding:16px;max-height:480px;overflow-y:auto;display:flex;flex-direction:column;min-height:200px">
+        <p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Sube un archivo para ver el resultado de la validacion.</p>
       </div>
-    </div>
-    <div class="modal-actions" style="margin-top:16px">
-      <button type="button" class="btn btn-secondary" id="btn-cancelar-carga-contenido">Cerrar</button>
     </div>
   </div>
 </div>
@@ -147,6 +159,14 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
       <div class="form-group"><label>Descripción</label><textarea id="b-descripcion" rows="3"></textarea></div>
       <div class="form-group"><label>Orden</label><input type="number" id="b-orden" value="0" min="0" style="width:100px"></div>
       <div class="form-group"><label class="status-toggle"><input type="checkbox" id="b-activo" checked><span class="toggle-track"></span>Activo</label></div>
+      <div id="bloque-auditoria" style="display:none;margin-top:8px;padding:10px 12px;background:var(--surface);border-radius:6px;border:1px solid var(--border);font-size:.78rem;color:var(--fg-muted)">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 16px">
+          <div><span style="font-weight:600">Creado:</span> <span id="b-creado-en">-</span></div>
+          <div><span style="font-weight:600">Por:</span> <span id="b-creado-por">-</span></div>
+          <div><span style="font-weight:600">Actualizado:</span> <span id="b-actualizado-en">-</span></div>
+          <div><span style="font-weight:600">Por:</span> <span id="b-actualizado-por">-</span></div>
+        </div>
+      </div>
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" id="btn-cancelar-bloque">Cancelar</button>
         <button type="submit" class="btn btn-primary">Guardar</button>
@@ -228,7 +248,7 @@ function iconSvg(k) {
 buildSidebar();
 
 // ---- Contenido ----
-let bloques = [], proyectos = [], proyectosCargados = false, modalProyectoId = 0;
+let bloques = [], proyectos = [], proyectosCargados = false, modalProyectoId = 0, masivaProyectoId = 0;
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
 function filtrarYRender() {
@@ -270,8 +290,7 @@ async function cargarProyectos() {
   if (!proyectosCargados) {
     const selF = document.getElementById('filtro-proyecto-contenido');
     // Capturar el valor ANTES del await para que no lo pierda si el select se modifica
-    let valorAnterior = selF.value;
-    if (!valorAnterior) { try { valorAnterior = localStorage.getItem('contenido_proyecto_id') || ''; } catch {} }
+    const valorAnterior = selF.value;
 
     const d = await apiCall('GET', '/api/projects');
     proyectos = d.proyectos.filter(p => p.activo);
@@ -303,8 +322,6 @@ async function cargarContenido() {
 
 document.getElementById('busqueda-contenido').addEventListener('input', filtrarYRender);
 document.getElementById('filtro-proyecto-contenido').addEventListener('change', () => {
-  const val = document.getElementById('filtro-proyecto-contenido').value;
-  try { localStorage.setItem('contenido_proyecto_id', val); } catch {}
   filtrarYRender();
 });
 
@@ -315,6 +332,7 @@ document.getElementById('btn-nuevo-bloque').addEventListener('click', async () =
   document.getElementById('bloque-id').value = '';
   document.getElementById('form-bloque').reset();
   document.getElementById('b-activo').checked = true;
+  document.getElementById('bloque-auditoria').style.display = 'none';
   modalProyectoId = proy.id;
   document.getElementById('modal-bloque-titulo').textContent = `Nuevo bloque - ${proy.nombre}`;
   document.getElementById('modal-bloque').classList.remove('hidden');
@@ -352,6 +370,12 @@ window.editarBloque = async (id) => {
     document.getElementById('b-descripcion').value = b.descripcion || '';
     document.getElementById('b-orden').value = b.orden ?? 0;
     document.getElementById('b-activo').checked = !!b.activo;
+    const fmtDate = d => d ? d.replace('T', ' ').substring(0, 16) : '-';
+    document.getElementById('b-creado-en').textContent = fmtDate(b.creado_en);
+    document.getElementById('b-creado-por').textContent = b.creado_por_nombre || '-';
+    document.getElementById('b-actualizado-en').textContent = fmtDate(b.actualizado_en);
+    document.getElementById('b-actualizado-por').textContent = b.actualizado_por_nombre || '-';
+    document.getElementById('bloque-auditoria').style.display = '';
     document.getElementById('modal-bloque-titulo').textContent = `Editar bloque - ${b.proyecto_nombre || ''}`;
     document.getElementById('modal-bloque').classList.remove('hidden');
     setTimeout(() => document.getElementById('b-titulo').focus(), 50);
@@ -391,6 +415,7 @@ document.getElementById('btn-carga-masiva-contenido').addEventListener('click', 
   document.getElementById('panel-resultado-masiva-contenido').innerHTML =
     '<p style="color:var(--fg-muted);text-align:center">Selecciona un archivo para ver la vista previa</p>';
   document.getElementById('btn-validar-contenido').disabled = true;
+  masivaProyectoId = proy.id;
   document.getElementById('masiva-proyecto-nombre').textContent = proy.nombre;
   document.getElementById('modal-carga-masiva-contenido').classList.remove('hidden');
 });
@@ -415,6 +440,8 @@ document.getElementById('input-file-contenido').addEventListener('change', e => 
 
 async function procesarArchivoContenidoMasivo(archivo) {
   archivoMasivoContenido = archivo;
+  const nombreEl = document.getElementById('nombre-archivo-masiva-contenido');
+  if (nombreEl) nombreEl.textContent = archivo.name;
   const panel = document.getElementById('panel-resultado-masiva-contenido');
   panel.innerHTML = '<p style="color:var(--fg-muted);text-align:center">Leyendo archivo...</p>';
   try {
@@ -482,10 +509,9 @@ function mostrarResultadoMasivoContenido(filas, panel) {
 }
 
 document.getElementById('btn-validar-contenido').addEventListener('click', async () => {
-  const proy = proyectoSeleccionado();
-  if (!proy) { showToast('Selecciona un proyecto antes de cargar', 'error'); return; }
+  if (!masivaProyectoId) { showToast('Selecciona un proyecto antes de cargar', 'error'); return; }
   const validas = filasMasivasContenido.filter(f => !f._error);
-  if (!validas.length) { showToast('No hay filas válidas para cargar', 'error'); return; }
+  if (!validas.length) { showToast('No hay filas validas para cargar', 'error'); return; }
   const btn = document.getElementById('btn-validar-contenido');
   btn.disabled = true;
   btn.textContent = 'Cargando...';
@@ -494,7 +520,7 @@ document.getElementById('btn-validar-contenido').addEventListener('click', async
     try {
       await apiCall('POST', '/api/blocks', {
         titulo: f.titulo,
-        proyecto_id: proy.id,
+        proyecto_id: masivaProyectoId,
         descripcion: f.descripcion,
         orden: f.orden,
         activo: f.activo,
