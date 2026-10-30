@@ -475,47 +475,37 @@ function validarFilasContenidoMasivo(filas) {
 }
 
 function mostrarResultadoMasivoContenido(filas, panel) {
-  const ok = filas.filter(f => !f._error).length;
   const mal = filas.filter(f => f._error).length;
-  panel.innerHTML = `
-    <div style="width:100%">
-      <p style="margin:0 0 10px;font-size:.8rem">
-        <strong>${filas.length}</strong> filas leidas -
-        <span style="color:var(--success)">${ok} validas</span>,
-        <span style="color:var(--danger)">${mal} con error</span>
-      </p>
-      <div style="max-height:220px;overflow-y:auto;font-size:.75rem">
-        <table style="width:100%;border-collapse:collapse">
-          <thead><tr style="background:var(--surface)">
-            <th style="padding:4px;text-align:left;border-bottom:1px solid var(--border)">Fila</th>
-            <th style="padding:4px;text-align:left;border-bottom:1px solid var(--border)">Título</th>
-            <th style="padding:4px;text-align:left;border-bottom:1px solid var(--border)">Orden</th>
-            <th style="padding:4px;text-align:left;border-bottom:1px solid var(--border)">Estado</th>
-          </tr></thead>
-          <tbody>
-            ${filas.map(f => `
-              <tr style="border-bottom:1px solid var(--border)">
-                <td style="padding:4px">${f._fila}</td>
-                <td style="padding:4px">${f.titulo || '<em style="opacity:.5">vacío</em>'}</td>
-                <td style="padding:4px;text-align:center">${f.orden}</td>
-                <td style="padding:4px;color:${f._error ? 'var(--danger)' : 'var(--success)'}">
-                  ${f._error ? f._error : 'OK'}
-                </td>
-              </tr>`).join('')}
-          </tbody>
-        </table>
+  const ok = filas.length - mal;
+  if (mal > 0) {
+    panel.innerHTML = `
+      <div style="margin-bottom:10px;display:flex;align-items:center;gap:8px">
+        <svg width="16" height="16" fill="none" stroke="var(--danger)" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <strong style="font-size:.875rem;color:var(--danger)">${mal} fila(s) con error.${ok > 0 ? ` ${ok} fila(s) válida(s).` : ' No se cargará ningún registro.'}</strong>
       </div>
-    </div>`;
+      <div style="display:flex;flex-direction:column;gap:8px">
+        ${filas.filter(f => f._error).map(f => `
+          <div style="border-left:3px solid var(--danger);padding:6px 10px;border-radius:0 6px 6px 0;background:rgba(var(--danger-rgb,220,53,69),.07)">
+            <div style="font-size:.78rem;font-weight:600;color:var(--danger);margin-bottom:2px">Fila ${f._fila}</div>
+            <div style="font-size:.8rem;color:var(--fg)">- ${f._error}</div>
+          </div>`).join('')}
+      </div>`;
+  } else {
+    panel.innerHTML = `<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">${filas.length} fila(s) lista(s) para cargar.</p>`;
+  }
 }
 
 document.getElementById('btn-validar-contenido').addEventListener('click', async () => {
   if (!masivaProyectoId) { showToast('Selecciona un proyecto antes de cargar', 'error'); return; }
   const validas = filasMasivasContenido.filter(f => !f._error);
-  if (!validas.length) { showToast('No hay filas validas para cargar', 'error'); return; }
+  if (!validas.length) { showToast('No hay filas válidas para cargar', 'error'); return; }
   const btn = document.getElementById('btn-validar-contenido');
+  const panel = document.getElementById('panel-resultado-masiva-contenido');
   btn.disabled = true;
   btn.textContent = 'Cargando...';
-  let exitosos = 0, fallidos = 0;
+  panel.innerHTML = '<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Cargando registros...</p>';
+  let insertados = 0;
+  const erroresInsert = [];
   for (const f of validas) {
     try {
       await apiCall('POST', '/api/blocks', {
@@ -525,13 +515,26 @@ document.getElementById('btn-validar-contenido').addEventListener('click', async
         orden: f.orden,
         activo: f.activo,
       });
-      exitosos++;
-    } catch { fallidos++; }
+      insertados++;
+    } catch (err) {
+      erroresInsert.push({ fila: f._fila, msg: err.message });
+    }
   }
   btn.disabled = false;
   btn.textContent = 'Validar y cargar';
-  showToast(`Carga finalizada: ${exitosos} exitosos, ${fallidos} fallidos`, exitosos > 0 ? 'ok' : 'error');
-  if (exitosos > 0) { document.getElementById('modal-carga-masiva-contenido').classList.add('hidden'); cargarContenido(); }
+  if (erroresInsert.length) {
+    panel.innerHTML = `
+      <div style="color:var(--danger);font-size:.875rem;margin-bottom:10px"><strong>${erroresInsert.length} error(es) al guardar.</strong> ${insertados} bloque(s) creado(s) antes del primer fallo.</div>
+      ${erroresInsert.map(e => `<div style="font-size:.8rem;color:var(--danger)">Fila ${e.fila}: ${esc(e.msg)}</div>`).join('')}`;
+  } else {
+    panel.innerHTML = `
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:10px">
+        <svg width="40" height="40" fill="none" stroke="var(--success,#28a745)" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/></svg>
+        <p style="font-size:.95rem;font-weight:600;color:var(--success,#28a745);margin:0">${insertados} bloque(s) creado(s) correctamente</p>
+      </div>`;
+    showToast(`${insertados} bloque(s) creados`, 'ok');
+    cargarContenido();
+  }
 });
 
 document.getElementById('btn-plantilla-contenido').addEventListener('click', async () => {

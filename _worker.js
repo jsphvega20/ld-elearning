@@ -594,8 +594,8 @@ async function handleBlocks(request, env, session) {
             finalPId = Number(proyecto_id);
         }
         const result = await env.DB.prepare(
-            `INSERT INTO bloque (titulo, descripcion, orden, proyecto_id, activo, creado_en, creado_por, actualizado_en) VALUES (?, ?, ?, ?, ?, datetime('now', '-6 hours'), ?, datetime('now', '-6 hours'))`
-        ).bind(titulo, descripcion, orden, finalPId, activo ? 1 : 0, session.login ?? '').run();
+            `INSERT INTO bloque (titulo, descripcion, orden, proyecto_id, activo, creado_en, creado_por, actualizado_en, actualizado_por) VALUES (?, ?, ?, ?, ?, datetime('now', '-6 hours'), ?, datetime('now', '-6 hours'), ?)`
+        ).bind(titulo, descripcion, orden, finalPId, activo ? 1 : 0, session.login ?? '', session.login ?? '').run();
         return ok({ id: result.meta.last_row_id, message: 'Bloque creado' }, 201);
     }
 
