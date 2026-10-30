@@ -658,7 +658,7 @@ async function handleQuestions(request, env, session) {
     if (request.method === 'GET') {
         const url = new URL(request.url);
         const bloqueId = url.searchParams.get('bloque_id');
-        let q = 'SELECT id, bloque_id, texto, tipo, opciones, respuesta_correcta, orden, activo FROM bloque_pregunta WHERE 1=1';
+        let q = 'SELECT id, bloque_id, texto, tipo, opciones, respuesta_correcta, explicacion, orden, activo FROM bloque_pregunta WHERE 1=1';
         const params = [];
         if (!isAdmin(session)) q += ' AND activo = 1';
         if (bloqueId) { q += ' AND bloque_id = ?'; params.push(Number(bloqueId)); }
@@ -675,13 +675,13 @@ async function handleQuestions(request, env, session) {
     if (request.method === 'POST') {
         if (!session.userId) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
-        const { bloque_id, texto, tipo = 'opcion_multiple', opciones = [], respuesta_correcta, orden = 0 } = body;
+        const { bloque_id, texto, tipo = 'opcion_multiple', opciones = [], respuesta_correcta, explicacion = '', orden = 0 } = body;
         if (!bloque_id || !texto || respuesta_correcta === undefined)
             return err('bloque_id, texto y respuesta_correcta son requeridos');
         const result = await env.DB.prepare(
-            `INSERT INTO bloque_pregunta (bloque_id, texto, tipo, opciones, respuesta_correcta, orden, actualizado_en)
-             VALUES (?, ?, ?, ?, ?, ?, datetime('now', '-6 hours'))`
-        ).bind(bloque_id, texto, tipo, JSON.stringify(opciones), String(respuesta_correcta), orden).run();
+            `INSERT INTO bloque_pregunta (bloque_id, texto, tipo, opciones, respuesta_correcta, explicacion, orden, actualizado_en)
+             VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now', '-6 hours'))`
+        ).bind(bloque_id, texto, tipo, JSON.stringify(opciones), String(respuesta_correcta), explicacion, orden).run();
         return ok({ id: result.meta.last_row_id, message: 'Pregunta creada' }, 201);
     }
 
@@ -695,13 +695,14 @@ async function handleQuestion(request, env, session, id) {
     if (request.method === 'PUT') {
         if (!session.userId) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
-        const { texto, tipo, opciones, respuesta_correcta, orden, activo } = body;
+        const { texto, tipo, opciones, respuesta_correcta, explicacion, orden, activo } = body;
         const sets = [];
         const vals = [];
         if (texto !== undefined) { sets.push('texto = ?'); vals.push(texto); }
         if (tipo !== undefined) { sets.push('tipo = ?'); vals.push(tipo); }
         if (opciones !== undefined) { sets.push('opciones = ?'); vals.push(JSON.stringify(opciones)); }
         if (respuesta_correcta !== undefined) { sets.push('respuesta_correcta = ?'); vals.push(String(respuesta_correcta)); }
+        if (explicacion !== undefined) { sets.push('explicacion = ?'); vals.push(explicacion); }
         if (orden !== undefined) { sets.push('orden = ?'); vals.push(orden); }
         if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
         sets.push("actualizado_en = datetime('now', '-6 hours')");
@@ -1034,7 +1035,7 @@ async function handleCasos(request, env, session) {
     if (request.method === 'GET') {
         const url = new URL(request.url);
         const bloqueId = url.searchParams.get('bloque_id');
-        let q = `SELECT c.id, c.bloque_id, c.titulo, c.descripcion, c.contenido, c.orden, c.activo,
+        let q = `SELECT c.id, c.bloque_id, c.titulo, c.descripcion, c.contenido, c.tiempo_min, c.pregunta_final, c.orden, c.activo,
                         b.titulo AS bloque_titulo
                  FROM bloque_caso c
                  LEFT JOIN bloque b ON b.id = c.bloque_id
@@ -1049,12 +1050,12 @@ async function handleCasos(request, env, session) {
     if (request.method === 'POST') {
         if (!session.userId) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
-        const { bloque_id, titulo, descripcion = '', contenido = '', orden = 0, activo = 1 } = body;
+        const { bloque_id, titulo, descripcion = '', contenido = '', tiempo_min = 0, pregunta_final = '', orden = 0, activo = 1 } = body;
         if (!titulo) return err('titulo es requerido');
         const result = await env.DB.prepare(
-            `INSERT INTO bloque_caso (bloque_id, titulo, descripcion, contenido, orden, activo, actualizado_en)
-             VALUES (?, ?, ?, ?, ?, ?, datetime('now', '-6 hours'))`
-        ).bind(bloque_id ? Number(bloque_id) : null, titulo, descripcion, contenido, orden, activo ? 1 : 0).run();
+            `INSERT INTO bloque_caso (bloque_id, titulo, descripcion, contenido, tiempo_min, pregunta_final, orden, activo, actualizado_en)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now', '-6 hours'))`
+        ).bind(bloque_id ? Number(bloque_id) : null, titulo, descripcion, contenido, tiempo_min, pregunta_final, orden, activo ? 1 : 0).run();
         return ok({ id: result.meta.last_row_id, message: 'Caso creado' }, 201);
     }
 
@@ -1069,13 +1070,15 @@ async function handleCaso(request, env, session, id) {
 
     if (request.method === 'PUT') {
         const body = await request.json().catch(() => ({}));
-        const { bloque_id, titulo, descripcion, contenido, orden, activo } = body;
+        const { bloque_id, titulo, descripcion, contenido, tiempo_min, pregunta_final, orden, activo } = body;
         const sets = [];
         const vals = [];
         if (bloque_id !== undefined) { sets.push('bloque_id = ?'); vals.push(bloque_id ? Number(bloque_id) : null); }
         if (titulo !== undefined) { sets.push('titulo = ?'); vals.push(titulo); }
         if (descripcion !== undefined) { sets.push('descripcion = ?'); vals.push(descripcion); }
         if (contenido !== undefined) { sets.push('contenido = ?'); vals.push(contenido); }
+        if (tiempo_min !== undefined) { sets.push('tiempo_min = ?'); vals.push(Number(tiempo_min)); }
+        if (pregunta_final !== undefined) { sets.push('pregunta_final = ?'); vals.push(pregunta_final); }
         if (orden !== undefined) { sets.push('orden = ?'); vals.push(orden); }
         if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
         if (!sets.length) return err('Nada que actualizar');
@@ -1091,6 +1094,386 @@ async function handleCaso(request, env, session, id) {
     }
 
     return err('Method Not Allowed', 405);
+}
+
+
+// ============================================================
+// API: /api/dashboard  (GET, admin)
+// ============================================================
+async function handleDashboard(request, env, session) {
+    if (request.method !== 'GET') return err('Method Not Allowed', 405);
+    if (!isAdmin(session)) return err('Acceso denegado', 403);
+
+    const [totalUsuarios, totalProyectos, totalBloques] = await Promise.all([
+        env.DB.prepare(`SELECT COUNT(*) AS c FROM seguridad_usuario WHERE activo = 1`).first(),
+        env.DB.prepare(`SELECT COUNT(*) AS c FROM proyecto WHERE activo = 1`).first(),
+        env.DB.prepare(`SELECT COUNT(*) AS c FROM bloque WHERE activo = 1`).first(),
+    ]);
+
+    const promedioRow = await env.DB.prepare(
+        `SELECT ROUND(AVG(nota) * 100, 1) AS promedio FROM bloque_quiz_intento`
+    ).first();
+
+    const progresoPorProyecto = await env.DB.prepare(
+        `SELECT p.nombre,
+                ROUND(COALESCE(AVG(qi.nota) * 100, 0), 1) AS promedio
+         FROM proyecto p
+         LEFT JOIN seguridad_usuario u ON u.proyecto_id = p.id AND u.activo = 1
+         LEFT JOIN bloque_quiz_intento qi ON qi.usuario_id = u.id
+         WHERE p.activo = 1
+         GROUP BY p.id
+         ORDER BY p.nombre`
+    ).all();
+
+    const usuariosRecientes = await env.DB.prepare(
+        `SELECT u.nombre,
+                COALESCE(p.nombre, '') AS proyecto_nombre,
+                ROUND(COALESCE(AVG(qi.nota) * 100, 0), 1) AS progreso
+         FROM seguridad_usuario u
+         LEFT JOIN proyecto p ON p.id = u.proyecto_id
+         LEFT JOIN bloque_quiz_intento qi ON qi.usuario_id = u.id
+         WHERE u.activo = 1
+         GROUP BY u.id
+         ORDER BY u.creado_en DESC
+         LIMIT 10`
+    ).all();
+
+    return ok({
+        total_usuarios: totalUsuarios?.c ?? 0,
+        total_proyectos: totalProyectos?.c ?? 0,
+        total_bloques: totalBloques?.c ?? 0,
+        promedio_progreso: promedioRow?.promedio ?? 0,
+        progreso_por_proyecto: progresoPorProyecto.results,
+        usuarios_recientes: usuariosRecientes.results,
+    });
+}
+
+// ============================================================
+// API: /api/reporte-progreso  (GET, admin)
+// ============================================================
+async function handleReporteProgreso(request, env, session) {
+    if (request.method !== 'GET') return err('Method Not Allowed', 405);
+    if (!isAdmin(session)) return err('Acceso denegado', 403);
+
+    const url = new URL(request.url);
+    const proyectoId = url.searchParams.get('proyecto_id');
+    const activo = url.searchParams.get('activo');
+
+    let q = `SELECT u.nombre, u.login, r.nombre AS rol,
+                    COALESCE(p.nombre, '') AS proyecto_nombre,
+                    ROUND(COALESCE(AVG(qi.nota) * 100, 0), 1) AS progreso,
+                    u.activo
+             FROM seguridad_usuario u
+             LEFT JOIN seguridad_rol r ON r.id = u.rol_id
+             LEFT JOIN proyecto p ON p.id = u.proyecto_id
+             LEFT JOIN bloque_quiz_intento qi ON qi.usuario_id = u.id
+             WHERE 1=1`;
+    const params = [];
+    if (proyectoId) { q += ' AND u.proyecto_id = ?'; params.push(Number(proyectoId)); }
+    if (activo !== null && activo !== '') { q += ' AND u.activo = ?'; params.push(Number(activo)); }
+    q += ' GROUP BY u.id ORDER BY u.nombre';
+
+    const rows = await env.DB.prepare(q).bind(...params).all();
+    return ok({ usuarios: rows.results });
+}
+
+// ============================================================
+// API: /api/asignaciones  (GET, authed)
+// ============================================================
+async function handleAsignaciones(request, env, session) {
+    if (request.method !== 'GET') return err('Method Not Allowed', 405);
+    if (!session.userId) return err('No autorizado', 401);
+
+    const usuario = await env.DB.prepare(
+        `SELECT proyecto_id FROM seguridad_usuario WHERE id = ?`
+    ).bind(session.userId).first();
+
+    if (!usuario?.proyecto_id) return ok({ bloques: [] });
+
+    const bloques = await env.DB.prepare(
+        `SELECT b.id, b.titulo, b.descripcion, b.orden,
+                (SELECT COUNT(*) FROM bloque_caso bc WHERE bc.bloque_id = b.id AND bc.activo = 1) AS total_casos,
+                (SELECT COUNT(*) FROM bloque_caso_respuesta bcr
+                 JOIN bloque_caso bc ON bc.id = bcr.caso_id
+                 WHERE bc.bloque_id = b.id AND bcr.usuario_id = ?) AS casos_completados,
+                (SELECT COUNT(*) FROM bloque_pregunta bp WHERE bp.bloque_id = b.id AND bp.activo = 1) AS total_preguntas,
+                (SELECT COUNT(*) FROM bloque_quiz_intento qi WHERE qi.bloque_id = b.id AND qi.usuario_id = ?) AS quiz_intentado,
+                (SELECT nota FROM bloque_quiz_intento qi WHERE qi.bloque_id = b.id AND qi.usuario_id = ?) AS quiz_nota
+         FROM bloque b
+         WHERE b.proyecto_id = ? AND b.activo = 1
+         ORDER BY b.orden, b.titulo`
+    ).bind(session.userId, session.userId, session.userId, usuario.proyecto_id).all();
+
+    return ok({ bloques: bloques.results });
+}
+
+// ============================================================
+// API: /api/asignaciones/:bloqueId  (GET, authed)
+// ============================================================
+async function handleAsignacionDetalle(request, env, session, bloqueId) {
+    if (request.method !== 'GET') return err('Method Not Allowed', 405);
+    if (!session.userId) return err('No autorizado', 401);
+
+    const bloque = await env.DB.prepare(
+        `SELECT id, titulo, descripcion FROM bloque WHERE id = ? AND activo = 1`
+    ).bind(bloqueId).first();
+    if (!bloque) return err('Bloque no encontrado', 404);
+
+    const [casosRows, preguntasRows, quizIntento] = await Promise.all([
+        env.DB.prepare(
+            `SELECT c.id, c.titulo, c.descripcion, c.contenido, c.tiempo_min, c.pregunta_final, c.orden,
+                    bcr.respuesta AS respuesta_usuario, bcr.creado_en AS respondido_en
+             FROM bloque_caso c
+             LEFT JOIN bloque_caso_respuesta bcr ON bcr.caso_id = c.id AND bcr.usuario_id = ?
+             WHERE c.bloque_id = ? AND c.activo = 1
+             ORDER BY c.orden, c.titulo`
+        ).bind(session.userId, bloqueId).all(),
+        env.DB.prepare(
+            `SELECT id, texto, tipo, opciones, orden FROM bloque_pregunta
+             WHERE bloque_id = ? AND activo = 1 ORDER BY orden, id`
+        ).bind(bloqueId).all(),
+        env.DB.prepare(
+            `SELECT qi.id, qi.correctas, qi.total, qi.nota, qi.creado_en,
+                    qr.pregunta_id, qr.respuesta_dada, qr.correcto
+             FROM bloque_quiz_intento qi
+             LEFT JOIN bloque_quiz_respuesta qr ON qr.intento_id = qi.id
+             WHERE qi.bloque_id = ? AND qi.usuario_id = ?`
+        ).bind(bloqueId, session.userId).all(),
+    ]);
+
+    const preguntas = preguntasRows.results.map(p => ({
+        ...p,
+        opciones: JSON.parse(p.opciones || '[]'),
+    }));
+
+    let quizResultado = null;
+    if (quizIntento.results.length > 0) {
+        const primer = quizIntento.results[0];
+        const respuestasPorPregunta = {};
+        for (const r of quizIntento.results) {
+            if (r.pregunta_id != null) {
+                respuestasPorPregunta[r.pregunta_id] = {
+                    respuesta_dada: r.respuesta_dada,
+                    correcto: r.correcto === 1,
+                };
+            }
+        }
+        quizResultado = {
+            correctas: primer.correctas,
+            total: primer.total,
+            nota: primer.nota,
+            creado_en: primer.creado_en,
+            respuestas: respuestasPorPregunta,
+        };
+    }
+
+    // Para el quiz ya respondido, anotar respuestas correctas y explicaciones
+    let preguntasConDetalle = preguntas;
+    if (quizResultado) {
+        const preguntasCompletas = await env.DB.prepare(
+            `SELECT id, respuesta_correcta, explicacion FROM bloque_pregunta WHERE bloque_id = ? AND activo = 1`
+        ).bind(bloqueId).all();
+        const detalleMap = {};
+        for (const p of preguntasCompletas.results) detalleMap[p.id] = p;
+        preguntasConDetalle = preguntas.map(p => ({
+            ...p,
+            respuesta_correcta: detalleMap[p.id]?.respuesta_correcta,
+            explicacion: detalleMap[p.id]?.explicacion ?? '',
+        }));
+    }
+
+    return ok({
+        bloque,
+        casos: casosRows.results,
+        preguntas: preguntasConDetalle,
+        quiz_resultado: quizResultado,
+    });
+}
+
+// ============================================================
+// API: /api/caso-respuesta  (GET/POST, authed)
+// ============================================================
+async function handleCasoRespuesta(request, env, session) {
+    if (!session.userId) return err('No autorizado', 401);
+
+    const url = new URL(request.url);
+    const casoId = url.searchParams.get('caso_id') ? Number(url.searchParams.get('caso_id')) : null;
+
+    if (request.method === 'GET') {
+        if (!casoId) return err('caso_id es requerido');
+        const row = await env.DB.prepare(
+            `SELECT respuesta, creado_en FROM bloque_caso_respuesta WHERE usuario_id = ? AND caso_id = ?`
+        ).bind(session.userId, casoId).first();
+        return ok({ respuesta: row ?? null });
+    }
+
+    if (request.method === 'POST') {
+        const body = await request.json().catch(() => ({}));
+        const { caso_id, respuesta } = body;
+        if (!caso_id || !respuesta) return err('caso_id y respuesta son requeridos');
+        const existing = await env.DB.prepare(
+            `SELECT id FROM bloque_caso_respuesta WHERE usuario_id = ? AND caso_id = ?`
+        ).bind(session.userId, Number(caso_id)).first();
+        if (existing) return err('Ya respondiste este caso', 409);
+        await env.DB.prepare(
+            `INSERT INTO bloque_caso_respuesta (usuario_id, caso_id, respuesta, creado_en)
+             VALUES (?, ?, ?, datetime('now', '-6 hours'))`
+        ).bind(session.userId, Number(caso_id), respuesta).run();
+        return ok({ message: 'Respuesta guardada' }, 201);
+    }
+
+    return err('Method Not Allowed', 405);
+}
+
+// ============================================================
+// API: /api/quiz-submit  (GET/POST, authed)
+// ============================================================
+async function handleQuizSubmit(request, env, session) {
+    if (!session.userId) return err('No autorizado', 401);
+
+    const url = new URL(request.url);
+    const bloqueId = url.searchParams.get('bloque_id') ? Number(url.searchParams.get('bloque_id')) : null;
+
+    if (request.method === 'GET') {
+        if (!bloqueId) return err('bloque_id es requerido');
+        const intento = await env.DB.prepare(
+            `SELECT id, correctas, total, nota, creado_en FROM bloque_quiz_intento WHERE usuario_id = ? AND bloque_id = ?`
+        ).bind(session.userId, bloqueId).first();
+        if (!intento) return ok({ intento: null });
+        const respuestas = await env.DB.prepare(
+            `SELECT qr.pregunta_id, qr.respuesta_dada, qr.correcto,
+                    bp.texto, bp.respuesta_correcta, bp.explicacion, bp.opciones
+             FROM bloque_quiz_respuesta qr
+             JOIN bloque_pregunta bp ON bp.id = qr.pregunta_id
+             WHERE qr.intento_id = ?`
+        ).bind(intento.id).all();
+        return ok({
+            intento: {
+                ...intento,
+                respuestas: respuestas.results.map(r => ({
+                    ...r,
+                    opciones: JSON.parse(r.opciones || '[]'),
+                })),
+            },
+        });
+    }
+
+    if (request.method === 'POST') {
+        const body = await request.json().catch(() => ({}));
+        const { bloque_id, respuestas } = body;
+        if (!bloque_id || !Array.isArray(respuestas)) return err('bloque_id y respuestas son requeridos');
+
+        const existing = await env.DB.prepare(
+            `SELECT id FROM bloque_quiz_intento WHERE usuario_id = ? AND bloque_id = ?`
+        ).bind(session.userId, Number(bloque_id)).first();
+        if (existing) return err('Ya completaste este quiz', 409);
+
+        const preguntasRows = await env.DB.prepare(
+            `SELECT id, respuesta_correcta, explicacion, texto, opciones FROM bloque_pregunta WHERE bloque_id = ? AND activo = 1`
+        ).bind(Number(bloque_id)).all();
+        const preguntas = preguntasRows.results;
+        const total = preguntas.length;
+        if (total === 0) return err('El bloque no tiene preguntas');
+
+        const correctaMap = {};
+        for (const p of preguntas) correctaMap[p.id] = p;
+
+        let correctas = 0;
+        const detalles = [];
+        for (const r of respuestas) {
+            const pregunta = correctaMap[r.pregunta_id];
+            if (!pregunta) continue;
+            const esCorrecto = String(r.respuesta_dada) === String(pregunta.respuesta_correcta) ? 1 : 0;
+            if (esCorrecto) correctas++;
+            detalles.push({
+                pregunta_id: r.pregunta_id,
+                respuesta_dada: String(r.respuesta_dada),
+                correcto: esCorrecto,
+            });
+        }
+
+        const nota = total > 0 ? Math.round((correctas / total) * 100) / 100 : 0;
+
+        const intentoResult = await env.DB.prepare(
+            `INSERT INTO bloque_quiz_intento (usuario_id, bloque_id, correctas, total, nota, creado_en)
+             VALUES (?, ?, ?, ?, ?, datetime('now', '-6 hours'))`
+        ).bind(session.userId, Number(bloque_id), correctas, total, nota).run();
+
+        const intentoId = intentoResult.meta.last_row_id;
+
+        for (const d of detalles) {
+            await env.DB.prepare(
+                `INSERT INTO bloque_quiz_respuesta (intento_id, pregunta_id, respuesta_dada, correcto)
+                 VALUES (?, ?, ?, ?)`
+            ).bind(intentoId, d.pregunta_id, d.respuesta_dada, d.correcto).run();
+        }
+
+        const resultado = detalles.map(d => {
+            const p = correctaMap[d.pregunta_id];
+            return {
+                pregunta_id: d.pregunta_id,
+                texto: p?.texto ?? '',
+                respuesta_dada: d.respuesta_dada,
+                correcto: d.correcto === 1,
+                respuesta_correcta: p?.respuesta_correcta ?? '',
+                explicacion: p?.explicacion ?? '',
+                opciones: JSON.parse(p?.opciones || '[]'),
+            };
+        });
+
+        return ok({
+            correctas,
+            total,
+            nota: Math.round(nota * 100),
+            resultado,
+        }, 201);
+    }
+
+    return err('Method Not Allowed', 405);
+}
+
+// ============================================================
+// API: /api/progreso-estudiantes  (GET, admin)
+// ============================================================
+async function handleProgresoEstudiantes(request, env, session) {
+    if (request.method !== 'GET') return err('Method Not Allowed', 405);
+    if (!isAdmin(session)) return err('Acceso denegado', 403);
+
+    const url = new URL(request.url);
+    const proyectoId = url.searchParams.get('proyecto_id');
+
+    let q = `SELECT u.id AS usuario_id, u.nombre, u.login,
+                    COALESCE(p.nombre, '') AS proyecto_nombre,
+                    COUNT(DISTINCT qi.bloque_id) AS bloques_completados,
+                    (SELECT COUNT(*) FROM bloque b WHERE b.proyecto_id = u.proyecto_id AND b.activo = 1) AS total_bloques,
+                    ROUND(COALESCE(AVG(qi.nota) * 100, 0), 1) AS promedio,
+                    COUNT(DISTINCT bcr.caso_id) AS casos_respondidos
+             FROM seguridad_usuario u
+             LEFT JOIN proyecto p ON p.id = u.proyecto_id
+             LEFT JOIN bloque_quiz_intento qi ON qi.usuario_id = u.id
+             LEFT JOIN bloque_caso_respuesta bcr ON bcr.usuario_id = u.id
+             WHERE u.activo = 1`;
+    const params = [];
+    if (proyectoId) { q += ' AND u.proyecto_id = ?'; params.push(Number(proyectoId)); }
+    q += ' GROUP BY u.id ORDER BY u.nombre';
+
+    const estudiantesRows = await env.DB.prepare(q).bind(...params).all();
+
+    // Respuestas de casos por estudiante (para descarga)
+    const respuestasRows = await env.DB.prepare(
+        `SELECT bcr.usuario_id, u.nombre AS estudiante, p.nombre AS proyecto,
+                bc.titulo AS caso_titulo, bcr.respuesta, bcr.creado_en
+         FROM bloque_caso_respuesta bcr
+         JOIN seguridad_usuario u ON u.id = bcr.usuario_id
+         LEFT JOIN proyecto p ON p.id = u.proyecto_id
+         JOIN bloque_caso bc ON bc.id = bcr.caso_id
+         ORDER BY u.nombre, bc.titulo`
+    ).all();
+
+    return ok({
+        estudiantes: estudiantesRows.results,
+        respuestas_casos: respuestasRows.results,
+    });
 }
 
 // ============================================================
@@ -1170,6 +1553,15 @@ export default {
             if (path === '/api/questions') return await handleQuestions(request, env, session);
             if (path === '/api/progress') return await handleProgress(request, env, session);
             if (path === '/api/reports') return await handleReports(request, env, session);
+            if (path === '/api/dashboard') return await handleDashboard(request, env, session);
+            if (path === '/api/reporte-progreso') return await handleReporteProgreso(request, env, session);
+            if (path === '/api/asignaciones') return await handleAsignaciones(request, env, session);
+            if (path === '/api/caso-respuesta') return await handleCasoRespuesta(request, env, session);
+            if (path === '/api/quiz-submit') return await handleQuizSubmit(request, env, session);
+            if (path === '/api/progreso-estudiantes') return await handleProgresoEstudiantes(request, env, session);
+
+            const asignacionDetalleMatch = path.match(/^\/api\/asignaciones\/(\d+)$/);
+            if (asignacionDetalleMatch) return await handleAsignacionDetalle(request, env, session, Number(asignacionDetalleMatch[1]));
 
             const userResetMatch = path.match(/^\/api\/users\/(\d+)\/reset-password$/);
             if (userResetMatch) return await handleUserResetPassword(request, env, session, Number(userResetMatch[1]));

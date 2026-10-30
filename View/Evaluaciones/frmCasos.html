@@ -112,8 +112,13 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
         <label>Contenido</label>
         <textarea id="c-contenido" rows="6" placeholder="Detalle del caso práctico..."></textarea>
       </div>
+      <div class="form-group">
+        <label>Pregunta final</label>
+        <textarea id="c-pregunta-final" rows="3" placeholder="Pregunta abierta al finalizar el caso..."></textarea>
+      </div>
       <div class="form-group" style="display:flex;gap:12px">
         <div style="flex:1"><label>Orden</label><input type="number" id="c-orden" value="0" min="0"></div>
+        <div style="flex:1"><label>Tiempo estimado (min)</label><input type="number" id="c-tiempo-min" value="0" min="0"></div>
         <div><label class="status-toggle" style="margin-top:24px"><input type="checkbox" id="c-activo" checked><span class="toggle-track"></span>Activo</label></div>
       </div>
       <div class="modal-actions">
@@ -274,6 +279,8 @@ document.getElementById('form-caso').addEventListener('submit', async e => {
     titulo: document.getElementById('c-titulo').value,
     descripcion: document.getElementById('c-descripcion').value,
     contenido: document.getElementById('c-contenido').value,
+    pregunta_final: document.getElementById('c-pregunta-final').value,
+    tiempo_min: Number(document.getElementById('c-tiempo-min').value) || 0,
     orden: Number(document.getElementById('c-orden').value) || 0,
     activo: document.getElementById('c-activo').checked,
   };
@@ -297,6 +304,8 @@ window.editarCaso = async (id) => {
     document.getElementById('c-titulo').value = c.titulo;
     document.getElementById('c-descripcion').value = c.descripcion || '';
     document.getElementById('c-contenido').value = c.contenido || '';
+    document.getElementById('c-pregunta-final').value = c.pregunta_final || '';
+    document.getElementById('c-tiempo-min').value = c.tiempo_min || 0;
     document.getElementById('c-orden').value = c.orden;
     document.getElementById('c-activo').checked = !!c.activo;
     document.getElementById('modal-caso-titulo').textContent = 'Editar caso';

@@ -134,6 +134,10 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
         <label>Respuesta correcta <span style="color:var(--danger)">*</span></label>
         <select id="p-respuesta" required></select>
       </div>
+      <div class="form-group">
+        <label>Explicacion de la respuesta</label>
+        <textarea id="p-explicacion" rows="2" placeholder="Por que esta es la respuesta correcta..."></textarea>
+      </div>
       <div class="form-group" style="display:flex;gap:12px">
         <div style="flex:1"><label>Orden</label><input type="number" id="p-orden" value="0" min="0"></div>
         <div><label class="status-toggle" style="margin-top:24px"><input type="checkbox" id="p-activo" checked><span class="toggle-track"></span>Activo</label></div>
@@ -372,6 +376,7 @@ document.getElementById('form-pregunta').addEventListener('submit', async e => {
     tipo,
     opciones,
     respuesta_correcta: respuesta,
+    explicacion: document.getElementById('p-explicacion').value,
     orden: Number(document.getElementById('p-orden').value) || 0,
     activo: document.getElementById('p-activo').checked,
   };
@@ -395,6 +400,7 @@ window.editarPregunta = async (id) => {
     document.getElementById('p-tipo').value = p.tipo;
     document.getElementById('p-texto').value = p.texto;
     document.getElementById('p-orden').value = p.orden;
+    document.getElementById('p-explicacion').value = p.explicacion || '';
     document.getElementById('p-activo').checked = !!p.activo;
     opcionesActuales = Array.isArray(p.opciones) ? [...p.opciones] : [];
     renderOpciones();
