@@ -554,12 +554,21 @@ async function handleProject(request, env, session, id) {
 // ============================================================
 async function handleBlocks(request, env, session) {
     if (request.method === 'GET') {
-        const rows = await env.DB.prepare(
-            `SELECT b.id, b.titulo, b.descripcion, b.orden, b.activo, b.proyecto_id,
-                    pr.nombre AS proyecto_nombre
-             FROM bloque b LEFT JOIN proyecto pr ON pr.id = b.proyecto_id
-             ORDER BY b.orden, b.titulo`
-        ).all();
+        let rows;
+        try {
+            rows = await env.DB.prepare(
+                `SELECT b.id, b.titulo, b.descripcion, b.orden, b.activo, b.proyecto_id,
+                        pr.nombre AS proyecto_nombre
+                 FROM bloque b LEFT JOIN proyecto pr ON pr.id = b.proyecto_id
+                 ORDER BY b.orden, b.titulo`
+            ).all();
+        } catch (_) {
+            rows = await env.DB.prepare(
+                `SELECT id, titulo, descripcion, orden, activo,
+                        NULL AS proyecto_id, NULL AS proyecto_nombre
+                 FROM bloque ORDER BY orden, titulo`
+            ).all();
+        }
         return ok({ bloques: rows.results });
     }
 
@@ -569,9 +578,16 @@ async function handleBlocks(request, env, session) {
         const { titulo, descripcion = '', orden = 0, proyecto_id, activo = 1 } = body;
         if (!titulo) return err('titulo es requerido');
         const pId = proyecto_id ? Number(proyecto_id) : null;
-        const result = await env.DB.prepare(
-            `INSERT INTO bloque (titulo, descripcion, orden, proyecto_id, activo, actualizado_en) VALUES (?, ?, ?, ?, ?, datetime('now', '-6 hours'))`
-        ).bind(titulo, descripcion, orden, pId, activo ? 1 : 0).run();
+        let result;
+        try {
+            result = await env.DB.prepare(
+                `INSERT INTO bloque (titulo, descripcion, orden, proyecto_id, activo, actualizado_en) VALUES (?, ?, ?, ?, ?, datetime('now', '-6 hours'))`
+            ).bind(titulo, descripcion, orden, pId, activo ? 1 : 0).run();
+        } catch (_) {
+            result = await env.DB.prepare(
+                `INSERT INTO bloque (titulo, descripcion, orden, activo, actualizado_en) VALUES (?, ?, ?, ?, datetime('now', '-6 hours'))`
+            ).bind(titulo, descripcion, orden, activo ? 1 : 0).run();
+        }
         return ok({ id: result.meta.last_row_id, message: 'Bloque creado' }, 201);
     }
 
@@ -593,10 +609,18 @@ async function handleBlock(request, env, session, id) {
         if (contenido !== undefined) { sets.push('contenido = ?'); vals.push(contenido); }
         if (orden !== undefined) { sets.push('orden = ?'); vals.push(orden); }
         if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
+        const proyIdx = sets.length;
         if (proyecto_id !== undefined) { sets.push('proyecto_id = ?'); vals.push(proyecto_id ? Number(proyecto_id) : null); }
         sets.push("actualizado_en = datetime('now', '-6 hours')");
         vals.push(id);
-        await env.DB.prepare(`UPDATE bloque SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
+        try {
+            await env.DB.prepare(`UPDATE bloque SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
+        } catch (_) {
+            // columna proyecto_id aun no existe - reintentar sin ella
+            const sets2 = sets.filter((_, i) => i !== proyIdx);
+            const vals2 = vals.filter((_, i) => i !== proyIdx);
+            await env.DB.prepare(`UPDATE bloque SET ${sets2.join(', ')} WHERE id = ?`).bind(...vals2).run();
+        }
         return ok({ message: 'Bloque actualizado' });
     }
 

@@ -129,8 +129,8 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
           <tbody>
             <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">nombre</td><td style="padding:5px 0;color:var(--fg-muted)">Nombre del usuario</td></tr>
             <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">apellido</td><td style="padding:5px 0;color:var(--fg-muted)">Apellido del usuario</td></tr>
-            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">correo</td><td style="padding:5px 0;color:var(--fg-muted)">Correo electronico unico</td></tr>
-            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">login</td><td style="padding:5px 0;color:var(--fg-muted)">Unico, sin espacios</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">correo</td><td style="padding:5px 0;color:var(--fg-muted)">Correo electrónico único</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">login</td><td style="padding:5px 0;color:var(--fg-muted)">Único, sin espacios</td></tr>
             <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">rol_id</td><td style="padding:5px 0;color:var(--fg-muted)">ID del rol. Opcional</td></tr>
             <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">proyecto_id</td><td style="padding:5px 0;color:var(--fg-muted)">ID del proyecto. Opcional</td></tr>
             <tr><td style="padding:5px 6px 5px 0;font-family:monospace">activo</td><td style="padding:5px 0;color:var(--fg-muted)">1 = Activo, 0 = Inactivo</td></tr>
@@ -517,12 +517,13 @@ async function cargarXLSX() {
   });
 }
 
-document.getElementById('btn-carga-masiva-usuario').addEventListener('click', () => {
+document.getElementById('btn-carga-masiva-usuario').addEventListener('click', async () => {
   archivoMasivaData = null;
   document.getElementById('nombre-archivo-masiva').textContent = 'Ninguno seleccionado';
   document.getElementById('btn-validar-cargar-usuarios').disabled = true;
   document.getElementById('panel-resultado-masiva').innerHTML = '<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Sube un archivo para ver el resultado de la validacion.</p>';
   document.getElementById('modal-carga-masiva-usuario').classList.remove('hidden');
+  if (!rolesDisponibles.length || !proyectosDisponibles.length) await cargarFiltros();
 });
 
 document.getElementById('btn-cerrar-carga-masiva').addEventListener('click', () => {
@@ -605,7 +606,7 @@ function validarFilasMasiva(filas) {
       if (!Number.isInteger(rolId) || rolId <= 0) {
         errs.push(`rol_id "${rolIdStr}" debe ser un numero entero positivo`);
       } else {
-        rolObj = rolesDisponibles.find(r => r.id === rolId);
+        rolObj = rolesDisponibles.find(r => Number(r.id) === rolId);
         if (!rolObj) errs.push(`rol_id ${rolId} no existe`);
         else if (!rolObj.activo) errs.push(`rol_id ${rolId} no esta activo`);
       }
@@ -616,13 +617,13 @@ function validarFilasMasiva(filas) {
         errs.push(`el rol "${rolObj.nombre}" requiere un proyecto_id`);
       } else {
         const proyId = Number(proyIdStr);
-        const proy = proyectosDisponibles.find(p => p.id === proyId);
+        const proy = proyectosDisponibles.find(p => Number(p.id) === proyId);
         if (!proy) errs.push(`proyecto_id ${proyId} no existe`);
         else if (!proy.activo) errs.push(`proyecto_id ${proyId} no esta activo`);
       }
     } else if (proyIdStr !== '') {
       const proyId = Number(proyIdStr);
-      const proy = proyectosDisponibles.find(p => p.id === proyId);
+      const proy = proyectosDisponibles.find(p => Number(p.id) === proyId);
       if (!proy) errs.push(`proyecto_id ${proyId} no existe`);
       else if (!proy.activo) errs.push(`proyecto_id ${proyId} no esta activo`);
     }
@@ -691,6 +692,7 @@ document.getElementById('btn-validar-cargar-usuarios').addEventListener('click',
       </div>`;
     showToast(`${insertados} usuario(s) creados`, 'ok');
     cargarUsuarios();
+    btn.disabled = false;
   }
 });
 
