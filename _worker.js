@@ -1478,13 +1478,13 @@ const ENFORCE_PAGE_AUTH = false;
 
 const PAGE_ROLES = {
     '/panel-estudiante.html':                     ['admin', 'estudiante'],
-    '/View/Credenciales/primer-ingreso.html':     ['admin', 'coordinador', 'gestor', 'estudiante'],
+    '/view/credenciales/primer-ingreso.html':     ['admin', 'coordinador', 'gestor', 'estudiante'],
 };
 
 const ROLE_HOME = {
-    admin:       '/main.html',
-    coordinador: '/main.html',
-    gestor:      '/main.html',
+    admin:       '/main/main.html',
+    coordinador: '/main/main.html',
+    gestor:      '/main/main.html',
     estudiante:  '/panel-estudiante.html',
 };
 
