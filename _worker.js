@@ -622,12 +622,11 @@ async function handleBlock(request, env, session, id) {
     if (request.method === 'PUT') {
         if (!isAdmin(session)) return err('Solo el administrador puede editar bloques', 403);
         const body = await request.json().catch(() => ({}));
-        const { titulo, descripcion, contenido, orden, activo, proyecto_id } = body;
+        const { titulo, descripcion, orden, activo, proyecto_id } = body;
         const sets = [];
         const vals = [];
         if (titulo !== undefined) { sets.push('titulo = ?'); vals.push(titulo); }
         if (descripcion !== undefined) { sets.push('descripcion = ?'); vals.push(descripcion); }
-        if (contenido !== undefined) { sets.push('contenido = ?'); vals.push(contenido); }
         if (orden !== undefined) { sets.push('orden = ?'); vals.push(orden); }
         if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
         if (proyecto_id !== undefined) {

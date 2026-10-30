@@ -83,7 +83,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
     </div>
     <div class="card">
       <div class="table-wrap"><table>
-        <thead><tr><th>Título</th><th>Proyecto</th><th>Descripción</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
+        <thead><tr><th style="width:48px">ID</th><th>Título</th><th>Proyecto</th><th>Descripción</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
         <tbody id="tabla-contenido"></tbody>
       </table></div>
     </div>
@@ -99,6 +99,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
       <div class="form-group"><label>Título <span style="color:var(--danger)">*</span></label><input type="text" id="b-titulo" required></div>
       <div class="form-group"><label>Proyecto <span style="color:var(--danger)">*</span></label><select id="b-proyecto" required><option value="">Seleccione...</option></select></div>
       <div class="form-group"><label>Descripción</label><textarea id="b-descripcion" rows="3"></textarea></div>
+      <div class="form-group"><label>Orden</label><input type="number" id="b-orden" value="0" min="0" style="width:100px"></div>
       <div class="form-group"><label class="status-toggle"><input type="checkbox" id="b-activo" checked><span class="toggle-track"></span>Activo</label></div>
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" id="btn-cancelar-bloque">Cancelar</button>
@@ -192,6 +193,7 @@ function filtrarYRender() {
   });
   document.getElementById('tabla-contenido').innerHTML = lista.map(b => `
     <tr>
+      <td style="color:var(--fg-muted);font-size:.85rem">${b.id}</td>
       <td><strong>${esc(b.titulo)}</strong></td>
       <td>${esc(b.proyecto_nombre || '-')}</td>
       <td style="color:var(--fg-muted)">${esc(b.descripcion || '-')}</td>
@@ -255,6 +257,7 @@ document.getElementById('form-bloque').addEventListener('submit', async e => {
     titulo: document.getElementById('b-titulo').value,
     proyecto_id: Number(document.getElementById('b-proyecto').value) || undefined,
     descripcion: document.getElementById('b-descripcion').value,
+    orden: Number(document.getElementById('b-orden').value) || 0,
     activo: document.getElementById('b-activo').checked,
   };
   try {
@@ -276,6 +279,7 @@ window.editarBloque = async (id) => {
     document.getElementById('b-titulo').value = b.titulo;
     document.getElementById('b-proyecto').value = b.proyecto_id || '';
     document.getElementById('b-descripcion').value = b.descripcion || '';
+    document.getElementById('b-orden').value = b.orden ?? 0;
     document.getElementById('b-activo').checked = !!b.activo;
     document.getElementById('modal-bloque-titulo').textContent = 'Editar bloque';
     document.getElementById('modal-bloque').classList.remove('hidden');

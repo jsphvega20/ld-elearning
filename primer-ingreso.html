@@ -14,8 +14,6 @@
   .req-list li::before { content: '○'; color: var(--border); }
   .req-list li.met { color: var(--success); }
   .req-list li.met::before { content: '●'; color: var(--success); }
-  .error-msg { background: var(--danger-bg); color: var(--danger); padding: 10px 14px; border-radius: 7px; font-size: .875rem; margin-bottom: 14px; display: none; }
-  .error-msg.visible { display: block; }
   .login-btn { display: block; width: auto; margin: 0 auto; padding: 10px 40px; }
 </style>
 </head>
@@ -26,8 +24,6 @@
       <h1>Cambio de Contraseña</h1>
       <p style="color:var(--fg-muted);font-size:.85rem;margin-top:4px">Es necesario cambiar su contraseña antes de continuar</p>
     </div>
-
-    <div id="msg-error" class="error-msg"></div>
 
     <form id="form-cambio">
       <div class="form-group" id="grupo-actual" style="display:none">
@@ -56,12 +52,12 @@
 </div>
 
 <script type="module">
-import { getSession, saveSession, clearSession } from '/assets/app.js';
+import { getSession, saveSession, clearSession, showToast } from '/assets/app.js';
 
 const session = getSession();
 if (!session) { window.location.href = '/'; }
 // Admin requiere password actual
-if (session.rol === 'admin') {
+if (session.rolId === 1) {
   document.getElementById('grupo-actual').style.display = '';
 }
 
@@ -93,10 +89,7 @@ inputNueva.addEventListener('input', () => {
   label.textContent = val ? labels[met] : 'Ingrese una contraseña';
 });
 
-function showError(msg) {
-  const el = document.getElementById('msg-error');
-  el.textContent = msg; el.classList.add('visible');
-}
+function showError(msg) { showToast(msg, 'error'); }
 
 document.getElementById('form-cambio').addEventListener('submit', async e => {
   e.preventDefault();
@@ -126,8 +119,7 @@ document.getElementById('form-cambio').addEventListener('submit', async e => {
     if (!data.ok) { showError(data.error || 'Error al cambiar'); return; }
     // Actualizar primer_ingreso en sesion
     saveSession({ ...session, primer_ingreso: false });
-    const map = { admin: '/panel-admin.html', coordinador: '/panel-coordinador.html', gestor: '/panel-gestor.html', estudiante: '/panel-estudiante.html' };
-    window.location.href = map[session.rol] || '/';
+    window.location.href = '/main.html';
   } catch { showError('Error de conexión'); }
   finally { btn.disabled = false; btn.textContent = 'Cambiar Contraseña'; }
 });

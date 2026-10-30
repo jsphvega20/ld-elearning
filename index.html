@@ -8,6 +8,9 @@
 <style>
   .password-wrapper { position: relative; }
   .password-wrapper input { padding-right: 40px; }
+  .password-wrapper input::-ms-reveal,
+  .password-wrapper input::-webkit-contacts-auto-fill-button,
+  .password-wrapper input::-webkit-credentials-auto-fill-button { display: none !important; }
   .toggle-password { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--fg-muted); padding: 0; line-height: 1; display: flex; align-items: center; }
   .toggle-password:hover { color: var(--fg); }
   .login-btn { display: block; width: auto; margin: 0 auto; padding: 10px 40px; }
@@ -141,11 +144,7 @@ document.getElementById('form-admin').addEventListener('submit', async e => {
 });
 
 function redirectByRole(rol, rolId) {
-  if (rolId === 1 || rol === 'admin') { window.location.href = '/main.html'; return; }
-  const map = { coordinador: '/panel-coordinador.html', gestor: '/panel-gestor.html', estudiante: '/panel-estudiante.html' };
-  const dest = map[rol];
-  if (dest) { window.location.href = dest; return; }
-  clearSession();
+  window.location.href = '/main.html';
 }
 </script>
 </body>

@@ -84,7 +84,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
     </div>
     <div class="card">
       <div class="table-wrap"><table>
-        <thead><tr><th>Nombre</th><th>Descripción</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
+        <thead><tr><th style="width:48px">ID</th><th>Nombre</th><th>Descripción</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
         <tbody id="tabla-proyectos"></tbody>
       </table></div>
     </div>
@@ -192,6 +192,7 @@ function filtrarYRender() {
   });
   document.getElementById('tabla-proyectos').innerHTML = lista.map(p => `
     <tr>
+      <td style="color:var(--fg-muted);font-size:.85rem">${p.id}</td>
       <td><strong>${esc(p.nombre)}</strong></td>
       <td style="color:var(--fg-muted)">${esc(p.descripcion || '-')}</td>
       <td><span class="badge ${p.activo ? 'badge-success' : 'badge-danger'}">${p.activo ? 'Activo' : 'Inactivo'}</span></td>
