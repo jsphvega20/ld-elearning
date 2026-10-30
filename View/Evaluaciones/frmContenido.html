@@ -68,7 +68,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
   <header class="topbar"><h1>Contenido</h1></header>
   <div class="content">
     <div class="table-actions">
-      <input type="search" id="busqueda-contenido" placeholder="Buscar por titulo..." style="flex:1;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:.875rem">
+      <input type="search" id="busqueda-contenido" placeholder="Buscar por título..." style="flex:1;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:.875rem">
       <select class="filter" id="filtro-proyecto-contenido" style="max-width:160px">
         <option value="">Todos los proyectos</option>
       </select>
@@ -78,7 +78,7 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
     </div>
     <div class="card">
       <div class="table-wrap"><table>
-        <thead><tr><th>Titulo</th><th>Proyecto</th><th>Descripcion</th><th>Preguntas</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
+        <thead><tr><th>Título</th><th>Proyecto</th><th>Descripción</th><th>Preguntas</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
         <tbody id="tabla-contenido"></tbody>
       </table></div>
     </div>
@@ -91,9 +91,9 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
     <h3 id="modal-bloque-titulo">Nuevo bloque</h3>
     <form id="form-bloque">
       <input type="hidden" id="bloque-id">
-      <div class="form-group"><label>Titulo <span style="color:var(--danger)">*</span></label><input type="text" id="b-titulo" required></div>
+      <div class="form-group"><label>Título <span style="color:var(--danger)">*</span></label><input type="text" id="b-titulo" required></div>
       <div class="form-group"><label>Proyecto <span style="color:var(--danger)">*</span></label><select id="b-proyecto" required><option value="">Seleccione...</option></select></div>
-      <div class="form-group"><label>Descripcion</label><textarea id="b-descripcion" rows="3"></textarea></div>
+      <div class="form-group"><label>Descripción</label><textarea id="b-descripcion" rows="3"></textarea></div>
       <div class="form-group"><label class="status-toggle"><input type="checkbox" id="b-activo" checked><span class="toggle-track"></span>Activo</label></div>
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" id="btn-cancelar-bloque">Cancelar</button>
@@ -224,7 +224,7 @@ async function cargarProyectos() {
 async function cargarContenido() {
   try {
     await cargarProyectos();
-    const d = await apiCall('GET', '/api/bloques');
+    const d = await apiCall('GET', '/api/blocks');
     bloques = d.bloques;
     filtrarYRender();
   } catch (e) { showToast(e.message, 'error'); }
@@ -254,8 +254,8 @@ document.getElementById('form-bloque').addEventListener('submit', async e => {
     activo: document.getElementById('b-activo').checked,
   };
   try {
-    if (id) await apiCall('PUT', `/api/bloques/${id}`, payload);
-    else await apiCall('POST', '/api/bloques', payload);
+    if (id) await apiCall('PUT', `/api/blocks/${id}`, payload);
+    else await apiCall('POST', '/api/blocks', payload);
     document.getElementById('modal-bloque').classList.add('hidden');
     showToast(id ? 'Bloque actualizado' : 'Bloque creado', 'ok');
     proyectosCargados = false;
@@ -281,7 +281,7 @@ window.editarBloque = async (id) => {
 
 window.eliminarBloque = (id, titulo) => {
   showConfirm(`Eliminar bloque "${titulo}"?`, async () => {
-    try { await apiCall('DELETE', `/api/bloques/${id}`); showToast('Bloque eliminado', 'ok'); cargarContenido(); }
+    try { await apiCall('DELETE', `/api/blocks/${id}`); showToast('Bloque eliminado', 'ok'); cargarContenido(); }
     catch (err) { showToast(err.message, 'error'); }
   }, 'Eliminar');
 };

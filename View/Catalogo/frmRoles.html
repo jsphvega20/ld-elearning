@@ -126,11 +126,8 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
 <!-- Modal opciones x rol -->
 <div class="modal-overlay hidden" id="modal-opciones">
   <div class="modal" style="max-width:520px">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+    <div style="margin-bottom:16px">
       <h3 style="margin:0" id="modal-opciones-titulo">Opciones de menu</h3>
-      <button class="btn-icon" id="btn-cerrar-opciones" style="width:28px;height:28px">
-        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
     </div>
     <div id="lista-opciones" style="max-height:400px;overflow-y:auto;margin-bottom:14px"></div>
     <div style="display:flex;justify-content:flex-end;gap:8px">
@@ -349,7 +346,6 @@ function cerrarModalOpciones() {
   rolOpcionesActivo = null;
 }
 
-document.getElementById('btn-cerrar-opciones').addEventListener('click', cerrarModalOpciones);
 document.getElementById('btn-cancelar-opciones').addEventListener('click', cerrarModalOpciones);
 
 document.getElementById('btn-guardar-opciones').addEventListener('click', async () => {
