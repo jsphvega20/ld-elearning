@@ -1,0 +1,70 @@
+import { getSession, saveSession, showToast } from '/assets/app.js';
+
+const session = getSession();
+if (!session) { window.location.href = '/'; }
+
+if (session.rolId === 1) {
+  document.getElementById('grupo-actual').style.display = '';
+}
+
+const inputNueva = document.getElementById('password-nueva');
+const fill = document.getElementById('strength-fill');
+const label = document.getElementById('strength-label');
+
+function checkReqs(val) {
+  return {
+    len: val.length >= 8,
+    upper: /[A-Z]/.test(val),
+    num: /[0-9]/.test(val),
+    special: /[^A-Za-z0-9]/.test(val),
+  };
+}
+
+inputNueva.addEventListener('input', () => {
+  const val = inputNueva.value;
+  const reqs = checkReqs(val);
+  const met = Object.values(reqs).filter(Boolean).length;
+  document.querySelectorAll('#req-list li').forEach(li => {
+    li.classList.toggle('met', reqs[li.dataset.req]);
+  });
+  const pct = (met / 4) * 100;
+  const colors = ['', '#e74c3c', '#e67e22', '#f1c40f', '#2ecc71'];
+  const labels = ['', 'Muy débil', 'Débil', 'Aceptable', 'Fuerte'];
+  fill.style.width = pct + '%';
+  fill.style.background = colors[met] || '';
+  label.textContent = val ? labels[met] : 'Ingrese una contraseña';
+});
+
+function showError(msg) { showToast(msg, 'error'); }
+
+document.getElementById('form-cambio').addEventListener('submit', async e => {
+  e.preventDefault();
+  const nueva = document.getElementById('password-nueva').value;
+  const confirmar = document.getElementById('password-confirmar').value;
+  const actual = document.getElementById('password-actual').value;
+
+  const reqs = checkReqs(nueva);
+  if (!reqs.len || !reqs.upper || !reqs.num || !reqs.special) {
+    showError('La contraseña debe cumplir todos los requisitos: 8 caracteres, mayúscula, número y carácter especial');
+    return;
+  }
+  if (nueva !== confirmar) { showError('Las contraseñas no coinciden'); return; }
+
+  const btn = document.getElementById('btn-cambiar');
+  btn.disabled = true; btn.textContent = 'Guardando...';
+
+  try {
+    const body = { password_nueva: nueva };
+    if (actual) body.password_actual = actual;
+    const res = await fetch('/api/auth/change-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.token}` },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (!data.ok) { showError(data.error || 'Error al cambiar'); return; }
+    saveSession({ ...session, primer_ingreso: false });
+    window.location.href = '/Views/Main/main.html';
+  } catch { showError('Error de conexión'); }
+  finally { btn.disabled = false; btn.textContent = 'Cambiar Contraseña'; }
+});

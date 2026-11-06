@@ -5,17 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cambiar Contraseña - Logical Data</title>
 <link rel="stylesheet" href="/assets/app.css">
-<style>
-  .strength-bar { height: 6px; border-radius: 3px; background: var(--border); margin-top: 6px; overflow: hidden; }
-  .strength-fill { height: 100%; border-radius: 3px; transition: width .3s, background .3s; width: 0; }
-  .strength-label { font-size: .75rem; margin-top: 4px; color: var(--fg-muted); }
-  .req-list { list-style: none; margin-top: 8px; }
-  .req-list li { font-size: .78rem; color: var(--fg-muted); padding: 2px 0; display: flex; align-items: center; gap: 6px; }
-  .req-list li::before { content: '○'; color: var(--border); }
-  .req-list li.met { color: var(--success); }
-  .req-list li.met::before { content: '●'; color: var(--success); }
-  .login-btn { display: block; width: auto; margin: 0 auto; padding: 10px 40px; }
-</style>
 </head>
 <body>
 <div class="login-page">
@@ -51,78 +40,6 @@
   </div>
 </div>
 
-<script type="module">
-import { getSession, saveSession, clearSession, showToast } from '/assets/app.js';
-
-const session = getSession();
-if (!session) { window.location.href = '/'; }
-// Admin requiere password actual
-if (session.rolId === 1) {
-  document.getElementById('grupo-actual').style.display = '';
-}
-
-const inputNueva = document.getElementById('password-nueva');
-const fill = document.getElementById('strength-fill');
-const label = document.getElementById('strength-label');
-
-function checkReqs(val) {
-  return {
-    len: val.length >= 8,
-    upper: /[A-Z]/.test(val),
-    num: /[0-9]/.test(val),
-    special: /[^A-Za-z0-9]/.test(val),
-  };
-}
-
-inputNueva.addEventListener('input', () => {
-  const val = inputNueva.value;
-  const reqs = checkReqs(val);
-  const met = Object.values(reqs).filter(Boolean).length;
-  document.querySelectorAll('#req-list li').forEach(li => {
-    li.classList.toggle('met', reqs[li.dataset.req]);
-  });
-  const pct = (met / 4) * 100;
-  const colors = ['', '#e74c3c', '#e67e22', '#f1c40f', '#2ecc71'];
-  const labels = ['', 'Muy débil', 'Débil', 'Aceptable', 'Fuerte'];
-  fill.style.width = pct + '%';
-  fill.style.background = colors[met] || '';
-  label.textContent = val ? labels[met] : 'Ingrese una contraseña';
-});
-
-function showError(msg) { showToast(msg, 'error'); }
-
-document.getElementById('form-cambio').addEventListener('submit', async e => {
-  e.preventDefault();
-  const nueva = document.getElementById('password-nueva').value;
-  const confirmar = document.getElementById('password-confirmar').value;
-  const actual = document.getElementById('password-actual').value;
-
-  const reqs = checkReqs(nueva);
-  if (!reqs.len || !reqs.upper || !reqs.num || !reqs.special) {
-    showError('La contraseña debe cumplir todos los requisitos: 8 caracteres, mayúscula, número y carácter especial');
-    return;
-  }
-  if (nueva !== confirmar) { showError('Las contraseñas no coinciden'); return; }
-
-  const btn = document.getElementById('btn-cambiar');
-  btn.disabled = true; btn.textContent = 'Guardando...';
-
-  try {
-    const body = { password_nueva: nueva };
-    if (actual) body.password_actual = actual;
-    const res = await fetch('/api/auth/change-password', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.token}` },
-      body: JSON.stringify(body),
-    });
-    const data = await res.json();
-    if (!data.ok) { showError(data.error || 'Error al cambiar'); return; }
-    // Actualizar primer_ingreso en sesion
-    saveSession({ ...session, primer_ingreso: false });
-    window.location.href = '/Views/Main/main.html';
-  } catch { showError('Error de conexión'); }
-  finally { btn.disabled = false; btn.textContent = 'Cambiar Contraseña'; }
-});
-</script>
+<script type="module" src="/assets/views/actualizar-contrasena.js"></script>
 </body>
 </html>
