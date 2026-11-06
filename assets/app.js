@@ -22,7 +22,7 @@ export function checkAuth(roles = []) {
         const isAdminById = session.rolId === 1 && roles.includes('admin');
         if (!isAdminById && !roles.includes(session.rol)) { window.location.href = '/'; return null; }
     }
-    if (session.primer_ingreso) { window.location.href = '/view/credenciales/primer-ingreso.html'; return null; }
+    if (session.primer_ingreso) { window.location.href = '/Views/Actualizar-Contrasena/actualizar-contrasena.html'; return null; }
     return session;
 }
 

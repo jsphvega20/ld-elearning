@@ -1,4 +1,4 @@
-﻿// _worker.js - Single bundled ESM worker for Cloudflare Pages
+// _worker.js - Single bundled ESM worker for Cloudflare Pages
 // All API routes handled here; static files delegated to env.ASSETS
 
 // ============================================================
@@ -39,11 +39,17 @@ function randomToken(bytes = 32) {
 // ============================================================
 // LIB: respond
 // ============================================================
-const CORS = {
-    'Access-Control-Allow-Origin': '*',
+let CORS = {
+    'Access-Control-Allow-Origin': 'https://ld-elearning.jvega-e03.workers.dev',
     'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type,Authorization',
 };
+
+function initCORS(env) {
+    if (env?.ALLOWED_ORIGIN) {
+        CORS['Access-Control-Allow-Origin'] = env.ALLOWED_ORIGIN;
+    }
+}
 
 function ok(data, status = 200) {
     return Response.json({ ok: true, ...data }, { status, headers: CORS });
@@ -69,7 +75,6 @@ async function createSession(kv, userId, rol, rolId, proyectoId, login) {
     return token;
 }
 
-function isAdmin(session) { return session.rolId === 1; }
 
 async function getSession(kv, token) {
     if (!token) return null;
@@ -222,7 +227,7 @@ async function handleChangePassword(request, env, session) {
     ).bind(session.userId).first();
     if (!row) return err('Usuario no encontrado', 404);
 
-    if (isAdmin(session) && password_actual) {
+    if (password_actual) {
         const valid = await verifyPassword(password_actual, row.password_hash);
         if (!valid) return err('Contrasena actual incorrecta', 401);
     }
@@ -654,15 +659,10 @@ async function handleQuestions(request, env, session) {
         const bloqueId = url.searchParams.get('bloque_id');
         let q = 'SELECT id, bloque_id, texto, tipo, opciones, respuesta_correcta, explicacion, orden, activo FROM bloque_pregunta WHERE 1=1';
         const params = [];
-        if (!isAdmin(session)) q += ' AND activo = 1';
         if (bloqueId) { q += ' AND bloque_id = ?'; params.push(Number(bloqueId)); }
         q += ' ORDER BY orden, id';
         const rows = await env.DB.prepare(q).bind(...params).all();
-        const preguntas = rows.results.map(r => {
-            const p = { ...r, opciones: JSON.parse(r.opciones || '[]') };
-            if (!isAdmin(session)) delete p.respuesta_correcta;
-            return p;
-        });
+        const preguntas = rows.results.map(r => ({ ...r, opciones: JSON.parse(r.opciones || '[]') }));
         return ok({ preguntas });
     }
 
@@ -723,7 +723,7 @@ async function handleProgress(request, env, session) {
     const { userId, rol, proyectoId } = session;
 
     if (request.method === 'GET') {
-        if (isAdmin(session)) {
+        if (!proyectoId) {
             const url = new URL(request.url);
             const proyectoFilter = url.searchParams.get('proyecto_id');
             let q = `SELECT u.id, u.nombre, u.correo, u.proyecto_id, p.nombre AS proyecto_nombre,
@@ -887,6 +887,7 @@ async function handleReports(request, env, session) {
 // ============================================================
 async function handleOpciones(request, env, session) {
     if (request.method === 'GET') {
+        if (!session.userId) return err('No autorizado', 401);
         const rows = await env.DB.prepare(
             `SELECT id, padre_id, nombre, icono, ruta, orden, activo FROM seguridad_menu ORDER BY orden, nombre`
         ).all();
@@ -894,6 +895,7 @@ async function handleOpciones(request, env, session) {
     }
 
     if (request.method === 'POST') {
+        if (!session.userId) return err('No autorizado', 401);
         const body = await request.json().catch(() => ({}));
         const { padre_id = null, nombre, icono = '', ruta = '', orden = 0 } = body;
         if (!nombre) return err('nombre es requerido');
@@ -911,6 +913,7 @@ async function handleOpciones(request, env, session) {
 // API: /api/opciones/:id  (PUT/DELETE, authed admin)
 // ============================================================
 async function handleOpcion(request, env, session, id) {
+    if (!session.userId) return err('No autorizado', 401);
 
     if (request.method === 'PUT') {
         const body = await request.json().catch(() => ({}));
@@ -994,23 +997,13 @@ async function handleOpcionesXRol(request, env, session) {
 async function handleMisOpciones(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
 
-    let n2Rows;
-    if (isAdmin(session)) {
-        n2Rows = await env.DB.prepare(
-            `SELECT id, padre_id, nombre, icono, ruta, orden
-             FROM seguridad_menu
-             WHERE activo = 1 AND padre_id IS NOT NULL
-             ORDER BY orden, nombre`
-        ).all();
-    } else {
-        n2Rows = await env.DB.prepare(
-            `SELECT sm.id, sm.padre_id, sm.nombre, sm.icono, sm.ruta, sm.orden
-             FROM seguridad_menu sm
-             INNER JOIN seguridad_menu_x_rol smr ON smr.opcion_id = sm.id AND smr.rol_id = ?
-             WHERE sm.activo = 1 AND sm.padre_id IS NOT NULL
-             ORDER BY sm.orden, sm.nombre`
-        ).bind(session.rolId).all();
-    }
+    const n2Rows = await env.DB.prepare(
+        `SELECT sm.id, sm.padre_id, sm.nombre, sm.icono, sm.ruta, sm.orden
+         FROM seguridad_menu sm
+         INNER JOIN seguridad_menu_x_rol smr ON smr.opcion_id = sm.id AND smr.rol_id = ?
+         WHERE sm.activo = 1 AND sm.padre_id IS NOT NULL
+         ORDER BY sm.orden, sm.nombre`
+    ).bind(session.rolId).all();
 
     const padreIds = [...new Set(n2Rows.results.map(r => r.padre_id).filter(Boolean))];
 
@@ -1033,6 +1026,7 @@ async function handleMisOpciones(request, env, session) {
 // ============================================================
 async function handleCasos(request, env, session) {
     if (request.method === 'GET') {
+        if (!session.userId) return err('No autorizado', 401);
         const url = new URL(request.url);
         const bloqueId = url.searchParams.get('bloque_id');
         let q = `SELECT c.id, c.bloque_id, c.titulo, c.subtitulo, c.contexto, c.contenido, c.tiempo_min, c.pregunta_final, c.orden, c.activo,
@@ -1489,19 +1483,20 @@ const PUBLIC_PATHS = ['/api/auth/login', '/api/setup'];
 const ENFORCE_PAGE_AUTH = false;
 
 const PAGE_ROLES = {
-    '/panel-estudiante.html':                     ['admin', 'estudiante'],
-    '/view/credenciales/primer-ingreso.html':     ['admin', 'coordinador', 'gestor', 'estudiante'],
+    '/Views/panel-estudiante.html':                     ['admin', 'estudiante'],
+    '/Views/Actualizar-Contrasena/actualizar-contrasena.html':     ['admin', 'coordinador', 'gestor', 'estudiante'],
 };
 
 const ROLE_HOME = {
-    admin:       '/view/main/main.html',
-    coordinador: '/view/main/main.html',
-    gestor:      '/view/main/main.html',
-    estudiante:  '/panel-estudiante.html',
+    admin:       '/Views/Main/main.html',
+    coordinador: '/Views/Main/main.html',
+    gestor:      '/Views/Main/main.html',
+    estudiante:  '/Views/panel-estudiante.html',
 };
 
 export default {
     async fetch(request, env, ctx) {
+        initCORS(env);
         const url = new URL(request.url);
         const path = url.pathname;
 

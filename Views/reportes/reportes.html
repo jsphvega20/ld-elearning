@@ -1,9 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Proyectos - Logical Data</title>
+<title>Reportes - Logical Data</title>
 <link rel="stylesheet" href="/assets/app.css">
 <style>
 body { display: flex; }
@@ -34,10 +34,10 @@ body { display: flex; }
 .main-wrap { margin-left: 240px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
 .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; height: 56px; display: flex; align-items: center; position: sticky; top: 0; z-index: 50; }
 .topbar h1 { font-size: 1rem; font-weight: 700; flex: 1; }
-.table-actions { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 14px; }
+.filter-bar { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px; }
+.filter-bar label { font-size: .8rem; color: var(--fg-muted); display: block; margin-bottom: 4px; }
 select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--fg); font-size: .875rem; }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (max-width: 720px) { .sidebar { transform: translateX(-100%); } .main-wrap { margin-left: 0; } }
 </style>
 </head>
 <body>
@@ -66,50 +66,40 @@ select.filter { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--b
 </aside>
 
 <div class="main-wrap">
-  <header class="topbar"><h1>Proyectos</h1></header>
+  <header class="topbar"><h1>Reportes</h1></header>
   <div class="content">
-    <div class="table-actions">
-      <input type="search" id="busqueda-proyectos" placeholder="Buscar por nombre o descripción..." title="Buscar por nombre o descripción" style="flex:1;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:.875rem">
-      <div style="display:flex;flex-direction:column;gap:3px">
-        <label style="font-size:.72rem;color:var(--fg-muted)">Estado</label>
-        <select class="filter" id="filtro-activo-proyecto" title="Filtrar por estado activo/inactivo" style="max-width:110px">
+    <div class="filter-bar">
+      <div>
+        <label>Proyecto</label>
+        <select class="filter" id="reporte-proyecto" style="min-width:160px">
+          <option value="">Todos</option>
+        </select>
+      </div>
+      <div>
+        <label>Estado</label>
+        <select class="filter" id="reporte-activo">
           <option value="">Todos</option>
           <option value="1">Activos</option>
           <option value="0">Inactivos</option>
         </select>
       </div>
-      <button class="btn-icon" id="btn-nuevo-proyecto" title="Nuevo proyecto" style="width:34px;height:34px;background:var(--primary);color:#fff;border-color:var(--primary)">
-        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      </button>
+      <button class="btn btn-primary" id="btn-generar-reporte">Generar reporte</button>
     </div>
     <div class="card">
       <div class="table-wrap"><table>
-        <thead><tr><th style="width:48px">ID</th><th>Nombre</th><th>Descripción</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
-        <tbody id="tabla-proyectos"></tbody>
+        <thead><tr><th>Nombre</th><th>Login</th><th>Rol</th><th>Proyecto</th><th>Progreso</th><th>Estado</th></tr></thead>
+        <tbody id="tabla-reporte"></tbody>
       </table></div>
     </div>
-  </div>
-</div>
-
-<!-- Modal proyecto -->
-<div class="modal-overlay hidden" id="modal-proyecto">
-  <div class="modal">
-    <h3 id="modal-proyecto-titulo">Nuevo proyecto</h3>
-    <form id="form-proyecto">
-      <input type="hidden" id="proyecto-id">
-      <div class="form-group"><label>Nombre <span style="color:var(--danger)">*</span></label><input type="text" id="p-nombre" required></div>
-      <div class="form-group"><label>Descripción</label><textarea id="p-descripcion" rows="3"></textarea></div>
-      <div class="form-group"><label class="status-toggle"><input type="checkbox" id="p-activo" checked><span class="toggle-track"></span>Activo</label></div>
-      <div class="modal-actions">
-        <button type="button" class="btn btn-secondary" id="btn-cancelar-proyecto">Cancelar</button>
-        <button type="submit" class="btn btn-primary">Guardar</button>
-      </div>
-    </form>
+    <div id="reporte-placeholder" style="text-align:center;padding:48px;color:var(--fg-muted)">
+      <svg width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" style="opacity:.4;display:block;margin:0 auto 12px"><polyline points="20 6 9 17 4 12"/></svg>
+      <p>Ajusta los filtros y haz clic en <strong>Generar reporte</strong>.</p>
+    </div>
   </div>
 </div>
 
 <script type="module">
-import { checkAuth, apiCall, logout, showToast, showConfirm } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast } from '/assets/app.js';
 
 const session = checkAuth();
 if (!session) throw new Error('auth');
@@ -130,8 +120,8 @@ async function buildSidebar() {
     nav.innerHTML = '';
     const currentPath = window.location.pathname;
     const inicio = document.createElement('a');
-    inicio.className = 'nav-item' + (currentPath === '/view/main/main.html' ? ' active' : '');
-    inicio.href = '/view/main/main.html';
+    inicio.className = 'nav-item' + (currentPath === '/Views/Main/main.html' ? ' active' : '');
+    inicio.href = '/Views/Main/main.html';
     inicio.innerHTML = '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Inicio</span>';
     nav.appendChild(inicio);
     const n1 = opciones.filter(o => !o.padre_id);
@@ -185,88 +175,57 @@ function iconSvg(k) {
 
 buildSidebar();
 
-// ---- Proyectos ----
-let proyectos = [];
-function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
-function filtrarYRender() {
-  const q = document.getElementById('busqueda-proyectos').value.toLowerCase();
-  const activoF = document.getElementById('filtro-activo-proyecto').value;
-  const lista = proyectos.filter(p => {
-    if (activoF !== '' && String(p.activo ? 1 : 0) !== activoF) return false;
-    if (q && !p.nombre.toLowerCase().includes(q) && !(p.descripcion || '').toLowerCase().includes(q)) return false;
-    return true;
-  });
-  document.getElementById('tabla-proyectos').innerHTML = lista.map(p => `
-    <tr>
-      <td style="color:var(--fg-muted);font-size:.85rem">${p.id}</td>
-      <td><strong>${esc(p.nombre)}</strong></td>
-      <td style="color:var(--fg-muted)">${esc(p.descripcion || '-')}</td>
-      <td><span class="badge ${p.activo ? 'badge-success' : 'badge-danger'}">${p.activo ? 'Activo' : 'Inactivo'}</span></td>
-      <td style="white-space:nowrap;text-align:right">
-        <div style="display:inline-flex;gap:6px">
-          <button class="btn-icon" title="Editar" onclick="editarProyecto(${p.id})">
-            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-          </button>
-          <button class="btn-icon danger" title="Eliminar" onclick="eliminarProyecto(${p.id},'${esc(p.nombre)}')">
-            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
-          </button>
-        </div>
-      </td>
-    </tr>`).join('');
-}
-
-async function cargarProyectos() {
-  try { const d = await apiCall('GET', '/api/projects'); proyectos = d.proyectos; filtrarYRender(); }
-  catch (e) { showToast(e.message, 'error'); }
-}
-
-document.getElementById('busqueda-proyectos').addEventListener('input', filtrarYRender);
-document.getElementById('filtro-activo-proyecto').addEventListener('change', filtrarYRender);
-
-document.getElementById('btn-nuevo-proyecto').addEventListener('click', () => {
-  document.getElementById('proyecto-id').value = '';
-  document.getElementById('form-proyecto').reset();
-  document.getElementById('p-activo').checked = true;
-  document.getElementById('modal-proyecto-titulo').textContent = 'Nuevo proyecto';
-  document.getElementById('modal-proyecto').classList.remove('hidden');
-  setTimeout(() => document.getElementById('p-nombre').focus(), 50);
-});
-document.getElementById('btn-cancelar-proyecto').addEventListener('click', () => document.getElementById('modal-proyecto').classList.add('hidden'));
-
-document.getElementById('form-proyecto').addEventListener('submit', async e => {
-  e.preventDefault();
-  const id = document.getElementById('proyecto-id').value;
-  const payload = { nombre: document.getElementById('p-nombre').value, descripcion: document.getElementById('p-descripcion').value, activo: document.getElementById('p-activo').checked };
+async function cargarFiltros() {
   try {
-    if (id) await apiCall('PUT', `/api/projects/${id}`, payload);
-    else await apiCall('POST', '/api/projects', payload);
-    document.getElementById('modal-proyecto').classList.add('hidden');
-    showToast(id ? 'Proyecto actualizado' : 'Proyecto creado', 'ok');
-    cargarProyectos();
-  } catch (err) { showToast(err.message, 'error'); }
-});
+    const d = await apiCall('GET', '/api/projects');
+    const sel = document.getElementById('reporte-proyecto');
+    sel.innerHTML = '<option value="">Todos</option>';
+    d.proyectos.forEach(p => { sel.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`; });
+  } catch {}
+}
 
-window.editarProyecto = (id) => {
-  const p = proyectos.find(x => x.id === id);
-  if (!p) return;
-  document.getElementById('proyecto-id').value = p.id;
-  document.getElementById('p-nombre').value = p.nombre;
-  document.getElementById('p-descripcion').value = p.descripcion || '';
-  document.getElementById('p-activo').checked = !!p.activo;
-  document.getElementById('modal-proyecto-titulo').textContent = 'Editar proyecto';
-  document.getElementById('modal-proyecto').classList.remove('hidden');
-  setTimeout(() => document.getElementById('p-nombre').focus(), 50);
-};
+async function generarReporte() {
+  const proyId = document.getElementById('reporte-proyecto').value;
+  const activo = document.getElementById('reporte-activo').value;
+  let url = '/api/reporte-progreso?';
+  if (proyId) url += `proyecto_id=${proyId}&`;
+  if (activo !== '') url += `activo=${activo}&`;
+  const card = document.querySelector('.card');
+  const placeholder = document.getElementById('reporte-placeholder');
+  try {
+    const d = await apiCall('GET', url);
+    const lista = d.usuarios ?? [];
+    placeholder.style.display = 'none';
+    card.style.display = '';
+    const tbody = document.getElementById('tabla-reporte');
+    if (!lista.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--fg-muted);padding:24px">Sin resultados con los filtros seleccionados.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = lista.map(u => `
+      <tr>
+        <td>${esc(u.nombre)}</td>
+        <td style="font-family:monospace;font-size:.85rem">${esc(u.login || '-')}</td>
+        <td><span class="badge badge-info">${esc(u.rol || '-')}</span></td>
+        <td>${esc(u.proyecto_nombre || '-')}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:6px">
+            <div class="progress-bar" style="width:80px"><div class="progress-fill" style="width:${u.progreso}%"></div></div>
+            <span style="font-size:.8rem">${u.progreso}%</span>
+          </div>
+        </td>
+        <td><span class="badge ${u.activo ? 'badge-success' : 'badge-danger'}">${u.activo ? 'Activo' : 'Inactivo'}</span></td>
+      </tr>`).join('');
+  } catch (e) { showToast(e.message, 'error'); }
+}
 
-window.eliminarProyecto = (id, nombre) => {
-  showConfirm(`Eliminar proyecto "${nombre}"?`, async () => {
-    try { await apiCall('DELETE', `/api/projects/${id}`); showToast('Proyecto eliminado', 'ok'); cargarProyectos(); }
-    catch (err) { showToast(err.message, 'error'); }
-  }, 'Eliminar');
-};
+// Ocultar tabla hasta generar
+document.querySelector('.card').style.display = 'none';
+document.getElementById('btn-generar-reporte').addEventListener('click', generarReporte);
 
-cargarProyectos();
+cargarFiltros();
 </script>
 </body>
 </html>

@@ -2,6 +2,9 @@ name = "ld-elearning"
 main = "_worker.js"
 compatibility_date = "2026-10-29"
 
+[vars]
+ALLOWED_ORIGIN = "https://ld-elearning.jvega-e03.workers.dev"
+
 [assets]
 directory = "."
 binding = "ASSETS"
