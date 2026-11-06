@@ -1358,12 +1358,14 @@ async function handleQuizSubmit(request, env, session) {
 
         const intentoId = intentoResult.meta.last_row_id;
 
-        for (const d of detalles) {
-            await env.DB.prepare(
-                `INSERT INTO bloque_quiz_respuesta (intento_id, pregunta_id, respuesta_dada, correcto)
-                 VALUES (?, ?, ?, ?)`
-            ).bind(intentoId, d.pregunta_id, d.respuesta_dada, d.correcto).run();
-        }
+        await env.DB.batch(
+            detalles.map(d =>
+                env.DB.prepare(
+                    `INSERT INTO bloque_quiz_respuesta (intento_id, pregunta_id, respuesta_dada, correcto)
+                     VALUES (?, ?, ?, ?)`
+                ).bind(intentoId, d.pregunta_id, d.respuesta_dada, d.correcto)
+            )
+        );
 
         const resultado = detalles.map(d => {
             const p = correctaMap[d.pregunta_id];
