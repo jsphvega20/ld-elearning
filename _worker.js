@@ -98,44 +98,6 @@ function tokenFromCookie(request) {
     return match ? match[1] : null;
 }
 
-// ============================================================
-// API: /api/setup  (POST, public)
-// ============================================================
-async function handleSetup(request, env) {
-    if (request.method !== 'POST') return err('Method Not Allowed', 405);
-    const body = await request.json().catch(() => ({}));
-    if (body.token !== env.SETUP_TOKEN) return err('Token invalido', 403);
-
-    const existing = await env.DB.prepare(
-        `SELECT u.id FROM seguridad_usuario u JOIN seguridad_rol r ON r.id = u.rol_id WHERE r.id = 1 LIMIT 1`
-    ).first();
-    if (existing) return err('El sistema ya fue inicializado', 409);
-
-    const users = [
-        { nombre: 'Administrador',  correo: null,                   login: 'logical',     password: 'P@ssword.2026', rol: 'admin',       proyecto_id: null, primer_ingreso: 0 },
-        { nombre: 'Coordinador LD', correo: 'coordinador@ld.co.cr', login: null,          password: '12345678',       rol: 'coordinador', proyecto_id: null, primer_ingreso: 1 },
-        { nombre: 'Gestor DP',      correo: 'gestor@ld.co.cr',      login: null,          password: '12345678',       rol: 'gestor',      proyecto_id: 1,    primer_ingreso: 1 },
-        { nombre: 'Estudiante DP',  correo: 'estudiante@ld.co.cr',  login: null,          password: '12345678',       rol: 'estudiante',  proyecto_id: 1,    primer_ingreso: 1 },
-    ];
-
-    await env.DB.prepare(
-        `INSERT INTO proyecto (nombre, descripcion, creado_en, actualizado_en) VALUES (?, ?, datetime('now', '-6 hours'), datetime('now', '-6 hours'))`
-    ).bind('Dos Pinos - Demo', 'Proyecto de prueba inicial').run();
-
-    const stmts = [];
-    for (const u of users) {
-        const hash = await hashPassword(u.password);
-        stmts.push(
-            env.DB.prepare(
-                `INSERT INTO seguridad_usuario (nombre, correo, login, password_hash, rol_id, proyecto_id, activo, primer_ingreso, creado_por, actualizado_por)
-                 VALUES (?, ?, ?, ?, (SELECT id FROM seguridad_rol WHERE nombre = ?), ?, 1, ?, 'system', 'system')`
-            ).bind(u.nombre, u.correo, u.login, hash, u.rol, u.proyecto_id, u.primer_ingreso)
-        );
-    }
-
-    await env.DB.batch(stmts);
-    return ok({ message: 'Sistema inicializado correctamente', usuarios: users.length });
-}
 
 // ============================================================
 // API: /api/auth/login  (POST, public)
@@ -151,13 +113,13 @@ async function handleLogin(request, env) {
         row = await env.DB.prepare(
             `SELECT u.*, r.nombre AS rol, r.id AS rol_id FROM seguridad_usuario u
              JOIN seguridad_rol r ON r.id = u.rol_id
-             WHERE u.login = ? AND r.id = 1 LIMIT 1`
+             WHERE u.login = ? LIMIT 1`
         ).bind(usuario).first();
     } else if (correo) {
         row = await env.DB.prepare(
             `SELECT u.*, r.nombre AS rol, r.id AS rol_id FROM seguridad_usuario u
              JOIN seguridad_rol r ON r.id = u.rol_id
-             WHERE u.correo = ? AND r.id != 1 LIMIT 1`
+             WHERE u.correo = ? LIMIT 1`
         ).bind(correo).first();
     } else {
         return err('Correo o usuario requerido');
@@ -1473,7 +1435,7 @@ async function handleProgresoEstudiantes(request, env, session) {
 // ============================================================
 // ROUTER
 // ============================================================
-const PUBLIC_PATHS = ['/api/auth/login', '/api/setup'];
+const PUBLIC_PATHS = ['/api/auth/login'];
 
 // ============================================================
 // PAGE AUTH GUARD
@@ -1536,7 +1498,6 @@ export default {
         }
 
         try {
-            if (path === '/api/setup') return await handleSetup(request, env);
             if (path === '/api/auth/login') return await handleLogin(request, env);
             if (path === '/api/auth/logout') return await handleLogout(request, env, session, token);
             if (path === '/api/auth/change-password') return await handleChangePassword(request, env, session);
