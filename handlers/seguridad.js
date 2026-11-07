@@ -1,6 +1,6 @@
 // handlers/seguridad.js - Opciones de menu y permisos por rol
 import { ok, err, AHORA_CR } from './lib.js';
-import { ConsultaSQL, insertar, actualizar, eliminarDonde, transaccion, expresion, ErrorSQL } from './db/capaSql.js';
+import { ConsultaSQL, insertar, actualizar, eliminarDonde, transaccion, expresion, ErrorSQL } from './db/sql.js';
 
 export async function handleOpciones(request, env, session) {
     if (request.method === 'GET') {

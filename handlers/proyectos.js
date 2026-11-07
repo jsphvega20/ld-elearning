@@ -1,6 +1,6 @@
 // handlers/proyectos.js - Proyectos (CRUD)
 import { ok, err, validarTexto, AHORA_CR } from './lib.js';
-import { ConsultaSQL, insertar, actualizar, eliminar, expresion } from './db/capaSql.js';
+import { ConsultaSQL, insertar, actualizar, eliminar, expresion } from './db/sql.js';
 
 export async function handleProjects(request, env, session) {
     if (request.method === 'GET') {

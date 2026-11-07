@@ -1,6 +1,6 @@
 // handlers/contenido.js - Bloques, preguntas y casos (CRUD)
 import { ok, err, validarTexto, validarEntero, validarOpciones, AHORA_CR } from './lib.js';
-import { ConsultaSQL, insertar, actualizar, eliminar, transaccion, expresion } from './db/capaSql.js';
+import { ConsultaSQL, insertar, actualizar, eliminar, transaccion, expresion } from './db/sql.js';
 
 export async function handleBlocks(request, env, session) {
     if (request.method === 'GET') {

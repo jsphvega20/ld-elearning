@@ -64,7 +64,7 @@ document.getElementById('form-cambio').addEventListener('submit', async e => {
     const data = await res.json();
     if (!data.ok) { showError(data.error || 'Error al cambiar'); return; }
     saveSession({ ...session, primer_ingreso: false });
-    window.location.href = '/Views/Main/main.html';
+    window.location.href = '/views/main/main.html';
   } catch { showError('Error de conexión'); }
   finally { btn.disabled = false; btn.textContent = 'Cambiar Contraseña'; }
 });

@@ -21,15 +21,15 @@ const PUBLIC_PATHS = ['/api/auth/login'];
 const ENFORCE_PAGE_AUTH = false;
 
 const PAGE_ROLES = {
-    '/Views/panel-estudiante.html':                                  ['admin', 'estudiante'],
-    '/Views/Actualizar-Contrasena/actualizar-contrasena.html':       ['admin', 'coordinador', 'gestor', 'estudiante'],
+    '/views/panel-estudiante.html':                                  ['admin', 'estudiante'],
+    '/views/actualizar-contrasena/actualizar-contrasena.html':       ['admin', 'coordinador', 'gestor', 'estudiante'],
 };
 
 const ROLE_HOME = {
-    admin:       '/Views/Main/main.html',
-    coordinador: '/Views/Main/main.html',
-    gestor:      '/Views/Main/main.html',
-    estudiante:  '/Views/panel-estudiante.html',
+    admin:       '/views/main/main.html',
+    coordinador: '/views/main/main.html',
+    gestor:      '/views/main/main.html',
+    estudiante:  '/views/panel-estudiante.html',
 };
 
 export default {

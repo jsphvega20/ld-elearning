@@ -1,4 +1,4 @@
-// handlers/db/capaSql.js - Capa SQL generica. Todo acceso a D1 pasa por aqui:
+// handlers/db/sql.js - Capa SQL generica. Todo acceso a D1 pasa por aqui:
 // ejecutar() centraliza el try/catch, transaccion() centraliza el batch() atomico.
 // La Capa Consulta (handlers/*.js) nunca llama env.DB.prepare directamente.
 

@@ -115,7 +115,7 @@ async function doLogin(payload, btn) {
     if (!data.ok) { showError(data.error || 'Error al ingresar'); return; }
     saveSession({ token: data.token, ...data.usuario });
     if (data.usuario.primer_ingreso) {
-      window.location.href = '/Views/Actualizar-Contrasena/actualizar-contrasena.html';
+      window.location.href = '/views/actualizar-contrasena/actualizar-contrasena.html';
     } else {
       redirectByRole(data.usuario.rol, data.usuario.rolId);
     }
@@ -144,7 +144,7 @@ document.getElementById('form-admin').addEventListener('submit', async e => {
 });
 
 function redirectByRole(rol, rolId) {
-  window.location.href = '/Views/Main/main.html';
+  window.location.href = '/views/main/main.html';
 }
 </script>
 </body>
