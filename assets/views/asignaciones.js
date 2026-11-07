@@ -13,6 +13,21 @@ let respuestaQuizPendiente = null;
 
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
+function sanitizarContenidoCaso(html) {
+  const permitidas = new Set(['DIV', 'STRONG', 'B', 'UL', 'OL', 'LI', 'BR']);
+  const tpl = document.createElement('template');
+  tpl.innerHTML = String(html ?? '');
+  (function limpiar(nodo) {
+    [...nodo.childNodes].forEach(hijo => {
+      if (hijo.nodeType === 1) {
+        if (!permitidas.has(hijo.tagName)) hijo.replaceWith(...hijo.childNodes);
+        else { [...hijo.attributes].forEach(a => hijo.removeAttribute(a.name)); limpiar(hijo); }
+      } else if (hijo.nodeType !== 3) hijo.remove();
+    });
+  })(tpl.content);
+  return tpl.innerHTML;
+}
+
 async function cargarBloques() {
   const grid = document.getElementById('bloques-grid');
   try {
@@ -93,7 +108,7 @@ function renderCasos(casos) {
         ${respondido ? '<span style="color:#22c55e">&#10003; Respondido</span>' : ''}
       </div>
       ${c.descripcion ? `<p style="font-size:.85rem;color:var(--fg-muted);margin-bottom:12px">${esc(c.descripcion)}</p>` : ''}
-      <div class="caso-contenido">${esc(c.contenido || '')}</div>
+      <div class="caso-contenido">${sanitizarContenidoCaso(c.contenido)}</div>
       ${c.pregunta_final ? renderPreguntaCaso(c, respondido) : ''}`;
     contenedor.appendChild(div);
 

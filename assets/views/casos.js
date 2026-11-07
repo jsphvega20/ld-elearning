@@ -108,7 +108,7 @@ document.getElementById('btn-nuevo-caso').addEventListener('click', async () => 
   await cargarBloques();
   document.getElementById('caso-id').value = '';
   document.getElementById('form-caso').reset();
-  document.getElementById('c-contenido').innerHTML = '';
+  document.getElementById('c-contenido-editor').editor.loadHTML('');
   document.getElementById('c-activo').checked = true;
   document.getElementById('modal-caso-titulo').textContent = 'Nuevo caso';
   poblarBloquesModal(proy.id);
@@ -120,8 +120,8 @@ document.getElementById('btn-cancelar-caso').addEventListener('click', () => doc
 document.getElementById('form-caso').addEventListener('submit', async e => {
   e.preventDefault();
   const id = document.getElementById('caso-id').value;
-  const contenidoEl = document.getElementById('c-contenido');
-  if (!contenidoEl.innerHTML.trim() || contenidoEl.innerHTML.trim() === '<br>') {
+  const contenidoEditor = document.getElementById('c-contenido-editor');
+  if (contenidoEditor.editor.getDocument().isEmpty()) {
     showToast('El contenido es obligatorio.', 'error'); return;
   }
   const payload = {
@@ -129,7 +129,7 @@ document.getElementById('form-caso').addEventListener('submit', async e => {
     titulo: document.getElementById('c-titulo').value,
     subtitulo: document.getElementById('c-subtitulo').value,
     contexto: document.getElementById('c-contexto').value,
-    contenido: contenidoEl.innerHTML,
+    contenido: document.getElementById('c-contenido').value,
     pregunta_final: document.getElementById('c-pregunta-final').value,
     tiempo_min: Number(document.getElementById('c-tiempo-min').value) || 0,
     orden: Number(document.getElementById('c-orden').value) || 0,
@@ -139,7 +139,7 @@ document.getElementById('form-caso').addEventListener('submit', async e => {
     if (id) await apiCall('PUT', `/api/casos/${id}`, payload);
     else await apiCall('POST', '/api/casos', payload);
     document.getElementById('modal-caso').classList.add('hidden');
-    document.getElementById('c-contenido').innerHTML = '';
+    document.getElementById('c-contenido-editor').editor.loadHTML('');
     showToast(id ? 'Caso actualizado' : 'Caso creado', 'ok');
     bloquesCargados = false;
     (async () => {
@@ -163,7 +163,7 @@ window.editarCaso = async (id) => {
     document.getElementById('c-titulo').value = c.titulo;
     document.getElementById('c-subtitulo').value = c.subtitulo || '';
     document.getElementById('c-contexto').value = c.contexto || '';
-    document.getElementById('c-contenido').innerHTML = c.contenido || '';
+    document.getElementById('c-contenido-editor').editor.loadHTML(c.contenido || '');
     document.getElementById('c-pregunta-final').value = c.pregunta_final || '';
     document.getElementById('c-tiempo-min').value = c.tiempo_min || 0;
     document.getElementById('c-orden').value = c.orden;

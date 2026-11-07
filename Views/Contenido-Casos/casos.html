@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Casos - Logical Data</title>
 <link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/trix@2.1.9/dist/trix.css">
+<script src="https://cdn.jsdelivr.net/npm/trix@2.1.9/dist/trix.umd.min.js"></script>
 </head>
 <body>
 
@@ -145,15 +147,8 @@
       </div>
       <div class="form-group">
         <label>Contenido <span style="color:var(--danger)">*</span></label>
-        <div style="border:1px solid var(--border);border-radius:7px;overflow:hidden">
-          <div style="display:flex;gap:2px;padding:4px 6px;background:var(--surface);border-bottom:1px solid var(--border)">
-            <button type="button" class="btn-icon" style="width:28px;height:26px;font-size:.85rem;font-weight:700" title="Negrita" onmousedown="event.preventDefault()" onclick="document.execCommand('bold')"><strong>B</strong></button>
-            <button type="button" class="btn-icon" style="width:28px;height:26px;font-size:.85rem" title="Lista con viñetas" onmousedown="event.preventDefault()" onclick="document.execCommand('insertUnorderedList')">*</button>
-            <button type="button" class="btn-icon" style="width:28px;height:26px;font-size:.85rem" title="Lista numerada" onmousedown="event.preventDefault()" onclick="document.execCommand('insertOrderedList')">1.</button>
-            <button type="button" class="btn-icon" style="width:28px;height:26px;font-size:.85rem" title="Salto de linea" onmousedown="event.preventDefault()" onclick="(()=>{const s=window.getSelection();if(!s.rangeCount)return;const r=s.getRangeAt(0);r.deleteContents();const br=document.createElement('br');r.insertNode(br);r.setStartAfter(br);r.collapse(true);s.removeAllRanges();s.addRange(r)})()">&#8629;</button>
-          </div>
-          <div id="c-contenido" contenteditable="true" style="min-height:120px;padding:8px 10px;outline:none;font-size:.875rem;line-height:1.5" placeholder="Detalle del caso practico..."></div>
-        </div>
+        <input id="c-contenido" type="hidden">
+        <trix-editor input="c-contenido" id="c-contenido-editor" class="trix-caso" placeholder="Detalle del caso practico..."></trix-editor>
       </div>
       <div class="form-group">
         <label>Pregunta final</label>

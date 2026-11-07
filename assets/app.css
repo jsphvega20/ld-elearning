@@ -17,6 +17,7 @@
   --warn-bg: #fef8e7;
   --radius: 10px;
   --shadow: 0 1px 4px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.06);
+  --trix-icon-filter: none;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -29,6 +30,7 @@
     --success-bg: #0d2d1e;
     --danger-bg: #2d1212;
     --warn-bg: #2d2000;
+    --trix-icon-filter: invert(1);
     color-scheme: dark;
   }
 }
@@ -38,6 +40,7 @@
   --border: #2a3550;
   --fg: #e8ecf4;
   --fg-muted: #8a96b0;
+  --trix-icon-filter: invert(1);
   color-scheme: dark;
 }
 
@@ -219,6 +222,23 @@ input:focus, select:focus, textarea:focus {
   outline: none; border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(0,111,149,.12);
 }
+
+/* Editor Trix (Casos) */
+trix-toolbar {
+  border: 1px solid var(--border); border-bottom: none;
+  border-radius: 7px 7px 0 0; background: var(--surface);
+  padding: 4px 6px;
+}
+trix-toolbar .trix-button { color: var(--fg); }
+trix-toolbar .trix-button.trix-active { background: var(--primary); color: #fff; }
+trix-toolbar .trix-button--icon::before { filter: var(--trix-icon-filter); }
+trix-editor {
+  border: 1px solid var(--border); border-radius: 0 0 7px 7px;
+  min-height: 120px; padding: 8px 10px;
+  font-size: .875rem; line-height: 1.5;
+  background: var(--surface); color: var(--fg);
+}
+trix-editor:empty:not(:focus)::before { content: attr(placeholder); color: var(--fg-muted); }
 
 /* Modal */
 .modal-overlay {
