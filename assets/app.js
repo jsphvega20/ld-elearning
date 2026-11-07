@@ -15,13 +15,9 @@ export function clearSession() {
     try { localStorage.removeItem(SESSION_KEY); } catch {}
 }
 
-export function checkAuth(roles = []) {
+export function checkAuth() {
     const session = getSession();
     if (!session) { window.location.href = '/'; return null; }
-    if (roles.length) {
-        const isAdminById = session.rolId === 1 && roles.includes('admin');
-        if (!isAdminById && !roles.includes(session.rol)) { window.location.href = '/'; return null; }
-    }
     if (session.primer_ingreso) { window.location.href = '/Views/Actualizar-Contrasena/actualizar-contrasena.html'; return null; }
     return session;
 }
