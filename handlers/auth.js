@@ -1,5 +1,6 @@
 // handlers/auth.js - Login, logout, cambio de contrasena, perfil
-import { CORS, SESSION_TTL, ok, err, hashPassword, verifyPassword, createSession, deleteSession } from './lib.js';
+import { CORS, SESSION_TTL, ok, err, hashPassword, verifyPassword, createSession, deleteSession, AHORA_CR } from './lib.js';
+import { ConsultaSQL, actualizar, expresion } from './db/capaSql.js';
 
 export async function handleLogin(request, env) {
     if (request.method !== 'POST') return err('Method Not Allowed', 405);
@@ -9,17 +10,17 @@ export async function handleLogin(request, env) {
 
     let row;
     if (usuario) {
-        row = await env.DB.prepare(
-            `SELECT u.*, r.nombre AS rol, r.id AS rol_id FROM seguridad_usuario u
-             JOIN seguridad_rol r ON r.id = u.rol_id
-             WHERE u.login = ? LIMIT 1`
-        ).bind(usuario).first();
+        row = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
+            .columnas('u.*', 'r.nombre AS rol', 'r.id AS rol_id')
+            .unir('INNER', 'seguridad_rol r', 'r.id = u.rol_id')
+            .condicion('u.login = ?', usuario)
+            .obtenerUno();
     } else if (correo) {
-        row = await env.DB.prepare(
-            `SELECT u.*, r.nombre AS rol, r.id AS rol_id FROM seguridad_usuario u
-             JOIN seguridad_rol r ON r.id = u.rol_id
-             WHERE u.correo = ? LIMIT 1`
-        ).bind(correo).first();
+        row = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
+            .columnas('u.*', 'r.nombre AS rol', 'r.id AS rol_id')
+            .unir('INNER', 'seguridad_rol r', 'r.id = u.rol_id')
+            .condicion('u.correo = ?', correo)
+            .obtenerUno();
     } else {
         return err('Correo o usuario requerido');
     }
@@ -77,9 +78,8 @@ export async function handleChangePassword(request, env, session) {
     if (!password_nueva || password_nueva.length < 8)
         return err('La contrasena debe tener al menos 8 caracteres');
 
-    const row = await env.DB.prepare(
-        `SELECT u.password_hash FROM seguridad_usuario u WHERE u.id = ? LIMIT 1`
-    ).bind(session.userId).first();
+    const row = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
+        .columnas('u.password_hash').condicion('u.id = ?', session.userId).obtenerUno();
     if (!row) return err('Usuario no encontrado', 404);
 
     if (password_actual) {
@@ -88,20 +88,22 @@ export async function handleChangePassword(request, env, session) {
     }
 
     const hash = await hashPassword(password_nueva);
-    await env.DB.prepare(
-        `UPDATE seguridad_usuario SET password_hash = ?, primer_ingreso = 0,
-         actualizado_en = datetime('now', '-6 hours'), actualizado_por = ? WHERE id = ?`
-    ).bind(hash, session.login ?? '', session.userId).run();
+    await actualizar(env.DB, 'seguridad_usuario', session.userId, {
+        password_hash: hash, primer_ingreso: 0,
+        actualizado_en: expresion(AHORA_CR), actualizado_por: session.login ?? '',
+    });
 
     return ok({ message: 'Contrasena actualizada correctamente' });
 }
 
 export async function handleMe(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
-    const row = await env.DB.prepare(
-        `SELECT u.id, u.nombre, u.apellido, u.correo, u.login, r.nombre AS rol, u.proyecto_id, u.activo, u.primer_ingreso
-         FROM seguridad_usuario u LEFT JOIN seguridad_rol r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
-    ).bind(session.userId).first();
+    const row = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
+        .columnas('u.id', 'u.nombre', 'u.apellido', 'u.correo', 'u.login', 'r.nombre AS rol',
+                  'u.proyecto_id', 'u.activo', 'u.primer_ingreso')
+        .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
+        .condicion('u.id = ?', session.userId)
+        .obtenerUno();
     if (!row) return err('Usuario no encontrado', 404);
     return ok({ usuario: row });
 }

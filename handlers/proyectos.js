@@ -1,18 +1,18 @@
 // handlers/proyectos.js - Proyectos (CRUD)
-import { ok, err } from './lib.js';
+import { ok, err, validarTexto, AHORA_CR } from './lib.js';
+import { ConsultaSQL, insertar, actualizar, eliminar, expresion } from './db/capaSql.js';
 
 export async function handleProjects(request, env, session) {
     if (request.method === 'GET') {
-        const rows = await env.DB.prepare(
-            `SELECT p.id, p.nombre, p.descripcion, p.activo, p.creado_en, p.creado_por,
-                    p.actualizado_en, p.actualizado_por,
-                    COUNT(DISTINCT u.id) AS participantes
-             FROM proyecto p
-             LEFT JOIN seguridad_usuario u ON u.proyecto_id = p.id AND u.activo = 1
-             LEFT JOIN seguridad_rol r ON r.id = u.rol_id
-             GROUP BY p.id ORDER BY p.nombre`
-        ).all();
-        return ok({ proyectos: rows.results });
+        const rows = await new ConsultaSQL(env.DB, 'proyecto p')
+            .columnas('p.id', 'p.nombre', 'p.descripcion', 'p.activo', 'p.creado_en', 'p.creado_por',
+                      'p.actualizado_en', 'p.actualizado_por', 'COUNT(DISTINCT u.id) AS participantes')
+            .unir('LEFT', 'seguridad_usuario u', 'u.proyecto_id = p.id AND u.activo = 1')
+            .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
+            .agruparPor('p.id')
+            .ordenarPor('p.nombre')
+            .obtenerTodos();
+        return ok({ proyectos: rows });
     }
 
     if (request.method === 'POST') {
@@ -20,10 +20,16 @@ export async function handleProjects(request, env, session) {
         const body = await request.json().catch(() => ({}));
         const { nombre, descripcion = '', activo = 1 } = body;
         if (!nombre) return err('nombre es requerido');
-        const result = await env.DB.prepare(
-            `INSERT INTO proyecto (nombre, descripcion, activo, creado_en, actualizado_en, creado_por, actualizado_por)
-             VALUES (?, ?, ?, datetime('now', '-6 hours'), datetime('now', '-6 hours'), ?, ?)`
-        ).bind(nombre, descripcion, activo ? 1 : 0, session.login ?? '', session.login ?? '').run();
+        const errorValidacion = [
+            validarTexto(nombre, 150, 'El nombre'),
+            validarTexto(descripcion, 2000, 'La descripcion'),
+        ].find(Boolean);
+        if (errorValidacion) return err(errorValidacion);
+        const result = await insertar(env.DB, 'proyecto', {
+            nombre, descripcion, activo: activo ? 1 : 0,
+            creado_en: expresion(AHORA_CR), actualizado_en: expresion(AHORA_CR),
+            creado_por: session.login ?? '', actualizado_por: session.login ?? '',
+        });
         return ok({ id: result.meta.last_row_id, message: 'Proyecto creado' }, 201);
     }
 
@@ -35,25 +41,30 @@ export async function handleProject(request, env, session, id) {
         if (!session.userId) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
         const { nombre, descripcion, activo } = body;
-        const sets = [];
-        const vals = [];
-        if (nombre !== undefined) { sets.push('nombre = ?'); vals.push(nombre); }
-        if (descripcion !== undefined) { sets.push('descripcion = ?'); vals.push(descripcion); }
-        if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
-        sets.push("actualizado_en = datetime('now', '-6 hours')");
-        sets.push('actualizado_por = ?'); vals.push(session.login ?? '');
-        vals.push(id);
-        await env.DB.prepare(`UPDATE proyecto SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
+        const errorValidacion = [
+            validarTexto(nombre, 150, 'El nombre'),
+            validarTexto(descripcion, 2000, 'La descripcion'),
+        ].find(Boolean);
+        if (errorValidacion) return err(errorValidacion);
+        const datos = {};
+        if (nombre !== undefined) datos.nombre = nombre;
+        if (descripcion !== undefined) datos.descripcion = descripcion;
+        if (activo !== undefined) datos.activo = activo ? 1 : 0;
+        datos.actualizado_en = expresion(AHORA_CR);
+        datos.actualizado_por = session.login ?? '';
+        await actualizar(env.DB, 'proyecto', id, datos);
         return ok({ message: 'Proyecto actualizado' });
     }
 
     if (request.method === 'DELETE') {
         if (!session.userId) return err('Acceso denegado', 403);
-        const usuarios = await env.DB.prepare('SELECT COUNT(*) AS c FROM seguridad_usuario WHERE proyecto_id = ?').bind(id).first();
+        const usuarios = await new ConsultaSQL(env.DB, 'seguridad_usuario')
+            .columnas('COUNT(*) AS c').condicion('proyecto_id = ?', id).obtenerUno();
         if (usuarios?.c > 0) return err('No se puede eliminar un proyecto con usuarios asignados', 409);
-        const bloques = await env.DB.prepare('SELECT COUNT(*) AS c FROM bloque WHERE proyecto_id = ?').bind(id).first();
+        const bloques = await new ConsultaSQL(env.DB, 'bloque')
+            .columnas('COUNT(*) AS c').condicion('proyecto_id = ?', id).obtenerUno();
         if (bloques?.c > 0) return err('No se puede eliminar un proyecto que tiene bloques asignados', 409);
-        await env.DB.prepare('DELETE FROM proyecto WHERE id = ?').bind(id).run();
+        await eliminar(env.DB, 'proyecto', id);
         return ok({ message: 'Proyecto eliminado' });
     }
 

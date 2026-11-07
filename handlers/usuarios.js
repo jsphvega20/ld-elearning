@@ -1,27 +1,31 @@
 // handlers/usuarios.js - Roles y usuarios (CRUD)
-import { ok, err, hashPassword } from './lib.js';
+import { ok, err, hashPassword, validarTexto, validarCorreo, AHORA_CR } from './lib.js';
+import { ConsultaSQL, insertar, actualizar, transaccion, expresion, ErrorSQL } from './db/capaSql.js';
 
 export async function handleRoles(request, env, session) {
     if (request.method === 'GET') {
-        const rows = await env.DB.prepare(
-            `SELECT id, nombre, activo, requiere_proyecto FROM seguridad_rol WHERE id != 1 ORDER BY id`
-        ).all();
-        return ok({ roles: rows.results });
+        const rows = await new ConsultaSQL(env.DB, 'seguridad_rol')
+            .columnas('id', 'nombre', 'activo', 'requiere_proyecto')
+            .condicion('id != 1')
+            .ordenarPor('id')
+            .obtenerTodos();
+        return ok({ roles: rows });
     }
     if (request.method === 'POST') {
         if (!session.userId) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
         const { nombre, activo = 1, requiere_proyecto = 1 } = body;
         if (!nombre) return err('nombre es requerido');
+        const errorValidacion = validarTexto(nombre, 100, 'El nombre');
+        if (errorValidacion) return err(errorValidacion);
         try {
-            const r = await env.DB.prepare(
-                `INSERT INTO seguridad_rol (nombre, activo, requiere_proyecto, creado_por, actualizado_por)
-                 VALUES (?, ?, ?, ?, ?)`
-            ).bind(nombre.trim(), activo ? 1 : 0, requiere_proyecto ? 1 : 0,
-                   session.login ?? '', session.login ?? '').run();
+            const r = await insertar(env.DB, 'seguridad_rol', {
+                nombre: nombre.trim(), activo: activo ? 1 : 0, requiere_proyecto: requiere_proyecto ? 1 : 0,
+                creado_por: session.login ?? '', actualizado_por: session.login ?? '',
+            });
             return ok({ id: r.meta.last_row_id, message: 'Rol creado' }, 201);
         } catch (e) {
-            if (e.message?.includes('UNIQUE')) return err('Nombre de rol ya existe', 409);
+            if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('Nombre de rol ya existe', 409);
             throw e;
         }
     }
@@ -31,41 +35,44 @@ export async function handleRoles(request, env, session) {
 export async function handleRol(request, env, session, id) {
     if (!session.userId) return err('Acceso denegado', 403);
     if (request.method === 'GET') {
-        const row = await env.DB.prepare(
-            'SELECT id, nombre, activo, requiere_proyecto FROM seguridad_rol WHERE id = ?'
-        ).bind(id).first();
+        const row = await new ConsultaSQL(env.DB, 'seguridad_rol')
+            .columnas('id', 'nombre', 'activo', 'requiere_proyecto')
+            .condicion('id = ?', id)
+            .obtenerUno();
         if (!row) return err('Rol no encontrado', 404);
         return ok({ rol: row });
     }
     if (request.method === 'PUT') {
         const body = await request.json().catch(() => ({}));
         const { nombre, activo, requiere_proyecto } = body;
-        const sets = [];
-        const vals = [];
-        if (nombre !== undefined) { sets.push('nombre = ?'); vals.push(nombre.trim()); }
-        if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
-        if (requiere_proyecto !== undefined) { sets.push('requiere_proyecto = ?'); vals.push(requiere_proyecto ? 1 : 0); }
-        if (!sets.length) return err('Nada que actualizar');
-        sets.push('actualizado_por = ?'); vals.push(session.login ?? '');
-        vals.push(id);
+        const errorValidacion = validarTexto(nombre, 100, 'El nombre');
+        if (errorValidacion) return err(errorValidacion);
+        const datos = {};
+        if (nombre !== undefined) datos.nombre = nombre.trim();
+        if (activo !== undefined) datos.activo = activo ? 1 : 0;
+        if (requiere_proyecto !== undefined) datos.requiere_proyecto = requiere_proyecto ? 1 : 0;
+        if (!Object.keys(datos).length) return err('Nada que actualizar');
+        datos.actualizado_por = session.login ?? '';
         try {
-            await env.DB.prepare(`UPDATE seguridad_rol SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
+            await actualizar(env.DB, 'seguridad_rol', id, datos);
             return ok({ message: 'Rol actualizado' });
         } catch (e) {
-            if (e.message?.includes('UNIQUE')) return err('Nombre de rol ya existe', 409);
+            if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('Nombre de rol ya existe', 409);
             throw e;
         }
     }
     if (request.method === 'DELETE') {
-        const existing = await env.DB.prepare('SELECT nombre FROM seguridad_rol WHERE id = ?').bind(id).first();
+        const existing = await new ConsultaSQL(env.DB, 'seguridad_rol')
+            .columnas('nombre').condicion('id = ?', id).obtenerUno();
         if (!existing) return err('Rol no encontrado', 404);
         if (Number(id) === 1) return err('No se puede eliminar el rol administrador', 403);
-        const count = await env.DB.prepare(
-            'SELECT COUNT(*) AS c FROM seguridad_usuario WHERE rol_id = ?'
-        ).bind(id).first();
+        const count = await new ConsultaSQL(env.DB, 'seguridad_usuario')
+            .columnas('COUNT(*) AS c').condicion('rol_id = ?', id).obtenerUno();
         if ((count?.c ?? 0) > 0) return err('No se puede eliminar un rol con usuarios asignados', 409);
-        await env.DB.prepare('DELETE FROM seguridad_menu_x_rol WHERE rol_id = ?').bind(id).run();
-        await env.DB.prepare('DELETE FROM seguridad_rol WHERE id = ?').bind(id).run();
+        await transaccion(env.DB, [
+            { sql: 'DELETE FROM seguridad_menu_x_rol WHERE rol_id = ?', valores: [id] },
+            { sql: 'DELETE FROM seguridad_rol WHERE id = ?', valores: [id] },
+        ]);
         return ok({ message: 'Rol eliminado' });
     }
     return err('Method Not Allowed', 405);
@@ -74,15 +81,18 @@ export async function handleRol(request, env, session, id) {
 export async function handleUserResetPassword(request, env, session, id) {
     if (request.method !== 'POST') return err('Method Not Allowed', 405);
     if (!session.userId) return err('Acceso denegado', 403);
-    const row = await env.DB.prepare(
-        `SELECT r.id AS rol_id FROM seguridad_usuario u JOIN seguridad_rol r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
-    ).bind(id).first();
+    const row = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
+        .columnas('r.id AS rol_id')
+        .unir('INNER', 'seguridad_rol r', 'r.id = u.rol_id')
+        .condicion('u.id = ?', id)
+        .obtenerUno();
     if (!row) return err('Usuario no encontrado', 404);
     if (row.rol_id === 1) return err('No se puede reiniciar la contrasena del administrador', 403);
     const hash = await hashPassword('12345678');
-    await env.DB.prepare(
-        `UPDATE seguridad_usuario SET password_hash = ?, primer_ingreso = 1, actualizado_en = datetime('now', '-6 hours'), actualizado_por = ? WHERE id = ?`
-    ).bind(hash, session.login ?? '', id).run();
+    await actualizar(env.DB, 'seguridad_usuario', id, {
+        password_hash: hash, primer_ingreso: 1,
+        actualizado_en: expresion(AHORA_CR), actualizado_por: session.login ?? '',
+    });
     return ok({ message: 'Contrasena reiniciada' });
 }
 
@@ -91,33 +101,33 @@ export async function handleUsers(request, env, session) {
         const url = new URL(request.url);
         const proyecto = url.searchParams.get('proyecto_id');
         const rolFilter = url.searchParams.get('rol');
-        let q = `SELECT u.id, u.nombre, u.apellido, u.correo, u.login, r.nombre AS rol, u.proyecto_id, u.activo, u.primer_ingreso,
-                        p.nombre AS proyecto_nombre
-                 FROM seguridad_usuario u
-                 LEFT JOIN proyecto p ON p.id = u.proyecto_id
-                 LEFT JOIN seguridad_rol r ON r.id = u.rol_id
-                 WHERE (r.id IS NULL OR r.id != 1)`;
-        const params = [];
-        if (proyecto) { q += ' AND u.proyecto_id = ?'; params.push(Number(proyecto)); }
-        if (rolFilter) { q += ' AND r.nombre = ?'; params.push(rolFilter); }
-        q += ' ORDER BY u.nombre';
-        const rows = await env.DB.prepare(q).bind(...params).all();
+        const consulta = new ConsultaSQL(env.DB, 'seguridad_usuario u')
+            .columnas('u.id', 'u.nombre', 'u.apellido', 'u.correo', 'u.login', 'r.nombre AS rol',
+                      'u.proyecto_id', 'u.activo', 'u.primer_ingreso', 'p.nombre AS proyecto_nombre')
+            .unir('LEFT', 'proyecto p', 'p.id = u.proyecto_id')
+            .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
+            .condicion('(r.id IS NULL OR r.id != 1)')
+            .ordenarPor('u.nombre');
+        if (proyecto) consulta.condicion('u.proyecto_id = ?', Number(proyecto));
+        if (rolFilter) consulta.condicion('r.nombre = ?', rolFilter);
+        const usuarios = await consulta.obtenerTodos();
 
         const progresoMap = {};
-        if (rows.results.length > 0) {
-            const totalPreguntas = await env.DB.prepare('SELECT COUNT(*) AS c FROM bloque_pregunta WHERE activo = 1').first();
+        if (usuarios.length > 0) {
+            const totalPreguntas = await new ConsultaSQL(env.DB, 'bloque_pregunta')
+                .columnas('COUNT(*) AS c').condicion('activo = 1').obtenerUno();
             const total = totalPreguntas?.c ?? 0;
             if (total > 0) {
-                for (const u of rows.results) {
-                    const done = await env.DB.prepare(
-                        'SELECT COUNT(*) AS c FROM bloque_progreso WHERE usuario_id = ? AND correcto = 1'
-                    ).bind(u.id).first();
-                    progresoMap[u.id] = Math.round(((done?.c ?? 0) / total) * 100);
+                const progresoRows = await new ConsultaSQL(env.DB, 'bloque_progreso')
+                    .columnas('usuario_id', 'COUNT(*) AS c').condicion('correcto = 1')
+                    .agruparPor('usuario_id').obtenerTodos();
+                for (const row of progresoRows) {
+                    progresoMap[row.usuario_id] = Math.round((row.c / total) * 100);
                 }
             }
         }
 
-        const result = rows.results.map(r => ({ ...r, progreso: progresoMap[r.id] ?? 0 }));
+        const result = usuarios.map(r => ({ ...r, progreso: progresoMap[r.id] ?? 0 }));
         return ok({ usuarios: result });
     }
 
@@ -129,41 +139,46 @@ export async function handleUsers(request, env, session) {
         if (!nombre) return err('nombre es requerido');
         if (!correo) return err('correo es requerido');
         if (!login) return err('login es requerido');
+        const errorValidacion = [
+            validarTexto(nombre, 100, 'El nombre'),
+            validarTexto(apellido, 100, 'El apellido'),
+            validarTexto(login, 100, 'El login'),
+            validarCorreo(correo, 'El correo'),
+        ].find(Boolean);
+        if (errorValidacion) return err(errorValidacion);
 
         let finalRolId = null;
         if (newRolId != null && newRolId !== '') {
-            const check = await env.DB.prepare(
-                `SELECT id FROM seguridad_rol WHERE id = ? AND id != 1`
-            ).bind(Number(newRolId)).first();
+            const check = await new ConsultaSQL(env.DB, 'seguridad_rol')
+                .columnas('id').condicion('id = ?', Number(newRolId)).condicion('id != 1').obtenerUno();
             if (!check) return err('Rol no encontrado');
             finalRolId = Number(newRolId);
         } else if (newRol) {
-            const rolRow = await env.DB.prepare(
-                `SELECT id FROM seguridad_rol WHERE nombre = ? AND id != 1`
-            ).bind(newRol).first();
+            const rolRow = await new ConsultaSQL(env.DB, 'seguridad_rol')
+                .columnas('id').condicion('nombre = ?', newRol).condicion('id != 1').obtenerUno();
             if (!rolRow) return err('Rol no encontrado');
             finalRolId = rolRow.id;
         }
 
         let finalProyectoId = null;
         if (proyecto_id != null && proyecto_id !== '') {
-            const pCheck = await env.DB.prepare('SELECT id FROM proyecto WHERE id = ?').bind(Number(proyecto_id)).first();
+            const pCheck = await new ConsultaSQL(env.DB, 'proyecto')
+                .columnas('id').condicion('id = ?', Number(proyecto_id)).obtenerUno();
             if (!pCheck) return err('Proyecto no encontrado');
             finalProyectoId = Number(proyecto_id);
         }
 
         const hash = await hashPassword('12345678');
         try {
-            const result = await env.DB.prepare(
-                `INSERT INTO seguridad_usuario (nombre, apellido, correo, login, password_hash, rol_id, proyecto_id, activo, primer_ingreso,
-                 creado_en, actualizado_en, creado_por, actualizado_por)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1,
-                 datetime('now', '-6 hours'), datetime('now', '-6 hours'), ?, ?)`
-            ).bind(nombre, apellido, correo ?? null, login ?? null, hash, finalRolId, finalProyectoId, activo ? 1 : 0,
-                   session.login ?? '', session.login ?? '').run();
+            const result = await insertar(env.DB, 'seguridad_usuario', {
+                nombre, apellido, correo: correo ?? null, login: login ?? null, password_hash: hash,
+                rol_id: finalRolId, proyecto_id: finalProyectoId, activo: activo ? 1 : 0, primer_ingreso: 1,
+                creado_en: expresion(AHORA_CR), actualizado_en: expresion(AHORA_CR),
+                creado_por: session.login ?? '', actualizado_por: session.login ?? '',
+            });
             return ok({ id: result.meta.last_row_id, message: 'Usuario creado' }, 201);
         } catch (e) {
-            if (e.message?.includes('UNIQUE')) return err('Correo o login ya registrado', 409);
+            if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('Correo o login ya registrado', 409);
             throw e;
         }
     }
@@ -176,56 +191,69 @@ export async function handleUser(request, env, session, id) {
         if (!session.userId) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
         const { nombre, apellido, correo, login, rol, proyecto_id, activo } = body;
+        const errorValidacion = [
+            validarTexto(nombre, 100, 'El nombre'),
+            validarTexto(apellido, 100, 'El apellido'),
+            validarTexto(login, 100, 'El login'),
+            validarCorreo(correo, 'El correo'),
+        ].find(Boolean);
+        if (errorValidacion) return err(errorValidacion);
 
-        const existing = await env.DB.prepare(
-            `SELECT u.id, r.nombre AS rol, r.id AS rol_id FROM seguridad_usuario u LEFT JOIN seguridad_rol r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
-        ).bind(id).first();
+        const existing = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
+            .columnas('u.id', 'r.nombre AS rol', 'r.id AS rol_id')
+            .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
+            .condicion('u.id = ?', id)
+            .obtenerUno();
         if (!existing) return err('Usuario no encontrado', 404);
         if (existing.rol_id === 1) return err('No se puede modificar el administrador', 403);
 
-        const sets = [];
-        const vals = [];
-        if (nombre !== undefined) { sets.push('nombre = ?'); vals.push(nombre); }
-        if (apellido !== undefined) { sets.push('apellido = ?'); vals.push(apellido); }
-        if (correo !== undefined) { sets.push('correo = ?'); vals.push(correo); }
-        if (login !== undefined) { sets.push('login = ?'); vals.push(login || null); }
+        const datos = {};
+        if (nombre !== undefined) datos.nombre = nombre;
+        if (apellido !== undefined) datos.apellido = apellido;
+        if (correo !== undefined) datos.correo = correo;
+        if (login !== undefined) datos.login = login || null;
         if (rol !== undefined) {
             if (rol) {
-                const rolRow = await env.DB.prepare('SELECT id FROM seguridad_rol WHERE nombre = ? AND id != 1').bind(rol).first();
+                const rolRow = await new ConsultaSQL(env.DB, 'seguridad_rol')
+                    .columnas('id').condicion('nombre = ?', rol).condicion('id != 1').obtenerUno();
                 if (!rolRow) return err('Rol no encontrado');
-                sets.push('rol_id = ?'); vals.push(rolRow.id);
+                datos.rol_id = rolRow.id;
             } else {
-                sets.push('rol_id = ?'); vals.push(null);
+                datos.rol_id = null;
             }
         }
         if (proyecto_id !== undefined) {
             if (proyecto_id != null && proyecto_id !== '') {
-                const pCheck = await env.DB.prepare('SELECT id FROM proyecto WHERE id = ?').bind(Number(proyecto_id)).first();
+                const pCheck = await new ConsultaSQL(env.DB, 'proyecto')
+                    .columnas('id').condicion('id = ?', Number(proyecto_id)).obtenerUno();
                 if (!pCheck) return err('Proyecto no encontrado');
-                sets.push('proyecto_id = ?'); vals.push(Number(proyecto_id));
+                datos.proyecto_id = Number(proyecto_id);
             } else {
-                sets.push('proyecto_id = ?'); vals.push(null);
+                datos.proyecto_id = null;
             }
         }
-        if (activo !== undefined) { sets.push('activo = ?'); vals.push(activo ? 1 : 0); }
-        sets.push("actualizado_en = datetime('now', '-6 hours')");
-        sets.push('actualizado_por = ?'); vals.push(session.login ?? '');
-        vals.push(id);
+        if (activo !== undefined) datos.activo = activo ? 1 : 0;
+        datos.actualizado_en = expresion(AHORA_CR);
+        datos.actualizado_por = session.login ?? '';
 
-        await env.DB.prepare(`UPDATE seguridad_usuario SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
+        await actualizar(env.DB, 'seguridad_usuario', id, datos);
         return ok({ message: 'Usuario actualizado' });
     }
 
     if (request.method === 'DELETE') {
         if (!session.userId) return err('Acceso denegado', 403);
-        const row = await env.DB.prepare(
-            `SELECT u.id, r.id AS rol_id FROM seguridad_usuario u LEFT JOIN seguridad_rol r ON r.id = u.rol_id WHERE u.id = ? LIMIT 1`
-        ).bind(id).first();
+        const row = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
+            .columnas('u.id', 'r.id AS rol_id')
+            .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
+            .condicion('u.id = ?', id)
+            .obtenerUno();
         if (!row) return err('Usuario no encontrado', 404);
         if (row.rol_id === 1) return err('No se puede eliminar el administrador', 403);
 
-        await env.DB.prepare('DELETE FROM bloque_progreso WHERE usuario_id = ?').bind(id).run();
-        await env.DB.prepare('DELETE FROM seguridad_usuario WHERE id = ?').bind(id).run();
+        await transaccion(env.DB, [
+            { sql: 'DELETE FROM bloque_progreso WHERE usuario_id = ?', valores: [id] },
+            { sql: 'DELETE FROM seguridad_usuario WHERE id = ?', valores: [id] },
+        ]);
         return ok({ message: 'Usuario eliminado' });
     }
 

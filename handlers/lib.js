@@ -95,3 +95,40 @@ export function tokenFromCookie(request) {
     const match = cookie.match(/(?:^|;\s*)session=([^;]+)/);
     return match ? match[1] : null;
 }
+
+// ============================================================
+// Fecha/hora
+// ============================================================
+// Costa Rica no tiene horario de verano, por lo que el ajuste UTC-6 es fijo.
+export const AHORA_CR = "datetime('now', '-6 hours')";
+
+// ============================================================
+// Validacion de inputs
+// ============================================================
+export function validarTexto(valor, max, nombreCampo) {
+    if (valor === undefined || valor === null) return null;
+    if (typeof valor !== 'string') return `${nombreCampo} debe ser texto`;
+    if (valor.length > max) return `${nombreCampo} no puede superar los ${max} caracteres`;
+    return null;
+}
+
+export function validarEntero(valor, nombreCampo) {
+    if (valor === undefined || valor === null || valor === '') return null;
+    const n = Number(valor);
+    if (!Number.isFinite(n) || !Number.isInteger(n)) return `${nombreCampo} debe ser un numero entero`;
+    return null;
+}
+
+export function validarCorreo(valor, nombreCampo) {
+    if (valor === undefined || valor === null || valor === '') return null;
+    if (typeof valor !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor)) return `${nombreCampo} no es un correo valido`;
+    return null;
+}
+
+export function validarOpciones(valor, max, maxItem, nombreCampo) {
+    if (valor === undefined || valor === null) return null;
+    if (!Array.isArray(valor)) return `${nombreCampo} debe ser una lista`;
+    if (valor.length > max) return `${nombreCampo} no puede tener mas de ${max} elementos`;
+    if (valor.some(v => typeof v !== 'string' || v.length > maxItem)) return `cada elemento de ${nombreCampo} no puede superar los ${maxItem} caracteres`;
+    return null;
+}
