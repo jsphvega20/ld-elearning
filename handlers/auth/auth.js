@@ -1,6 +1,6 @@
 // handlers/auth.js - Login, logout, cambio de contrasena, perfil
-import { CORS, SESSION_TTL, ok, err, hashPassword, verifyPassword, createSession, deleteSession, AHORA_CR } from './lib.js';
-import { ConsultaSQL, actualizar, expresion } from './db/sql.js';
+import { CORS, SESSION_TTL, ok, err, hashPassword, verifyPassword, createSession, deleteSession, AHORA_CR } from '../lib.js';
+import { ConsultaSQL, actualizar, expresion } from '../db/sql.js';
 
 export async function handleLogin(request, env) {
     if (request.method !== 'POST') return err('Method Not Allowed', 405);

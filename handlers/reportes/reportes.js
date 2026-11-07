@@ -1,6 +1,6 @@
 // handlers/reportes.js - Dashboard, reportes y progreso de estudiantes
-import { ok, err } from './lib.js';
-import { ConsultaSQL, ejecutar } from './db/sql.js';
+import { ok, err } from '../lib.js';
+import { ConsultaSQL, ejecutar } from '../db/sql.js';
 
 export async function handleDashboard(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);

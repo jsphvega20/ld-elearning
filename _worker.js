@@ -1,12 +1,12 @@
 // _worker.js - Router principal. La logica de cada dominio vive en handlers/
 import { initCORS, cors, err, getSession, tokenFromRequest, tokenFromCookie } from './handlers/lib.js';
-import { handleLogin, handleLogout, handleChangePassword, handleMe } from './handlers/auth.js';
-import { handleRoles, handleRol, handleUsers, handleUser, handleUserResetPassword } from './handlers/usuarios.js';
-import { handleProjects, handleProject } from './handlers/proyectos.js';
-import { handleBlocks, handleBlock, handleQuestions, handleQuestion, handleCasos, handleCaso } from './handlers/contenido.js';
-import { handleProgress, handleAsignaciones, handleAsignacionDetalle, handleCasoRespuesta, handleQuizSubmit } from './handlers/evaluaciones.js';
-import { handleDashboard, handleReports, handleReporteProgreso, handleProgresoEstudiantes } from './handlers/reportes.js';
-import { handleOpciones, handleOpcion, handleOpcionesXRol, handleMisOpciones } from './handlers/seguridad.js';
+import { handleLogin, handleLogout, handleChangePassword, handleMe } from './handlers/auth/auth.js';
+import { handleRoles, handleRol, handleUsers, handleUser, handleUserResetPassword } from './handlers/usuarios/usuarios.js';
+import { handleProjects, handleProject } from './handlers/proyectos/proyectos.js';
+import { handleBlocks, handleBlock, handleQuestions, handleQuestion, handleCasos, handleCaso } from './handlers/contenido/contenido.js';
+import { handleProgress, handleAsignaciones, handleAsignacionDetalle, handleCasoRespuesta, handleQuizSubmit } from './handlers/evaluaciones/evaluaciones.js';
+import { handleDashboard, handleReports, handleReporteProgreso, handleProgresoEstudiantes } from './handlers/reportes/reportes.js';
+import { handleOpciones, handleOpcion, handleOpcionesXRol, handleMisOpciones } from './handlers/seguridad/seguridad.js';
 
 // ============================================================
 // ROUTER

@@ -4,7 +4,7 @@ const session = getSession();
 if (!session) { window.location.href = '/'; }
 
 if (session.rolId === 1) {
-  document.getElementById('grupo-actual').style.display = '';
+  document.getElementById('grupo-actual').classList.remove('hidden');
 }
 
 const inputNueva = document.getElementById('password-nueva');

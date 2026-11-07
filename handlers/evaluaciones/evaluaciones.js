@@ -1,6 +1,6 @@
 // handlers/evaluaciones.js - Progreso, asignaciones, casos y quiz
-import { ok, err, AHORA_CR } from './lib.js';
-import { ConsultaSQL, insertar, transaccion, expresion, ejecutar } from './db/sql.js';
+import { ok, err, AHORA_CR } from '../lib.js';
+import { ConsultaSQL, insertar, transaccion, expresion, ejecutar } from '../db/sql.js';
 
 export async function handleProgress(request, env, session) {
     const { userId, rol, proyectoId } = session;

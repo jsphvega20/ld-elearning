@@ -1,6 +1,6 @@
 // handlers/usuarios.js - Roles y usuarios (CRUD)
-import { ok, err, hashPassword, validarTexto, validarCorreo, AHORA_CR } from './lib.js';
-import { ConsultaSQL, insertar, actualizar, transaccion, expresion, ErrorSQL } from './db/sql.js';
+import { ok, err, hashPassword, validarTexto, validarCorreo, AHORA_CR } from '../lib.js';
+import { ConsultaSQL, insertar, actualizar, transaccion, expresion, ErrorSQL } from '../db/sql.js';
 
 export async function handleRoles(request, env, session) {
     if (request.method === 'GET') {
