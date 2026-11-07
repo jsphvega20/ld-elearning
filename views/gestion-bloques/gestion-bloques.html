@@ -11,9 +11,7 @@
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-logo"><h2>Logical Data</h2><span>E-Learning</span></div>
   <nav class="sidebar-nav" id="sidebar-nav">
-    <div style="display:flex;justify-content:center;align-items:center;height:80px">
-      <div style="width:20px;height:20px;border:2px solid rgba(255,255,255,.1);border-top-color:#4f7cff;border-radius:50%;animation:spin .7s linear infinite"></div>
-    </div>
+    <div class="sidebar-loading"><div class="spinner"></div></div>
   </nav>
   <div class="sidebar-footer">
     <div class="user-chip">
@@ -34,26 +32,26 @@
 <div class="main-wrap">
   <header class="topbar"><h1>Contenido</h1></header>
   <div class="content">
-    <div class="table-actions" style="flex-wrap:wrap;gap:10px">
-      <div class="filter-group" style="flex:1;min-width:200px">
+    <div class="table-actions flex-wrap gap-10">
+      <div class="filter-group flex-1 min-w-200">
         <label>Proyecto</label>
-        <select class="filter" id="filtro-proyecto-contenido" style="width:100%">
+        <select class="filter" id="filtro-proyecto-contenido">
           <option value="">Sin proyecto</option>
         </select>
       </div>
-      <input type="search" id="busqueda-contenido" placeholder="Buscar por título..." style="flex:1;min-width:160px;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:.875rem">
-      <div style="display:flex;gap:8px;align-items:flex-end">
-        <button class="btn-icon" id="btn-carga-masiva-contenido" title="Carga masiva de bloques desde Excel" style="width:34px;height:34px;background:var(--surface);border:1px solid var(--border);flex-shrink:0">
+      <input type="search" id="busqueda-contenido" placeholder="Buscar por título..." class="flex-1 min-w-160">
+      <div class="flex gap-8 items-end">
+        <button class="btn-icon btn-icon-lg" id="btn-carga-masiva-contenido" title="Carga masiva de bloques desde Excel">
           <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
         </button>
-        <button class="btn-icon" id="btn-nuevo-bloque" title="Nuevo bloque" style="width:34px;height:34px;background:var(--primary);color:#fff;border-color:var(--primary)">
+        <button class="btn-icon btn-icon-lg btn-icon-primary" id="btn-nuevo-bloque" title="Nuevo bloque">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         </button>
       </div>
     </div>
     <div class="card">
       <div class="table-wrap"><table>
-        <thead><tr><th style="width:48px">ID</th><th style="width:60px">Orden</th><th>Título</th><th>Proyecto</th><th>Descripción</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
+        <thead><tr><th class="w-48">ID</th><th class="w-60">Orden</th><th>Título</th><th>Proyecto</th><th>Descripción</th><th>Estado</th><th class="text-right">Acciones</th></tr></thead>
         <tbody id="tabla-contenido"></tbody>
       </table></div>
     </div>
@@ -62,52 +60,52 @@
 
 <!-- Modal carga masiva contenido -->
 <div class="modal-overlay hidden" id="modal-carga-masiva-contenido">
-  <div class="modal" style="max-width:900px;width:95vw">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
-      <h3 style="margin:0">Carga masiva de bloques</h3>
+  <div class="modal modal-w-900">
+    <div class="modal-head">
+      <h3>Carga masiva de bloques</h3>
       <button class="btn-icon" id="btn-cancelar-carga-contenido" title="Cerrar">
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+    <div class="grid-2 gap-20">
       <div>
-        <div id="masiva-proyecto-aviso" style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px 12px;margin-bottom:12px;font-size:.8rem;display:flex;align-items:center;gap:8px">
-          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0;opacity:.6"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-          <span>Proyecto: <strong id="masiva-proyecto-nombre" style="color:var(--primary)">-</strong></span>
+        <div id="masiva-proyecto-aviso" class="aviso-proyecto">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          <span>Proyecto: <strong id="masiva-proyecto-nombre" class="text-primary">-</strong></span>
         </div>
-        <table style="width:100%;font-size:.8rem;border-collapse:collapse;margin-bottom:14px">
+        <table class="tabla-referencia">
           <thead>
-            <tr style="border-bottom:2px solid var(--border)">
-              <th style="text-align:left;padding:4px 6px 4px 0;font-weight:600">Campo</th>
-              <th style="text-align:left;padding:4px 0;font-weight:600;color:var(--fg-muted)">Notas</th>
+            <tr>
+              <th>Campo</th>
+              <th>Notas</th>
             </tr>
           </thead>
           <tbody>
-            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">titulo</td><td style="padding:5px 0;color:var(--fg-muted)">Titulo del bloque (requerido)</td></tr>
-            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">descripcion</td><td style="padding:5px 0;color:var(--fg-muted)">Descripción. Opcional</td></tr>
-            <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px 5px 0;font-family:monospace">orden</td><td style="padding:5px 0;color:var(--fg-muted)">Número de orden. Opcional</td></tr>
-            <tr><td style="padding:5px 6px 5px 0;font-family:monospace">activo</td><td style="padding:5px 0;color:var(--fg-muted)">1 = Activo, 0 = Inactivo</td></tr>
+            <tr><td>titulo</td><td>Titulo del bloque (requerido)</td></tr>
+            <tr><td>descripcion</td><td>Descripción. Opcional</td></tr>
+            <tr><td>orden</td><td>Número de orden. Opcional</td></tr>
+            <tr><td>activo</td><td>1 = Activo, 0 = Inactivo</td></tr>
           </tbody>
         </table>
-        <div id="drop-zone-contenido" style="border:2px dashed var(--border);border-radius:8px;padding:22px 16px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;margin-bottom:12px">
-          <svg width="26" height="26" fill="none" stroke="var(--fg-muted)" stroke-width="1.5" viewBox="0 0 24 24" style="margin-bottom:6px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          <p style="font-size:.875rem;color:var(--fg-muted);margin:0 0 6px">Arrastra el archivo aqui o haz clic para seleccionar</p>
-          <p id="nombre-archivo-masiva-contenido" style="font-size:.8rem;color:var(--fg-muted);margin:0">Ninguno seleccionado</p>
-          <input type="file" id="input-file-contenido" accept=".xlsx,.xls,.csv" style="display:none">
+        <div id="drop-zone-contenido" class="dropzone">
+          <svg width="26" height="26" fill="none" stroke="var(--fg-muted)" stroke-width="1.5" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <p>Arrastra el archivo aqui o haz clic para seleccionar</p>
+          <p id="nombre-archivo-masiva-contenido">Ninguno seleccionado</p>
+          <input type="file" id="input-file-contenido" accept=".xlsx,.xls,.csv" class="hidden">
         </div>
-        <div style="display:flex;gap:10px;align-items:center">
-          <button type="button" class="btn btn-secondary" id="btn-plantilla-contenido" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;font-size:.8rem">
+        <div class="flex gap-10 items-center">
+          <button type="button" class="btn btn-secondary btn-sm flex-1 justify-center" id="btn-plantilla-contenido">
             <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             Descargar plantilla
           </button>
-          <button type="button" class="btn btn-primary" id="btn-validar-contenido" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px" disabled>
+          <button type="button" class="btn btn-primary flex-1 justify-center" id="btn-validar-contenido" disabled>
             <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
             Validar y cargar
           </button>
         </div>
       </div>
-      <div id="panel-resultado-masiva-contenido" style="border:1px solid var(--border);border-radius:8px;padding:16px;max-height:480px;overflow-y:auto;display:flex;flex-direction:column;min-height:200px">
-        <p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Sube un archivo para ver el resultado de la validacion.</p>
+      <div id="panel-resultado-masiva-contenido" class="panel-resultado">
+        <p>Sube un archivo para ver el resultado de la validacion.</p>
       </div>
     </div>
   </div>
@@ -119,10 +117,10 @@
     <h3 id="modal-bloque-titulo">Nuevo bloque</h3>
     <form id="form-bloque">
       <input type="hidden" id="bloque-id">
-      <div class="form-group"><label>Título <span style="color:var(--danger)">*</span></label><input type="text" id="b-titulo" required></div>
+      <div class="form-group"><label>Título <span class="text-danger">*</span></label><input type="text" id="b-titulo" required></div>
       <input type="hidden" id="b-proyecto-id">
       <div class="form-group"><label>Descripción</label><textarea id="b-descripcion" rows="3"></textarea></div>
-      <div class="form-group"><label>Orden</label><input type="number" id="b-orden" value="0" min="0" style="width:100px"></div>
+      <div class="form-group"><label>Orden</label><input type="number" id="b-orden" value="0" min="0" class="w-100"></div>
       <div class="form-group"><label class="status-toggle"><input type="checkbox" id="b-activo" checked><span class="toggle-track"></span>Activo</label></div>
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" id="btn-cancelar-bloque">Cancelar</button>

@@ -11,9 +11,7 @@
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-logo"><h2>Logical Data</h2><span>E-Learning</span></div>
   <nav class="sidebar-nav" id="sidebar-nav">
-    <div style="display:flex;justify-content:center;align-items:center;height:80px">
-      <div style="width:20px;height:20px;border:2px solid rgba(255,255,255,.1);border-top-color:#4f7cff;border-radius:50%;animation:spin .7s linear infinite"></div>
-    </div>
+    <div class="sidebar-loading"><div class="spinner"></div></div>
   </nav>
   <div class="sidebar-footer">
     <div class="user-chip">
@@ -35,22 +33,22 @@
   <header class="topbar"><h1>Proyectos</h1></header>
   <div class="content">
     <div class="table-actions">
-      <input type="search" id="busqueda-proyectos" placeholder="Buscar por nombre o descripción..." title="Buscar por nombre o descripción" style="flex:1;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:.875rem">
-      <div style="display:flex;flex-direction:column;gap:3px">
-        <label style="font-size:.72rem;color:var(--fg-muted)">Estado</label>
-        <select class="filter" id="filtro-activo-proyecto" title="Filtrar por estado activo/inactivo" style="max-width:110px">
+      <input type="search" id="busqueda-proyectos" placeholder="Buscar por nombre o descripción..." title="Buscar por nombre o descripción" class="flex-1">
+      <div class="filter-group">
+        <label>Estado</label>
+        <select class="filter max-w-110" id="filtro-activo-proyecto" title="Filtrar por estado activo/inactivo">
           <option value="">Todos</option>
           <option value="1">Activos</option>
           <option value="0">Inactivos</option>
         </select>
       </div>
-      <button class="btn-icon" id="btn-nuevo-proyecto" title="Nuevo proyecto" style="width:34px;height:34px;background:var(--primary);color:#fff;border-color:var(--primary)">
+      <button class="btn-icon btn-icon-lg btn-icon-primary" id="btn-nuevo-proyecto" title="Nuevo proyecto">
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </button>
     </div>
     <div class="card">
       <div class="table-wrap"><table>
-        <thead><tr><th style="width:48px">ID</th><th>Nombre</th><th>Descripción</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
+        <thead><tr><th class="w-48">ID</th><th>Nombre</th><th>Descripción</th><th>Estado</th><th class="text-right">Acciones</th></tr></thead>
         <tbody id="tabla-proyectos"></tbody>
       </table></div>
     </div>
@@ -63,7 +61,7 @@
     <h3 id="modal-proyecto-titulo">Nuevo proyecto</h3>
     <form id="form-proyecto">
       <input type="hidden" id="proyecto-id">
-      <div class="form-group"><label>Nombre <span style="color:var(--danger)">*</span></label><input type="text" id="p-nombre" required></div>
+      <div class="form-group"><label>Nombre <span class="text-danger">*</span></label><input type="text" id="p-nombre" required></div>
       <div class="form-group"><label>Descripción</label><textarea id="p-descripcion" rows="3"></textarea></div>
       <div class="form-group"><label class="status-toggle"><input type="checkbox" id="p-activo" checked><span class="toggle-track"></span>Activo</label></div>
       <div class="modal-actions">

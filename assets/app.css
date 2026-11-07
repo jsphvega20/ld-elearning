@@ -274,6 +274,7 @@ trix-editor:empty:not(:focus)::before { content: attr(placeholder); color: var(-
   width: 30px; height: 30px; padding: 0; border-radius: 6px;
   border: 1px solid var(--border); background: var(--surface);
   color: var(--fg-muted); cursor: pointer; transition: all .15s;
+  flex-shrink: 0;
 }
 .btn-icon:hover { background: var(--bg); color: var(--fg); border-color: var(--primary); }
 .btn-icon.danger:hover { color: var(--danger); border-color: var(--danger); background: var(--danger-bg); }
@@ -323,7 +324,13 @@ input[type=checkbox]:checked + .toggle-track::after { left: 21px; }
 .tab { flex: 1; padding: 10px; text-align: center; cursor: pointer; font-size: .875rem; font-weight: 600; color: var(--fg-muted); border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all .2s; }
 .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
 .login-btn { width: 100%; padding: 11px; margin-top: 8px; font-size: 1rem; }
-#btn-cambiar { display: block; width: auto; margin: 0 auto; padding: 10px 40px; }
+.password-wrapper { position: relative; }
+.password-wrapper input { padding-right: 40px; }
+.password-wrapper input::-ms-reveal,
+.password-wrapper input::-webkit-contacts-auto-fill-button,
+.password-wrapper input::-webkit-credentials-auto-fill-button { display: none !important; }
+.toggle-password { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--fg-muted); padding: 0; line-height: 1; display: flex; align-items: center; }
+.toggle-password:hover { color: var(--fg); }
 
 /* Sidebar movil (overlay + boton de toggle) */
 .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 99; }
@@ -380,6 +387,93 @@ input[type=checkbox]:checked + .toggle-track::after { left: 21px; }
 .req-list li::before { content: '○'; color: var(--border); }
 .req-list li.met { color: var(--success); }
 .req-list li.met::before { content: '●'; color: var(--success); }
+
+/* Utilidades atomicas (reemplazan los style= inline) */
+.hidden { display: none; }
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.flex-1 { flex: 1; }
+.flex-wrap { flex-wrap: wrap; }
+.items-center { align-items: center; }
+.items-end { align-items: flex-end; }
+.justify-center { justify-content: center; }
+.justify-end { justify-content: flex-end; }
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+.text-danger { color: var(--danger); }
+.text-primary { color: var(--primary); }
+.m-0 { margin: 0; }
+.mb-16 { margin-bottom: 16px; }
+.mt-24 { margin-top: 24px; }
+.gap-3 { gap: 3px; }
+.gap-6 { gap: 6px; }
+.gap-8 { gap: 8px; }
+.gap-10 { gap: 10px; }
+.gap-12 { gap: 12px; }
+.gap-20 { gap: 20px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; }
+.w-48 { width: 48px; }
+.w-60 { width: 60px; }
+.w-100 { width: 100px; }
+.max-w-110 { max-width: 110px; }
+.max-w-160 { max-width: 160px; }
+.min-w-160 { min-width: 160px; }
+.min-w-180 { min-width: 180px; }
+.min-w-200 { min-width: 200px; }
+.min-w-210 { min-width: 210px; }
+.min-w-264 { min-width: 264px; }
+
+/* Botones icono grandes (toolbar de tabla) */
+.btn-icon-lg { width: 34px; height: 34px; }
+.btn-icon-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+.btn-icon-primary:hover { background: var(--primary-dark); color: #fff; border-color: var(--primary-dark); }
+
+/* Encabezado de modal con boton de cerrar */
+.modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.modal-head h3 { margin: 0; }
+.modal-w-520 { max-width: 520px; }
+.modal-w-560 { max-width: 560px; }
+.modal-w-580 { max-width: 580px; }
+.modal-w-900 { max-width: 900px; width: 95vw; }
+
+/* Tabla de referencia de campos (modales de carga masiva) */
+.tabla-referencia { width: 100%; font-size: .8rem; border-collapse: collapse; margin-bottom: 14px; }
+.tabla-referencia thead tr { border-bottom: 2px solid var(--border); }
+.tabla-referencia th { text-align: left; padding: 4px 6px 4px 0; font-weight: 600; }
+.tabla-referencia th:last-child { padding: 4px 0; color: var(--fg-muted); }
+.tabla-referencia tbody tr { border-bottom: 1px solid var(--border); }
+.tabla-referencia tbody tr:last-child { border-bottom: none; }
+.tabla-referencia td:first-child { padding: 5px 6px 5px 0; font-family: monospace; }
+.tabla-referencia td:last-child { padding: 5px 0; color: var(--fg-muted); }
+
+/* Zona de arrastrar y soltar archivo (carga masiva) */
+.dropzone { border: 2px dashed var(--border); border-radius: 8px; padding: 22px 16px; text-align: center; cursor: pointer; transition: border-color .2s, background .2s; margin-bottom: 12px; }
+.dropzone svg { margin-bottom: 6px; }
+.dropzone p { font-size: .875rem; color: var(--fg-muted); margin: 0 0 6px; }
+.dropzone p + p { font-size: .8rem; margin: 0; }
+
+/* Panel de resultado de validacion (carga masiva) */
+.panel-resultado { border: 1px solid var(--border); border-radius: 8px; padding: 16px; max-height: 480px; overflow-y: auto; display: flex; flex-direction: column; min-height: 200px; }
+.panel-resultado p { color: var(--fg-muted); font-size: .875rem; text-align: center; margin: auto; }
+
+/* Aviso de proyecto activo (carga masiva de contenido) */
+.aviso-proyecto { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; font-size: .8rem; display: flex; align-items: center; gap: 8px; }
+.aviso-proyecto svg { flex-shrink: 0; opacity: .6; }
+
+/* Lista con scroll propio (modal opciones por rol) */
+.lista-scroll { max-height: 400px; overflow-y: auto; margin-bottom: 14px; padding-right: 8px; }
+
+/* Placeholder de carga del menu lateral */
+.sidebar-loading { display: flex; justify-content: center; align-items: center; height: 80px; }
+
+/* Mensaje de error de un campo de formulario */
+.form-error { color: var(--danger); font-size: .8rem; margin-top: 4px; }
+
+/* Subtitulo del login */
+.login-logo p { color: var(--fg-muted); font-size: .85rem; margin-top: 4px; }
+
+/* Boton compacto y centrado (login admin, cambiar contrasena) */
+.btn-compact { display: block; width: auto; margin: 0 auto; padding: 10px 40px; }
 
 /* Responsive */
 @media (max-width: 768px) {

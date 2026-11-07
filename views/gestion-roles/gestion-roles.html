@@ -11,9 +11,7 @@
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-logo"><h2>Logical Data</h2><span>E-Learning</span></div>
   <nav class="sidebar-nav" id="sidebar-nav">
-    <div style="display:flex;justify-content:center;align-items:center;height:80px">
-      <div style="width:20px;height:20px;border:2px solid rgba(255,255,255,.1);border-top-color:#4f7cff;border-radius:50%;animation:spin .7s linear infinite"></div>
-    </div>
+    <div class="sidebar-loading"><div class="spinner"></div></div>
   </nav>
   <div class="sidebar-footer">
     <div class="user-chip">
@@ -35,7 +33,7 @@
   <header class="topbar"><h1>Roles</h1></header>
   <div class="content">
     <div class="table-actions">
-      <input type="search" id="busqueda-rol" placeholder="Buscar por nombre" title="Buscar por nombre de rol" style="flex:1;min-width:160px;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font-size:.875rem">
+      <input type="search" id="busqueda-rol" placeholder="Buscar por nombre" title="Buscar por nombre de rol" class="flex-1 min-w-160">
       <div class="filter-group">
         <label>Estado</label>
         <select class="filter" id="filtro-activo-rol" title="Filtrar por estado activo/inactivo">
@@ -50,13 +48,13 @@
           <option value="">Todas</option>
         </select>
       </div>
-      <button class="btn-icon" id="btn-nuevo-rol" title="Nuevo rol" style="width:34px;height:34px;background:var(--primary);color:#fff;border-color:var(--primary);flex-shrink:0">
+      <button class="btn-icon btn-icon-lg btn-icon-primary" id="btn-nuevo-rol" title="Nuevo rol">
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </button>
     </div>
     <div class="card">
       <div class="table-wrap"><table>
-        <thead><tr><th style="width:48px">ID</th><th>Nombre</th><th>Proyecto</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
+        <thead><tr><th class="w-48">ID</th><th>Nombre</th><th>Proyecto</th><th>Estado</th><th class="text-right">Acciones</th></tr></thead>
         <tbody id="tabla-roles"></tbody>
       </table></div>
     </div>
@@ -70,7 +68,7 @@
     <form id="form-rol">
       <input type="hidden" id="rol-id">
       <div class="form-group">
-        <label>Nombre <span style="color:var(--danger)">*</span></label>
+        <label>Nombre <span class="text-danger">*</span></label>
         <input type="text" id="r-nombre" required>
       </div>
       <div class="form-group">
@@ -89,15 +87,15 @@
 
 <!-- Modal opciones x rol -->
 <div class="modal-overlay hidden" id="modal-opciones">
-  <div class="modal" style="max-width:520px">
-    <div style="margin-bottom:16px">
-      <h3 style="margin:0" id="modal-opciones-titulo">Opciones de menu</h3>
+  <div class="modal modal-w-520">
+    <div class="mb-16">
+      <h3 class="m-0" id="modal-opciones-titulo">Opciones de menu</h3>
     </div>
-    <div id="lista-opciones" style="max-height:400px;overflow-y:auto;margin-bottom:14px;padding-right:8px"></div>
-    <div style="display:flex;justify-content:flex-end;gap:8px">
+    <div id="lista-opciones" class="lista-scroll"></div>
+    <div class="modal-actions">
       <button class="btn btn-secondary" id="btn-cancelar-opciones">Cancelar</button>
       <button class="btn btn-primary" id="btn-guardar-opciones">
-        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="margin-right:6px"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
         Guardar
       </button>
     </div>

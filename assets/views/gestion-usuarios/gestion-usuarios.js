@@ -129,8 +129,8 @@ function abrirModal(modoEdicion) {
 }
 
 function limpiarErrores() {
-  document.getElementById('u-correo-error').style.display = 'none';
-  document.getElementById('u-login-error').style.display = 'none';
+  document.getElementById('u-correo-error').classList.add('hidden');
+  document.getElementById('u-login-error').classList.add('hidden');
 }
 
 document.getElementById('btn-nuevo-usuario').addEventListener('click', () => {
@@ -151,18 +151,18 @@ async function validarDuplicados(correo, login, idActual) {
   let ok = true;
   const correoEl = document.getElementById('u-correo-error');
   const loginEl = document.getElementById('u-login-error');
-  correoEl.style.display = 'none';
-  loginEl.style.display = 'none';
+  correoEl.classList.add('hidden');
+  loginEl.classList.add('hidden');
   usuarios.forEach(u => {
     if (idActual && u.id === Number(idActual)) return;
     if (u.correo && correo && u.correo.toLowerCase() === correo.toLowerCase()) {
       correoEl.textContent = 'Ya existe un usuario con este correo.';
-      correoEl.style.display = '';
+      correoEl.classList.remove('hidden');
       ok = false;
     }
     if (u.login && login && u.login.toLowerCase() === login.toLowerCase()) {
       loginEl.textContent = 'Ya existe un usuario con este login.';
-      loginEl.style.display = '';
+      loginEl.classList.remove('hidden');
       ok = false;
     }
   });

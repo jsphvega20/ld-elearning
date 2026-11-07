@@ -11,11 +11,11 @@
   <div class="login-card">
     <div class="login-logo">
       <h1>Cambio de Contraseña</h1>
-      <p style="color:var(--fg-muted);font-size:.85rem;margin-top:4px">Es necesario cambiar su contraseña antes de continuar</p>
+      <p>Es necesario cambiar su contraseña antes de continuar</p>
     </div>
 
     <form id="form-cambio">
-      <div class="form-group" id="grupo-actual" style="display:none">
+      <div class="form-group hidden" id="grupo-actual">
         <label for="password-actual">Contraseña actual</label>
         <input type="password" id="password-actual" name="password_actual">
       </div>
@@ -35,11 +35,11 @@
         <label for="password-confirmar">Confirmar contraseña</label>
         <input type="password" id="password-confirmar" required>
       </div>
-      <button type="submit" class="btn btn-primary login-btn" id="btn-cambiar">Cambiar Contraseña</button>
+      <button type="submit" class="btn btn-primary login-btn btn-compact" id="btn-cambiar">Cambiar Contraseña</button>
     </form>
   </div>
 </div>
 
-<script type="module" src="/assets/views/actualizar-contrasena.js"></script>
+<script type="module" src="/assets/views/actualizar-contrasena/actualizar-contrasena.js"></script>
 </body>
 </html>
