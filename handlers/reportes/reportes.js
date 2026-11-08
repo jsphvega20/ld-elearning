@@ -11,13 +11,13 @@ export async function handleDashboard(request, env, session) {
         new ConsultaSQL(env.DB, 'bloque').columnas('COUNT(*) AS c').condicion('activo = 1').obtenerUno(),
     ]);
 
-    const promedioRow = await new ConsultaSQL(env.DB, 'bloque_quiz_intento')
+    const promedioRow = await new ConsultaSQL(env.DB, 'X_bloque_quiz_intento')
         .columnas('ROUND(AVG(nota) * 100, 1) AS promedio').obtenerUno();
 
     const progresoPorProyecto = await new ConsultaSQL(env.DB, 'proyecto p')
         .columnas('p.nombre', 'ROUND(COALESCE(AVG(qi.nota) * 100, 0), 1) AS promedio')
         .unir('LEFT', 'seguridad_usuario u', 'u.proyecto_id = p.id AND u.activo = 1')
-        .unir('LEFT', 'bloque_quiz_intento qi', 'qi.usuario_id = u.id')
+        .unir('LEFT', 'X_bloque_quiz_intento qi', 'qi.usuario_id = u.id')
         .condicion('p.activo = 1')
         .agruparPor('p.id')
         .ordenarPor('p.nombre')
@@ -27,7 +27,7 @@ export async function handleDashboard(request, env, session) {
         .columnas('u.nombre', "COALESCE(p.nombre, '') AS proyecto_nombre",
                   'ROUND(COALESCE(AVG(qi.nota) * 100, 0), 1) AS progreso')
         .unir('LEFT', 'proyecto p', 'p.id = u.proyecto_id')
-        .unir('LEFT', 'bloque_quiz_intento qi', 'qi.usuario_id = u.id')
+        .unir('LEFT', 'X_bloque_quiz_intento qi', 'qi.usuario_id = u.id')
         .condicion('u.activo = 1')
         .agruparPor('u.id')
         .ordenarPor('u.creado_en DESC')
@@ -69,7 +69,7 @@ export async function handleReports(request, env, session) {
                  / ? * 100 AS pct
                FROM seguridad_usuario u
                JOIN seguridad_rol r ON r.id = u.rol_id
-               LEFT JOIN bloque_progreso pr ON pr.usuario_id = u.id
+               LEFT JOIN X_bloque_progreso pr ON pr.usuario_id = u.id
                WHERE r.id != 1 AND u.activo = 1
                GROUP BY u.id
              )`,
@@ -78,10 +78,10 @@ export async function handleReports(request, env, session) {
     }
 
     const preguntasDificiles = await new ConsultaSQL(env.DB, 'bloque_pregunta p')
-        .columnas('p.id', 'p.texto', 'b.titulo AS bloque',
+        .columnas('p.id', 'p.pregunta', 'b.titulo AS bloque',
                   'SUM(CASE WHEN pr.correcto = 0 THEN 1 ELSE 0 END) AS errores', 'COUNT(pr.id) AS intentos')
         .unir('INNER', 'bloque b', 'b.id = p.bloque_id')
-        .unir('LEFT', 'bloque_progreso pr', 'pr.pregunta_id = p.id')
+        .unir('LEFT', 'X_bloque_progreso pr', 'pr.pregunta_id = p.id')
         .condicion('p.activo = 1')
         .agruparPor('p.id')
         .ordenarPor('errores DESC')
@@ -101,7 +101,7 @@ export async function handleReports(request, env, session) {
          FROM proyecto proj
          LEFT JOIN seguridad_usuario u ON u.proyecto_id = proj.id AND u.activo = 1
          LEFT JOIN seguridad_rol r ON r.id = u.rol_id AND r.id != 1
-         LEFT JOIN bloque_progreso pr ON pr.usuario_id = u.id AND pr.correcto = 1
+         LEFT JOIN X_bloque_progreso pr ON pr.usuario_id = u.id AND pr.correcto = 1
          WHERE proj.activo = 1
          GROUP BY proj.id
          ORDER BY proj.nombre`,
@@ -132,7 +132,7 @@ export async function handleReporteProgreso(request, env, session) {
                   'ROUND(COALESCE(AVG(qi.nota) * 100, 0), 1) AS progreso', 'u.activo')
         .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
         .unir('LEFT', 'proyecto p', 'p.id = u.proyecto_id')
-        .unir('LEFT', 'bloque_quiz_intento qi', 'qi.usuario_id = u.id')
+        .unir('LEFT', 'X_bloque_quiz_intento qi', 'qi.usuario_id = u.id')
         .agruparPor('u.id')
         .ordenarPor('u.nombre');
     if (proyectoId) consulta.condicion('u.proyecto_id = ?', Number(proyectoId));
@@ -155,8 +155,8 @@ export async function handleProgresoEstudiantes(request, env, session) {
                   'ROUND(COALESCE(AVG(qi.nota) * 100, 0), 1) AS promedio',
                   'COUNT(DISTINCT bcr.caso_id) AS casos_respondidos')
         .unir('LEFT', 'proyecto p', 'p.id = u.proyecto_id')
-        .unir('LEFT', 'bloque_quiz_intento qi', 'qi.usuario_id = u.id')
-        .unir('LEFT', 'bloque_caso_respuesta bcr', 'bcr.usuario_id = u.id')
+        .unir('LEFT', 'X_bloque_quiz_intento qi', 'qi.usuario_id = u.id')
+        .unir('LEFT', 'X_bloque_caso_respuesta bcr', 'bcr.usuario_id = u.id')
         .condicion('u.activo = 1')
         .agruparPor('u.id')
         .ordenarPor('u.nombre');
@@ -165,7 +165,7 @@ export async function handleProgresoEstudiantes(request, env, session) {
     const estudiantes = await consulta.obtenerTodos();
 
     // Respuestas de casos por estudiante (para descarga)
-    const respuestas = await new ConsultaSQL(env.DB, 'bloque_caso_respuesta bcr')
+    const respuestas = await new ConsultaSQL(env.DB, 'X_bloque_caso_respuesta bcr')
         .columnas('bcr.usuario_id', 'u.nombre AS estudiante', 'p.nombre AS proyecto',
                   'bc.titulo AS caso_titulo', 'bcr.respuesta', 'bcr.creado_en')
         .unir('INNER', 'seguridad_usuario u', 'u.id = bcr.usuario_id')

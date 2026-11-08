@@ -90,7 +90,7 @@ export async function handleUserResetPassword(request, env, session, id) {
     if (row.rol_id === 1) return err('No se puede reiniciar la contrasena del administrador', 403);
     const hash = await hashPassword('12345678');
     await actualizar(env.DB, 'seguridad_usuario', id, {
-        password_hash: hash, primer_ingreso: 1,
+        password: hash, cambiar_contrasena: 1,
         actualizado_en: expresion(AHORA_CR), actualizado_por: session.login ?? '',
     });
     return ok({ message: 'Contrasena reiniciada' });
@@ -103,7 +103,7 @@ export async function handleUsers(request, env, session) {
         const rolFilter = url.searchParams.get('rol');
         const consulta = new ConsultaSQL(env.DB, 'seguridad_usuario u')
             .columnas('u.id', 'u.nombre', 'u.apellido', 'u.correo', 'u.login', 'r.nombre AS rol',
-                      'u.proyecto_id', 'u.activo', 'u.primer_ingreso', 'p.nombre AS proyecto_nombre')
+                      'u.proyecto_id', 'u.activo', 'u.cambiar_contrasena', 'p.nombre AS proyecto_nombre')
             .unir('LEFT', 'proyecto p', 'p.id = u.proyecto_id')
             .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
             .condicion('(r.id IS NULL OR r.id != 1)')
@@ -118,7 +118,7 @@ export async function handleUsers(request, env, session) {
                 .columnas('COUNT(*) AS c').condicion('activo = 1').obtenerUno();
             const total = totalPreguntas?.c ?? 0;
             if (total > 0) {
-                const progresoRows = await new ConsultaSQL(env.DB, 'bloque_progreso')
+                const progresoRows = await new ConsultaSQL(env.DB, 'X_bloque_progreso')
                     .columnas('usuario_id', 'COUNT(*) AS c').condicion('correcto = 1')
                     .agruparPor('usuario_id').obtenerTodos();
                 for (const row of progresoRows) {
@@ -171,8 +171,8 @@ export async function handleUsers(request, env, session) {
         const hash = await hashPassword('12345678');
         try {
             const result = await insertar(env.DB, 'seguridad_usuario', {
-                nombre, apellido, correo: correo ?? null, login: login ?? null, password_hash: hash,
-                rol_id: finalRolId, proyecto_id: finalProyectoId, activo: activo ? 1 : 0, primer_ingreso: 1,
+                nombre, apellido, correo: correo ?? null, login: login ?? null, password: hash,
+                rol_id: finalRolId, proyecto_id: finalProyectoId, activo: activo ? 1 : 0, cambiar_contrasena: 1,
                 creado_en: expresion(AHORA_CR), actualizado_en: expresion(AHORA_CR),
                 creado_por: session.login ?? '', actualizado_por: session.login ?? '',
             });
@@ -251,7 +251,7 @@ export async function handleUser(request, env, session, id) {
         if (row.rol_id === 1) return err('No se puede eliminar el administrador', 403);
 
         await transaccion(env.DB, [
-            { sql: 'DELETE FROM bloque_progreso WHERE usuario_id = ?', valores: [id] },
+            { sql: 'DELETE FROM X_bloque_progreso WHERE usuario_id = ?', valores: [id] },
             { sql: 'DELETE FROM seguridad_usuario WHERE id = ?', valores: [id] },
         ]);
         return ok({ message: 'Usuario eliminado' });

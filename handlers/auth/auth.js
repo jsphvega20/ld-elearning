@@ -28,7 +28,7 @@ export async function handleLogin(request, env) {
     if (!row) return err('Credenciales incorrectas', 401);
     if (!row.activo) return err('Usuario inactivo. Contacta al administrador.', 403);
 
-    const valid = await verifyPassword(password, row.password_hash);
+    const valid = await verifyPassword(password, row.password);
     if (!valid) return err('Credenciales incorrectas', 401);
 
     const token = await createSession(env.SESSIONS, row.id, row.rol, row.rol_id, row.proyecto_id, row.login ?? '');
@@ -45,7 +45,7 @@ export async function handleLogin(request, env) {
             rol: row.rol,
             rolId: row.rol_id,
             proyecto_id: row.proyecto_id,
-            primer_ingreso: row.primer_ingreso === 1,
+            cambiar_contrasena: row.cambiar_contrasena === 1,
         },
     }), {
         status: 200,
@@ -79,17 +79,17 @@ export async function handleChangePassword(request, env, session) {
         return err('La contrasena debe tener al menos 8 caracteres');
 
     const row = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
-        .columnas('u.password_hash').condicion('u.id = ?', session.userId).obtenerUno();
+        .columnas('u.password').condicion('u.id = ?', session.userId).obtenerUno();
     if (!row) return err('Usuario no encontrado', 404);
 
     if (password_actual) {
-        const valid = await verifyPassword(password_actual, row.password_hash);
+        const valid = await verifyPassword(password_actual, row.password);
         if (!valid) return err('Contrasena actual incorrecta', 401);
     }
 
     const hash = await hashPassword(password_nueva);
     await actualizar(env.DB, 'seguridad_usuario', session.userId, {
-        password_hash: hash, primer_ingreso: 0,
+        password: hash, cambiar_contrasena: 0,
         actualizado_en: expresion(AHORA_CR), actualizado_por: session.login ?? '',
     });
 
@@ -100,7 +100,7 @@ export async function handleMe(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
     const row = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
         .columnas('u.id', 'u.nombre', 'u.apellido', 'u.correo', 'u.login', 'r.nombre AS rol',
-                  'u.proyecto_id', 'u.activo', 'u.primer_ingreso')
+                  'u.proyecto_id', 'u.activo', 'u.cambiar_contrasena')
         .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
         .condicion('u.id = ?', session.userId)
         .obtenerUno();

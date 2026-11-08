@@ -162,7 +162,7 @@ function renderPregunta(p) {
   }).join('');
   const feedback = ya !== undefined ? `<div class="feedback ${ya ? 'ok' : 'fail'}">${ya ? 'Correcto' : 'Incorrecto, sigue intentando'}</div>` : '';
   return `<div class="pregunta" id="p-${p.id}">
-    <p>${esc(p.texto)}</p>
+    <p>${esc(p.pregunta)}</p>
     <div class="opciones">${items}</div>
     ${feedback}
   </div>`;

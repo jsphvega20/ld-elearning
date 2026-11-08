@@ -63,7 +63,7 @@
 import { saveSession, getSession, clearSession, showToast } from '/assets/app.js';
 
 const existing = getSession();
-if (existing && !existing.primer_ingreso) {
+if (existing && !existing.cambiar_contrasena) {
   redirectByRole(existing.rol, existing.rolId);
 }
 
@@ -104,7 +104,7 @@ async function doLogin(payload, btn) {
     const data = await res.json();
     if (!data.ok) { showError(data.error || 'Error al ingresar'); return; }
     saveSession({ token: data.token, ...data.usuario });
-    if (data.usuario.primer_ingreso) {
+    if (data.usuario.cambiar_contrasena) {
       window.location.href = '/views/actualizar-contrasena/actualizar-contrasena.html';
     } else {
       redirectByRole(data.usuario.rol, data.usuario.rolId);

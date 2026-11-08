@@ -100,7 +100,7 @@ export async function handleQuestions(request, env, session) {
         const url = new URL(request.url);
         const bloqueId = url.searchParams.get('bloque_id');
         const consulta = new ConsultaSQL(env.DB, 'bloque_pregunta')
-            .columnas('id', 'bloque_id', 'texto', 'tipo', 'opciones', 'respuesta_correcta', 'explicacion', 'orden', 'activo')
+            .columnas('id', 'bloque_id', 'pregunta', 'tipo', 'opciones', 'respuesta', 'detalle', 'orden', 'activo')
             .ordenarPor('orden, id');
         if (bloqueId) consulta.condicion('bloque_id = ?', Number(bloqueId));
         const rows = await consulta.obtenerTodos();
@@ -111,20 +111,20 @@ export async function handleQuestions(request, env, session) {
     if (request.method === 'POST') {
         if (!session.userId) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
-        const { bloque_id, texto, tipo = 'opcion_multiple', opciones = [], respuesta_correcta, explicacion = '', orden = 0 } = body;
-        if (!bloque_id || !texto || respuesta_correcta === undefined)
-            return err('bloque_id, texto y respuesta_correcta son requeridos');
+        const { bloque_id, pregunta, tipo = 'opcion_multiple', opciones = [], respuesta, detalle = '', orden = 0 } = body;
+        if (!bloque_id || !pregunta || respuesta === undefined)
+            return err('bloque_id, pregunta y respuesta son requeridos');
         const errorValidacion = [
-            validarTexto(texto, 2000, 'El texto'),
-            validarTexto(explicacion, 2000, 'La explicacion'),
+            validarTexto(pregunta, 2000, 'La pregunta'),
+            validarTexto(detalle, 2000, 'El detalle'),
             validarOpciones(opciones, 20, 500, 'las opciones'),
             validarEntero(orden, 'El orden'),
-            validarEntero(respuesta_correcta, 'respuesta_correcta'),
+            validarEntero(respuesta, 'respuesta'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
         const result = await insertar(env.DB, 'bloque_pregunta', {
-            bloque_id, texto, tipo, opciones: JSON.stringify(opciones), respuesta_correcta: Number(respuesta_correcta),
-            explicacion, orden, creado_en: expresion(AHORA_CR), creado_por: session.login ?? '',
+            bloque_id, pregunta, tipo, opciones: JSON.stringify(opciones), respuesta: Number(respuesta),
+            detalle, orden, creado_en: expresion(AHORA_CR), creado_por: session.login ?? '',
             actualizado_en: expresion(AHORA_CR), actualizado_por: session.login ?? '',
         });
         return ok({ id: result.meta.last_row_id, message: 'Pregunta creada' }, 201);
@@ -137,21 +137,21 @@ export async function handleQuestion(request, env, session, id) {
     if (request.method === 'PUT') {
         if (!session.userId) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
-        const { texto, tipo, opciones, respuesta_correcta, explicacion, orden, activo } = body;
+        const { pregunta, tipo, opciones, respuesta, detalle, orden, activo } = body;
         const errorValidacion = [
-            validarTexto(texto, 2000, 'El texto'),
-            validarTexto(explicacion, 2000, 'La explicacion'),
+            validarTexto(pregunta, 2000, 'La pregunta'),
+            validarTexto(detalle, 2000, 'El detalle'),
             validarOpciones(opciones, 20, 500, 'las opciones'),
             validarEntero(orden, 'El orden'),
-            validarEntero(respuesta_correcta, 'respuesta_correcta'),
+            validarEntero(respuesta, 'respuesta'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
         const datos = {};
-        if (texto !== undefined) datos.texto = texto;
+        if (pregunta !== undefined) datos.pregunta = pregunta;
         if (tipo !== undefined) datos.tipo = tipo;
         if (opciones !== undefined) datos.opciones = JSON.stringify(opciones);
-        if (respuesta_correcta !== undefined) datos.respuesta_correcta = Number(respuesta_correcta);
-        if (explicacion !== undefined) datos.explicacion = explicacion;
+        if (respuesta !== undefined) datos.respuesta = Number(respuesta);
+        if (detalle !== undefined) datos.detalle = detalle;
         if (orden !== undefined) datos.orden = orden;
         if (activo !== undefined) datos.activo = activo ? 1 : 0;
         datos.actualizado_en = expresion(AHORA_CR);
@@ -163,7 +163,7 @@ export async function handleQuestion(request, env, session, id) {
     if (request.method === 'DELETE') {
         if (!session.userId) return err('Acceso denegado', 403);
         await transaccion(env.DB, [
-            { sql: 'DELETE FROM bloque_progreso WHERE pregunta_id = ?', valores: [id] },
+            { sql: 'DELETE FROM X_bloque_progreso WHERE pregunta_id = ?', valores: [id] },
             { sql: 'DELETE FROM bloque_pregunta WHERE id = ?', valores: [id] },
         ]);
         return ok({ message: 'Pregunta eliminada' });
@@ -178,8 +178,8 @@ export async function handleCasos(request, env, session) {
         const url = new URL(request.url);
         const bloqueId = url.searchParams.get('bloque_id');
         const consulta = new ConsultaSQL(env.DB, 'bloque_caso c')
-            .columnas('c.id', 'c.bloque_id', 'c.titulo', 'c.subtitulo', 'c.contexto', 'c.contenido',
-                      'c.tiempo_min', 'c.pregunta_final', 'c.orden', 'c.activo', 'b.titulo AS bloque_titulo')
+            .columnas('c.id', 'c.bloque_id', 'c.titulo', 'c.subtitulo', 'c.contexto', 'c.detalle',
+                      'c.tiempo', 'c.reflexion', 'c.orden', 'c.activo', 'b.titulo AS bloque_titulo')
             .unir('LEFT', 'bloque b', 'b.id = c.bloque_id')
             .ordenarPor('c.orden, c.titulo');
         if (bloqueId) consulta.condicion('c.bloque_id = ?', Number(bloqueId));
@@ -190,22 +190,22 @@ export async function handleCasos(request, env, session) {
     if (request.method === 'POST') {
         if (!session.userId) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
-        const { bloque_id, titulo, subtitulo = '', contexto = '', contenido = '', tiempo_min = 0, pregunta_final = '', orden = 0, activo = 1 } = body;
+        const { bloque_id, titulo, subtitulo = '', contexto = '', detalle = '', tiempo = 0, reflexion = '', orden = 0, activo = 1 } = body;
         if (!titulo) return err('titulo es requerido');
         const errorValidacion = [
             validarTexto(titulo, 150, 'El titulo'),
             validarTexto(subtitulo, 200, 'El subtitulo'),
             validarTexto(contexto, 2000, 'El contexto'),
-            validarTexto(contenido, 20000, 'El contenido'),
-            validarTexto(pregunta_final, 2000, 'La pregunta final'),
+            validarTexto(detalle, 20000, 'El detalle'),
+            validarTexto(reflexion, 2000, 'La reflexion'),
             validarEntero(orden, 'El orden'),
-            validarEntero(tiempo_min, 'El tiempo estimado'),
+            validarEntero(tiempo, 'El tiempo estimado'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
         const login = session.login || '';
         const result = await insertar(env.DB, 'bloque_caso', {
-            bloque_id: bloque_id ? Number(bloque_id) : null, titulo, subtitulo, contexto, contenido,
-            tiempo_min, pregunta_final, orden, activo: activo ? 1 : 0,
+            bloque_id: bloque_id ? Number(bloque_id) : null, titulo, subtitulo, contexto, detalle,
+            tiempo, reflexion, orden, activo: activo ? 1 : 0,
             creado_en: expresion(AHORA_CR), creado_por: login,
             actualizado_por: login, actualizado_en: expresion(AHORA_CR),
         });
@@ -220,15 +220,15 @@ export async function handleCaso(request, env, session, id) {
 
     if (request.method === 'PUT') {
         const body = await request.json().catch(() => ({}));
-        const { bloque_id, titulo, subtitulo, contexto, contenido, tiempo_min, pregunta_final, orden, activo } = body;
+        const { bloque_id, titulo, subtitulo, contexto, detalle, tiempo, reflexion, orden, activo } = body;
         const errorValidacion = [
             validarTexto(titulo, 150, 'El titulo'),
             validarTexto(subtitulo, 200, 'El subtitulo'),
             validarTexto(contexto, 2000, 'El contexto'),
-            validarTexto(contenido, 20000, 'El contenido'),
-            validarTexto(pregunta_final, 2000, 'La pregunta final'),
+            validarTexto(detalle, 20000, 'El detalle'),
+            validarTexto(reflexion, 2000, 'La reflexion'),
             validarEntero(orden, 'El orden'),
-            validarEntero(tiempo_min, 'El tiempo estimado'),
+            validarEntero(tiempo, 'El tiempo estimado'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
         const datos = {};
@@ -236,9 +236,9 @@ export async function handleCaso(request, env, session, id) {
         if (titulo !== undefined) datos.titulo = titulo;
         if (subtitulo !== undefined) datos.subtitulo = subtitulo;
         if (contexto !== undefined) datos.contexto = contexto;
-        if (contenido !== undefined) datos.contenido = contenido;
-        if (tiempo_min !== undefined) datos.tiempo_min = Number(tiempo_min);
-        if (pregunta_final !== undefined) datos.pregunta_final = pregunta_final;
+        if (detalle !== undefined) datos.detalle = detalle;
+        if (tiempo !== undefined) datos.tiempo = Number(tiempo);
+        if (reflexion !== undefined) datos.reflexion = reflexion;
         if (orden !== undefined) datos.orden = orden;
         if (activo !== undefined) datos.activo = activo ? 1 : 0;
         if (!Object.keys(datos).length) return err('Nada que actualizar');

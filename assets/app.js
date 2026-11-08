@@ -18,7 +18,7 @@ export function clearSession() {
 export function checkAuth() {
     const session = getSession();
     if (!session) { window.location.href = '/'; return null; }
-    if (session.primer_ingreso) { window.location.href = '/views/actualizar-contrasena/actualizar-contrasena.html'; return null; }
+    if (session.cambiar_contrasena) { window.location.href = '/views/actualizar-contrasena/actualizar-contrasena.html'; return null; }
     return session;
 }
 

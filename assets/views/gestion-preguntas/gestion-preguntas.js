@@ -28,7 +28,7 @@ function filtrarYRender() {
     if (!bloquesProyecto.has(p.bloque_id)) return false;
     if (bloqueF && String(p.bloque_id) !== bloqueF) return false;
     if (tipoF && p.tipo !== tipoF) return false;
-    if (q && !p.texto.toLowerCase().includes(q)) return false;
+    if (q && !p.pregunta.toLowerCase().includes(q)) return false;
     return true;
   });
   const bloquePorId = Object.fromEntries(bloques.map(b => [b.id, b.titulo]));
@@ -36,7 +36,7 @@ function filtrarYRender() {
     <tr>
       <td>${esc(bloquePorId[p.bloque_id] || '-')}</td>
       <td>${p.orden}</td>
-      <td style="max-width:320px;white-space:normal">${esc(p.texto)}</td>
+      <td style="max-width:320px;white-space:normal">${esc(p.pregunta)}</td>
       <td>${esc(tipoLabel(p.tipo))}</td>
       <td><span class="badge ${p.activo ? 'badge-success' : 'badge-danger'}">${p.activo ? 'Activo' : 'Inactivo'}</span></td>
       <td style="text-align:right">
@@ -44,7 +44,7 @@ function filtrarYRender() {
           <button class="btn-icon" title="Editar" onclick="editarPregunta(${p.id})">
             <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
           </button>
-          <button class="btn-icon danger" title="Eliminar" onclick="eliminarPregunta(${p.id},'${esc(p.texto.slice(0,40))}')">
+          <button class="btn-icon danger" title="Eliminar" onclick="eliminarPregunta(${p.id},'${esc(p.pregunta.slice(0,40))}')">
             <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6M9 6V4h6v2"/></svg>
           </button>
         </div>
@@ -206,11 +206,11 @@ document.getElementById('form-pregunta').addEventListener('submit', async e => {
   const id = document.getElementById('pregunta-id').value;
   const payload = {
     bloque_id: Number(document.getElementById('p-bloque').value),
-    texto: document.getElementById('p-texto').value,
+    pregunta: document.getElementById('p-texto').value,
     tipo,
     opciones,
-    respuesta_correcta: respuesta,
-    explicacion: document.getElementById('p-explicacion').value,
+    respuesta,
+    detalle: document.getElementById('p-explicacion').value,
     orden: Number(document.getElementById('p-orden').value) || 0,
     activo: document.getElementById('p-activo').checked,
   };
@@ -233,13 +233,13 @@ window.editarPregunta = async (id) => {
     document.getElementById('pregunta-id').value = p.id;
     document.getElementById('p-bloque').value = p.bloque_id;
     document.getElementById('p-tipo').value = p.tipo;
-    document.getElementById('p-texto').value = p.texto;
+    document.getElementById('p-texto').value = p.pregunta;
     document.getElementById('p-orden').value = p.orden;
-    document.getElementById('p-explicacion').value = p.explicacion || '';
+    document.getElementById('p-explicacion').value = p.detalle || '';
     document.getElementById('p-activo').checked = !!p.activo;
     opcionesActuales = Array.isArray(p.opciones) ? [...p.opciones] : [];
     renderOpciones();
-    setTimeout(() => { document.getElementById('p-respuesta').value = p.respuesta_correcta; }, 0);
+    setTimeout(() => { document.getElementById('p-respuesta').value = p.respuesta; }, 0);
     document.getElementById('modal-pregunta-titulo').textContent = 'Editar pregunta';
     document.getElementById('modal-pregunta').classList.remove('hidden');
     setTimeout(() => document.getElementById('p-texto').focus(), 50);
@@ -291,7 +291,7 @@ document.getElementById('btn-descargar-plantilla-preguntas').addEventListener('c
   try {
     await cargarXLSX_preg();
     const wb = XLSX.utils.book_new();
-    const encabezados = ['bloque', 'pregunta', 'tipo', 'opcion1', 'opcion2', 'opcion3', 'opcion4', 'respuesta_correcta', 'explicacion', 'orden'];
+    const encabezados = ['bloque', 'pregunta', 'tipo', 'opcion1', 'opcion2', 'opcion3', 'opcion4', 'respuesta', 'detalle', 'orden'];
     const ws = XLSX.utils.aoa_to_sheet([encabezados]);
     ws['!cols'] = [10, 34, 8, 16, 16, 16, 16, 18, 28, 8].map(w => ({ wch: w }));
     XLSX.utils.book_append_sheet(wb, ws, 'Preguntas');
@@ -336,7 +336,7 @@ document.getElementById('btn-validar-cargar-preguntas').addEventListener('click'
     const tipo = tipoRaw === '1' || tipoRaw === 'opcion_multiple' ? 'opcion_multiple'
       : tipoRaw === '2' || tipoRaw === 'verdadero_falso' ? 'verdadero_falso'
       : '';
-    const respNum = Number(fila.respuesta_correcta);
+    const respNum = Number(fila.respuesta);
     const op1 = String(fila.opcion1 ?? '').trim();
     const op2 = String(fila.opcion2 ?? '').trim();
     const op3 = String(fila.opcion3 ?? '').trim();
@@ -361,7 +361,7 @@ document.getElementById('btn-validar-cargar-preguntas').addEventListener('click'
       continue;
     }
     if (!Number.isInteger(respNum) || respNum < 1 || respNum > 4) {
-      errores.push({ fila: idx + 2, msg: 'respuesta_correcta debe ser un numero del 1 al 4' });
+      errores.push({ fila: idx + 2, msg: 'respuesta debe ser un numero del 1 al 4' });
       continue;
     }
     let opciones;
@@ -372,7 +372,7 @@ document.getElementById('btn-validar-cargar-preguntas').addEventListener('click'
       }
       opciones = [op1, op2, op3, op4].filter(Boolean);
       if (respNum > opciones.length) {
-        errores.push({ fila: idx + 2, msg: `respuesta_correcta (${respNum}) supera el numero de opciones (${opciones.length})` });
+        errores.push({ fila: idx + 2, msg: `respuesta (${respNum}) supera el numero de opciones (${opciones.length})` });
         continue;
       }
     } else {
@@ -385,11 +385,11 @@ document.getElementById('btn-validar-cargar-preguntas').addEventListener('click'
     try {
       await apiCall('POST', '/api/questions', {
         bloque_id: bloqueId,
-        texto,
+        pregunta: texto,
         tipo,
         opciones,
-        respuesta_correcta: String(respNum),
-        explicacion: String(fila.explicacion ?? '').trim(),
+        respuesta: String(respNum),
+        detalle: String(fila.detalle ?? '').trim(),
         orden: Number(fila.orden) || idx + 1,
       });
       insertadas++;

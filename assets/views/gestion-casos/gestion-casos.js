@@ -129,9 +129,9 @@ document.getElementById('form-caso').addEventListener('submit', async e => {
     titulo: document.getElementById('c-titulo').value,
     subtitulo: document.getElementById('c-subtitulo').value,
     contexto: document.getElementById('c-contexto').value,
-    contenido: document.getElementById('c-contenido').value,
-    pregunta_final: document.getElementById('c-pregunta-final').value,
-    tiempo_min: Number(document.getElementById('c-tiempo-min').value) || 0,
+    detalle: document.getElementById('c-contenido').value,
+    reflexion: document.getElementById('c-pregunta-final').value,
+    tiempo: Number(document.getElementById('c-tiempo-min').value) || 0,
     orden: Number(document.getElementById('c-orden').value) || 0,
     activo: document.getElementById('c-activo').checked,
   };
@@ -163,9 +163,9 @@ window.editarCaso = async (id) => {
     document.getElementById('c-titulo').value = c.titulo;
     document.getElementById('c-subtitulo').value = c.subtitulo || '';
     document.getElementById('c-contexto').value = c.contexto || '';
-    document.getElementById('c-contenido-editor').editor.loadHTML(c.contenido || '');
-    document.getElementById('c-pregunta-final').value = c.pregunta_final || '';
-    document.getElementById('c-tiempo-min').value = c.tiempo_min || 0;
+    document.getElementById('c-contenido-editor').editor.loadHTML(c.detalle || '');
+    document.getElementById('c-pregunta-final').value = c.reflexion || '';
+    document.getElementById('c-tiempo-min').value = c.tiempo || 0;
     document.getElementById('c-orden').value = c.orden;
     document.getElementById('c-activo').checked = !!c.activo;
     document.getElementById('modal-caso-titulo').textContent = 'Editar caso';
@@ -215,7 +215,7 @@ document.getElementById('btn-descargar-plantilla-casos').addEventListener('click
   try {
     await cargarXLSX_casos();
     const wb = XLSX.utils.book_new();
-    const encabezados = ['bloque_id', 'titulo', 'subtitulo', 'contexto', 'contenido', 'pregunta_final', 'tiempo_min', 'orden'];
+    const encabezados = ['bloque_id', 'titulo', 'subtitulo', 'contexto', 'detalle', 'reflexion', 'tiempo', 'orden'];
     const ws = XLSX.utils.aoa_to_sheet([encabezados]);
     ws['!cols'] = [10, 28, 22, 22, 30, 30, 12, 8].map(w => ({ wch: w }));
     XLSX.utils.book_append_sheet(wb, ws, 'Casos');
@@ -256,7 +256,7 @@ document.getElementById('btn-validar-cargar-casos').addEventListener('click', as
   const bloquesIds = new Set(bloques.map(b => b.id));
   for (const [idx, fila] of archivoMasivaCasos.entries()) {
     const titulo = String(fila.titulo ?? '').trim();
-    const contenido = String(fila.contenido ?? '').trim();
+    const detalle = String(fila.detalle ?? '').trim();
     const bloqueId = Number(fila.bloque_id);
     if (!titulo || !bloqueId) {
       errores.push({ fila: idx + 2, msg: 'bloque_id y titulo son requeridos' });
@@ -266,8 +266,8 @@ document.getElementById('btn-validar-cargar-casos').addEventListener('click', as
       errores.push({ fila: idx + 2, msg: `bloque_id ${bloqueId} no existe en la base de datos` });
       continue;
     }
-    if (!contenido) {
-      errores.push({ fila: idx + 2, msg: 'contenido es obligatorio' });
+    if (!detalle) {
+      errores.push({ fila: idx + 2, msg: 'detalle es obligatorio' });
       continue;
     }
     try {
@@ -276,9 +276,9 @@ document.getElementById('btn-validar-cargar-casos').addEventListener('click', as
         titulo,
         subtitulo: String(fila.subtitulo ?? '').trim(),
         contexto: String(fila.contexto ?? '').trim(),
-        contenido,
-        pregunta_final: String(fila.pregunta_final ?? '').trim(),
-        tiempo_min: Number(fila.tiempo_min) || 0,
+        detalle,
+        reflexion: String(fila.reflexion ?? '').trim(),
+        tiempo: Number(fila.tiempo) || 0,
         orden: Number(fila.orden) || idx + 1,
         activo: true,
       });

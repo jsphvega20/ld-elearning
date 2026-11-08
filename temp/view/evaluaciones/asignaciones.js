@@ -104,15 +104,15 @@ function renderCasos(casos) {
     div.innerHTML = `
       <h4>${esc(c.titulo)}</h4>
       <div class="caso-meta">
-        ${c.tiempo_min ? `<span><svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ${c.tiempo_min} min</span>` : ''}
+        ${c.tiempo ? `<span><svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ${c.tiempo} min</span>` : ''}
         ${respondido ? '<span style="color:#22c55e">&#10003; Respondido</span>' : ''}
       </div>
       ${c.descripcion ? `<p style="font-size:.85rem;color:var(--fg-muted);margin-bottom:12px">${esc(c.descripcion)}</p>` : ''}
-      <div class="caso-contenido">${sanitizarContenidoCaso(c.contenido)}</div>
-      ${c.pregunta_final ? renderPreguntaCaso(c, respondido) : ''}`;
+      <div class="caso-contenido">${sanitizarContenidoCaso(c.detalle)}</div>
+      ${c.reflexion ? renderPreguntaCaso(c, respondido) : ''}`;
     contenedor.appendChild(div);
 
-    if (c.pregunta_final && !respondido) {
+    if (c.reflexion && !respondido) {
       const btn = div.querySelector('.btn-responder-caso');
       if (btn) {
         btn.addEventListener('click', () => {
@@ -135,7 +135,7 @@ function renderPreguntaCaso(c, respondido) {
     </div>`;
   }
   return `<div class="caso-pregunta">
-    <p>${esc(c.pregunta_final)}</p>
+    <p>${esc(c.reflexion)}</p>
     <textarea id="resp-${c.id}" class="input" placeholder="Escribe tu respuesta..." rows="4" style="width:100%;resize:vertical"></textarea>
     <button class="btn btn-primary btn-responder-caso" style="margin-top:10px" data-caso="${c.id}">Guardar respuesta</button>
   </div>`;
@@ -161,7 +161,7 @@ function renderQuiz(preguntas, resultado) {
   preguntas.forEach((p, idx) => {
     const div = document.createElement('div');
     div.className = 'pregunta-item';
-    div.innerHTML = `<p class="texto">${idx+1}. ${esc(p.texto)}</p>
+    div.innerHTML = `<p class="texto">${idx+1}. ${esc(p.pregunta)}</p>
       <ul class="opciones-lista" data-pid="${p.id}">
         ${p.opciones.map(op => `
           <li>
@@ -202,11 +202,11 @@ function renderResultadoQuiz(preguntas, resultado, contenedor) {
     const correcto = r?.correcto;
     const div = document.createElement('div');
     div.className = 'pregunta-item';
-    div.innerHTML = `<p class="texto">${idx+1}. ${esc(p.texto)}</p>
+    div.innerHTML = `<p class="texto">${idx+1}. ${esc(p.pregunta)}</p>
       <ul class="opciones-lista">
         ${p.opciones.map(op => {
           const esRespuesta = r?.respuesta_dada === op;
-          const esCorrecta = p.respuesta_correcta === op;
+          const esCorrecta = p.respuesta === op;
           let cls = '';
           if (esRespuesta && correcto) cls = 'correcta';
           else if (esRespuesta && !correcto) cls = 'incorrecta';
@@ -215,8 +215,8 @@ function renderResultadoQuiz(preguntas, resultado, contenedor) {
         }).join('')}
       </ul>
       ${r ? `<div class="feedback ${correcto ? 'ok' : 'fail'}">
-        ${correcto ? '&#10003; Correcto' : '&#10007; Incorrecto &mdash; la respuesta correcta es: <strong>' + esc(p.respuesta_correcta) + '</strong>'}
-        ${p.explicacion ? '<br><span style="margin-top:4px;display:block;opacity:.85">' + esc(p.explicacion) + '</span>' : ''}
+        ${correcto ? '&#10003; Correcto' : '&#10007; Incorrecto &mdash; la respuesta correcta es: <strong>' + esc(p.respuesta) + '</strong>'}
+        ${p.detalle ? '<br><span style="margin-top:4px;display:block;opacity:.85">' + esc(p.detalle) + '</span>' : ''}
       </div>` : ''}`;
     contenedor.appendChild(div);
   });
