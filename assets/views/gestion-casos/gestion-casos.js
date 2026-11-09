@@ -7,21 +7,42 @@ if (!session) throw new Error('auth');
 initSidebar(session, logout);
 
 let casos = [], bloques = [], proyectos = [], bloquesCargados = false;
+let casoSeleccionadoId = null;
+
+function actualizarToolbar() {
+  const hay = casoSeleccionadoId != null;
+  document.getElementById('btn-editar-caso').classList.toggle('inactivo', !hay);
+  document.getElementById('btn-eliminar-caso').classList.toggle('inactivo', !hay);
+}
+
+function seleccionarFila(id) {
+  casoSeleccionadoId = casoSeleccionadoId === id ? null : id;
+  document.querySelectorAll('#tabla-casos tr').forEach(tr => {
+    tr.classList.toggle('fila-seleccionada', Number(tr.dataset.id) === casoSeleccionadoId);
+  });
+  actualizarToolbar();
+}
+window.seleccionarFilaCaso = seleccionarFila;
+
+function exigirSeleccion() {
+  if (casoSeleccionadoId == null) { showToast('Selecciona un caso en la tabla primero', 'error'); return null; }
+  return casos.find(c => c.id === casoSeleccionadoId) ?? null;
+}
 
 function proyectoSeleccionado() {
   const selF = document.getElementById('filtro-proyecto-caso');
   const id = selF.value;
   if (!id) return null;
   const p = proyectos.find(x => String(x.id) === String(id));
-  return p ? { id: p.id, nombre: p.titulo } : null;
+  return p ? { id: p.id, nombre: p.nombre } : null;
 }
 
 async function cargarProyectos() {
   const d = await apiCall('GET', '/api/projects');
-  proyectos = d.proyectos || d.projects || [];
+  proyectos = (d.proyectos || d.projects || []).filter(p => p.activo);
   const sel = document.getElementById('filtro-proyecto-caso');
   sel.innerHTML = '<option value="">Todos los proyectos</option>';
-  proyectos.forEach(p => { sel.innerHTML += `<option value="${p.id}">${esc(p.titulo)}</option>`; });
+  proyectos.forEach(p => { sel.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`; });
 }
 
 function actualizarFiltroBloque(proyectoId) {
@@ -44,7 +65,8 @@ function filtrarYRender() {
   const q = document.getElementById('busqueda-casos').value.toLowerCase();
   const bloqueF = document.getElementById('filtro-bloque-caso').value;
   if (!proy) {
-    document.getElementById('tabla-casos').innerHTML = '<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--fg-muted)">Selecciona un proyecto para ver los casos.</td></tr>';
+    document.getElementById('tabla-casos').innerHTML = '<tr><td colspan="5" style="text-align:center;padding:28px;color:var(--fg-muted)">Selecciona un proyecto para ver los casos.</td></tr>';
+    actualizarToolbar();
     return;
   }
   const bloquesProyecto = new Set(bloques.filter(b => String(b.proyecto_id) === String(proy.id)).map(b => b.id));
@@ -54,25 +76,20 @@ function filtrarYRender() {
     if (q && !c.titulo.toLowerCase().includes(q)) return false;
     return true;
   });
+
+  if (casoSeleccionadoId != null && !lista.some(c => c.id === casoSeleccionadoId)) casoSeleccionadoId = null;
+
   const bloquePorId = Object.fromEntries(bloques.map(b => [b.id, b.titulo]));
   document.getElementById('tabla-casos').innerHTML = lista.map(c => `
-    <tr>
+    <tr class="fila-seleccionable${c.id === casoSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${c.id}" onclick="seleccionarFilaCaso(${c.id})">
       <td>${esc(bloquePorId[c.bloque_id] || '-')}</td>
       <td>${c.orden}</td>
       <td><strong>${esc(c.titulo)}</strong></td>
       <td style="color:var(--fg-muted)">${esc(c.contexto || '-')}</td>
       <td><span class="badge ${c.activo ? 'badge-success' : 'badge-danger'}">${c.activo ? 'Activo' : 'Inactivo'}</span></td>
-      <td style="text-align:right">
-        <div style="display:inline-flex;gap:6px">
-          <button class="btn-icon" title="Editar" onclick="editarCaso(${c.id})">
-            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-          </button>
-          <button class="btn-icon danger" title="Eliminar" onclick="eliminarCaso(${c.id},'${esc(c.titulo)}')">
-            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6M9 6V4h6v2"/></svg>
-          </button>
-        </div>
-      </td>
     </tr>`).join('');
+
+  actualizarToolbar();
 }
 
 async function cargarBloques() {
@@ -115,7 +132,17 @@ document.getElementById('btn-nuevo-caso').addEventListener('click', async () => 
   document.getElementById('modal-caso').classList.remove('hidden');
   setTimeout(() => document.getElementById('c-titulo').focus(), 50);
 });
-document.getElementById('btn-cancelar-caso').addEventListener('click', () => document.getElementById('modal-caso').classList.add('hidden'));
+document.getElementById('btn-cerrar-caso').addEventListener('click', () => document.getElementById('modal-caso').classList.add('hidden'));
+
+document.getElementById('btn-editar-caso').addEventListener('click', () => {
+  const c = exigirSeleccion();
+  if (c) editarCaso(c.id);
+});
+
+document.getElementById('btn-eliminar-caso').addEventListener('click', () => {
+  const c = exigirSeleccion();
+  if (c) eliminarCaso(c.id, c.titulo);
+});
 
 document.getElementById('form-caso').addEventListener('submit', async e => {
   e.preventDefault();
@@ -151,7 +178,7 @@ document.getElementById('form-caso').addEventListener('submit', async e => {
   } catch (err) { showToast(err.message, 'error'); }
 });
 
-window.editarCaso = async (id) => {
+async function editarCaso(id) {
   try {
     await cargarBloques();
     const c = casos.find(x => x.id === id);
@@ -172,14 +199,18 @@ window.editarCaso = async (id) => {
     document.getElementById('modal-caso').classList.remove('hidden');
     setTimeout(() => document.getElementById('c-titulo').focus(), 50);
   } catch (err) { showToast(err.message, 'error'); }
-};
+}
 
-window.eliminarCaso = (id, titulo) => {
+function eliminarCaso(id, titulo) {
   showConfirm(`Eliminar caso "${titulo}"?`, async () => {
-    try { await apiCall('DELETE', `/api/casos/${id}`); showToast('Caso eliminado', 'ok'); cargarCasos(); }
-    catch (err) { showToast(err.message, 'error'); }
+    try {
+      await apiCall('DELETE', `/api/casos/${id}`);
+      showToast('Caso eliminado', 'ok');
+      casoSeleccionadoId = null;
+      cargarCasos();
+    } catch (err) { showToast(err.message, 'error'); }
   }, 'Eliminar');
-};
+}
 
 cargarCasos();
 

@@ -7,13 +7,35 @@ if (!session) throw new Error('auth');
 initSidebar(session, logout);
 
 let bloques = [], proyectos = [], proyectosCargados = false, modalProyectoId = 0, masivaProyectoId = 0;
+let bloqueSeleccionadoId = null;
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function actualizarToolbar() {
+  const hay = bloqueSeleccionadoId != null;
+  document.getElementById('btn-editar-bloque').classList.toggle('inactivo', !hay);
+  document.getElementById('btn-eliminar-bloque').classList.toggle('inactivo', !hay);
+}
+
+function seleccionarFila(id) {
+  bloqueSeleccionadoId = bloqueSeleccionadoId === id ? null : id;
+  document.querySelectorAll('#tabla-contenido tr').forEach(tr => {
+    tr.classList.toggle('fila-seleccionada', Number(tr.dataset.id) === bloqueSeleccionadoId);
+  });
+  actualizarToolbar();
+}
+window.seleccionarFilaBloque = seleccionarFila;
+
+function exigirSeleccion() {
+  if (bloqueSeleccionadoId == null) { showToast('Selecciona un bloque en la tabla primero', 'error'); return null; }
+  return bloques.find(b => b.id === bloqueSeleccionadoId) ?? null;
+}
 
 function filtrarYRender() {
   const proyF = document.getElementById('filtro-proyecto-contenido').value;
   const tbody = document.getElementById('tabla-contenido');
   if (!proyF) {
-    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--fg-muted)">Selecciona un proyecto para ver sus bloques</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--fg-muted)">Selecciona un proyecto para ver sus bloques</td></tr>';
+    actualizarToolbar();
     return;
   }
   const q = document.getElementById('busqueda-contenido').value.toLowerCase();
@@ -22,26 +44,21 @@ function filtrarYRender() {
     if (q && !b.titulo.toLowerCase().includes(q)) return false;
     return true;
   });
+
+  if (bloqueSeleccionadoId != null && !lista.some(b => b.id === bloqueSeleccionadoId)) bloqueSeleccionadoId = null;
+
   tbody.innerHTML = lista.length ? lista.map(b => `
-    <tr>
+    <tr class="fila-seleccionable${b.id === bloqueSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${b.id}" onclick="seleccionarFilaBloque(${b.id})">
       <td style="color:var(--fg-muted);font-size:.85rem">${b.id}</td>
       <td style="text-align:center;color:var(--fg-muted)">${b.orden ?? 0}</td>
       <td><strong>${esc(b.titulo)}</strong></td>
       <td>${esc(b.proyecto_nombre || '-')}</td>
       <td style="color:var(--fg-muted)">${esc(b.descripcion || '-')}</td>
-      <td><span class="badge ${b.activo ? 'badge-success' : 'badge-danger'}">${b.activo ? 'Activo' : 'Inactivo'}</span></td>
-      <td style="text-align:right">
-        <div style="display:inline-flex;gap:6px">
-          <button class="btn-icon" title="Editar" onclick="editarBloque(${b.id})">
-            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-          </button>
-          <button class="btn-icon danger" title="Eliminar" onclick="eliminarBloque(${b.id},'${esc(b.titulo)}')">
-            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6M9 6V4h6v2"/></svg>
-          </button>
-        </div>
-      </td>
+      <td><span class="badge badge-neutral">${b.activo ? 'Activo' : 'Inactivo'}</span></td>
     </tr>`).join('')
-    : '<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--fg-muted)">No hay bloques para este proyecto</td></tr>';
+    : '<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--fg-muted)">No hay bloques para este proyecto</td></tr>';
+
+  actualizarToolbar();
 }
 
 async function cargarProyectos() {
@@ -82,6 +99,10 @@ document.getElementById('filtro-proyecto-contenido').addEventListener('change', 
   filtrarYRender();
 });
 
+document.getElementById('b-activo').addEventListener('change', e => {
+  document.getElementById('b-activo-texto').textContent = e.target.checked ? 'Activo' : 'Inactivo';
+});
+
 document.getElementById('btn-nuevo-bloque').addEventListener('click', async () => {
   await cargarProyectos();
   const proy = proyectoSeleccionado();
@@ -89,12 +110,23 @@ document.getElementById('btn-nuevo-bloque').addEventListener('click', async () =
   document.getElementById('bloque-id').value = '';
   document.getElementById('form-bloque').reset();
   document.getElementById('b-activo').checked = true;
+  document.getElementById('b-activo-texto').textContent = 'Activo';
   modalProyectoId = proy.id;
   document.getElementById('modal-bloque-titulo').textContent = `Nuevo bloque - ${proy.nombre}`;
   document.getElementById('modal-bloque').classList.remove('hidden');
   setTimeout(() => document.getElementById('b-titulo').focus(), 50);
 });
-document.getElementById('btn-cancelar-bloque').addEventListener('click', () => document.getElementById('modal-bloque').classList.add('hidden'));
+document.getElementById('btn-cerrar-bloque').addEventListener('click', () => document.getElementById('modal-bloque').classList.add('hidden'));
+
+document.getElementById('btn-editar-bloque').addEventListener('click', () => {
+  const b = exigirSeleccion();
+  if (b) editarBloque(b.id);
+});
+
+document.getElementById('btn-eliminar-bloque').addEventListener('click', () => {
+  const b = exigirSeleccion();
+  if (b) eliminarBloque(b.id, b.titulo);
+});
 
 document.getElementById('form-bloque').addEventListener('submit', async e => {
   e.preventDefault();
@@ -115,7 +147,7 @@ document.getElementById('form-bloque').addEventListener('submit', async e => {
   } catch (err) { showToast(err.message, 'error'); }
 });
 
-window.editarBloque = async (id) => {
+async function editarBloque(id) {
   try {
     await cargarProyectos();
     const b = bloques.find(x => x.id === id);
@@ -126,18 +158,23 @@ window.editarBloque = async (id) => {
     document.getElementById('b-descripcion').value = b.descripcion || '';
     document.getElementById('b-orden').value = b.orden ?? 0;
     document.getElementById('b-activo').checked = !!b.activo;
+    document.getElementById('b-activo-texto').textContent = b.activo ? 'Activo' : 'Inactivo';
     document.getElementById('modal-bloque-titulo').textContent = `Editar bloque - ${b.proyecto_nombre || ''}`;
     document.getElementById('modal-bloque').classList.remove('hidden');
     setTimeout(() => document.getElementById('b-titulo').focus(), 50);
   } catch (err) { showToast(err.message, 'error'); }
-};
+}
 
-window.eliminarBloque = (id, titulo) => {
+function eliminarBloque(id, titulo) {
   showConfirm(`Eliminar bloque "${titulo}"?`, async () => {
-    try { await apiCall('DELETE', `/api/blocks/${id}`); showToast('Bloque eliminado', 'ok'); cargarContenido(); }
-    catch (err) { showToast(err.message, 'error'); }
+    try {
+      await apiCall('DELETE', `/api/blocks/${id}`);
+      showToast('Bloque eliminado', 'ok');
+      bloqueSeleccionadoId = null;
+      cargarContenido();
+    } catch (err) { showToast(err.message, 'error'); }
   }, 'Eliminar');
-};
+}
 
 cargarContenido();
 

@@ -7,17 +7,39 @@ if (!session) throw new Error('auth');
 initSidebar(session, logout);
 
 let preguntas = [], bloques = [], bloquesCargados = false, proyectos = [], proyectosCargados = false;
+let preguntaSeleccionadaId = null;
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
 function tipoLabel(t) {
   return t === 'verdadero_falso' ? 'Verdadero / Falso' : 'Opción múltiple';
 }
 
+function actualizarToolbar() {
+  const hay = preguntaSeleccionadaId != null;
+  document.getElementById('btn-editar-pregunta').classList.toggle('inactivo', !hay);
+  document.getElementById('btn-eliminar-pregunta').classList.toggle('inactivo', !hay);
+}
+
+function seleccionarFila(id) {
+  preguntaSeleccionadaId = preguntaSeleccionadaId === id ? null : id;
+  document.querySelectorAll('#tabla-preguntas tr').forEach(tr => {
+    tr.classList.toggle('fila-seleccionada', Number(tr.dataset.id) === preguntaSeleccionadaId);
+  });
+  actualizarToolbar();
+}
+window.seleccionarFilaPregunta = seleccionarFila;
+
+function exigirSeleccion() {
+  if (preguntaSeleccionadaId == null) { showToast('Selecciona una pregunta en la tabla primero', 'error'); return null; }
+  return preguntas.find(p => p.id === preguntaSeleccionadaId) ?? null;
+}
+
 function filtrarYRender() {
   const proyF = document.getElementById('filtro-proyecto-preguntas').value;
   const tbody = document.getElementById('tabla-preguntas');
   if (!proyF) {
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--fg-muted)">Selecciona un proyecto para ver sus preguntas</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--fg-muted)">Selecciona un proyecto para ver sus preguntas</td></tr>';
+    actualizarToolbar();
     return;
   }
   const bloquesProyecto = new Set(bloques.filter(b => String(b.proyecto_id) === proyF).map(b => b.id));
@@ -31,26 +53,21 @@ function filtrarYRender() {
     if (q && !p.pregunta.toLowerCase().includes(q)) return false;
     return true;
   });
+
+  if (preguntaSeleccionadaId != null && !lista.some(p => p.id === preguntaSeleccionadaId)) preguntaSeleccionadaId = null;
+
   const bloquePorId = Object.fromEntries(bloques.map(b => [b.id, b.titulo]));
   tbody.innerHTML = lista.length ? lista.map(p => `
-    <tr>
+    <tr class="fila-seleccionable${p.id === preguntaSeleccionadaId ? ' fila-seleccionada' : ''}" data-id="${p.id}" onclick="seleccionarFilaPregunta(${p.id})">
       <td>${esc(bloquePorId[p.bloque_id] || '-')}</td>
       <td>${p.orden}</td>
       <td style="max-width:320px;white-space:normal">${esc(p.pregunta)}</td>
       <td>${esc(tipoLabel(p.tipo))}</td>
-      <td><span class="badge ${p.activo ? 'badge-success' : 'badge-danger'}">${p.activo ? 'Activo' : 'Inactivo'}</span></td>
-      <td style="text-align:right">
-        <div style="display:inline-flex;gap:6px">
-          <button class="btn-icon" title="Editar" onclick="editarPregunta(${p.id})">
-            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-          </button>
-          <button class="btn-icon danger" title="Eliminar" onclick="eliminarPregunta(${p.id},'${esc(p.pregunta.slice(0,40))}')">
-            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6M9 6V4h6v2"/></svg>
-          </button>
-        </div>
-      </td>
+      <td><span class="badge badge-neutral">${p.activo ? 'Activo' : 'Inactivo'}</span></td>
     </tr>`).join('')
-    : '<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--fg-muted)">No hay preguntas para este proyecto</td></tr>';
+    : '<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--fg-muted)">No hay preguntas para este proyecto</td></tr>';
+
+  actualizarToolbar();
 }
 
 async function cargarBloques() {
@@ -68,14 +85,15 @@ async function cargarProyectos() {
     const d = await apiCall('GET', '/api/projects');
     proyectos = d.proyectos;
     proyectosCargados = true;
+    const activos = proyectos.filter(p => p.activo);
     selF.innerHTML = '<option value="">Seleccione...</option>';
-    proyectos.forEach(p => {
+    activos.forEach(p => {
       selF.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`;
     });
-    if (valorAnterior && proyectos.some(p => String(p.id) === valorAnterior)) {
+    if (valorAnterior && activos.some(p => String(p.id) === valorAnterior)) {
       selF.value = valorAnterior;
-    } else if (proyectos.length === 1) {
-      selF.value = String(proyectos[0].id);
+    } else if (activos.length === 1) {
+      selF.value = String(activos[0].id);
     }
   }
 }
@@ -118,63 +136,61 @@ document.getElementById('filtro-bloque').addEventListener('change', filtrarYRend
 document.getElementById('filtro-tipo').addEventListener('change', filtrarYRender);
 
 let opcionesActuales = [];
-
-function actualizarSelectRespuesta() {
-  const tipo = document.getElementById('p-tipo').value;
-  const sel = document.getElementById('p-respuesta');
-  sel.innerHTML = '';
-  if (tipo === 'verdadero_falso') {
-    sel.innerHTML = '<option value="verdadero">Verdadero</option><option value="falso">Falso</option>';
-  } else {
-    opcionesActuales.forEach((op, i) => {
-      const opt = document.createElement('option');
-      opt.value = op;
-      opt.textContent = op || `Opción ${i+1}`;
-      sel.appendChild(opt);
-    });
-  }
-}
+let respuestaCorrectaIdx = null;
 
 function renderOpciones() {
   const tipo = document.getElementById('p-tipo').value;
   const seccion = document.getElementById('seccion-opciones');
+  const seccionVf = document.getElementById('seccion-respuesta-vf');
   const list = document.getElementById('opciones-list');
   seccion.style.display = tipo === 'verdadero_falso' ? 'none' : '';
+  seccionVf.style.display = tipo === 'verdadero_falso' ? '' : 'none';
   list.innerHTML = '';
   opcionesActuales.forEach((op, i) => {
     const row = document.createElement('div');
     row.className = 'opcion-row';
     row.innerHTML = `<input type="text" value="${esc(op)}" placeholder="Opción ${i+1}" data-idx="${i}">
-      <button type="button" data-idx="${i}" class="btn-quitar-op">x</button>`;
+      <button type="button" data-idx="${i}" class="btn-marcar-correcta${i === respuestaCorrectaIdx ? ' activa' : ''}" title="Marcar como correcta">✓</button>
+      <button type="button" data-idx="${i}" class="btn-quitar-op" title="Quitar opción">x</button>`;
     list.appendChild(row);
   });
   list.querySelectorAll('input').forEach(inp => {
     inp.addEventListener('input', () => {
       opcionesActuales[Number(inp.dataset.idx)] = inp.value;
-      actualizarSelectRespuesta();
+    });
+  });
+  list.querySelectorAll('.btn-marcar-correcta').forEach(btn => {
+    btn.addEventListener('click', () => {
+      respuestaCorrectaIdx = Number(btn.dataset.idx);
+      renderOpciones();
     });
   });
   list.querySelectorAll('.btn-quitar-op').forEach(btn => {
     btn.addEventListener('click', () => {
-      opcionesActuales.splice(Number(btn.dataset.idx), 1);
+      const idx = Number(btn.dataset.idx);
+      opcionesActuales.splice(idx, 1);
+      if (respuestaCorrectaIdx === idx) respuestaCorrectaIdx = null;
+      else if (respuestaCorrectaIdx != null && respuestaCorrectaIdx > idx) respuestaCorrectaIdx--;
       renderOpciones();
-      actualizarSelectRespuesta();
     });
   });
   const btnAdd = document.getElementById('btn-add-opcion');
   btnAdd.disabled = opcionesActuales.length >= 4;
   btnAdd.title = opcionesActuales.length >= 4 ? 'Máximo 4 opciones' : 'Agregar opción';
-  actualizarSelectRespuesta();
 }
 
 document.getElementById('p-tipo').addEventListener('change', () => {
+  respuestaCorrectaIdx = null;
   renderOpciones();
-  actualizarSelectRespuesta();
 });
 document.getElementById('btn-add-opcion').addEventListener('click', () => {
   if (opcionesActuales.length >= 4) return;
   opcionesActuales.push('');
   renderOpciones();
+});
+
+document.getElementById('p-activo').addEventListener('change', e => {
+  document.getElementById('p-activo-texto').textContent = e.target.checked ? 'Activo' : 'Inactivo';
 });
 
 document.getElementById('btn-nueva-pregunta').addEventListener('click', async () => {
@@ -184,25 +200,44 @@ document.getElementById('btn-nueva-pregunta').addEventListener('click', async ()
   document.getElementById('pregunta-id').value = '';
   document.getElementById('form-pregunta').reset();
   document.getElementById('p-activo').checked = true;
+  document.getElementById('p-activo-texto').textContent = 'Activo';
   document.getElementById('p-tipo').value = 'opcion_multiple';
+  document.getElementById('p-respuesta').value = '1';
   opcionesActuales = ['', ''];
+  respuestaCorrectaIdx = null;
   renderOpciones();
   poblarBloquesModal(proy.id);
   document.getElementById('modal-pregunta-titulo').textContent = `Nueva pregunta - ${proy.nombre}`;
   document.getElementById('modal-pregunta').classList.remove('hidden');
   setTimeout(() => document.getElementById('p-texto').focus(), 50);
 });
-document.getElementById('btn-cancelar-pregunta').addEventListener('click', () => document.getElementById('modal-pregunta').classList.add('hidden'));
+document.getElementById('btn-cerrar-pregunta').addEventListener('click', () => document.getElementById('modal-pregunta').classList.add('hidden'));
+
+document.getElementById('btn-editar-pregunta').addEventListener('click', () => {
+  const p = exigirSeleccion();
+  if (p) editarPregunta(p.id);
+});
+
+document.getElementById('btn-eliminar-pregunta').addEventListener('click', () => {
+  const p = exigirSeleccion();
+  if (p) eliminarPregunta(p.id, p.pregunta.slice(0, 40));
+});
 
 document.getElementById('form-pregunta').addEventListener('submit', async e => {
   e.preventDefault();
   const tipo = document.getElementById('p-tipo').value;
-  const opciones = tipo === 'verdadero_falso' ? ['verdadero', 'falso'] : opcionesActuales.filter(o => o.trim());
-  if (tipo === 'opcion_multiple' && opciones.length < 2) {
-    showToast('Debe agregar al menos dos opciones', 'error'); return;
+  let opciones, respuesta;
+  if (tipo === 'verdadero_falso') {
+    opciones = ['verdadero', 'falso'];
+    respuesta = document.getElementById('p-respuesta').value;
+  } else {
+    const conIndice = opcionesActuales.map((o, i) => ({ texto: o, i })).filter(x => x.texto.trim());
+    opciones = conIndice.map(x => x.texto);
+    if (opciones.length < 2) { showToast('Debe agregar al menos dos opciones', 'error'); return; }
+    const posicion = respuestaCorrectaIdx == null ? -1 : conIndice.findIndex(x => x.i === respuestaCorrectaIdx);
+    if (posicion === -1) { showToast('Marca cuál opción es la correcta', 'error'); return; }
+    respuesta = String(posicion + 1);
   }
-  const respuesta = document.getElementById('p-respuesta').value;
-  if (!respuesta) { showToast('Seleccione la respuesta correcta', 'error'); return; }
   const id = document.getElementById('pregunta-id').value;
   const payload = {
     bloque_id: Number(document.getElementById('p-bloque').value),
@@ -224,7 +259,7 @@ document.getElementById('form-pregunta').addEventListener('submit', async e => {
   } catch (err) { showToast(err.message, 'error'); }
 });
 
-window.editarPregunta = async (id) => {
+async function editarPregunta(id) {
   try {
     const p = preguntas.find(x => x.id === id);
     if (!p) return;
@@ -237,21 +272,27 @@ window.editarPregunta = async (id) => {
     document.getElementById('p-orden').value = p.orden;
     document.getElementById('p-explicacion').value = p.detalle || '';
     document.getElementById('p-activo').checked = !!p.activo;
+    document.getElementById('p-activo-texto').textContent = p.activo ? 'Activo' : 'Inactivo';
     opcionesActuales = Array.isArray(p.opciones) ? [...p.opciones] : [];
+    respuestaCorrectaIdx = p.tipo === 'verdadero_falso' ? null : Number(p.respuesta) - 1;
     renderOpciones();
-    setTimeout(() => { document.getElementById('p-respuesta').value = p.respuesta; }, 0);
+    if (p.tipo === 'verdadero_falso') document.getElementById('p-respuesta').value = String(p.respuesta);
     document.getElementById('modal-pregunta-titulo').textContent = 'Editar pregunta';
     document.getElementById('modal-pregunta').classList.remove('hidden');
     setTimeout(() => document.getElementById('p-texto').focus(), 50);
   } catch (err) { showToast(err.message, 'error'); }
-};
+}
 
-window.eliminarPregunta = (id, texto) => {
+function eliminarPregunta(id, texto) {
   showConfirm(`Eliminar la pregunta "${texto}..."?`, async () => {
-    try { await apiCall('DELETE', `/api/questions/${id}`); showToast('Pregunta eliminada', 'ok'); cargarPreguntas(); }
-    catch (err) { showToast(err.message, 'error'); }
+    try {
+      await apiCall('DELETE', `/api/questions/${id}`);
+      showToast('Pregunta eliminada', 'ok');
+      preguntaSeleccionadaId = null;
+      cargarPreguntas();
+    } catch (err) { showToast(err.message, 'error'); }
   }, 'Eliminar');
-};
+}
 
 cargarPreguntas();
 

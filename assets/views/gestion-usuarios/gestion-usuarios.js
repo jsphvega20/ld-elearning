@@ -12,6 +12,27 @@ function displayRol(n) { return n === 'admin' ? 'Administrador' : (n ?? '-'); }
 let usuarios = [];
 let rolesDisponibles = [];
 let proyectosDisponibles = [];
+let usuarioSeleccionadoId = null;
+
+function actualizarToolbar() {
+  const hay = usuarioSeleccionadoId != null;
+  document.getElementById('btn-editar-usuario').classList.toggle('inactivo', !hay);
+  document.getElementById('btn-eliminar-usuario').classList.toggle('inactivo', !hay);
+}
+
+function seleccionarFila(id) {
+  usuarioSeleccionadoId = usuarioSeleccionadoId === id ? null : id;
+  document.querySelectorAll('#tabla-usuarios tr').forEach(tr => {
+    tr.classList.toggle('fila-seleccionada', Number(tr.dataset.id) === usuarioSeleccionadoId);
+  });
+  actualizarToolbar();
+}
+window.seleccionarFilaUsuario = seleccionarFila;
+
+function exigirSeleccion() {
+  if (usuarioSeleccionadoId == null) { showToast('Selecciona un usuario en la tabla primero', 'error'); return null; }
+  return usuarios.find(u => u.id === usuarioSeleccionadoId) ?? null;
+}
 
 async function cargarFiltros() {
   try {
@@ -86,25 +107,19 @@ function filtrarYRender() {
     return true;
   });
 
+  if (usuarioSeleccionadoId != null && !lista.some(u => u.id === usuarioSeleccionadoId)) usuarioSeleccionadoId = null;
+
   document.getElementById('tabla-usuarios').innerHTML = lista.map(u => `
-    <tr>
+    <tr class="fila-seleccionable${u.id === usuarioSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${u.id}" onclick="seleccionarFilaUsuario(${u.id})">
       <td><strong>${esc((u.nombre ?? '') + (u.apellido ? ' ' + u.apellido : ''))}</strong></td>
       <td><span style="font-size:.8rem;color:var(--fg-muted)">${esc(u.login ?? '-')}</span></td>
       <td>${esc(u.correo ?? '-')}</td>
       <td>${esc(displayRol(u.rol))}</td>
       <td>${esc(u.proyecto_nombre || '-')}</td>
-      <td><span class="badge ${u.activo ? 'badge-success' : 'badge-danger'}">${u.activo ? 'Activo' : 'Inactivo'}</span></td>
-      <td style="white-space:nowrap;text-align:right">
-        <div style="display:inline-flex;gap:6px">
-          <button class="btn-icon" title="Editar" onclick="editarUsuario(${u.id})">
-            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-          </button>
-          <button class="btn-icon danger" title="Eliminar" onclick="eliminarUsuario(${u.id},'${esc((u.nombre ?? '') + (u.apellido ? ' ' + u.apellido : ''))}')">
-            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
-          </button>
-        </div>
-      </td>
+      <td><span class="badge badge-neutral">${u.activo ? 'Activo' : 'Inactivo'}</span></td>
     </tr>`).join('');
+
+  actualizarToolbar();
 }
 
 async function cargarUsuarios() {
@@ -133,18 +148,33 @@ function limpiarErrores() {
   document.getElementById('u-login-error').classList.add('hidden');
 }
 
+document.getElementById('u-activo').addEventListener('change', e => {
+  document.getElementById('u-activo-texto').textContent = e.target.checked ? 'Activo' : 'Inactivo';
+});
+
 document.getElementById('btn-nuevo-usuario').addEventListener('click', () => {
   document.getElementById('usu-id').value = '';
   document.getElementById('form-usuario').reset();
   document.getElementById('u-activo').checked = true;
+  document.getElementById('u-activo-texto').textContent = 'Activo';
   poblarSelectRol();
   poblarSelectProyecto();
   actualizarEstadoProyecto(false);
   abrirModal(false);
 });
 
-document.getElementById('btn-cancelar-usuario').addEventListener('click', () => {
+document.getElementById('btn-cerrar-usuario').addEventListener('click', () => {
   document.getElementById('modal-usuario').classList.add('hidden');
+});
+
+document.getElementById('btn-editar-usuario').addEventListener('click', () => {
+  const u = exigirSeleccion();
+  if (u) editarUsuario(u.id);
+});
+
+document.getElementById('btn-eliminar-usuario').addEventListener('click', () => {
+  const u = exigirSeleccion();
+  if (u) eliminarUsuario(u.id, (u.nombre ?? '') + (u.apellido ? ' ' + u.apellido : ''));
 });
 
 async function validarDuplicados(correo, login, idActual) {
@@ -199,7 +229,7 @@ document.getElementById('form-usuario').addEventListener('submit', async e => {
   finally { btn.disabled = false; }
 });
 
-window.editarUsuario = (id) => {
+function editarUsuario(id) {
   const u = usuarios.find(x => x.id === id);
   if (!u) return;
   poblarSelectRol();
@@ -213,18 +243,20 @@ window.editarUsuario = (id) => {
   actualizarEstadoProyecto(false);
   document.getElementById('u-proyecto').value = u.proyecto_id ?? '';
   document.getElementById('u-activo').checked = !!u.activo;
+  document.getElementById('u-activo-texto').textContent = u.activo ? 'Activo' : 'Inactivo';
   abrirModal(true);
-};
+}
 
-window.eliminarUsuario = (id, nombre) => {
+function eliminarUsuario(id, nombre) {
   showConfirm(`Eliminar el usuario "${nombre}"? Esta accion no se puede deshacer.`, async () => {
     try {
       await apiCall('DELETE', `/api/users/${id}`);
       showToast('Usuario eliminado', 'ok');
+      usuarioSeleccionadoId = null;
       cargarUsuarios();
     } catch (err) { showToast(err.message, 'error'); }
   }, 'Eliminar');
-};
+}
 
 let archivoMasivaData = null;
 

@@ -10,6 +10,26 @@ function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt
 
 let roles = [];
 let opcionesAsig = {};
+let rolSeleccionadoId = null;
+
+function actualizarToolbar() {
+  const hay = rolSeleccionadoId != null;
+  document.getElementById('btn-editar-rol').classList.toggle('inactivo', !hay);
+  document.getElementById('btn-eliminar-rol').classList.toggle('inactivo', !hay);
+}
+
+function seleccionarFila(id) {
+  rolSeleccionadoId = rolSeleccionadoId === id ? null : id;
+  document.querySelectorAll('#tabla-roles tr').forEach(tr => {
+    tr.classList.toggle('fila-seleccionada', Number(tr.dataset.id) === rolSeleccionadoId);
+  });
+  actualizarToolbar();
+}
+
+function exigirSeleccion() {
+  if (rolSeleccionadoId == null) { showToast('Selecciona un rol en la tabla primero', 'error'); return null; }
+  return roles.find(r => r.id === rolSeleccionadoId) ?? null;
+}
 
 async function cargarFiltroOpciones() {
   try {
@@ -40,27 +60,25 @@ function filtrarYRender() {
     return true;
   });
 
+  if (rolSeleccionadoId != null && !lista.some(r => r.id === rolSeleccionadoId)) rolSeleccionadoId = null;
+
   document.getElementById('tabla-roles').innerHTML = lista.map(r => `
-    <tr>
+    <tr class="fila-seleccionable${r.id === rolSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${r.id}" onclick="seleccionarFilaRol(${r.id})">
       <td style="color:var(--fg-muted);font-size:.85rem">${r.id}</td>
       <td><strong>${esc(r.nombre)}</strong></td>
       <td>${r.requiere_proyecto ? 'Si' : 'No'}</td>
-      <td><span class="badge ${r.activo ? 'badge-success' : 'badge-danger'}">${r.activo ? 'Activo' : 'Inactivo'}</span></td>
-      <td style="white-space:nowrap;text-align:right">
-        <div style="display:inline-flex;gap:6px">
-          <button class="btn-icon" title="Opciones de menu" onclick="abrirOpciones(${r.id},'${esc(r.nombre)}')">
-            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-          </button>
-          <button class="btn-icon" title="Editar" onclick="editarRol(${r.id})">
-            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-          </button>
-          <button class="btn-icon danger" title="Eliminar" onclick="eliminarRol(${r.id},'${esc(r.nombre)}')">
-            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
-          </button>
-        </div>
+      <td><span class="badge badge-neutral">${r.activo ? 'Activo' : 'Inactivo'}</span></td>
+      <td style="text-align:right">
+        <button class="btn-icon" title="Opciones de menu" onclick="event.stopPropagation(); abrirOpciones(${r.id},'${esc(r.nombre)}')">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        </button>
       </td>
     </tr>`).join('');
+
+  actualizarToolbar();
 }
+
+window.seleccionarFilaRol = seleccionarFila;
 
 async function cargarRoles() {
   try {
@@ -80,17 +98,44 @@ document.getElementById('busqueda-rol').addEventListener('input', filtrarYRender
 document.getElementById('filtro-activo-rol').addEventListener('change', filtrarYRender);
 document.getElementById('filtro-opciones-rol').addEventListener('change', filtrarYRender);
 
+document.getElementById('r-activo').addEventListener('change', e => {
+  document.getElementById('r-activo-texto').textContent = e.target.checked ? 'Activo' : 'Inactivo';
+});
+document.getElementById('r-req-proyecto').addEventListener('change', e => {
+  document.getElementById('r-req-proyecto-texto').textContent = e.target.checked ? 'Si requiere' : 'No requiere';
+});
+
 document.getElementById('btn-nuevo-rol').addEventListener('click', () => {
   document.getElementById('rol-id').value = '';
   document.getElementById('form-rol').reset();
   document.getElementById('r-activo').checked = true;
+  document.getElementById('r-activo-texto').textContent = 'Activo';
   document.getElementById('r-req-proyecto').checked = true;
+  document.getElementById('r-req-proyecto-texto').textContent = 'Si requiere';
+  document.getElementById('btn-opciones-rol-modal').classList.add('inactivo');
   document.getElementById('modal-rol-titulo').textContent = 'Nuevo rol';
   document.getElementById('modal-rol').classList.remove('hidden');
   setTimeout(() => document.getElementById('r-nombre').focus(), 50);
 });
 
-document.getElementById('btn-cancelar-rol').addEventListener('click', () => document.getElementById('modal-rol').classList.add('hidden'));
+document.getElementById('btn-cerrar-rol').addEventListener('click', () => document.getElementById('modal-rol').classList.add('hidden'));
+
+document.getElementById('btn-opciones-rol-modal').addEventListener('click', () => {
+  const id = document.getElementById('rol-id').value;
+  if (!id) { showToast('Guarda el rol primero para asignarle opciones de menú', 'error'); return; }
+  const nombre = document.getElementById('r-nombre').value;
+  abrirOpciones(Number(id), nombre);
+});
+
+document.getElementById('btn-editar-rol').addEventListener('click', () => {
+  const r = exigirSeleccion();
+  if (r) editarRol(r.id);
+});
+
+document.getElementById('btn-eliminar-rol').addEventListener('click', () => {
+  const r = exigirSeleccion();
+  if (r) eliminarRol(r.id, r.nombre);
+});
 
 document.getElementById('form-rol').addEventListener('submit', async e => {
   e.preventDefault();
@@ -101,35 +146,46 @@ document.getElementById('form-rol').addEventListener('submit', async e => {
     requiere_proyecto: document.getElementById('r-req-proyecto').checked,
   };
   try {
-    if (id) await apiCall('PUT', `/api/roles/${id}`, payload);
-    else await apiCall('POST', '/api/roles', payload);
-    document.getElementById('modal-rol').classList.add('hidden');
-    showToast(id ? 'Rol actualizado' : 'Rol creado', 'ok');
+    if (id) {
+      await apiCall('PUT', `/api/roles/${id}`, payload);
+      document.getElementById('modal-rol').classList.add('hidden');
+      showToast('Rol actualizado', 'ok');
+    } else {
+      const r = await apiCall('POST', '/api/roles', payload);
+      document.getElementById('rol-id').value = r.id;
+      document.getElementById('modal-rol-titulo').textContent = 'Editar rol';
+      document.getElementById('btn-opciones-rol-modal').classList.remove('inactivo');
+      showToast('Rol creado', 'ok');
+    }
     cargarRoles();
   } catch (err) { showToast(err.message, 'error'); }
 });
 
-window.editarRol = (id) => {
+function editarRol(id) {
   const r = roles.find(x => x.id === id);
   if (!r) return;
   document.getElementById('rol-id').value = r.id;
   document.getElementById('r-nombre').value = r.nombre;
   document.getElementById('r-activo').checked = !!r.activo;
+  document.getElementById('r-activo-texto').textContent = r.activo ? 'Activo' : 'Inactivo';
   document.getElementById('r-req-proyecto').checked = !!r.requiere_proyecto;
+  document.getElementById('r-req-proyecto-texto').textContent = r.requiere_proyecto ? 'Si requiere' : 'No requiere';
+  document.getElementById('btn-opciones-rol-modal').classList.remove('inactivo');
   document.getElementById('modal-rol-titulo').textContent = 'Editar rol';
   document.getElementById('modal-rol').classList.remove('hidden');
   setTimeout(() => document.getElementById('r-nombre').focus(), 50);
-};
+}
 
-window.eliminarRol = (id, nombre) => {
+function eliminarRol(id, nombre) {
   showConfirm(`Eliminar el rol "${nombre}"? Los usuarios asignados no se veran afectados.`, async () => {
     try {
       await apiCall('DELETE', `/api/roles/${id}`);
       showToast('Rol eliminado', 'ok');
+      rolSeleccionadoId = null;
       cargarRoles();
     } catch (err) { showToast(err.message, 'error'); }
   }, 'Eliminar');
-};
+}
 
 let rolOpcionesActivo = null;
 let originalAsig = new Set();

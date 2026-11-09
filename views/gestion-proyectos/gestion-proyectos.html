@@ -32,8 +32,11 @@
 <div class="main-wrap">
   <header class="topbar"><h1>Proyectos</h1></header>
   <div class="content">
-    <div class="table-actions">
-      <input type="search" id="busqueda-proyectos" placeholder="Buscar por nombre o descripción..." title="Buscar por nombre o descripción" class="flex-1">
+    <div class="filtros-box">
+      <div class="filter-group flex-1">
+        <label>Buscar</label>
+        <input type="search" id="busqueda-proyectos" placeholder="Buscar por nombre o descripción..." title="Buscar por nombre o descripción">
+      </div>
       <div class="filter-group">
         <label>Estado</label>
         <select class="filter max-w-110" id="filtro-activo-proyecto" title="Filtrar por estado activo/inactivo">
@@ -42,13 +45,21 @@
           <option value="0">Inactivos</option>
         </select>
       </div>
+    </div>
+    <div class="toolbar-acciones">
       <button class="btn-icon btn-icon-lg btn-icon-primary" id="btn-nuevo-proyecto" title="Nuevo proyecto">
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <button class="btn-icon btn-icon-lg inactivo" id="btn-editar-proyecto" title="Editar">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      </button>
+      <button class="btn-icon btn-icon-lg danger inactivo" id="btn-eliminar-proyecto" title="Eliminar">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
       </button>
     </div>
     <div class="card">
       <div class="table-wrap"><table>
-        <thead><tr><th class="w-48">ID</th><th>Nombre</th><th>Descripción</th><th>Estado</th><th class="text-right">Acciones</th></tr></thead>
+        <thead><tr><th class="w-48">ID</th><th>Nombre</th><th>Descripción</th><th>Estado</th></tr></thead>
         <tbody id="tabla-proyectos"></tbody>
       </table></div>
     </div>
@@ -58,15 +69,24 @@
 <!-- Modal proyecto -->
 <div class="modal-overlay hidden" id="modal-proyecto">
   <div class="modal">
-    <h3 id="modal-proyecto-titulo">Nuevo proyecto</h3>
+    <div class="modal-head">
+      <h3 id="modal-proyecto-titulo">Nuevo proyecto</h3>
+      <button type="button" class="btn-icon" id="btn-cerrar-proyecto" title="Cerrar">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
     <form id="form-proyecto">
       <input type="hidden" id="proyecto-id">
       <div class="form-group"><label>Nombre <span class="text-danger">*</span></label><input type="text" id="p-nombre" required></div>
       <div class="form-group"><label>Descripción</label><textarea id="p-descripcion" rows="3"></textarea></div>
-      <div class="form-group"><label class="status-toggle"><input type="checkbox" id="p-activo" checked><span class="toggle-track"></span>Activo</label></div>
+      <div class="form-group">
+        <label>Activo</label>
+        <label class="status-toggle"><input type="checkbox" id="p-activo" checked><span class="toggle-track"></span><span id="p-activo-texto">Activo</span></label>
+      </div>
       <div class="modal-actions">
-        <button type="button" class="btn btn-secondary" id="btn-cancelar-proyecto">Cancelar</button>
-        <button type="submit" class="btn btn-primary">Guardar</button>
+        <button type="submit" class="btn-icon btn-icon-lg btn-icon-primary" id="btn-guardar-proyecto" title="Guardar">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </button>
       </div>
     </form>
   </div>
