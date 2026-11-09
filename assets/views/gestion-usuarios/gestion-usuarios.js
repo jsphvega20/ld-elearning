@@ -32,7 +32,7 @@ function seleccionarFila(id) {
 window.seleccionarFilaUsuario = seleccionarFila;
 
 function exigirSeleccion() {
-  if (usuarioSeleccionadoId == null) { showToast('Selecciona un usuario en la tabla primero', 'error'); return null; }
+  if (usuarioSeleccionadoId == null) { showToast('Selecciona un usuario en la tabla primero', 'warn'); return null; }
   return usuarios.find(u => u.id === usuarioSeleccionadoId) ?? null;
 }
 
@@ -234,9 +234,9 @@ document.getElementById('form-usuario').addEventListener('submit', async e => {
     if (id) await apiCall('PUT', `/api/users/${id}`, payload);
     else await apiCall('POST', '/api/users', payload);
     document.getElementById('modal-usuario').classList.add('hidden');
-    showToast(id ? 'Usuario actualizado' : 'Usuario creado', 'ok');
+    showToast(id ? 'El usuario se actualizó correctamente' : 'El usuario se creó correctamente', 'ok');
     cargarUsuarios();
-  } catch (err) { showToast(err.message, 'error'); }
+  } catch (err) { showToast(err.message, 'warn'); }
   finally { btn.disabled = false; }
 });
 
@@ -262,7 +262,7 @@ function eliminarUsuario(id, nombre) {
   showConfirm(`¿Eliminar el usuario "${nombre}"? Esta acción no se puede deshacer.`, async () => {
     try {
       await apiCall('DELETE', `/api/users/${id}`);
-      showToast('Usuario eliminado', 'ok');
+      showToast('El usuario se eliminó correctamente', 'ok');
       usuarioSeleccionadoId = null;
       cargarUsuarios();
     } catch (err) { showToast(err.message, 'error'); }
@@ -455,7 +455,7 @@ document.getElementById('btn-validar-cargar-usuarios').addEventListener('click',
         <svg width="40" height="40" fill="none" stroke="var(--success,#28a745)" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/></svg>
         <p style="font-size:.95rem;font-weight:600;color:var(--success,#28a745);margin:0">${insertados} usuario(s) creados correctamente</p>
       </div>`;
-    showToast(`${insertados} usuario(s) creados`, 'ok');
+    showToast(`${insertados} usuario(s) creado(s) correctamente`, 'ok');
     cargarUsuarios();
     btn.disabled = false;
   }

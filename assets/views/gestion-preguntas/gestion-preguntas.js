@@ -34,7 +34,7 @@ function seleccionarFila(id) {
 window.seleccionarFilaPregunta = seleccionarFila;
 
 function exigirSeleccion() {
-  if (preguntaSeleccionadaId == null) { showToast('Selecciona una pregunta en la tabla primero', 'error'); return null; }
+  if (preguntaSeleccionadaId == null) { showToast('Selecciona una pregunta en la tabla primero', 'warn'); return null; }
   return preguntas.find(p => p.id === preguntaSeleccionadaId) ?? null;
 }
 
@@ -215,7 +215,7 @@ document.getElementById('p-respuesta-vf').addEventListener('change', e => {
 document.getElementById('btn-nueva-pregunta').addEventListener('click', async () => {
   const proyF = document.getElementById('filtro-proyecto-preguntas').value;
   const proy = proyectos.find(p => String(p.id) === proyF);
-  if (!proy) { showToast('Selecciona un proyecto antes de agregar una pregunta', 'error'); return; }
+  if (!proy) { showToast('Selecciona un proyecto antes de agregar una pregunta', 'warn'); return; }
   document.getElementById('pregunta-id').value = '';
   document.getElementById('form-pregunta').reset();
   document.getElementById('p-activo').checked = true;
@@ -255,15 +255,15 @@ document.getElementById('form-pregunta').addEventListener('submit', async e => {
   } else if (tipo === 'estrella') {
     const etiquetaMin = document.getElementById('p-etiqueta-min').value.trim();
     const etiquetaMax = document.getElementById('p-etiqueta-max').value.trim();
-    if (!etiquetaMin || !etiquetaMax) { showToast('Las etiquetas de 1 y 5 estrellas son obligatorias', 'error'); return; }
+    if (!etiquetaMin || !etiquetaMax) { showToast('Las etiquetas de 1 y 5 estrellas son obligatorias', 'warn'); return; }
     opciones = [etiquetaMin, etiquetaMax];
     respuesta = '0';
   } else {
     const conIndice = opcionesActuales.map((o, i) => ({ texto: o, i })).filter(x => x.texto.trim());
     opciones = conIndice.map(x => x.texto);
-    if (opciones.length < 2) { showToast('Debe agregar al menos dos opciones', 'error'); return; }
+    if (opciones.length < 2) { showToast('Debe agregar al menos dos opciones', 'warn'); return; }
     const posicion = respuestaCorrectaIdx == null ? -1 : conIndice.findIndex(x => x.i === respuestaCorrectaIdx);
-    if (posicion === -1) { showToast('Marca cuál opción es la correcta', 'error'); return; }
+    if (posicion === -1) { showToast('Marca cuál opción es la correcta', 'warn'); return; }
     respuesta = String(posicion + 1);
   }
   const id = document.getElementById('pregunta-id').value;
@@ -281,10 +281,10 @@ document.getElementById('form-pregunta').addEventListener('submit', async e => {
     if (id) await apiCall('PUT', `/api/questions/${id}`, payload);
     else await apiCall('POST', '/api/questions', payload);
     document.getElementById('modal-pregunta').classList.add('hidden');
-    showToast(id ? 'Pregunta actualizada' : 'Pregunta creada', 'ok');
+    showToast(id ? 'La pregunta se actualizó correctamente' : 'La pregunta se creó correctamente', 'ok');
     bloquesCargados = false;
     cargarPreguntas();
-  } catch (err) { showToast(err.message, 'error'); }
+  } catch (err) { showToast(err.message, 'warn'); }
 });
 
 async function editarPregunta(id) {
@@ -323,7 +323,7 @@ function eliminarPregunta(id, texto) {
   showConfirm(`¿Eliminar la pregunta "${texto}..."?`, async () => {
     try {
       await apiCall('DELETE', `/api/questions/${id}`);
-      showToast('Pregunta eliminada', 'ok');
+      showToast('La pregunta se eliminó correctamente', 'ok');
       preguntaSeleccionadaId = null;
       cargarPreguntas();
     } catch (err) { showToast(err.message, 'error'); }
@@ -426,7 +426,7 @@ document.querySelectorAll('input[name="masiva-tipo-preg-radio"]').forEach(radio 
 
 document.getElementById('btn-carga-masiva-pregunta').addEventListener('click', () => {
   if (!document.getElementById('filtro-proyecto-preguntas').value) {
-    showToast('Selecciona un proyecto antes de abrir la carga masiva', 'error');
+    showToast('Selecciona un proyecto antes de abrir la carga masiva', 'warn');
     return;
   }
   archivoMasivaPreguntas = null;

@@ -27,7 +27,7 @@ function seleccionarFila(id) {
 window.seleccionarFilaCaso = seleccionarFila;
 
 function exigirSeleccion() {
-  if (casoSeleccionadoId == null) { showToast('Selecciona un caso en la tabla primero', 'error'); return null; }
+  if (casoSeleccionadoId == null) { showToast('Selecciona un caso en la tabla primero', 'warn'); return null; }
   return casos.find(c => c.id === casoSeleccionadoId) ?? null;
 }
 
@@ -136,7 +136,7 @@ document.getElementById('filtro-proyecto-caso').addEventListener('change', async
 
 document.getElementById('btn-nuevo-caso').addEventListener('click', async () => {
   const proy = proyectoSeleccionado();
-  if (!proy) { showToast('Selecciona un proyecto primero.', 'error'); return; }
+  if (!proy) { showToast('Selecciona un proyecto primero.', 'warn'); return; }
   await cargarBloques();
   document.getElementById('caso-id').value = '';
   document.getElementById('form-caso').reset();
@@ -165,7 +165,7 @@ document.getElementById('form-caso').addEventListener('submit', async e => {
   const id = document.getElementById('caso-id').value;
   const contenidoEditor = document.getElementById('c-contenido-editor');
   if (contenidoEditor.editor.getDocument().isEmpty()) {
-    showToast('El contenido es obligatorio.', 'error'); return;
+    showToast('El contenido es obligatorio.', 'warn'); return;
   }
   const payload = {
     bloque_id: Number(document.getElementById('c-bloque').value) || undefined,
@@ -183,7 +183,7 @@ document.getElementById('form-caso').addEventListener('submit', async e => {
     else await apiCall('POST', '/api/casos', payload);
     document.getElementById('modal-caso').classList.add('hidden');
     document.getElementById('c-contenido-editor').editor.loadHTML('');
-    showToast(id ? 'Caso actualizado' : 'Caso creado', 'ok');
+    showToast(id ? 'El caso se actualizó correctamente' : 'El caso se creó correctamente', 'ok');
     bloquesCargados = false;
     (async () => {
   await cargarProyectos();
@@ -191,7 +191,7 @@ document.getElementById('form-caso').addEventListener('submit', async e => {
   actualizarFiltroBloque(null);
   await cargarCasos();
 })();
-  } catch (err) { showToast(err.message, 'error'); }
+  } catch (err) { showToast(err.message, 'warn'); }
 });
 
 async function editarCaso(id) {
@@ -222,7 +222,7 @@ function eliminarCaso(id, titulo) {
   showConfirm(`¿Eliminar caso "${titulo}"?`, async () => {
     try {
       await apiCall('DELETE', `/api/casos/${id}`);
-      showToast('Caso eliminado', 'ok');
+      showToast('El caso se eliminó correctamente', 'ok');
       casoSeleccionadoId = null;
       cargarCasos();
     } catch (err) { showToast(err.message, 'error'); }
@@ -246,7 +246,7 @@ async function cargarXLSX_casos() {
 
 document.getElementById('btn-carga-masiva-caso').addEventListener('click', async () => {
   const proy = proyectoSeleccionado();
-  if (!proy) { showToast('Selecciona un proyecto primero.', 'error'); return; }
+  if (!proy) { showToast('Selecciona un proyecto primero.', 'warn'); return; }
   archivoMasivaCasos = null;
   document.getElementById('nombre-archivo-casos-masiva').textContent = 'Ninguno seleccionado';
   document.getElementById('btn-validar-cargar-casos').disabled = true;

@@ -28,7 +28,7 @@ function seleccionarFila(id) {
 window.seleccionarFilaBloque = seleccionarFila;
 
 function exigirSeleccion() {
-  if (bloqueSeleccionadoId == null) { showToast('Selecciona un bloque en la tabla primero', 'error'); return null; }
+  if (bloqueSeleccionadoId == null) { showToast('Selecciona un bloque en la tabla primero', 'warn'); return null; }
   return bloques.find(b => b.id === bloqueSeleccionadoId) ?? null;
 }
 
@@ -115,7 +115,7 @@ document.getElementById('b-activo').addEventListener('change', e => {
 document.getElementById('btn-nuevo-bloque').addEventListener('click', async () => {
   await cargarProyectos();
   const proy = proyectoSeleccionado();
-  if (!proy) { showToast('Selecciona un proyecto antes de agregar un bloque', 'error'); return; }
+  if (!proy) { showToast('Selecciona un proyecto antes de agregar un bloque', 'warn'); return; }
   document.getElementById('bloque-id').value = '';
   document.getElementById('form-bloque').reset();
   document.getElementById('b-activo').checked = true;
@@ -151,9 +151,9 @@ document.getElementById('form-bloque').addEventListener('submit', async e => {
     if (id) await apiCall('PUT', `/api/blocks/${id}`, payload);
     else await apiCall('POST', '/api/blocks', payload);
     document.getElementById('modal-bloque').classList.add('hidden');
-    showToast(id ? 'Bloque actualizado' : 'Bloque creado', 'ok');
+    showToast(id ? 'El bloque se actualizó correctamente' : 'El bloque se creó correctamente', 'ok');
     cargarContenido();
-  } catch (err) { showToast(err.message, 'error'); }
+  } catch (err) { showToast(err.message, 'warn'); }
 });
 
 async function editarBloque(id) {
@@ -178,7 +178,7 @@ function eliminarBloque(id, titulo) {
   showConfirm(`¿Eliminar bloque "${titulo}"?`, async () => {
     try {
       await apiCall('DELETE', `/api/blocks/${id}`);
-      showToast('Bloque eliminado', 'ok');
+      showToast('El bloque se eliminó correctamente', 'ok');
       bloqueSeleccionadoId = null;
       cargarContenido();
     } catch (err) { showToast(err.message, 'error'); }
@@ -203,7 +203,7 @@ function cargarXLSX_contenido() {
 document.getElementById('btn-carga-masiva-contenido').addEventListener('click', async () => {
   await cargarProyectos();
   const proy = proyectoSeleccionado();
-  if (!proy) { showToast('Selecciona un proyecto antes de realizar una carga masiva', 'error'); return; }
+  if (!proy) { showToast('Selecciona un proyecto antes de realizar una carga masiva', 'warn'); return; }
   archivoMasivoContenido = null;
   filasMasivasContenido = [];
   document.getElementById('input-file-contenido').value = '';
@@ -291,9 +291,9 @@ function mostrarResultadoMasivoContenido(filas, panel) {
 }
 
 document.getElementById('btn-validar-contenido').addEventListener('click', async () => {
-  if (!masivaProyectoId) { showToast('Selecciona un proyecto antes de cargar', 'error'); return; }
+  if (!masivaProyectoId) { showToast('Selecciona un proyecto antes de cargar', 'warn'); return; }
   const validas = filasMasivasContenido.filter(f => !f._error);
-  if (!validas.length) { showToast('No hay filas válidas para cargar', 'error'); return; }
+  if (!validas.length) { showToast('No hay filas válidas para cargar', 'warn'); return; }
   const btn = document.getElementById('btn-validar-contenido');
   const panel = document.getElementById('panel-resultado-masiva-contenido');
   btn.disabled = true;
@@ -327,7 +327,7 @@ document.getElementById('btn-validar-contenido').addEventListener('click', async
         <svg width="40" height="40" fill="none" stroke="var(--success,#28a745)" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/></svg>
         <p style="font-size:.95rem;font-weight:600;color:var(--success,#28a745);margin:0">${insertados} bloque(s) creado(s) correctamente</p>
       </div>`;
-    showToast(`${insertados} bloque(s) creados`, 'ok');
+    showToast(`${insertados} bloque(s) creado(s) correctamente`, 'ok');
     cargarContenido();
   }
 });

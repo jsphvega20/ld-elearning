@@ -12,6 +12,7 @@
   --navy-light: #132240;
   --bg: #f4f6f9;
   --surface: #ffffff;
+  --surface-2: #eef1f7;
   --border: #dce1ea;
   --fg: #1a2035;
   --fg-muted: #5a6580;
@@ -33,6 +34,7 @@
   :root:not([data-theme="light"]) {
     --bg: #0f1623;
     --surface: #1a2235;
+    --surface-2: #242e47;
     --border: #2a3550;
     --fg: #e8ecf4;
     --fg-muted: #8a96b0;
@@ -46,6 +48,7 @@
 :root[data-theme="dark"] {
   --bg: #0f1623;
   --surface: #1a2235;
+  --surface-2: #242e47;
   --border: #2a3550;
   --fg: #e8ecf4;
   --fg-muted: #8a96b0;
@@ -176,6 +179,7 @@ h1,h2,h3,h4 { font-family: 'Poppins', sans-serif; }
 
 /* Checkbox padre de un árbol de opciones (modal roles) */
 .parent-check-label { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--surface-2); font-weight: 600; cursor: pointer; border-bottom: 1px solid var(--border); }
+.parent-check-label span { font-size: .875rem; color: var(--fg); }
 
 /* Filtros de tabla */
 .table-actions { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 14px; flex-wrap: wrap; }

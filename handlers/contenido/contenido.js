@@ -174,7 +174,7 @@ export async function handleQuestion(request, env, session, id) {
 
 export async function handleCasos(request, env, session) {
     if (request.method === 'GET') {
-        if (!session.userId) return err('No autorizado', 401);
+        if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         const url = new URL(request.url);
         const bloqueId = url.searchParams.get('bloque_id');
         const consulta = new ConsultaSQL(env.DB, 'bloque_caso c')

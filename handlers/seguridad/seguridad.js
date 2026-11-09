@@ -4,7 +4,7 @@ import { ConsultaSQL, insertar, actualizar, eliminarDonde, transaccion, expresio
 
 export async function handleOpciones(request, env, session) {
     if (request.method === 'GET') {
-        if (!session.userId) return err('No autorizado', 401);
+        if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         const rows = await new ConsultaSQL(env.DB, 'seguridad_menu')
             .columnas('id', 'padre_id', 'nombre', 'icono', 'ruta', 'orden', 'activo')
             .ordenarPor('orden, nombre')
@@ -13,7 +13,7 @@ export async function handleOpciones(request, env, session) {
     }
 
     if (request.method === 'POST') {
-        if (!session.userId) return err('No autorizado', 401);
+        if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         const body = await request.json().catch(() => ({}));
         const { padre_id = null, nombre, icono = '', ruta = '', orden = 0 } = body;
         if (!nombre) return err('El nombre es requerido');
@@ -28,7 +28,7 @@ export async function handleOpciones(request, env, session) {
 }
 
 export async function handleOpcion(request, env, session, id) {
-    if (!session.userId) return err('No autorizado', 401);
+    if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
 
     if (request.method === 'PUT') {
         const body = await request.json().catch(() => ({}));

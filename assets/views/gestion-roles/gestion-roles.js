@@ -28,7 +28,7 @@ function seleccionarFila(id) {
 }
 
 function exigirSeleccion() {
-  if (rolSeleccionadoId == null) { showToast('Selecciona un rol en la tabla primero', 'error'); return null; }
+  if (rolSeleccionadoId == null) { showToast('Selecciona un rol en la tabla primero', 'warn'); return null; }
   return roles.find(r => r.id === rolSeleccionadoId) ?? null;
 }
 
@@ -97,7 +97,7 @@ document.getElementById('btn-cerrar-rol').addEventListener('click', () => docume
 
 document.getElementById('btn-opciones-rol-modal').addEventListener('click', () => {
   const id = document.getElementById('rol-id').value;
-  if (!id) { showToast('Guarda el rol primero para asignarle opciones de menú', 'error'); return; }
+  if (!id) { showToast('Guarda el rol primero para asignarle opciones de menú', 'warn'); return; }
   const nombre = document.getElementById('r-nombre').value;
   abrirOpciones(Number(id), nombre);
 });
@@ -124,16 +124,16 @@ document.getElementById('form-rol').addEventListener('submit', async e => {
     if (id) {
       await apiCall('PUT', `/api/roles/${id}`, payload);
       document.getElementById('modal-rol').classList.add('hidden');
-      showToast('Rol actualizado', 'ok');
+      showToast('El rol se actualizó correctamente', 'ok');
     } else {
       const r = await apiCall('POST', '/api/roles', payload);
       document.getElementById('rol-id').value = r.id;
       document.getElementById('modal-rol-titulo').textContent = 'Editar rol';
       document.getElementById('btn-opciones-rol-modal').classList.remove('inactivo');
-      showToast('Rol creado', 'ok');
+      showToast('El rol se creó correctamente', 'ok');
     }
     cargarRoles();
-  } catch (err) { showToast(err.message, 'error'); }
+  } catch (err) { showToast(err.message, 'warn'); }
 });
 
 function editarRol(id) {
@@ -155,7 +155,7 @@ function eliminarRol(id, nombre) {
   showConfirm(`¿Eliminar el rol "${nombre}"? Los usuarios asignados no se verán afectados.`, async () => {
     try {
       await apiCall('DELETE', `/api/roles/${id}`);
-      showToast('Rol eliminado', 'ok');
+      showToast('El rol se eliminó correctamente', 'ok');
       rolSeleccionadoId = null;
       cargarRoles();
     } catch (err) { showToast(err.message, 'error'); }
@@ -184,7 +184,7 @@ document.getElementById('btn-guardar-opciones').addEventListener('click', async 
       ...toAdd.map(id => apiCall('POST', '/api/opciones-x-rol', { rol_id: rolOpcionesActivo, opcion_id: id })),
       ...toRemove.map(id => apiCall('DELETE', '/api/opciones-x-rol', { rol_id: rolOpcionesActivo, opcion_id: id })),
     ]);
-    showToast('Opciones guardadas', 'ok');
+    showToast('Las opciones se guardaron correctamente', 'ok');
     cerrarModalOpciones();
   } catch (err) { showToast(err.message, 'error'); }
   finally { btn.disabled = false; }

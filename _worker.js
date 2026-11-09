@@ -68,9 +68,9 @@ export default {
         let token = null;
         if (!PUBLIC_PATHS.includes(path)) {
             token = tokenFromRequest(request);
-            if (!token) return err('No autorizado', 401);
+            if (!token) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
             session = await getSession(env.SESSIONS, token);
-            if (!session) return err('No autorizado', 401);
+            if (!session) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         }
 
         try {

@@ -104,7 +104,7 @@ document.getElementById('form-proyecto').addEventListener('submit', async e => {
     if (id) await apiCall('PUT', `/api/projects/${id}`, payload);
     else await apiCall('POST', '/api/projects', payload);
     document.getElementById('modal-proyecto').classList.add('hidden');
-    showToast(id ? 'Proyecto actualizado' : 'Proyecto creado', 'ok');
+    showToast(id ? 'El proyecto se actualizó correctamente' : 'El proyecto se creó correctamente', 'ok');
     cargarProyectos();
   } catch (err) { showToast(err.message, 'warn'); }
 });
@@ -126,7 +126,7 @@ function eliminarProyecto(id, nombre) {
   showConfirm(`¿Eliminar proyecto "${nombre}"?`, async () => {
     try {
       await apiCall('DELETE', `/api/projects/${id}`);
-      showToast('Proyecto eliminado', 'ok');
+      showToast('El proyecto se eliminó correctamente', 'ok');
       proyectoSeleccionadoId = null;
       cargarProyectos();
     } catch (err) { showToast(err.message, 'error'); }

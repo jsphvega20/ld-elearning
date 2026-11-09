@@ -81,7 +81,7 @@
         </button>
       </div>
     </div>
-    <form id="form-rol">
+    <form id="form-rol" novalidate>
       <input type="hidden" id="rol-id">
       <div class="form-group">
         <label>Nombre <span class="text-danger">*</span></label>
@@ -97,10 +97,15 @@
           <label class="status-toggle"><input type="checkbox" id="r-req-proyecto" checked><span class="toggle-track"></span><span id="r-req-proyecto-texto">Si requiere</span></label>
         </div>
       </div>
-      <div class="modal-actions">
-        <button type="button" class="btn-icon btn-icon-lg inactivo" id="btn-opciones-rol-modal" title="Opciones de menú">
-          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-        </button>
+      <div class="form-group flex gap-12">
+        <div class="flex-1">
+          <div class="flex gap-10" style="align-items:center">
+            <button type="button" class="btn-icon btn-icon-lg inactivo" id="btn-opciones-rol-modal" title="Opciones de menú">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            </button>
+            <span>Opciones de menú</span>
+          </div>
+        </div>
       </div>
     </form>
   </div>
@@ -109,17 +114,18 @@
 <!-- Modal opciones x rol -->
 <div class="modal-overlay hidden" id="modal-opciones">
   <div class="modal modal-w-520">
-    <div class="mb-16">
-      <h3 class="m-0" id="modal-opciones-titulo">Opciones de menú</h3>
+    <div class="modal-head">
+      <h3 id="modal-opciones-titulo">Opciones de menú</h3>
+      <div class="flex gap-6">
+        <button type="button" class="btn-icon btn-icon-primary" id="btn-guardar-opciones" title="Guardar">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </button>
+        <button type="button" class="btn-icon" id="btn-cancelar-opciones" title="Cerrar">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
     </div>
     <div id="lista-opciones" class="lista-scroll"></div>
-    <div class="modal-actions">
-      <button class="btn btn-secondary" id="btn-cancelar-opciones">Cancelar</button>
-      <button class="btn btn-primary" id="btn-guardar-opciones">
-        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-        Guardar
-      </button>
-    </div>
   </div>
 </div>
 

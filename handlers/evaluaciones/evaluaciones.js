@@ -90,7 +90,7 @@ export async function handleProgress(request, env, session) {
 
 export async function handleAsignaciones(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
-    if (!session.userId) return err('No autorizado', 401);
+    if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
 
     const usuario = await new ConsultaSQL(env.DB, 'seguridad_usuario')
         .columnas('proyecto_id').condicion('id = ?', session.userId).obtenerUno();
@@ -116,7 +116,7 @@ export async function handleAsignaciones(request, env, session) {
 
 export async function handleAsignacionDetalle(request, env, session, bloqueId) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
-    if (!session.userId) return err('No autorizado', 401);
+    if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
 
     const bloque = await new ConsultaSQL(env.DB, 'bloque')
         .columnas('id', 'titulo', 'descripcion').condicion('id = ?', bloqueId).condicion('activo = 1').obtenerUno();
@@ -191,7 +191,7 @@ export async function handleAsignacionDetalle(request, env, session, bloqueId) {
 }
 
 export async function handleCasoRespuesta(request, env, session) {
-    if (!session.userId) return err('No autorizado', 401);
+    if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
 
     const url = new URL(request.url);
     const casoId = url.searchParams.get('caso_id') ? Number(url.searchParams.get('caso_id')) : null;
@@ -223,7 +223,7 @@ export async function handleCasoRespuesta(request, env, session) {
 }
 
 export async function handleQuizSubmit(request, env, session) {
-    if (!session.userId) return err('No autorizado', 401);
+    if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
 
     const url = new URL(request.url);
     const bloqueId = url.searchParams.get('bloque_id') ? Number(url.searchParams.get('bloque_id')) : null;

@@ -57,7 +57,7 @@ export async function handleRol(request, env, session, id) {
             await actualizar(env.DB, 'seguridad_rol', id, datos);
             return ok({ message: 'Rol actualizado' });
         } catch (e) {
-            if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('Nombre de rol ya existe', 409);
+            if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('Ya existe un rol con ese nombre', 409);
             throw e;
         }
     }
