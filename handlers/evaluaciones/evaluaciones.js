@@ -58,7 +58,7 @@ export async function handleProgress(request, env, session) {
     if (request.method === 'POST') {
         const body = await request.json().catch(() => ({}));
         const { pregunta_id, respuesta } = body;
-        if (!pregunta_id || respuesta === undefined) return err('pregunta_id y respuesta son requeridos');
+        if (!pregunta_id || respuesta === undefined) return err('La pregunta y la respuesta son obligatorias');
 
         const pregunta = await new ConsultaSQL(env.DB, 'bloque_pregunta')
             .columnas('respuesta').condicion('id = ?', Number(pregunta_id)).condicion('activo = 1').obtenerUno();
@@ -197,7 +197,7 @@ export async function handleCasoRespuesta(request, env, session) {
     const casoId = url.searchParams.get('caso_id') ? Number(url.searchParams.get('caso_id')) : null;
 
     if (request.method === 'GET') {
-        if (!casoId) return err('caso_id es requerido');
+        if (!casoId) return err('El caso es obligatorio');
         const row = await new ConsultaSQL(env.DB, 'X_bloque_caso_respuesta')
             .columnas('respuesta', 'creado_en')
             .condicion('usuario_id = ?', session.userId).condicion('caso_id = ?', casoId)
@@ -208,7 +208,7 @@ export async function handleCasoRespuesta(request, env, session) {
     if (request.method === 'POST') {
         const body = await request.json().catch(() => ({}));
         const { caso_id, respuesta } = body;
-        if (!caso_id || !respuesta) return err('caso_id y respuesta son requeridos');
+        if (!caso_id || !respuesta) return err('El caso y la respuesta son obligatorios');
         const existing = await new ConsultaSQL(env.DB, 'X_bloque_caso_respuesta')
             .columnas('id').condicion('usuario_id = ?', session.userId).condicion('caso_id = ?', Number(caso_id))
             .obtenerUno();
@@ -229,7 +229,7 @@ export async function handleQuizSubmit(request, env, session) {
     const bloqueId = url.searchParams.get('bloque_id') ? Number(url.searchParams.get('bloque_id')) : null;
 
     if (request.method === 'GET') {
-        if (!bloqueId) return err('bloque_id es requerido');
+        if (!bloqueId) return err('El bloque es obligatorio');
         const intento = await new ConsultaSQL(env.DB, 'X_bloque_quiz_intento')
             .columnas('id', 'correctas', 'total', 'nota', 'creado_en')
             .condicion('usuario_id = ?', session.userId).condicion('bloque_id = ?', bloqueId)
@@ -252,7 +252,7 @@ export async function handleQuizSubmit(request, env, session) {
     if (request.method === 'POST') {
         const body = await request.json().catch(() => ({}));
         const { bloque_id, respuestas } = body;
-        if (!bloque_id || !Array.isArray(respuestas)) return err('bloque_id y respuestas son requeridos');
+        if (!bloque_id || !Array.isArray(respuestas)) return err('El bloque y las respuestas son obligatorios');
 
         const existing = await new ConsultaSQL(env.DB, 'X_bloque_quiz_intento')
             .columnas('id').condicion('usuario_id = ?', session.userId).condicion('bloque_id = ?', Number(bloque_id))

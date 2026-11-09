@@ -15,7 +15,7 @@ export async function handleRoles(request, env, session) {
         if (!session.userId) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
         const { nombre, activo = 1, requiere_proyecto = 1 } = body;
-        if (!nombre) return err('nombre es requerido');
+        if (!nombre) return err('El nombre es requerido');
         const errorValidacion = validarTexto(nombre, 100, 'El nombre');
         if (errorValidacion) return err(errorValidacion);
         try {
@@ -25,7 +25,7 @@ export async function handleRoles(request, env, session) {
             });
             return ok({ id: r.meta.last_row_id, message: 'Rol creado' }, 201);
         } catch (e) {
-            if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('Nombre de rol ya existe', 409);
+            if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('Ya existe un rol con ese nombre', 409);
             throw e;
         }
     }
@@ -136,9 +136,9 @@ export async function handleUsers(request, env, session) {
         const body = await request.json().catch(() => ({}));
         const { nombre, apellido = '', correo, login, rol: newRol, rol_id: newRolId, proyecto_id, activo = 1 } = body;
 
-        if (!nombre) return err('nombre es requerido');
-        if (!correo) return err('correo es requerido');
-        if (!login) return err('login es requerido');
+        if (!nombre) return err('El nombre es requerido');
+        if (!correo) return err('El correo es requerido');
+        if (!login) return err('El login es requerido');
         const errorValidacion = [
             validarTexto(nombre, 100, 'El nombre'),
             validarTexto(apellido, 100, 'El apellido'),
@@ -178,7 +178,7 @@ export async function handleUsers(request, env, session) {
             });
             return ok({ id: result.meta.last_row_id, message: 'Usuario creado' }, 201);
         } catch (e) {
-            if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('Correo o login ya registrado', 409);
+            if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('Ya existe un usuario con ese correo o login', 409);
             throw e;
         }
     }

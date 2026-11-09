@@ -16,12 +16,12 @@ export async function handleOpciones(request, env, session) {
         if (!session.userId) return err('No autorizado', 401);
         const body = await request.json().catch(() => ({}));
         const { padre_id = null, nombre, icono = '', ruta = '', orden = 0 } = body;
-        if (!nombre) return err('nombre es requerido');
+        if (!nombre) return err('El nombre es requerido');
         const result = await insertar(env.DB, 'seguridad_menu', {
             padre_id, nombre, icono, ruta, orden,
             creado_en: expresion(AHORA_CR), creado_por: session.login ?? '',
         });
-        return ok({ id: result.meta.last_row_id, message: 'Opcion creada' }, 201);
+        return ok({ id: result.meta.last_row_id, message: 'Opción creada' }, 201);
     }
 
     return err('Method Not Allowed', 405);
@@ -77,7 +77,7 @@ export async function handleOpcionesXRol(request, env, session) {
     if (request.method === 'POST') {
         const body = await request.json().catch(() => ({}));
         const { rol_id, opcion_id } = body;
-        if (!rol_id || !opcion_id) return err('rol_id y opcion_id son requeridos');
+        if (!rol_id || !opcion_id) return err('El rol y la opción son obligatorios');
         try {
             const result = await insertar(env.DB, 'seguridad_menu_x_rol', {
                 rol_id: Number(rol_id), opcion_id: Number(opcion_id),
@@ -93,7 +93,7 @@ export async function handleOpcionesXRol(request, env, session) {
     if (request.method === 'DELETE') {
         const body = await request.json().catch(() => ({}));
         const { rol_id, opcion_id } = body;
-        if (!rol_id || !opcion_id) return err('rol_id y opcion_id son requeridos');
+        if (!rol_id || !opcion_id) return err('El rol y la opción son obligatorios');
         await eliminarDonde(env.DB, 'seguridad_menu_x_rol', 'rol_id = ? AND opcion_id = ?', [Number(rol_id), Number(opcion_id)]);
         return ok({ message: 'Asignación eliminada' });
     }

@@ -28,10 +28,10 @@ export async function handleBlocks(request, env, session) {
         if (!session.userId) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
         const { titulo, descripcion = '', orden = 0, proyecto_id, activo = 1 } = body;
-        if (!titulo) return err('titulo es requerido');
+        if (!titulo) return err('El título es requerido');
         const errorValidacion = [
-            validarTexto(titulo, 150, 'El titulo'),
-            validarTexto(descripcion, 2000, 'La descripcion'),
+            validarTexto(titulo, 150, 'El título'),
+            validarTexto(descripcion, 2000, 'La descripción'),
             validarEntero(orden, 'El orden'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
@@ -58,8 +58,8 @@ export async function handleBlock(request, env, session, id) {
         const body = await request.json().catch(() => ({}));
         const { titulo, descripcion, orden, activo, proyecto_id } = body;
         const errorValidacion = [
-            validarTexto(titulo, 150, 'El titulo'),
-            validarTexto(descripcion, 2000, 'La descripcion'),
+            validarTexto(titulo, 150, 'El título'),
+            validarTexto(descripcion, 2000, 'La descripción'),
             validarEntero(orden, 'El orden'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
@@ -113,13 +113,13 @@ export async function handleQuestions(request, env, session) {
         const body = await request.json().catch(() => ({}));
         const { bloque_id, pregunta, tipo = 'opcion_multiple', opciones = [], respuesta, detalle = '', orden = 0, activo = 1 } = body;
         if (!bloque_id || !pregunta || respuesta === undefined)
-            return err('bloque_id, pregunta y respuesta son requeridos');
+            return err('El bloque, la pregunta y la respuesta son obligatorios');
         const errorValidacion = [
             validarTexto(pregunta, 2000, 'La pregunta'),
             validarTexto(detalle, 2000, 'El detalle'),
-            validarOpciones(opciones, 20, 500, 'las opciones'),
+            validarOpciones(opciones, 20, 500, 'Las opciones'),
             validarEntero(orden, 'El orden'),
-            validarEntero(respuesta, 'respuesta'),
+            validarEntero(respuesta, 'La respuesta'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
         const result = await insertar(env.DB, 'bloque_pregunta', {
@@ -141,9 +141,9 @@ export async function handleQuestion(request, env, session, id) {
         const errorValidacion = [
             validarTexto(pregunta, 2000, 'La pregunta'),
             validarTexto(detalle, 2000, 'El detalle'),
-            validarOpciones(opciones, 20, 500, 'las opciones'),
+            validarOpciones(opciones, 20, 500, 'Las opciones'),
             validarEntero(orden, 'El orden'),
-            validarEntero(respuesta, 'respuesta'),
+            validarEntero(respuesta, 'La respuesta'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
         const datos = {};
@@ -191,13 +191,13 @@ export async function handleCasos(request, env, session) {
         if (!session.userId) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
         const { bloque_id, titulo, subtitulo = '', contexto = '', detalle = '', tiempo = 0, reflexion = '', orden = 0, activo = 1 } = body;
-        if (!titulo) return err('titulo es requerido');
+        if (!titulo) return err('El título es requerido');
         const errorValidacion = [
-            validarTexto(titulo, 150, 'El titulo'),
-            validarTexto(subtitulo, 200, 'El subtitulo'),
+            validarTexto(titulo, 150, 'El título'),
+            validarTexto(subtitulo, 200, 'El subtítulo'),
             validarTexto(contexto, 2000, 'El contexto'),
             validarTexto(detalle, 20000, 'El detalle'),
-            validarTexto(reflexion, 2000, 'La reflexion'),
+            validarTexto(reflexion, 2000, 'La reflexión'),
             validarEntero(orden, 'El orden'),
             validarEntero(tiempo, 'El tiempo estimado'),
         ].find(Boolean);
@@ -222,11 +222,11 @@ export async function handleCaso(request, env, session, id) {
         const body = await request.json().catch(() => ({}));
         const { bloque_id, titulo, subtitulo, contexto, detalle, tiempo, reflexion, orden, activo } = body;
         const errorValidacion = [
-            validarTexto(titulo, 150, 'El titulo'),
-            validarTexto(subtitulo, 200, 'El subtitulo'),
+            validarTexto(titulo, 150, 'El título'),
+            validarTexto(subtitulo, 200, 'El subtítulo'),
             validarTexto(contexto, 2000, 'El contexto'),
             validarTexto(detalle, 20000, 'El detalle'),
-            validarTexto(reflexion, 2000, 'La reflexion'),
+            validarTexto(reflexion, 2000, 'La reflexión'),
             validarEntero(orden, 'El orden'),
             validarEntero(tiempo, 'El tiempo estimado'),
         ].find(Boolean);
