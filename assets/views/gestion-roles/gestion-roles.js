@@ -119,16 +119,10 @@ document.getElementById('form-rol').addEventListener('submit', async e => {
     requiere_proyecto: document.getElementById('r-req-proyecto').checked,
   };
   try {
-    if (id) {
-      await apiCall('PUT', `/api/roles/${id}`, payload);
-      document.getElementById('modal-rol').classList.add('hidden');
-      showToast('El rol se actualizó correctamente', 'ok');
-    } else {
-      const r = await apiCall('POST', '/api/roles', payload);
-      document.getElementById('rol-id').value = r.id;
-      document.getElementById('modal-rol-titulo').textContent = 'Editar rol';
-      showToast('El rol se creó correctamente', 'ok');
-    }
+    if (id) await apiCall('PUT', `/api/roles/${id}`, payload);
+    else await apiCall('POST', '/api/roles', payload);
+    document.getElementById('modal-rol').classList.add('hidden');
+    showToast(id ? 'El rol se actualizó correctamente' : 'El rol se creó correctamente', 'ok');
     cargarRoles();
   } catch (err) { showToast(err.message, 'warn'); }
 });

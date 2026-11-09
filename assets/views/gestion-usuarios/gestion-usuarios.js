@@ -89,7 +89,7 @@ function actualizarEstadoProyecto(limpiar = true) {
   const rolNombre = document.getElementById('u-rol').value;
   const rol = rolesDisponibles.find(r => r.nombre === rolNombre);
   const selProy = document.getElementById('u-proyecto');
-  const deshabilitar = !!rol && !rol.requiere_proyecto;
+  const deshabilitar = !rol || !rol.requiere_proyecto;
   selProy.disabled = deshabilitar;
   if (limpiar && deshabilitar) selProy.value = '';
 }

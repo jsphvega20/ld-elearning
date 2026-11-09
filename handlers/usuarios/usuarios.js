@@ -137,6 +137,7 @@ export async function handleUsers(request, env, session) {
         const { nombre, apellido = '', correo, login, rol: newRol, rol_id: newRolId, proyecto_id, activo = 1 } = body;
 
         if (!nombre) return err('El nombre es requerido');
+        if (!apellido) return err('El apellido es requerido');
         if (!correo) return err('El correo es requerido');
         if (!login) return err('El login es requerido');
         const errorValidacion = [
