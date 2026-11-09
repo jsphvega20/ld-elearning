@@ -153,12 +153,13 @@ function renderPregunta(p) {
   const opciones = Array.isArray(p.opciones) ? p.opciones : [];
   const items = opciones.map((op, i) => {
     let cls = 'opcion';
+    const valor = String(i + 1);
     if (ya !== undefined) {
       cls += ' ya-respondida';
-      if (String(i) === respPrev && !ya) cls += ' incorrecta';
-      if (String(i) === respPrev && ya) cls += ' correcta';
+      if (valor === respPrev && !ya) cls += ' incorrecta';
+      if (valor === respPrev && ya) cls += ' correcta';
     }
-    return `<div class="${cls}" data-pregunta="${p.id}" data-respuesta="${i}">${esc(op)}</div>`;
+    return `<div class="${cls}" data-pregunta="${p.id}" data-respuesta="${valor}">${esc(op)}</div>`;
   }).join('');
   const feedback = ya !== undefined ? `<div class="feedback ${ya ? 'ok' : 'fail'}">${ya ? 'Correcto' : 'Incorrecto, sigue intentando'}</div>` : '';
   return `<div class="pregunta" id="p-${p.id}">

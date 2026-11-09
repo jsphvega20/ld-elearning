@@ -163,10 +163,10 @@ function renderQuiz(preguntas, resultado) {
     div.className = 'pregunta-item';
     div.innerHTML = `<p class="texto">${idx+1}. ${esc(p.pregunta)}</p>
       <ul class="opciones-lista" data-pid="${p.id}">
-        ${p.opciones.map(op => `
+        ${p.opciones.map((op, i) => `
           <li>
             <label class="opcion-radio">
-              <input type="radio" name="preg-${p.id}" value="${esc(op)}">&nbsp;${esc(op)}
+              <input type="radio" name="preg-${p.id}" value="${i + 1}">&nbsp;${esc(op)}
             </label>
           </li>`).join('')}
       </ul>`;
@@ -204,9 +204,10 @@ function renderResultadoQuiz(preguntas, resultado, contenedor) {
     div.className = 'pregunta-item';
     div.innerHTML = `<p class="texto">${idx+1}. ${esc(p.pregunta)}</p>
       <ul class="opciones-lista">
-        ${p.opciones.map(op => {
-          const esRespuesta = r?.respuesta_dada === op;
-          const esCorrecta = p.respuesta === op;
+        ${p.opciones.map((op, i) => {
+          const valor = String(i + 1);
+          const esRespuesta = String(r?.respuesta_dada) === valor;
+          const esCorrecta = String(p.respuesta) === valor;
           let cls = '';
           if (esRespuesta && correcto) cls = 'correcta';
           else if (esRespuesta && !correcto) cls = 'incorrecta';
@@ -215,7 +216,7 @@ function renderResultadoQuiz(preguntas, resultado, contenedor) {
         }).join('')}
       </ul>
       ${r ? `<div class="feedback ${correcto ? 'ok' : 'fail'}">
-        ${correcto ? '&#10003; Correcto' : '&#10007; Incorrecto &mdash; la respuesta correcta es: <strong>' + esc(p.respuesta) + '</strong>'}
+        ${correcto ? '&#10003; Correcto' : '&#10007; Incorrecto &mdash; la respuesta correcta es: <strong>' + esc(p.opciones[Number(p.respuesta) - 1] ?? '') + '</strong>'}
         ${p.detalle ? '<br><span style="margin-top:4px;display:block;opacity:.85">' + esc(p.detalle) + '</span>' : ''}
       </div>` : ''}`;
     contenedor.appendChild(div);
