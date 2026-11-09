@@ -111,7 +111,7 @@ export async function handleQuestions(request, env, session) {
     if (request.method === 'POST') {
         if (!session.userId) return err('Acceso denegado', 403);
         const body = await request.json().catch(() => ({}));
-        const { bloque_id, pregunta, tipo = 'opcion_multiple', opciones = [], respuesta, detalle = '', orden = 0 } = body;
+        const { bloque_id, pregunta, tipo = 'opcion_multiple', opciones = [], respuesta, detalle = '', orden = 0, activo = 1 } = body;
         if (!bloque_id || !pregunta || respuesta === undefined)
             return err('bloque_id, pregunta y respuesta son requeridos');
         const errorValidacion = [
@@ -124,7 +124,7 @@ export async function handleQuestions(request, env, session) {
         if (errorValidacion) return err(errorValidacion);
         const result = await insertar(env.DB, 'bloque_pregunta', {
             bloque_id, pregunta, tipo, opciones: JSON.stringify(opciones), respuesta: Number(respuesta),
-            detalle, orden, creado_en: expresion(AHORA_CR), creado_por: session.login ?? '',
+            detalle, orden, activo: activo ? 1 : 0, creado_en: expresion(AHORA_CR), creado_por: session.login ?? '',
             actualizado_en: expresion(AHORA_CR), actualizado_por: session.login ?? '',
         });
         return ok({ id: result.meta.last_row_id, message: 'Pregunta creada' }, 201);

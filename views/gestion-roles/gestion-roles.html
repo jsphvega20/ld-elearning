@@ -9,7 +9,7 @@
 <body>
 
 <aside class="sidebar" id="sidebar">
-  <div class="sidebar-logo"><h2>Logical Data</h2><span>E-Learning</span></div>
+  <div class="sidebar-logo"><div class="sidebar-logo-row"><img src="/assets/img/ld-icon.png" alt="Logical Data"><div class="sidebar-logo-text"><h2>Logical Data</h2><span>E-Learning</span></div></div></div>
   <nav class="sidebar-nav" id="sidebar-nav">
     <div class="sidebar-loading"><div class="spinner"></div></div>
   </nav>
@@ -72,9 +72,14 @@
   <div class="modal">
     <div class="modal-head">
       <h3 id="modal-rol-titulo">Nuevo rol</h3>
-      <button type="button" class="btn-icon" id="btn-cerrar-rol" title="Cerrar">
-        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
+      <div class="flex gap-6">
+        <button type="submit" form="form-rol" class="btn-icon btn-icon-primary" id="btn-guardar-rol" title="Guardar">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </button>
+        <button type="button" class="btn-icon" id="btn-cerrar-rol" title="Cerrar">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
     </div>
     <form id="form-rol">
       <input type="hidden" id="rol-id">
@@ -95,9 +100,6 @@
       <div class="modal-actions">
         <button type="button" class="btn-icon btn-icon-lg inactivo" id="btn-opciones-rol-modal" title="Opciones de menú">
           <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-        </button>
-        <button type="submit" class="btn-icon btn-icon-lg btn-icon-primary" id="btn-guardar-rol" title="Guardar">
-          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
         </button>
       </div>
     </form>

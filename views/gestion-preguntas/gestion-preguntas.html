@@ -9,7 +9,7 @@
 <body>
 
 <aside class="sidebar" id="sidebar">
-  <div class="sidebar-logo"><h2>Logical Data</h2><span>E-Learning</span></div>
+  <div class="sidebar-logo"><div class="sidebar-logo-row"><img src="/assets/img/ld-icon.png" alt="Logical Data"><div class="sidebar-logo-text"><h2>Logical Data</h2><span>E-Learning</span></div></div></div>
   <nav class="sidebar-nav" id="sidebar-nav">
     <div class="sidebar-loading"><div class="spinner"></div></div>
   </nav>
@@ -93,17 +93,21 @@
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
-    <div id="masiva-proyecto-aviso-preg" class="aviso-proyecto">
-      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-      <span>Proyecto: <strong id="masiva-proyecto-nombre-preg" class="text-primary">-</strong></span>
-    </div>
-    <div class="filter-group mb-16">
-      <label>Tipo</label>
-      <select class="filter" id="masiva-tipo-preg">
-        <option value="opcion_multiple">Opción múltiple</option>
-        <option value="verdadero_falso">Verdadero / Falso</option>
-        <option value="estrella">Calificación (estrellas)</option>
-      </select>
+    <div class="flex gap-12 mb-16">
+      <div class="flex-1">
+        <div id="masiva-proyecto-aviso-preg" class="aviso-proyecto" style="margin-bottom:0;height:100%">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          <span>Proyecto: <strong id="masiva-proyecto-nombre-preg" class="text-primary">-</strong></span>
+        </div>
+      </div>
+      <div class="flex-1">
+        <label>Tipo</label>
+        <div class="radio-lista" id="masiva-tipo-preg">
+          <label class="radio-item"><input type="radio" name="masiva-tipo-preg-radio" value="opcion_multiple" checked> Opción múltiple</label>
+          <label class="radio-item"><input type="radio" name="masiva-tipo-preg-radio" value="verdadero_falso"> Verdadero / Falso</label>
+          <label class="radio-item"><input type="radio" name="masiva-tipo-preg-radio" value="estrella"> Calificación (estrellas)</label>
+        </div>
+      </div>
     </div>
     <div class="grid-2 gap-20">
       <div>
@@ -145,9 +149,14 @@
   <div class="modal modal-w-560">
     <div class="modal-head">
       <h3 id="modal-pregunta-titulo">Nueva pregunta</h3>
-      <button type="button" class="btn-icon" id="btn-cerrar-pregunta" title="Cerrar">
-        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
+      <div class="flex gap-6">
+        <button type="submit" form="form-pregunta" class="btn-icon btn-icon-primary" id="btn-guardar-pregunta" title="Guardar">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </button>
+        <button type="button" class="btn-icon" id="btn-cerrar-pregunta" title="Cerrar">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
     </div>
     <form id="form-pregunta">
       <input type="hidden" id="pregunta-id">
@@ -178,11 +187,11 @@
       </div>
       <div id="seccion-estrella" class="form-group flex gap-12">
         <div class="flex-1">
-          <label>Etiqueta para 1 estrella</label>
+          <label>Etiqueta para 1 estrella <span class="text-danger">*</span></label>
           <input type="text" id="p-etiqueta-min" placeholder="Ej. Muy insatisfecho">
         </div>
         <div class="flex-1">
-          <label>Etiqueta para 5 estrellas</label>
+          <label>Etiqueta para 5 estrellas <span class="text-danger">*</span></label>
           <input type="text" id="p-etiqueta-max" placeholder="Ej. Muy satisfecho">
         </div>
       </div>
@@ -197,11 +206,6 @@
       <div class="form-group">
         <label>Activo</label>
         <label class="status-toggle"><input type="checkbox" id="p-activo" checked><span class="toggle-track"></span><span id="p-activo-texto">Activo</span></label>
-      </div>
-      <div class="modal-actions">
-        <button type="submit" class="btn-icon btn-icon-lg btn-icon-primary" id="btn-guardar-pregunta" title="Guardar">
-          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-        </button>
       </div>
     </form>
   </div>

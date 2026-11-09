@@ -9,7 +9,7 @@
 <body>
 
 <aside class="sidebar" id="sidebar">
-  <div class="sidebar-logo"><h2>Logical Data</h2><span>E-Learning</span></div>
+  <div class="sidebar-logo"><div class="sidebar-logo-row"><img src="/assets/img/ld-icon.png" alt="Logical Data"><div class="sidebar-logo-text"><h2>Logical Data</h2><span>E-Learning</span></div></div></div>
   <nav class="sidebar-nav" id="sidebar-nav">
     <div class="sidebar-loading"><div class="spinner"></div></div>
   </nav>
@@ -109,7 +109,7 @@
             <tr><td>login</td><td>Único, sin espacios</td><td>*</td></tr>
             <tr><td>rol_id</td><td>ID del rol</td><td></td></tr>
             <tr><td>proyecto_id</td><td>ID del proyecto</td><td></td></tr>
-            <tr><td>activo</td><td>1 = Activo, 0 = Inactivo</td><td></td></tr>
+            <tr><td>activo</td><td>1 = Activo, 0 = Inactivo (por defecto 1)</td><td>*</td></tr>
           </tbody>
         </table>
         <div id="drop-zone-usuarios" class="dropzone">
@@ -142,9 +142,14 @@
   <div class="modal">
     <div class="modal-head">
       <h3 id="modal-usuario-titulo">Nuevo usuario</h3>
-      <button type="button" class="btn-icon" id="btn-cerrar-usuario" title="Cerrar">
-        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
+      <div class="flex gap-6">
+        <button type="submit" form="form-usuario" class="btn-icon btn-icon-primary" id="btn-guardar-usuario" title="Guardar">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </button>
+        <button type="button" class="btn-icon" id="btn-cerrar-usuario" title="Cerrar">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
     </div>
     <form id="form-usuario">
       <input type="hidden" id="usu-id">
@@ -185,11 +190,6 @@
       <div class="form-group">
         <label>Activo</label>
         <label class="status-toggle"><input type="checkbox" id="u-activo" checked><span class="toggle-track"></span><span id="u-activo-texto">Activo</span></label>
-      </div>
-      <div class="modal-actions">
-        <button type="submit" class="btn-icon btn-icon-lg btn-icon-primary" id="btn-guardar-usuario" title="Guardar">
-          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-        </button>
       </div>
     </form>
   </div>

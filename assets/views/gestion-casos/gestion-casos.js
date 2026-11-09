@@ -263,9 +263,9 @@ document.getElementById('btn-descargar-plantilla-casos').addEventListener('click
   try {
     await cargarXLSX_casos();
     const wb = XLSX.utils.book_new();
-    const encabezados = ['bloque_id', 'titulo', 'subtitulo', 'contexto', 'detalle', 'reflexion', 'tiempo', 'orden'];
+    const encabezados = ['bloque_id', 'titulo', 'subtitulo', 'contexto', 'detalle', 'reflexion', 'tiempo', 'orden', 'activo'];
     const ws = XLSX.utils.aoa_to_sheet([encabezados]);
-    ws['!cols'] = [10, 28, 22, 22, 30, 30, 12, 8].map(w => ({ wch: w }));
+    ws['!cols'] = [10, 28, 22, 22, 30, 30, 12, 8, 8].map(w => ({ wch: w }));
     XLSX.utils.book_append_sheet(wb, ws, 'Casos');
     XLSX.writeFile(wb, 'plantilla_casos.xlsx');
   } catch (err) { showToast(err.message, 'error'); }
@@ -318,6 +318,11 @@ document.getElementById('btn-validar-cargar-casos').addEventListener('click', as
       errores.push({ fila: idx + 2, msg: 'detalle es obligatorio' });
       continue;
     }
+    const activoStr = String(fila.activo ?? '').trim();
+    if (activoStr && !['0', '1'].includes(activoStr)) {
+      errores.push({ fila: idx + 2, msg: 'activo debe ser 0 o 1' });
+      continue;
+    }
     try {
       await apiCall('POST', '/api/casos', {
         bloque_id: bloqueId,
@@ -328,7 +333,7 @@ document.getElementById('btn-validar-cargar-casos').addEventListener('click', as
         reflexion: String(fila.reflexion ?? '').trim(),
         tiempo: Number(fila.tiempo) || 0,
         orden: Number(fila.orden) || idx + 1,
-        activo: true,
+        activo: activoStr === '0' ? false : true,
       });
       insertados++;
     } catch (err) { errores.push({ fila: idx + 2, msg: err.message }); }

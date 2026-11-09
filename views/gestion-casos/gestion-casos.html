@@ -11,7 +11,7 @@
 <body>
 
 <aside class="sidebar" id="sidebar">
-  <div class="sidebar-logo"><h2>Logical Data</h2><span>E-Learning</span></div>
+  <div class="sidebar-logo"><div class="sidebar-logo-row"><img src="/assets/img/ld-icon.png" alt="Logical Data"><div class="sidebar-logo-text"><h2>Logical Data</h2><span>E-Learning</span></div></div></div>
   <nav class="sidebar-nav" id="sidebar-nav">
     <div class="sidebar-loading"><div class="spinner"></div></div>
   </nav>
@@ -102,13 +102,14 @@
           </thead>
           <tbody>
             <tr><td>bloque_id</td><td>ID del bloque</td><td>*</td></tr>
-            <tr><td>titulo</td><td></td><td>*</td></tr>
-            <tr><td>subtitulo</td><td></td><td></td></tr>
-            <tr><td>contexto</td><td></td><td></td></tr>
+            <tr><td>titulo</td><td>Título del caso</td><td>*</td></tr>
+            <tr><td>subtitulo</td><td>Subtítulo del caso</td><td></td></tr>
+            <tr><td>contexto</td><td>Contexto del caso</td><td></td></tr>
             <tr><td>detalle</td><td>Detalle del caso</td><td>*</td></tr>
-            <tr><td>reflexion</td><td></td><td></td></tr>
+            <tr><td>reflexion</td><td>Pregunta final al estudiante</td><td></td></tr>
             <tr><td>tiempo</td><td>Minutos estimados</td><td></td></tr>
             <tr><td>orden</td><td>0 por defecto</td><td></td></tr>
+            <tr><td>activo</td><td>1 = Activo, 0 = Inactivo (por defecto 1)</td><td>*</td></tr>
           </tbody>
         </table>
         <div id="drop-zone-casos" class="dropzone">
@@ -139,9 +140,14 @@
   <div class="modal modal-w-580">
     <div class="modal-head">
       <h3 id="modal-caso-titulo">Nuevo caso</h3>
-      <button type="button" class="btn-icon" id="btn-cerrar-caso" title="Cerrar">
-        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
+      <div class="flex gap-6">
+        <button type="submit" form="form-caso" class="btn-icon btn-icon-primary" id="btn-guardar-caso" title="Guardar">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </button>
+        <button type="button" class="btn-icon" id="btn-cerrar-caso" title="Cerrar">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
     </div>
     <form id="form-caso">
       <input type="hidden" id="caso-id">
@@ -177,11 +183,6 @@
       <div class="form-group">
         <label>Activo</label>
         <label class="status-toggle"><input type="checkbox" id="c-activo" checked><span class="toggle-track"></span><span id="c-activo-texto">Activo</span></label>
-      </div>
-      <div class="modal-actions">
-        <button type="submit" class="btn-icon btn-icon-lg btn-icon-primary" id="btn-guardar-caso" title="Guardar">
-          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-        </button>
       </div>
     </form>
   </div>

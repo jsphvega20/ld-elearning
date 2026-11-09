@@ -253,10 +253,10 @@ document.getElementById('form-pregunta').addEventListener('submit', async e => {
     opciones = ['verdadero', 'falso'];
     respuesta = document.getElementById('p-respuesta-vf').checked ? '1' : '2';
   } else if (tipo === 'estrella') {
-    opciones = [
-      document.getElementById('p-etiqueta-min').value.trim(),
-      document.getElementById('p-etiqueta-max').value.trim(),
-    ];
+    const etiquetaMin = document.getElementById('p-etiqueta-min').value.trim();
+    const etiquetaMax = document.getElementById('p-etiqueta-max').value.trim();
+    if (!etiquetaMin || !etiquetaMax) { showToast('Las etiquetas de 1 y 5 estrellas son obligatorias', 'error'); return; }
+    opciones = [etiquetaMin, etiquetaMax];
     respuesta = '0';
   } else {
     const conIndice = opcionesActuales.map((o, i) => ({ texto: o, i })).filter(x => x.texto.trim());
@@ -345,27 +345,30 @@ const REFERENCIA_MASIVA_PREG = {
   opcion_multiple: [
     ['bloque', 'ID del bloque', '*'],
     ['pregunta', 'Texto de la pregunta', '*'],
-    ['opcion1', '', '*'],
-    ['opcion2', '', '*'],
-    ['opcion3', '', ''],
-    ['opcion4', '', ''],
+    ['opcion1', 'Primera opción de respuesta', '*'],
+    ['opcion2', 'Segunda opción de respuesta', '*'],
+    ['opcion3', 'Tercera opción de respuesta', ''],
+    ['opcion4', 'Cuarta opción de respuesta', ''],
     ['respuesta', 'Número de la opción correcta', '*'],
-    ['detalle', '', ''],
-    ['orden', '', ''],
+    ['detalle', 'Explicación de la respuesta correcta', ''],
+    ['orden', 'Orden de la pregunta (0 por defecto)', ''],
+    ['activo', '1 = Activo, 0 = Inactivo (por defecto 1)', '*'],
   ],
   verdadero_falso: [
     ['bloque', 'ID del bloque', '*'],
     ['pregunta', 'Texto de la pregunta', '*'],
     ['respuesta', '1 = Verdadero, 2 = Falso', '*'],
-    ['detalle', '', ''],
-    ['orden', '', ''],
+    ['detalle', 'Explicación de la respuesta correcta', ''],
+    ['orden', 'Orden de la pregunta (0 por defecto)', ''],
+    ['activo', '1 = Activo, 0 = Inactivo (por defecto 1)', '*'],
   ],
   estrella: [
     ['bloque', 'ID del bloque', '*'],
     ['pregunta', 'Texto de la pregunta', '*'],
-    ['etiqueta_min', 'Texto para 1 estrella', ''],
-    ['etiqueta_max', 'Texto para 5 estrellas', ''],
-    ['orden', '', ''],
+    ['etiqueta_min', 'Texto para 1 estrella', '*'],
+    ['etiqueta_max', 'Texto para 5 estrellas', '*'],
+    ['orden', 'Orden de la pregunta (0 por defecto)', ''],
+    ['activo', '1 = Activo, 0 = Inactivo (por defecto 1)', '*'],
   ],
 };
 
@@ -380,8 +383,12 @@ async function cargarXLSX_preg() {
   });
 }
 
+function getTipoMasivaPreg() {
+  return document.querySelector('input[name="masiva-tipo-preg-radio"]:checked')?.value ?? 'opcion_multiple';
+}
+
 function renderTablaReferenciaPreg() {
-  const tipo = document.getElementById('masiva-tipo-preg').value;
+  const tipo = getTipoMasivaPreg();
   document.getElementById('tabla-referencia-preg-masiva').innerHTML = REFERENCIA_MASIVA_PREG[tipo]
     .map(([campo, nota, obl]) => `<tr><td>${campo}</td><td>${nota}</td><td>${obl}</td></tr>`).join('');
 }
@@ -395,7 +402,7 @@ function actualizarFilasDesdeTipoPreg() {
     panel.innerHTML = '<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Sube un archivo para ver el resultado de la validación.</p>';
     return;
   }
-  const tipo = document.getElementById('masiva-tipo-preg').value;
+  const tipo = getTipoMasivaPreg();
   const hoja = HOJAS_MASIVA_PREG[tipo];
   const ws = archivoMasivaWB.Sheets[hoja];
   if (!ws) {
@@ -410,9 +417,11 @@ function actualizarFilasDesdeTipoPreg() {
   panel.innerHTML = `<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">${filas.length} fila(s) listas para validar (pestaña "${hoja}").</p>`;
 }
 
-document.getElementById('masiva-tipo-preg').addEventListener('change', () => {
-  renderTablaReferenciaPreg();
-  actualizarFilasDesdeTipoPreg();
+document.querySelectorAll('input[name="masiva-tipo-preg-radio"]').forEach(radio => {
+  radio.addEventListener('change', () => {
+    renderTablaReferenciaPreg();
+    actualizarFilasDesdeTipoPreg();
+  });
 });
 
 document.getElementById('btn-carga-masiva-pregunta').addEventListener('click', () => {
@@ -422,7 +431,7 @@ document.getElementById('btn-carga-masiva-pregunta').addEventListener('click', (
   }
   archivoMasivaPreguntas = null;
   archivoMasivaWB = null;
-  document.getElementById('masiva-tipo-preg').value = 'opcion_multiple';
+  document.querySelector('input[name="masiva-tipo-preg-radio"][value="opcion_multiple"]').checked = true;
   document.getElementById('nombre-archivo-preg-masiva').textContent = 'Ninguno seleccionado';
   document.getElementById('btn-validar-cargar-preguntas').disabled = true;
   renderTablaReferenciaPreg();
@@ -442,9 +451,9 @@ document.getElementById('btn-descargar-plantilla-preguntas').addEventListener('c
     await cargarXLSX_preg();
     const wb = XLSX.utils.book_new();
     const hojas = [
-      { tipo: 'opcion_multiple', encabezados: ['bloque', 'pregunta', 'opcion1', 'opcion2', 'opcion3', 'opcion4', 'respuesta', 'detalle', 'orden'], anchos: [10, 34, 16, 16, 16, 16, 12, 28, 8] },
-      { tipo: 'verdadero_falso', encabezados: ['bloque', 'pregunta', 'respuesta', 'detalle', 'orden'], anchos: [10, 34, 12, 28, 8] },
-      { tipo: 'estrella', encabezados: ['bloque', 'pregunta', 'etiqueta_min', 'etiqueta_max', 'orden'], anchos: [10, 34, 24, 24, 8] },
+      { tipo: 'opcion_multiple', encabezados: ['bloque', 'pregunta', 'opcion1', 'opcion2', 'opcion3', 'opcion4', 'respuesta', 'detalle', 'orden', 'activo'], anchos: [10, 34, 16, 16, 16, 16, 12, 28, 8, 8] },
+      { tipo: 'verdadero_falso', encabezados: ['bloque', 'pregunta', 'respuesta', 'detalle', 'orden', 'activo'], anchos: [10, 34, 12, 28, 8, 8] },
+      { tipo: 'estrella', encabezados: ['bloque', 'pregunta', 'etiqueta_min', 'etiqueta_max', 'orden', 'activo'], anchos: [10, 34, 24, 24, 8, 8] },
     ];
     hojas.forEach(h => {
       const ws = XLSX.utils.aoa_to_sheet([h.encabezados]);
@@ -475,7 +484,7 @@ async function procesarArchivoPregMasivo(archivo) {
 
 document.getElementById('btn-validar-cargar-preguntas').addEventListener('click', async () => {
   if (!archivoMasivaPreguntas?.length) return;
-  const tipo = document.getElementById('masiva-tipo-preg').value;
+  const tipo = getTipoMasivaPreg();
   const panel = document.getElementById('panel-resultado-preg-masiva');
   const btn = document.getElementById('btn-validar-cargar-preguntas');
   btn.disabled = true;
@@ -500,6 +509,12 @@ document.getElementById('btn-validar-cargar-preguntas').addEventListener('click'
       errores.push({ fila: idx + 2, msg: `Bloque ${bloqueId} no pertenece al proyecto seleccionado` });
       continue;
     }
+    const activoStr = String(fila.activo ?? '').trim();
+    if (activoStr && !['0', '1'].includes(activoStr)) {
+      errores.push({ fila: idx + 2, msg: 'activo debe ser 0 o 1' });
+      continue;
+    }
+    const activo = activoStr === '0' ? false : true;
 
     let opciones, respuesta;
     let detalle = String(fila.detalle ?? '').trim();
@@ -529,7 +544,13 @@ document.getElementById('btn-validar-cargar-preguntas').addEventListener('click'
       opciones = ['verdadero', 'falso'];
       respuesta = String(respNum);
     } else {
-      opciones = [String(fila.etiqueta_min ?? '').trim(), String(fila.etiqueta_max ?? '').trim()];
+      const etiquetaMin = String(fila.etiqueta_min ?? '').trim();
+      const etiquetaMax = String(fila.etiqueta_max ?? '').trim();
+      if (!etiquetaMin || !etiquetaMax) {
+        errores.push({ fila: idx + 2, msg: 'etiqueta_min y etiqueta_max son obligatorias' });
+        continue;
+      }
+      opciones = [etiquetaMin, etiquetaMax];
       respuesta = '0';
       detalle = '';
     }
@@ -543,6 +564,7 @@ document.getElementById('btn-validar-cargar-preguntas').addEventListener('click'
         respuesta,
         detalle,
         orden: Number(fila.orden) || idx + 1,
+        activo,
       });
       insertadas++;
     } catch (err) { errores.push({ fila: idx + 2, msg: err.message }); }
