@@ -77,7 +77,5 @@ document.getElementById('form-admin').addEventListener('submit', async e => {
 });
 
 function redirectByRole(rol, rolId) {
-  window.location.href = rol === 'estudiante'
-    ? '/views/panel-estudiante/panel-estudiante.html'
-    : '/views/main/main.html';
+  window.location.href = '/views/main/main.html';
 }

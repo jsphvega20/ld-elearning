@@ -1,4 +1,4 @@
-// _worker.js - Router principal. La lógica de cada dominio vive en handlers/
+// _worker.js - Router principal. La logica de cada dominio vive en handlers/
 import { initCORS, cors, err, getSession, tokenFromRequest, tokenFromCookie } from './handlers/lib.js';
 import { handleLogin, handleLogout, handleChangePassword, handleMe } from './handlers/auth/auth.js';
 import { handleRoles, handleRol, handleUsers, handleUser, handleUserResetPassword } from './handlers/usuarios/usuarios.js';
@@ -15,13 +15,13 @@ const PUBLIC_PATHS = ['/api/auth/login'];
 
 // ============================================================
 // PAGE AUTH GUARD
-// ENFORCE_PAGE_AUTH = false -> código presente pero inactivo
-// Cambiar a true cuando las ventanas estén auditadas y aprobadas
+// ENFORCE_PAGE_AUTH = false -> codigo presente pero inactivo
+// Cambiar a true cuando las ventanas esten auditadas y aprobadas
 // ============================================================
 const ENFORCE_PAGE_AUTH = false;
 
 const PAGE_ROLES = {
-    '/views/panel-estudiante/panel-estudiante.html':                 ['admin', 'estudiante'],
+    '/views/panel-estudiante.html':                                  ['admin', 'estudiante'],
     '/views/actualizar-contrasena/actualizar-contrasena.html':       ['admin', 'coordinador', 'gestor', 'estudiante'],
 };
 
@@ -29,7 +29,7 @@ const ROLE_HOME = {
     admin:       '/views/main/main.html',
     coordinador: '/views/main/main.html',
     gestor:      '/views/main/main.html',
-    estudiante:  '/views/panel-estudiante/panel-estudiante.html',
+    estudiante:  '/views/panel-estudiante.html',
 };
 
 export default {
