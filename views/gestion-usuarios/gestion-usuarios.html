@@ -39,13 +39,13 @@
       </div>
       <div class="filter-group">
         <label>Rol</label>
-        <select class="filter min-w-160" id="filtro-rol-usuario" title="Filtrar por rol asignado">
+        <select class="filter" id="filtro-rol-usuario" title="Filtrar por rol asignado">
           <option value="">Todos</option>
         </select>
       </div>
       <div class="filter-group">
         <label>Proyecto</label>
-        <select class="filter min-w-180" id="filtro-proyecto-usuario" title="Filtrar por proyecto asignado">
+        <select class="filter" id="filtro-proyecto-usuario" title="Filtrar por proyecto asignado">
           <option value="">Todos</option>
         </select>
       </div>
@@ -74,10 +74,11 @@
     </div>
     <div class="card">
       <div class="table-wrap"><table>
-        <thead><tr><th>Nombre</th><th>Login</th><th>Correo</th><th>Rol</th><th>Proyecto</th><th>Estado</th></tr></thead>
+        <thead><tr><th class="w-48">ID</th><th>Nombre</th><th>Login</th><th>Correo</th><th>Rol</th><th>Proyecto</th><th>Estado</th></tr></thead>
         <tbody id="tabla-usuarios"></tbody>
       </table></div>
     </div>
+    <div class="paginador" id="paginador-usuarios"></div>
   </div>
 </div>
 
@@ -97,18 +98,18 @@
           <thead>
             <tr>
               <th>Campo</th>
-              <th>Obligatorio</th>
               <th>Notas</th>
+              <th>Obligatorio</th>
             </tr>
           </thead>
           <tbody>
-            <tr><td>nombre</td><td>*</td><td>Nombre del usuario</td></tr>
-            <tr><td>apellido</td><td>*</td><td>Apellido del usuario</td></tr>
-            <tr><td>correo</td><td>*</td><td>Correo electrónico único</td></tr>
-            <tr><td>login</td><td>*</td><td>Único, sin espacios</td></tr>
-            <tr><td>rol_id</td><td></td><td>ID del rol</td></tr>
-            <tr><td>proyecto_id</td><td></td><td>ID del proyecto</td></tr>
-            <tr><td>activo</td><td></td><td>1 = Activo, 0 = Inactivo</td></tr>
+            <tr><td>nombre</td><td>Nombre del usuario</td><td>*</td></tr>
+            <tr><td>apellido</td><td>Apellido del usuario</td><td>*</td></tr>
+            <tr><td>correo</td><td>Correo electrónico único</td><td>*</td></tr>
+            <tr><td>login</td><td>Único, sin espacios</td><td>*</td></tr>
+            <tr><td>rol_id</td><td>ID del rol</td><td></td></tr>
+            <tr><td>proyecto_id</td><td>ID del proyecto</td><td></td></tr>
+            <tr><td>activo</td><td>1 = Activo, 0 = Inactivo</td><td></td></tr>
           </tbody>
         </table>
         <div id="drop-zone-usuarios" class="dropzone">

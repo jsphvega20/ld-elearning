@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -9,10 +9,12 @@ initSidebar(session, logout);
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function displayRol(n) { return n === 'admin' ? 'Administrador' : (n ?? '-'); }
 
+const POR_PAGINA = 10;
 let usuarios = [];
 let rolesDisponibles = [];
 let proyectosDisponibles = [];
 let usuarioSeleccionadoId = null;
+let paginaActual = 1;
 
 function actualizarToolbar() {
   const hay = usuarioSeleccionadoId != null;
@@ -109,8 +111,13 @@ function filtrarYRender() {
 
   if (usuarioSeleccionadoId != null && !lista.some(u => u.id === usuarioSeleccionadoId)) usuarioSeleccionadoId = null;
 
-  document.getElementById('tabla-usuarios').innerHTML = lista.map(u => `
+  const totalPaginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
+  if (paginaActual > totalPaginas) paginaActual = totalPaginas;
+  const paginaLista = lista.slice((paginaActual - 1) * POR_PAGINA, paginaActual * POR_PAGINA);
+
+  document.getElementById('tabla-usuarios').innerHTML = paginaLista.map(u => `
     <tr class="fila-seleccionable${u.id === usuarioSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${u.id}" onclick="seleccionarFilaUsuario(${u.id})">
+      <td style="color:var(--fg-muted);font-size:.85rem">${u.id}</td>
       <td><strong>${esc((u.nombre ?? '') + (u.apellido ? ' ' + u.apellido : ''))}</strong></td>
       <td><span style="font-size:.8rem;color:var(--fg-muted)">${esc(u.login ?? '-')}</span></td>
       <td>${esc(u.correo ?? '-')}</td>
@@ -119,21 +126,25 @@ function filtrarYRender() {
       <td>${u.activo ? 'Activo' : 'Inactivo'}</td>
     </tr>`).join('');
 
+  renderPaginador(document.getElementById('paginador-usuarios'), lista.length, paginaActual, POR_PAGINA, p => { paginaActual = p; filtrarYRender(); });
   actualizarToolbar();
 }
 
 async function cargarUsuarios() {
   try {
     const d = await apiCall('GET', '/api/users');
-    usuarios = d.usuarios ?? [];
+    usuarios = (d.usuarios ?? []).sort((a, b) =>
+      (a.nombre ?? '').localeCompare(b.nombre ?? '') ||
+      (a.login ?? '').localeCompare(b.login ?? '') ||
+      a.id - b.id);
     filtrarYRender();
   } catch (e) { showToast(e.message, 'error'); }
 }
 
-document.getElementById('busqueda-usuario').addEventListener('input', filtrarYRender);
-document.getElementById('filtro-rol-usuario').addEventListener('change', filtrarYRender);
-document.getElementById('filtro-proyecto-usuario').addEventListener('change', filtrarYRender);
-document.getElementById('filtro-activo-usuario').addEventListener('change', filtrarYRender);
+document.getElementById('busqueda-usuario').addEventListener('input', () => { paginaActual = 1; filtrarYRender(); });
+document.getElementById('filtro-rol-usuario').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
+document.getElementById('filtro-proyecto-usuario').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
+document.getElementById('filtro-activo-usuario').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
 document.getElementById('u-rol').addEventListener('change', () => actualizarEstadoProyecto(true));
 
 function abrirModal(modoEdicion) {

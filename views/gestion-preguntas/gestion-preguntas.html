@@ -33,7 +33,7 @@
   <header class="topbar"><h1>Preguntas</h1></header>
   <div class="content">
     <div class="filtros-box">
-      <div class="filter-group flex-1 min-w-200">
+      <div class="filter-group">
         <label>Proyecto</label>
         <select class="filter" id="filtro-proyecto-preguntas">
           <option value="">Seleccione...</option>
@@ -51,10 +51,11 @@
       </div>
       <div class="filter-group">
         <label>Tipo</label>
-        <select class="filter max-w-160" id="filtro-tipo">
+        <select class="filter" id="filtro-tipo">
           <option value="">Todos</option>
           <option value="opcion_multiple">Opción múltiple</option>
           <option value="verdadero_falso">Verdadero / Falso</option>
+          <option value="estrella">Calificación (estrellas)</option>
         </select>
       </div>
     </div>
@@ -74,10 +75,11 @@
     </div>
     <div class="card">
       <div class="table-wrap"><table>
-        <thead><tr><th>Bloque</th><th>Orden</th><th>Pregunta</th><th>Tipo</th><th>Estado</th></tr></thead>
+        <thead><tr><th>Bloque</th><th>Pregunta</th><th>Tipo</th><th>Orden</th><th>Estado</th></tr></thead>
         <tbody id="tabla-preguntas"></tbody>
       </table></div>
     </div>
+    <div class="paginador" id="paginador-preguntas"></div>
   </div>
 </div>
 
@@ -95,28 +97,25 @@
       <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
       <span>Proyecto: <strong id="masiva-proyecto-nombre-preg" class="text-primary">-</strong></span>
     </div>
+    <div class="filter-group mb-16">
+      <label>Tipo</label>
+      <select class="filter" id="masiva-tipo-preg">
+        <option value="opcion_multiple">Opción múltiple</option>
+        <option value="verdadero_falso">Verdadero / Falso</option>
+        <option value="estrella">Calificación (estrellas)</option>
+      </select>
+    </div>
     <div class="grid-2 gap-20">
       <div>
         <table class="tabla-referencia">
           <thead>
             <tr>
               <th>Campo</th>
-              <th>Obligatorio</th>
               <th>Notas</th>
+              <th>Obligatorio</th>
             </tr>
           </thead>
-          <tbody>
-            <tr><td>bloque</td><td>*</td><td>ID del bloque</td></tr>
-            <tr><td>pregunta</td><td>*</td><td>Texto de la pregunta</td></tr>
-            <tr><td>tipo</td><td>*</td><td>1 = opción múltiple, 2 = verdadero/falso</td></tr>
-            <tr><td>opcion1</td><td>*</td><td>Si tipo=1</td></tr>
-            <tr><td>opcion2</td><td>*</td><td>Si tipo=1</td></tr>
-            <tr><td>opcion3</td><td></td><td></td></tr>
-            <tr><td>opcion4</td><td></td><td></td></tr>
-            <tr><td>respuesta</td><td>*</td><td>Número del 1 al 4</td></tr>
-            <tr><td>detalle</td><td></td><td></td></tr>
-            <tr><td>orden</td><td></td><td></td></tr>
-          </tbody>
+          <tbody id="tabla-referencia-preg-masiva"></tbody>
         </table>
         <div id="drop-zone-preguntas" class="dropzone">
           <svg width="26" height="26" fill="none" stroke="var(--fg-muted)" stroke-width="1.5" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
@@ -161,6 +160,7 @@
         <select id="p-tipo" required>
           <option value="opcion_multiple">Opción múltiple</option>
           <option value="verdadero_falso">Verdadero / Falso</option>
+          <option value="estrella">Calificación (1 a 5 estrellas)</option>
         </select>
       </div>
       <div class="form-group">
@@ -176,7 +176,17 @@
         <label>Respuesta correcta <span class="text-danger">*</span></label>
         <label class="status-toggle"><input type="checkbox" id="p-respuesta-vf" checked><span class="toggle-track"></span><span id="p-respuesta-vf-texto">Verdadero</span></label>
       </div>
-      <div class="form-group">
+      <div id="seccion-estrella" class="form-group flex gap-12">
+        <div class="flex-1">
+          <label>Etiqueta para 1 estrella</label>
+          <input type="text" id="p-etiqueta-min" placeholder="Ej. Muy insatisfecho">
+        </div>
+        <div class="flex-1">
+          <label>Etiqueta para 5 estrellas</label>
+          <input type="text" id="p-etiqueta-max" placeholder="Ej. Muy satisfecho">
+        </div>
+      </div>
+      <div id="seccion-explicacion" class="form-group">
         <label>Explicación de la respuesta</label>
         <textarea id="p-explicacion" rows="2" placeholder="¿Por qué esta es la respuesta correcta?"></textarea>
       </div>

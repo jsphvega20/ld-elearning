@@ -57,6 +57,18 @@ export function showToast(msg, tipo = 'ok') {
     setTimeout(() => { t.classList.remove('visible'); setTimeout(() => t.remove(), 300); }, 3000);
 }
 
+export function renderPaginador(contenedor, total, paginaActual, porPagina, onCambiar) {
+    const totalPaginas = Math.max(1, Math.ceil(total / porPagina));
+    if (!contenedor) return;
+    if (totalPaginas <= 1) { contenedor.innerHTML = ''; return; }
+    contenedor.innerHTML = Array.from({ length: totalPaginas }, (_, i) => i + 1)
+        .map(p => `<button type="button" class="pag-btn${p === paginaActual ? ' activo' : ''}" data-pagina="${p}">${p}</button>`)
+        .join('');
+    contenedor.querySelectorAll('.pag-btn').forEach(btn => {
+        btn.addEventListener('click', () => onCambiar(Number(btn.dataset.pagina)));
+    });
+}
+
 export function showConfirm(mensaje, onConfirm, labelConfirm = 'Eliminar') {
     const overlay = document.createElement('div');
     overlay.className = 'confirm-overlay';

@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -6,8 +6,10 @@ if (!session) throw new Error('auth');
 
 initSidebar(session, logout);
 
+const POR_PAGINA = 10;
 let casos = [], bloques = [], proyectos = [], bloquesCargados = false;
 let casoSeleccionadoId = null;
+let paginaActual = 1;
 
 function actualizarToolbar() {
   const hay = casoSeleccionadoId != null;
@@ -48,7 +50,7 @@ async function cargarProyectos() {
 function actualizarFiltroBloque(proyectoId) {
   const selF = document.getElementById('filtro-bloque-caso');
   selF.innerHTML = '<option value="">Todos</option>';
-  const lista = proyectoId ? bloques.filter(b => String(b.proyecto_id) === String(proyectoId)) : bloques;
+  const lista = proyectoId ? bloques.filter(b => b.activo && String(b.proyecto_id) === String(proyectoId)) : bloques.filter(b => b.activo);
   lista.forEach(b => { selF.innerHTML += `<option value="${b.id}">${esc(b.titulo)}</option>`; });
 }
 
@@ -65,7 +67,8 @@ function filtrarYRender() {
   const q = document.getElementById('busqueda-casos').value.toLowerCase();
   const bloqueF = document.getElementById('filtro-bloque-caso').value;
   if (!proy) {
-    document.getElementById('tabla-casos').innerHTML = '<tr><td colspan="5" style="text-align:center;padding:28px;color:var(--fg-muted)">Selecciona un proyecto para ver los casos.</td></tr>';
+    document.getElementById('tabla-casos').innerHTML = '<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--fg-muted)">Selecciona un proyecto para ver los casos.</td></tr>';
+    document.getElementById('paginador-casos').innerHTML = '';
     actualizarToolbar();
     return;
   }
@@ -79,16 +82,22 @@ function filtrarYRender() {
 
   if (casoSeleccionadoId != null && !lista.some(c => c.id === casoSeleccionadoId)) casoSeleccionadoId = null;
 
+  const totalPaginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
+  if (paginaActual > totalPaginas) paginaActual = totalPaginas;
+  const paginaLista = lista.slice((paginaActual - 1) * POR_PAGINA, paginaActual * POR_PAGINA);
+
   const bloquePorId = Object.fromEntries(bloques.map(b => [b.id, b.titulo]));
-  document.getElementById('tabla-casos').innerHTML = lista.map(c => `
+  document.getElementById('tabla-casos').innerHTML = paginaLista.map(c => `
     <tr class="fila-seleccionable${c.id === casoSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${c.id}" onclick="seleccionarFilaCaso(${c.id})">
       <td>${esc(bloquePorId[c.bloque_id] || '-')}</td>
-      <td>${c.orden}</td>
       <td><strong>${esc(c.titulo)}</strong></td>
       <td style="color:var(--fg-muted)">${esc(c.contexto || '-')}</td>
+      <td>${c.tiempo ?? 0} min</td>
+      <td>${c.orden}</td>
       <td>${c.activo ? 'Activo' : 'Inactivo'}</td>
     </tr>`).join('');
 
+  renderPaginador(document.getElementById('paginador-casos'), lista.length, paginaActual, POR_PAGINA, p => { paginaActual = p; filtrarYRender(); });
   actualizarToolbar();
 }
 
@@ -104,19 +113,24 @@ async function cargarCasos() {
   try {
     await Promise.all([cargarProyectos(), cargarBloques()]);
     const d = await apiCall('GET', '/api/casos');
-    casos = d.casos;
+    casos = (d.casos ?? []).sort((a, b) => a.titulo.localeCompare(b.titulo) || a.id - b.id);
     filtrarYRender();
   } catch (e) { showToast(e.message, 'error'); }
 }
 
-document.getElementById('busqueda-casos').addEventListener('input', filtrarYRender);
-document.getElementById('filtro-bloque-caso').addEventListener('change', filtrarYRender);
+document.getElementById('c-activo').addEventListener('change', e => {
+  document.getElementById('c-activo-texto').textContent = e.target.checked ? 'Activo' : 'Inactivo';
+});
+
+document.getElementById('busqueda-casos').addEventListener('input', () => { paginaActual = 1; filtrarYRender(); });
+document.getElementById('filtro-bloque-caso').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
 document.getElementById('filtro-proyecto-caso').addEventListener('change', async () => {
   const proy = proyectoSeleccionado();
   if (proy) actualizarFiltroBloque(proy.id);
   else {
     document.getElementById('filtro-bloque-caso').innerHTML = '<option value="">Todos</option>';
   }
+  paginaActual = 1;
   filtrarYRender();
 });
 
@@ -128,6 +142,7 @@ document.getElementById('btn-nuevo-caso').addEventListener('click', async () => 
   document.getElementById('form-caso').reset();
   document.getElementById('c-contenido-editor').editor.loadHTML('');
   document.getElementById('c-activo').checked = true;
+  document.getElementById('c-activo-texto').textContent = 'Activo';
   document.getElementById('modal-caso-titulo').textContent = 'Nuevo caso';
   poblarBloquesModal(proy.id);
   document.getElementById('modal-caso').classList.remove('hidden');
@@ -196,6 +211,7 @@ async function editarCaso(id) {
     document.getElementById('c-tiempo-min').value = c.tiempo || 0;
     document.getElementById('c-orden').value = c.orden;
     document.getElementById('c-activo').checked = !!c.activo;
+    document.getElementById('c-activo-texto').textContent = c.activo ? 'Activo' : 'Inactivo';
     document.getElementById('modal-caso-titulo').textContent = 'Editar caso';
     document.getElementById('modal-caso').classList.remove('hidden');
     setTimeout(() => document.getElementById('c-titulo').focus(), 50);

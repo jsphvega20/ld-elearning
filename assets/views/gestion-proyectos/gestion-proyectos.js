@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -6,8 +6,10 @@ if (!session) throw new Error('auth');
 
 initSidebar(session, logout);
 
+const POR_PAGINA = 10;
 let proyectos = [];
 let proyectoSeleccionadoId = null;
+let paginaActual = 1;
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
 function actualizarToolbar() {
@@ -41,7 +43,11 @@ function filtrarYRender() {
 
   if (proyectoSeleccionadoId != null && !lista.some(p => p.id === proyectoSeleccionadoId)) proyectoSeleccionadoId = null;
 
-  document.getElementById('tabla-proyectos').innerHTML = lista.map(p => `
+  const totalPaginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
+  if (paginaActual > totalPaginas) paginaActual = totalPaginas;
+  const paginaLista = lista.slice((paginaActual - 1) * POR_PAGINA, paginaActual * POR_PAGINA);
+
+  document.getElementById('tabla-proyectos').innerHTML = paginaLista.map(p => `
     <tr class="fila-seleccionable${p.id === proyectoSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${p.id}" onclick="seleccionarFilaProyecto(${p.id})">
       <td style="color:var(--fg-muted);font-size:.85rem">${p.id}</td>
       <td><strong>${esc(p.nombre)}</strong></td>
@@ -49,16 +55,21 @@ function filtrarYRender() {
       <td>${p.activo ? 'Activo' : 'Inactivo'}</td>
     </tr>`).join('');
 
+  renderPaginador(document.getElementById('paginador-proyectos'), lista.length, paginaActual, POR_PAGINA, p => { paginaActual = p; filtrarYRender(); });
   actualizarToolbar();
 }
 
 async function cargarProyectos() {
-  try { const d = await apiCall('GET', '/api/projects'); proyectos = d.proyectos; filtrarYRender(); }
+  try {
+    const d = await apiCall('GET', '/api/projects');
+    proyectos = (d.proyectos ?? []).sort((a, b) => a.nombre.localeCompare(b.nombre) || a.id - b.id);
+    filtrarYRender();
+  }
   catch (e) { showToast(e.message, 'error'); }
 }
 
-document.getElementById('busqueda-proyectos').addEventListener('input', filtrarYRender);
-document.getElementById('filtro-activo-proyecto').addEventListener('change', filtrarYRender);
+document.getElementById('busqueda-proyectos').addEventListener('input', () => { paginaActual = 1; filtrarYRender(); });
+document.getElementById('filtro-activo-proyecto').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
 
 document.getElementById('p-activo').addEventListener('change', e => {
   document.getElementById('p-activo-texto').textContent = e.target.checked ? 'Activo' : 'Inactivo';

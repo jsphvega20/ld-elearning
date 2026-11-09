@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -6,8 +6,10 @@ if (!session) throw new Error('auth');
 
 initSidebar(session, logout);
 
+const POR_PAGINA = 10;
 let bloques = [], proyectos = [], proyectosCargados = false, modalProyectoId = 0, masivaProyectoId = 0;
 let bloqueSeleccionadoId = null;
+let paginaActual = 1;
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
 function actualizarToolbar() {
@@ -35,6 +37,7 @@ function filtrarYRender() {
   const tbody = document.getElementById('tabla-contenido');
   if (!proyF) {
     tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--fg-muted)">Selecciona un proyecto para ver sus bloques</td></tr>';
+    document.getElementById('paginador-contenido').innerHTML = '';
     actualizarToolbar();
     return;
   }
@@ -47,17 +50,22 @@ function filtrarYRender() {
 
   if (bloqueSeleccionadoId != null && !lista.some(b => b.id === bloqueSeleccionadoId)) bloqueSeleccionadoId = null;
 
-  tbody.innerHTML = lista.length ? lista.map(b => `
+  const totalPaginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
+  if (paginaActual > totalPaginas) paginaActual = totalPaginas;
+  const paginaLista = lista.slice((paginaActual - 1) * POR_PAGINA, paginaActual * POR_PAGINA);
+
+  tbody.innerHTML = paginaLista.length ? paginaLista.map(b => `
     <tr class="fila-seleccionable${b.id === bloqueSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${b.id}" onclick="seleccionarFilaBloque(${b.id})">
       <td style="color:var(--fg-muted);font-size:.85rem">${b.id}</td>
-      <td style="text-align:center;color:var(--fg-muted)">${b.orden ?? 0}</td>
       <td><strong>${esc(b.titulo)}</strong></td>
       <td>${esc(b.proyecto_nombre || '-')}</td>
       <td style="color:var(--fg-muted)">${esc(b.descripcion || '-')}</td>
+      <td style="text-align:center;color:var(--fg-muted)">${b.orden ?? 0}</td>
       <td>${b.activo ? 'Activo' : 'Inactivo'}</td>
     </tr>`).join('')
     : '<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--fg-muted)">No hay bloques para este proyecto</td></tr>';
 
+  renderPaginador(document.getElementById('paginador-contenido'), lista.length, paginaActual, POR_PAGINA, p => { paginaActual = p; filtrarYRender(); });
   actualizarToolbar();
 }
 
@@ -89,13 +97,14 @@ async function cargarContenido() {
   try {
     await cargarProyectos();
     const d = await apiCall('GET', '/api/blocks');
-    bloques = d.bloques;
+    bloques = (d.bloques ?? []).sort((a, b) => a.titulo.localeCompare(b.titulo) || a.id - b.id);
     filtrarYRender();
   } catch (e) { showToast(e.message, 'error'); }
 }
 
-document.getElementById('busqueda-contenido').addEventListener('input', filtrarYRender);
+document.getElementById('busqueda-contenido').addEventListener('input', () => { paginaActual = 1; filtrarYRender(); });
 document.getElementById('filtro-proyecto-contenido').addEventListener('change', () => {
+  paginaActual = 1;
   filtrarYRender();
 });
 

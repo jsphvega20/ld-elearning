@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -6,12 +6,16 @@ if (!session) throw new Error('auth');
 
 initSidebar(session, logout);
 
+const POR_PAGINA = 10;
 let preguntas = [], bloques = [], bloquesCargados = false, proyectos = [], proyectosCargados = false;
 let preguntaSeleccionadaId = null;
+let paginaActual = 1;
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
 function tipoLabel(t) {
-  return t === 'verdadero_falso' ? 'Verdadero / Falso' : 'Opción múltiple';
+  if (t === 'verdadero_falso') return 'Verdadero / Falso';
+  if (t === 'estrella') return 'Calificación (estrellas)';
+  return 'Opción múltiple';
 }
 
 function actualizarToolbar() {
@@ -39,6 +43,7 @@ function filtrarYRender() {
   const tbody = document.getElementById('tabla-preguntas');
   if (!proyF) {
     tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--fg-muted)">Selecciona un proyecto para ver sus preguntas</td></tr>';
+    document.getElementById('paginador-preguntas').innerHTML = '';
     actualizarToolbar();
     return;
   }
@@ -56,17 +61,22 @@ function filtrarYRender() {
 
   if (preguntaSeleccionadaId != null && !lista.some(p => p.id === preguntaSeleccionadaId)) preguntaSeleccionadaId = null;
 
+  const totalPaginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
+  if (paginaActual > totalPaginas) paginaActual = totalPaginas;
+  const paginaLista = lista.slice((paginaActual - 1) * POR_PAGINA, paginaActual * POR_PAGINA);
+
   const bloquePorId = Object.fromEntries(bloques.map(b => [b.id, b.titulo]));
-  tbody.innerHTML = lista.length ? lista.map(p => `
+  tbody.innerHTML = paginaLista.length ? paginaLista.map(p => `
     <tr class="fila-seleccionable${p.id === preguntaSeleccionadaId ? ' fila-seleccionada' : ''}" data-id="${p.id}" onclick="seleccionarFilaPregunta(${p.id})">
       <td>${esc(bloquePorId[p.bloque_id] || '-')}</td>
-      <td>${p.orden}</td>
       <td style="max-width:320px;white-space:normal">${esc(p.pregunta)}</td>
       <td>${esc(tipoLabel(p.tipo))}</td>
+      <td>${p.orden}</td>
       <td>${p.activo ? 'Activo' : 'Inactivo'}</td>
     </tr>`).join('')
     : '<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--fg-muted)">No hay preguntas para este proyecto</td></tr>';
 
+  renderPaginador(document.getElementById('paginador-preguntas'), lista.length, paginaActual, POR_PAGINA, p => { paginaActual = p; filtrarYRender(); });
   actualizarToolbar();
 }
 
@@ -122,18 +132,19 @@ async function cargarPreguntas() {
     const proyF = document.getElementById('filtro-proyecto-preguntas').value;
     actualizarFiltroBloque(proyF);
     const d = await apiCall('GET', '/api/questions');
-    preguntas = d.preguntas;
+    preguntas = (d.preguntas ?? []).sort((a, b) => a.pregunta.localeCompare(b.pregunta) || a.id - b.id);
     filtrarYRender();
   } catch (e) { showToast(e.message, 'error'); }
 }
 
-document.getElementById('busqueda-preguntas').addEventListener('input', filtrarYRender);
+document.getElementById('busqueda-preguntas').addEventListener('input', () => { paginaActual = 1; filtrarYRender(); });
 document.getElementById('filtro-proyecto-preguntas').addEventListener('change', () => {
   actualizarFiltroBloque(document.getElementById('filtro-proyecto-preguntas').value);
+  paginaActual = 1;
   filtrarYRender();
 });
-document.getElementById('filtro-bloque').addEventListener('change', filtrarYRender);
-document.getElementById('filtro-tipo').addEventListener('change', filtrarYRender);
+document.getElementById('filtro-bloque').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
+document.getElementById('filtro-tipo').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
 
 let opcionesActuales = [];
 let respuestaCorrectaIdx = null;
@@ -142,9 +153,14 @@ function renderOpciones() {
   const tipo = document.getElementById('p-tipo').value;
   const seccion = document.getElementById('seccion-opciones');
   const seccionVf = document.getElementById('seccion-respuesta-vf');
+  const seccionEstrella = document.getElementById('seccion-estrella');
+  const seccionExplicacion = document.getElementById('seccion-explicacion');
   const list = document.getElementById('opciones-list');
-  seccion.style.display = tipo === 'verdadero_falso' ? 'none' : '';
+  seccion.style.display = tipo === 'opcion_multiple' ? '' : 'none';
   seccionVf.style.display = tipo === 'verdadero_falso' ? '' : 'none';
+  seccionEstrella.style.display = tipo === 'estrella' ? '' : 'none';
+  seccionExplicacion.style.display = tipo === 'estrella' ? 'none' : '';
+  if (tipo !== 'opcion_multiple') { list.innerHTML = ''; return; }
   list.innerHTML = '';
   opcionesActuales.forEach((op, i) => {
     const row = document.createElement('div');
@@ -175,8 +191,7 @@ function renderOpciones() {
     });
   });
   const btnAdd = document.getElementById('btn-add-opcion');
-  btnAdd.disabled = opcionesActuales.length >= 4;
-  btnAdd.title = opcionesActuales.length >= 4 ? 'Máximo 4 opciones' : 'Agregar opción';
+  btnAdd.hidden = opcionesActuales.length >= 4;
 }
 
 document.getElementById('p-tipo').addEventListener('change', () => {
@@ -208,6 +223,8 @@ document.getElementById('btn-nueva-pregunta').addEventListener('click', async ()
   document.getElementById('p-tipo').value = 'opcion_multiple';
   document.getElementById('p-respuesta-vf').checked = true;
   document.getElementById('p-respuesta-vf-texto').textContent = 'Verdadero';
+  document.getElementById('p-etiqueta-min').value = '';
+  document.getElementById('p-etiqueta-max').value = '';
   opcionesActuales = ['', ''];
   respuestaCorrectaIdx = null;
   renderOpciones();
@@ -235,6 +252,12 @@ document.getElementById('form-pregunta').addEventListener('submit', async e => {
   if (tipo === 'verdadero_falso') {
     opciones = ['verdadero', 'falso'];
     respuesta = document.getElementById('p-respuesta-vf').checked ? '1' : '2';
+  } else if (tipo === 'estrella') {
+    opciones = [
+      document.getElementById('p-etiqueta-min').value.trim(),
+      document.getElementById('p-etiqueta-max').value.trim(),
+    ];
+    respuesta = '0';
   } else {
     const conIndice = opcionesActuales.map((o, i) => ({ texto: o, i })).filter(x => x.texto.trim());
     opciones = conIndice.map(x => x.texto);
@@ -250,7 +273,7 @@ document.getElementById('form-pregunta').addEventListener('submit', async e => {
     tipo,
     opciones,
     respuesta,
-    detalle: document.getElementById('p-explicacion').value,
+    detalle: tipo === 'estrella' ? '' : document.getElementById('p-explicacion').value,
     orden: Number(document.getElementById('p-orden').value) || 0,
     activo: document.getElementById('p-activo').checked,
   };
@@ -279,12 +302,16 @@ async function editarPregunta(id) {
     document.getElementById('p-activo').checked = !!p.activo;
     document.getElementById('p-activo-texto').textContent = p.activo ? 'Activo' : 'Inactivo';
     opcionesActuales = Array.isArray(p.opciones) ? [...p.opciones] : [];
-    respuestaCorrectaIdx = p.tipo === 'verdadero_falso' ? null : Number(p.respuesta) - 1;
+    respuestaCorrectaIdx = p.tipo === 'opcion_multiple' ? Number(p.respuesta) - 1 : null;
     renderOpciones();
     if (p.tipo === 'verdadero_falso') {
       const esVerdadero = String(p.respuesta) === '1';
       document.getElementById('p-respuesta-vf').checked = esVerdadero;
       document.getElementById('p-respuesta-vf-texto').textContent = esVerdadero ? 'Verdadero' : 'Falso';
+    }
+    if (p.tipo === 'estrella') {
+      document.getElementById('p-etiqueta-min').value = p.opciones?.[0] ?? '';
+      document.getElementById('p-etiqueta-max').value = p.opciones?.[1] ?? '';
     }
     document.getElementById('modal-pregunta-titulo').textContent = 'Editar pregunta';
     document.getElementById('modal-pregunta').classList.remove('hidden');
@@ -306,6 +333,41 @@ function eliminarPregunta(id, texto) {
 cargarPreguntas();
 
 let archivoMasivaPreguntas = null;
+let archivoMasivaWB = null;
+
+const HOJAS_MASIVA_PREG = {
+  opcion_multiple: 'Opcion multiple',
+  verdadero_falso: 'Verdadero Falso',
+  estrella: 'Estrellas',
+};
+
+const REFERENCIA_MASIVA_PREG = {
+  opcion_multiple: [
+    ['bloque', 'ID del bloque', '*'],
+    ['pregunta', 'Texto de la pregunta', '*'],
+    ['opcion1', '', '*'],
+    ['opcion2', '', '*'],
+    ['opcion3', '', ''],
+    ['opcion4', '', ''],
+    ['respuesta', 'Número de la opción correcta', '*'],
+    ['detalle', '', ''],
+    ['orden', '', ''],
+  ],
+  verdadero_falso: [
+    ['bloque', 'ID del bloque', '*'],
+    ['pregunta', 'Texto de la pregunta', '*'],
+    ['respuesta', '1 = Verdadero, 2 = Falso', '*'],
+    ['detalle', '', ''],
+    ['orden', '', ''],
+  ],
+  estrella: [
+    ['bloque', 'ID del bloque', '*'],
+    ['pregunta', 'Texto de la pregunta', '*'],
+    ['etiqueta_min', 'Texto para 1 estrella', ''],
+    ['etiqueta_max', 'Texto para 5 estrellas', ''],
+    ['orden', '', ''],
+  ],
+};
 
 async function cargarXLSX_preg() {
   if (window.XLSX) return;
@@ -318,14 +380,52 @@ async function cargarXLSX_preg() {
   });
 }
 
+function renderTablaReferenciaPreg() {
+  const tipo = document.getElementById('masiva-tipo-preg').value;
+  document.getElementById('tabla-referencia-preg-masiva').innerHTML = REFERENCIA_MASIVA_PREG[tipo]
+    .map(([campo, nota, obl]) => `<tr><td>${campo}</td><td>${nota}</td><td>${obl}</td></tr>`).join('');
+}
+
+function actualizarFilasDesdeTipoPreg() {
+  const panel = document.getElementById('panel-resultado-preg-masiva');
+  const btn = document.getElementById('btn-validar-cargar-preguntas');
+  if (!archivoMasivaWB) {
+    archivoMasivaPreguntas = null;
+    btn.disabled = true;
+    panel.innerHTML = '<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Sube un archivo para ver el resultado de la validación.</p>';
+    return;
+  }
+  const tipo = document.getElementById('masiva-tipo-preg').value;
+  const hoja = HOJAS_MASIVA_PREG[tipo];
+  const ws = archivoMasivaWB.Sheets[hoja];
+  if (!ws) {
+    archivoMasivaPreguntas = null;
+    btn.disabled = true;
+    panel.innerHTML = `<p style="color:var(--danger);font-size:.875rem;text-align:center;margin:auto">El archivo no tiene una pestaña llamada "${hoja}".</p>`;
+    return;
+  }
+  const filas = XLSX.utils.sheet_to_json(ws, { defval: '' });
+  archivoMasivaPreguntas = filas;
+  btn.disabled = filas.length === 0;
+  panel.innerHTML = `<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">${filas.length} fila(s) listas para validar (pestaña "${hoja}").</p>`;
+}
+
+document.getElementById('masiva-tipo-preg').addEventListener('change', () => {
+  renderTablaReferenciaPreg();
+  actualizarFilasDesdeTipoPreg();
+});
+
 document.getElementById('btn-carga-masiva-pregunta').addEventListener('click', () => {
   if (!document.getElementById('filtro-proyecto-preguntas').value) {
     showToast('Selecciona un proyecto antes de abrir la carga masiva', 'error');
     return;
   }
   archivoMasivaPreguntas = null;
+  archivoMasivaWB = null;
+  document.getElementById('masiva-tipo-preg').value = 'opcion_multiple';
   document.getElementById('nombre-archivo-preg-masiva').textContent = 'Ninguno seleccionado';
   document.getElementById('btn-validar-cargar-preguntas').disabled = true;
+  renderTablaReferenciaPreg();
   document.getElementById('panel-resultado-preg-masiva').innerHTML = '<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Sube un archivo para ver el resultado de la validación.</p>';
   const selP = document.getElementById('filtro-proyecto-preguntas');
   const proyNombre = selP.options[selP.selectedIndex]?.text ?? '-';
@@ -341,10 +441,16 @@ document.getElementById('btn-descargar-plantilla-preguntas').addEventListener('c
   try {
     await cargarXLSX_preg();
     const wb = XLSX.utils.book_new();
-    const encabezados = ['bloque', 'pregunta', 'tipo', 'opcion1', 'opcion2', 'opcion3', 'opcion4', 'respuesta', 'detalle', 'orden'];
-    const ws = XLSX.utils.aoa_to_sheet([encabezados]);
-    ws['!cols'] = [10, 34, 8, 16, 16, 16, 16, 18, 28, 8].map(w => ({ wch: w }));
-    XLSX.utils.book_append_sheet(wb, ws, 'Preguntas');
+    const hojas = [
+      { tipo: 'opcion_multiple', encabezados: ['bloque', 'pregunta', 'opcion1', 'opcion2', 'opcion3', 'opcion4', 'respuesta', 'detalle', 'orden'], anchos: [10, 34, 16, 16, 16, 16, 12, 28, 8] },
+      { tipo: 'verdadero_falso', encabezados: ['bloque', 'pregunta', 'respuesta', 'detalle', 'orden'], anchos: [10, 34, 12, 28, 8] },
+      { tipo: 'estrella', encabezados: ['bloque', 'pregunta', 'etiqueta_min', 'etiqueta_max', 'orden'], anchos: [10, 34, 24, 24, 8] },
+    ];
+    hojas.forEach(h => {
+      const ws = XLSX.utils.aoa_to_sheet([h.encabezados]);
+      ws['!cols'] = h.anchos.map(w => ({ wch: w }));
+      XLSX.utils.book_append_sheet(wb, ws, HOJAS_MASIVA_PREG[h.tipo]);
+    });
     XLSX.writeFile(wb, 'plantilla_preguntas.xlsx');
   } catch (err) { showToast(err.message, 'error'); }
 });
@@ -361,36 +467,25 @@ async function procesarArchivoPregMasivo(archivo) {
   try {
     await cargarXLSX_preg();
     const buffer = await archivo.arrayBuffer();
-    const wb = XLSX.read(buffer, { type: 'array' });
-    const ws = wb.Sheets[wb.SheetNames[0]];
-    const filas = XLSX.utils.sheet_to_json(ws, { defval: '' });
-    archivoMasivaPreguntas = filas;
-    document.getElementById('nombre-archivo-preg-masiva').textContent = `${archivo.name} - ${filas.length} fila(s)`;
-    document.getElementById('btn-validar-cargar-preguntas').disabled = filas.length === 0;
-    document.getElementById('panel-resultado-preg-masiva').innerHTML = `<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">${filas.length} fila(s) listas para validar.</p>`;
+    archivoMasivaWB = XLSX.read(buffer, { type: 'array' });
+    document.getElementById('nombre-archivo-preg-masiva').textContent = archivo.name;
+    actualizarFilasDesdeTipoPreg();
   } catch (err) { showToast('Error al leer el archivo: ' + err.message, 'error'); }
 }
 
 document.getElementById('btn-validar-cargar-preguntas').addEventListener('click', async () => {
   if (!archivoMasivaPreguntas?.length) return;
+  const tipo = document.getElementById('masiva-tipo-preg').value;
   const panel = document.getElementById('panel-resultado-preg-masiva');
   const btn = document.getElementById('btn-validar-cargar-preguntas');
   btn.disabled = true;
   panel.innerHTML = '<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Cargando registros...</p>';
   let insertadas = 0;
   const errores = [];
+  const proyF = document.getElementById('filtro-proyecto-preguntas').value;
   for (const [idx, fila] of archivoMasivaPreguntas.entries()) {
     const texto = String(fila.pregunta ?? '').trim();
     const bloqueId = Number(fila.bloque);
-    const tipoRaw = String(fila.tipo ?? '').trim();
-    const tipo = tipoRaw === '1' || tipoRaw === 'opcion_multiple' ? 'opcion_multiple'
-      : tipoRaw === '2' || tipoRaw === 'verdadero_falso' ? 'verdadero_falso'
-      : '';
-    const respNum = Number(fila.respuesta);
-    const op1 = String(fila.opcion1 ?? '').trim();
-    const op2 = String(fila.opcion2 ?? '').trim();
-    const op3 = String(fila.opcion3 ?? '').trim();
-    const op4 = String(fila.opcion4 ?? '').trim();
 
     if (!texto || !bloqueId) {
       errores.push({ fila: idx + 2, msg: 'bloque y pregunta son requeridos' });
@@ -401,45 +496,52 @@ document.getElementById('btn-validar-cargar-preguntas').addEventListener('click'
       errores.push({ fila: idx + 2, msg: `Bloque ${bloqueId} no existe` });
       continue;
     }
-    const proyF = document.getElementById('filtro-proyecto-preguntas').value;
     if (proyF && String(bloqueExiste.proyecto_id) !== proyF) {
       errores.push({ fila: idx + 2, msg: `Bloque ${bloqueId} no pertenece al proyecto seleccionado` });
       continue;
     }
-    if (!tipo) {
-      errores.push({ fila: idx + 2, msg: 'tipo debe ser 1 (opcion_multiple) o 2 (verdadero/falso)' });
-      continue;
-    }
-    if (!Number.isInteger(respNum) || respNum < 1 || respNum > 4) {
-      errores.push({ fila: idx + 2, msg: 'respuesta debe ser un número del 1 al 4' });
-      continue;
-    }
-    let opciones;
+
+    let opciones, respuesta;
+    let detalle = String(fila.detalle ?? '').trim();
+
     if (tipo === 'opcion_multiple') {
+      const op1 = String(fila.opcion1 ?? '').trim();
+      const op2 = String(fila.opcion2 ?? '').trim();
+      const op3 = String(fila.opcion3 ?? '').trim();
+      const op4 = String(fila.opcion4 ?? '').trim();
       if (!op1 || !op2) {
-        errores.push({ fila: idx + 2, msg: 'opcion_multiple requiere al menos opcion1 y opcion2' });
+        errores.push({ fila: idx + 2, msg: 'opcion1 y opcion2 son requeridas' });
         continue;
       }
       opciones = [op1, op2, op3, op4].filter(Boolean);
-      if (respNum > opciones.length) {
-        errores.push({ fila: idx + 2, msg: `respuesta (${respNum}) supera el número de opciones (${opciones.length})` });
+      const respNum = Number(fila.respuesta);
+      if (!Number.isInteger(respNum) || respNum < 1 || respNum > opciones.length) {
+        errores.push({ fila: idx + 2, msg: `respuesta debe ser un número del 1 al ${opciones.length}` });
         continue;
       }
-    } else {
-      if (op1 || op2 || op3 || op4) {
-        errores.push({ fila: idx + 2, msg: 'verdadero/falso no debe tener opciones; deja las 4 columnas vacías' });
+      respuesta = String(respNum);
+    } else if (tipo === 'verdadero_falso') {
+      const respNum = Number(fila.respuesta);
+      if (respNum !== 1 && respNum !== 2) {
+        errores.push({ fila: idx + 2, msg: 'respuesta debe ser 1 (Verdadero) o 2 (Falso)' });
         continue;
       }
       opciones = ['verdadero', 'falso'];
+      respuesta = String(respNum);
+    } else {
+      opciones = [String(fila.etiqueta_min ?? '').trim(), String(fila.etiqueta_max ?? '').trim()];
+      respuesta = '0';
+      detalle = '';
     }
+
     try {
       await apiCall('POST', '/api/questions', {
         bloque_id: bloqueId,
         pregunta: texto,
         tipo,
         opciones,
-        respuesta: String(respNum),
-        detalle: String(fila.detalle ?? '').trim(),
+        respuesta,
+        detalle,
         orden: Number(fila.orden) || idx + 1,
       });
       insertadas++;

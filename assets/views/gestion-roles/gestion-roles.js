@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -8,8 +8,10 @@ initSidebar(session, logout);
 
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
+const POR_PAGINA = 10;
 let roles = [];
 let rolSeleccionadoId = null;
+let paginaActual = 1;
 
 function actualizarToolbar() {
   const hay = rolSeleccionadoId != null;
@@ -42,7 +44,11 @@ function filtrarYRender() {
 
   if (rolSeleccionadoId != null && !lista.some(r => r.id === rolSeleccionadoId)) rolSeleccionadoId = null;
 
-  document.getElementById('tabla-roles').innerHTML = lista.map(r => `
+  const totalPaginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
+  if (paginaActual > totalPaginas) paginaActual = totalPaginas;
+  const paginaLista = lista.slice((paginaActual - 1) * POR_PAGINA, paginaActual * POR_PAGINA);
+
+  document.getElementById('tabla-roles').innerHTML = paginaLista.map(r => `
     <tr class="fila-seleccionable${r.id === rolSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${r.id}" onclick="seleccionarFilaRol(${r.id})">
       <td style="color:var(--fg-muted);font-size:.85rem">${r.id}</td>
       <td><strong>${esc(r.nombre)}</strong></td>
@@ -50,6 +56,7 @@ function filtrarYRender() {
       <td>${r.activo ? 'Activo' : 'Inactivo'}</td>
     </tr>`).join('');
 
+  renderPaginador(document.getElementById('paginador-roles'), lista.length, paginaActual, POR_PAGINA, p => { paginaActual = p; filtrarYRender(); });
   actualizarToolbar();
 }
 
@@ -58,13 +65,13 @@ window.seleccionarFilaRol = seleccionarFila;
 async function cargarRoles() {
   try {
     const d = await apiCall('GET', '/api/roles');
-    roles = d.roles ?? [];
+    roles = (d.roles ?? []).sort((a, b) => a.nombre.localeCompare(b.nombre) || a.id - b.id);
     filtrarYRender();
   } catch (e) { showToast(e.message, 'error'); }
 }
 
-document.getElementById('busqueda-rol').addEventListener('input', filtrarYRender);
-document.getElementById('filtro-activo-rol').addEventListener('change', filtrarYRender);
+document.getElementById('busqueda-rol').addEventListener('input', () => { paginaActual = 1; filtrarYRender(); });
+document.getElementById('filtro-activo-rol').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
 
 document.getElementById('r-activo').addEventListener('change', e => {
   document.getElementById('r-activo-texto').textContent = e.target.checked ? 'Activo' : 'Inactivo';

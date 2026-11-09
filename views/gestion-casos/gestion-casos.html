@@ -37,7 +37,7 @@
     <div class="filtros-box">
       <div class="filter-group">
         <label>Proyecto</label>
-        <select class="filter min-w-264" id="filtro-proyecto-caso">
+        <select class="filter" id="filtro-proyecto-caso">
           <option value="">Todos los proyectos</option>
         </select>
       </div>
@@ -68,10 +68,11 @@
     </div>
     <div class="card">
       <div class="table-wrap"><table>
-        <thead><tr><th>Bloque</th><th>Orden</th><th>Título</th><th>Contexto</th><th>Estado</th></tr></thead>
+        <thead><tr><th>Bloque</th><th>Título</th><th>Contexto</th><th>Tiempo</th><th>Orden</th><th>Estado</th></tr></thead>
         <tbody id="tabla-casos"></tbody>
       </table></div>
     </div>
+    <div class="paginador" id="paginador-casos"></div>
   </div>
 </div>
 
@@ -95,19 +96,19 @@
           <thead>
             <tr>
               <th>Campo</th>
-              <th>Obligatorio</th>
               <th>Notas</th>
+              <th>Obligatorio</th>
             </tr>
           </thead>
           <tbody>
-            <tr><td>bloque_id</td><td>*</td><td>ID del bloque</td></tr>
-            <tr><td>titulo</td><td>*</td><td></td></tr>
+            <tr><td>bloque_id</td><td>ID del bloque</td><td>*</td></tr>
+            <tr><td>titulo</td><td></td><td>*</td></tr>
             <tr><td>subtitulo</td><td></td><td></td></tr>
             <tr><td>contexto</td><td></td><td></td></tr>
-            <tr><td>detalle</td><td>*</td><td>Detalle del caso</td></tr>
+            <tr><td>detalle</td><td>Detalle del caso</td><td>*</td></tr>
             <tr><td>reflexion</td><td></td><td></td></tr>
-            <tr><td>tiempo</td><td></td><td>Minutos estimados</td></tr>
-            <tr><td>orden</td><td></td><td>0 por defecto</td></tr>
+            <tr><td>tiempo</td><td>Minutos estimados</td><td></td></tr>
+            <tr><td>orden</td><td>0 por defecto</td><td></td></tr>
           </tbody>
         </table>
         <div id="drop-zone-casos" class="dropzone">
@@ -172,7 +173,10 @@
       <div class="form-group flex gap-12">
         <div class="flex-1"><label>Orden</label><input type="number" id="c-orden" value="0" min="0"></div>
         <div class="flex-1"><label>Tiempo estimado (min)</label><input type="number" id="c-tiempo-min" value="0" min="0"></div>
-        <div><label class="status-toggle mt-24"><input type="checkbox" id="c-activo" checked><span class="toggle-track"></span>Activo</label></div>
+      </div>
+      <div class="form-group">
+        <label>Activo</label>
+        <label class="status-toggle"><input type="checkbox" id="c-activo" checked><span class="toggle-track"></span><span id="c-activo-texto">Activo</span></label>
       </div>
       <div class="modal-actions">
         <button type="submit" class="btn-icon btn-icon-lg btn-icon-primary" id="btn-guardar-caso" title="Guardar">
