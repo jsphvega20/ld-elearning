@@ -45,7 +45,7 @@
       </div>
     </div>
     <div class="toolbar-acciones">
-      <button class="btn-icon btn-icon-lg" id="btn-carga-masiva-contenido" title="Carga masiva de bloques desde Excel">
+      <button class="btn-icon btn-icon-lg btn-icon-secondary" id="btn-carga-masiva-contenido" title="Carga masiva de bloques desde Excel">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
       </button>
       <button class="btn-icon btn-icon-lg btn-icon-primary" id="btn-nuevo-bloque" title="Nuevo bloque">
@@ -86,24 +86,25 @@
           <thead>
             <tr>
               <th>Campo</th>
+              <th>Obligatorio</th>
               <th>Notas</th>
             </tr>
           </thead>
           <tbody>
-            <tr><td>titulo</td><td>Titulo del bloque (requerido)</td></tr>
-            <tr><td>descripcion</td><td>Descripción. Opcional</td></tr>
-            <tr><td>orden</td><td>Número de orden. Opcional</td></tr>
-            <tr><td>activo</td><td>1 = Activo, 0 = Inactivo</td></tr>
+            <tr><td>titulo</td><td>*</td><td>Título del bloque</td></tr>
+            <tr><td>descripcion</td><td></td><td>Descripción del bloque</td></tr>
+            <tr><td>orden</td><td></td><td>Número de orden</td></tr>
+            <tr><td>activo</td><td></td><td>1 = Activo, 0 = Inactivo</td></tr>
           </tbody>
         </table>
         <div id="drop-zone-contenido" class="dropzone">
           <svg width="26" height="26" fill="none" stroke="var(--fg-muted)" stroke-width="1.5" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          <p>Arrastra el archivo aqui o haz clic para seleccionar</p>
+          <p>Arrastra el archivo aquí o haz clic para seleccionar</p>
           <p id="nombre-archivo-masiva-contenido">Ninguno seleccionado</p>
           <input type="file" id="input-file-contenido" accept=".xlsx,.xls,.csv" class="hidden">
         </div>
         <div class="flex gap-10 items-center">
-          <button type="button" class="btn btn-secondary btn-sm flex-1 justify-center" id="btn-plantilla-contenido">
+          <button type="button" class="btn btn-secondary flex-1 justify-center" id="btn-plantilla-contenido">
             <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             Descargar plantilla
           </button>
@@ -114,7 +115,7 @@
         </div>
       </div>
       <div id="panel-resultado-masiva-contenido" class="panel-resultado">
-        <p>Sube un archivo para ver el resultado de la validacion.</p>
+        <p>Sube un archivo para ver el resultado de la validación.</p>
       </div>
     </div>
   </div>
@@ -134,15 +135,13 @@
       <div class="form-group"><label>Título <span class="text-danger">*</span></label><input type="text" id="b-titulo" required></div>
       <input type="hidden" id="b-proyecto-id">
       <div class="form-group"><label>Descripción</label><textarea id="b-descripcion" rows="3"></textarea></div>
-      <div class="form-group flex gap-12">
-        <div class="flex-1">
-          <label>Orden</label>
-          <input type="number" id="b-orden" value="0" min="0">
-        </div>
-        <div class="flex-1">
-          <label>Activo</label>
-          <label class="status-toggle"><input type="checkbox" id="b-activo" checked><span class="toggle-track"></span><span id="b-activo-texto">Activo</span></label>
-        </div>
+      <div class="form-group">
+        <label>Orden</label>
+        <input type="number" id="b-orden" value="0" min="0" class="max-w-160">
+      </div>
+      <div class="form-group">
+        <label>Activo</label>
+        <label class="status-toggle"><input type="checkbox" id="b-activo" checked><span class="toggle-track"></span><span id="b-activo-texto">Activo</span></label>
       </div>
       <div class="modal-actions">
         <button type="submit" class="btn-icon btn-icon-lg btn-icon-primary" id="btn-guardar-bloque" title="Guardar">

@@ -33,9 +33,9 @@
   <header class="topbar"><h1>Preguntas</h1></header>
   <div class="content">
     <div class="filtros-box">
-      <div class="filter-group">
+      <div class="filter-group flex-1 min-w-200">
         <label>Proyecto</label>
-        <select class="filter min-w-264" id="filtro-proyecto-preguntas">
+        <select class="filter" id="filtro-proyecto-preguntas">
           <option value="">Seleccione...</option>
         </select>
       </div>
@@ -59,7 +59,7 @@
       </div>
     </div>
     <div class="toolbar-acciones">
-      <button class="btn-icon btn-icon-lg" id="btn-carga-masiva-pregunta" title="Carga masiva de preguntas desde Excel">
+      <button class="btn-icon btn-icon-lg btn-icon-secondary" id="btn-carga-masiva-pregunta" title="Carga masiva de preguntas desde Excel">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
       </button>
       <button class="btn-icon btn-icon-lg btn-icon-primary" id="btn-nueva-pregunta" title="Nueva pregunta">
@@ -101,30 +101,31 @@
           <thead>
             <tr>
               <th>Campo</th>
+              <th>Obligatorio</th>
               <th>Notas</th>
             </tr>
           </thead>
           <tbody>
-            <tr><td>bloque</td><td>ID del bloque. Requerido</td></tr>
-            <tr><td>pregunta</td><td>Texto de la pregunta. Requerido</td></tr>
-            <tr><td>tipo</td><td>1 = opción múltiple, 2 = verdadero/falso</td></tr>
-            <tr><td>opcion1</td><td>Requerida si tipo=1</td></tr>
-            <tr><td>opcion2</td><td>Requerida si tipo=1</td></tr>
-            <tr><td>opcion3</td><td>Opcional</td></tr>
-            <tr><td>opcion4</td><td>Opcional</td></tr>
-            <tr><td>respuesta</td><td>Número del 1 al 4. Requerido</td></tr>
-            <tr><td>detalle</td><td>Opcional</td></tr>
-            <tr><td>orden</td><td>Opcional</td></tr>
+            <tr><td>bloque</td><td>*</td><td>ID del bloque</td></tr>
+            <tr><td>pregunta</td><td>*</td><td>Texto de la pregunta</td></tr>
+            <tr><td>tipo</td><td>*</td><td>1 = opción múltiple, 2 = verdadero/falso</td></tr>
+            <tr><td>opcion1</td><td>*</td><td>Si tipo=1</td></tr>
+            <tr><td>opcion2</td><td>*</td><td>Si tipo=1</td></tr>
+            <tr><td>opcion3</td><td></td><td></td></tr>
+            <tr><td>opcion4</td><td></td><td></td></tr>
+            <tr><td>respuesta</td><td>*</td><td>Número del 1 al 4</td></tr>
+            <tr><td>detalle</td><td></td><td></td></tr>
+            <tr><td>orden</td><td></td><td></td></tr>
           </tbody>
         </table>
         <div id="drop-zone-preguntas" class="dropzone">
           <svg width="26" height="26" fill="none" stroke="var(--fg-muted)" stroke-width="1.5" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          <p>Arrastra el archivo aqui o haz clic para seleccionar</p>
+          <p>Arrastra el archivo aquí o haz clic para seleccionar</p>
           <p id="nombre-archivo-preg-masiva">Ninguno seleccionado</p>
           <input type="file" id="archivo-preguntas-masivo" accept=".xlsx,.xls,.csv" class="hidden">
         </div>
         <div class="flex gap-10 items-center">
-          <button class="btn btn-secondary btn-sm flex-1 justify-center" id="btn-descargar-plantilla-preguntas">
+          <button class="btn btn-secondary flex-1 justify-center" id="btn-descargar-plantilla-preguntas">
             <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             Descargar plantilla
           </button>
@@ -173,24 +174,19 @@
       </div>
       <div id="seccion-respuesta-vf" class="form-group">
         <label>Respuesta correcta <span class="text-danger">*</span></label>
-        <select id="p-respuesta">
-          <option value="1">Verdadero</option>
-          <option value="2">Falso</option>
-        </select>
+        <label class="status-toggle"><input type="checkbox" id="p-respuesta-vf" checked><span class="toggle-track"></span><span id="p-respuesta-vf-texto">Verdadero</span></label>
       </div>
       <div class="form-group">
         <label>Explicación de la respuesta</label>
         <textarea id="p-explicacion" rows="2" placeholder="¿Por qué esta es la respuesta correcta?"></textarea>
       </div>
-      <div class="form-group flex gap-12">
-        <div class="flex-1">
-          <label>Orden</label>
-          <input type="number" id="p-orden" value="0" min="0">
-        </div>
-        <div class="flex-1">
-          <label>Activo</label>
-          <label class="status-toggle"><input type="checkbox" id="p-activo" checked><span class="toggle-track"></span><span id="p-activo-texto">Activo</span></label>
-        </div>
+      <div class="form-group">
+        <label>Orden</label>
+        <input type="number" id="p-orden" value="0" min="0" class="max-w-160">
+      </div>
+      <div class="form-group">
+        <label>Activo</label>
+        <label class="status-toggle"><input type="checkbox" id="p-activo" checked><span class="toggle-track"></span><span id="p-activo-texto">Activo</span></label>
       </div>
       <div class="modal-actions">
         <button type="submit" class="btn-icon btn-icon-lg btn-icon-primary" id="btn-guardar-pregunta" title="Guardar">

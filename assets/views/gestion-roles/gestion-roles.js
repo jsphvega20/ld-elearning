@@ -9,7 +9,6 @@ initSidebar(session, logout);
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
 let roles = [];
-let opcionesAsig = {};
 let rolSeleccionadoId = null;
 
 function actualizarToolbar() {
@@ -31,32 +30,13 @@ function exigirSeleccion() {
   return roles.find(r => r.id === rolSeleccionadoId) ?? null;
 }
 
-async function cargarFiltroOpciones() {
-  try {
-    const d = await apiCall('GET', '/api/opciones');
-    const n2 = (d.opciones ?? []).filter(o => o.padre_id);
-    const sel = document.getElementById('filtro-opciones-rol');
-    n2.forEach(o => {
-      const opt = document.createElement('option');
-      opt.value = o.id;
-      opt.textContent = o.nombre;
-      sel.appendChild(opt);
-    });
-  } catch {}
-}
-
 function filtrarYRender() {
   const q = document.getElementById('busqueda-rol').value.toLowerCase();
   const activoF = document.getElementById('filtro-activo-rol').value;
-  const opcionF = document.getElementById('filtro-opciones-rol').value;
 
   const lista = roles.filter(r => {
     if (activoF !== '' && String(r.activo ? 1 : 0) !== activoF) return false;
     if (q && !r.nombre.toLowerCase().includes(q)) return false;
-    if (opcionF) {
-      const asig = opcionesAsig[r.id] ?? new Set();
-      if (!asig.has(Number(opcionF))) return false;
-    }
     return true;
   });
 
@@ -67,12 +47,7 @@ function filtrarYRender() {
       <td style="color:var(--fg-muted);font-size:.85rem">${r.id}</td>
       <td><strong>${esc(r.nombre)}</strong></td>
       <td>${r.requiere_proyecto ? 'Si' : 'No'}</td>
-      <td><span class="badge badge-neutral">${r.activo ? 'Activo' : 'Inactivo'}</span></td>
-      <td style="text-align:right">
-        <button class="btn-icon" title="Opciones de menu" onclick="event.stopPropagation(); abrirOpciones(${r.id},'${esc(r.nombre)}')">
-          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-        </button>
-      </td>
+      <td>${r.activo ? 'Activo' : 'Inactivo'}</td>
     </tr>`).join('');
 
   actualizarToolbar();
@@ -84,19 +59,12 @@ async function cargarRoles() {
   try {
     const d = await apiCall('GET', '/api/roles');
     roles = d.roles ?? [];
-    await Promise.all(roles.map(async r => {
-      try {
-        const da = await apiCall('GET', `/api/opciones-x-rol?rol_id=${r.id}`);
-        opcionesAsig[r.id] = new Set((da.asignaciones ?? []).map(a => a.opcion_id));
-      } catch { opcionesAsig[r.id] = new Set(); }
-    }));
     filtrarYRender();
   } catch (e) { showToast(e.message, 'error'); }
 }
 
 document.getElementById('busqueda-rol').addEventListener('input', filtrarYRender);
 document.getElementById('filtro-activo-rol').addEventListener('change', filtrarYRender);
-document.getElementById('filtro-opciones-rol').addEventListener('change', filtrarYRender);
 
 document.getElementById('r-activo').addEventListener('change', e => {
   document.getElementById('r-activo-texto').textContent = e.target.checked ? 'Activo' : 'Inactivo';
@@ -177,7 +145,7 @@ function editarRol(id) {
 }
 
 function eliminarRol(id, nombre) {
-  showConfirm(`Eliminar el rol "${nombre}"? Los usuarios asignados no se veran afectados.`, async () => {
+  showConfirm(`¿Eliminar el rol "${nombre}"? Los usuarios asignados no se verán afectados.`, async () => {
     try {
       await apiCall('DELETE', `/api/roles/${id}`);
       showToast('Rol eliminado', 'ok');
@@ -209,10 +177,8 @@ document.getElementById('btn-guardar-opciones').addEventListener('click', async 
       ...toAdd.map(id => apiCall('POST', '/api/opciones-x-rol', { rol_id: rolOpcionesActivo, opcion_id: id })),
       ...toRemove.map(id => apiCall('DELETE', '/api/opciones-x-rol', { rol_id: rolOpcionesActivo, opcion_id: id })),
     ]);
-    opcionesAsig[rolOpcionesActivo] = new Set(currentAsig);
     showToast('Opciones guardadas', 'ok');
     cerrarModalOpciones();
-    filtrarYRender();
   } catch (err) { showToast(err.message, 'error'); }
   finally { btn.disabled = false; }
 });
@@ -245,7 +211,7 @@ window.abrirOpciones = async (rolId, rolNombre) => {
     lista.innerHTML = '';
 
     if (!n2Opc.length) {
-      lista.innerHTML = '<div style="text-align:center;padding:24px;color:var(--fg-muted);font-size:.875rem">No hay opciones de menu configuradas.</div>';
+      lista.innerHTML = '<div style="text-align:center;padding:24px;color:var(--fg-muted);font-size:.875rem">No hay opciones de menú configuradas.</div>';
       return;
     }
 
@@ -318,5 +284,4 @@ window.abrirOpciones = async (rolId, rolNombre) => {
   }
 };
 
-cargarFiltroOpciones();
 cargarRoles();

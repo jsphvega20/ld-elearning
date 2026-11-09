@@ -86,7 +86,7 @@ function filtrarYRender() {
       <td>${c.orden}</td>
       <td><strong>${esc(c.titulo)}</strong></td>
       <td style="color:var(--fg-muted)">${esc(c.contexto || '-')}</td>
-      <td><span class="badge ${c.activo ? 'badge-success' : 'badge-danger'}">${c.activo ? 'Activo' : 'Inactivo'}</span></td>
+      <td>${c.activo ? 'Activo' : 'Inactivo'}</td>
     </tr>`).join('');
 
   actualizarToolbar();
@@ -102,6 +102,7 @@ async function cargarBloques() {
 
 async function cargarCasos() {
   try {
+    await Promise.all([cargarProyectos(), cargarBloques()]);
     const d = await apiCall('GET', '/api/casos');
     casos = d.casos;
     filtrarYRender();
@@ -202,7 +203,7 @@ async function editarCaso(id) {
 }
 
 function eliminarCaso(id, titulo) {
-  showConfirm(`Eliminar caso "${titulo}"?`, async () => {
+  showConfirm(`¿Eliminar caso "${titulo}"?`, async () => {
     try {
       await apiCall('DELETE', `/api/casos/${id}`);
       showToast('Caso eliminado', 'ok');
@@ -222,7 +223,7 @@ async function cargarXLSX_casos() {
     const s = document.createElement('script');
     s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
     s.onload = resolve;
-    s.onerror = () => reject(new Error('No se pudo cargar la libreria de Excel.'));
+    s.onerror = () => reject(new Error('No se pudo cargar la librería de Excel.'));
     document.head.appendChild(s);
   });
 }
@@ -233,7 +234,7 @@ document.getElementById('btn-carga-masiva-caso').addEventListener('click', async
   archivoMasivaCasos = null;
   document.getElementById('nombre-archivo-casos-masiva').textContent = 'Ninguno seleccionado';
   document.getElementById('btn-validar-cargar-casos').disabled = true;
-  document.getElementById('panel-resultado-casos-masiva').innerHTML = '<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Sube un archivo para ver el resultado de la validacion.</p>';
+  document.getElementById('panel-resultado-casos-masiva').innerHTML = '<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Sube un archivo para ver el resultado de la validación.</p>';
   document.getElementById('masiva-proyecto-nombre-caso').textContent = proy.nombre;
   document.getElementById('modal-carga-masiva-caso').classList.remove('hidden');
 });

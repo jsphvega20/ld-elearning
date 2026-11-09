@@ -45,12 +45,6 @@
           <option value="0">Inactivos</option>
         </select>
       </div>
-      <div class="filter-group">
-        <label>Opción</label>
-        <select class="filter" id="filtro-opciones-rol" title="Filtrar roles que tengan asignada esta opción de menú">
-          <option value="">Todas</option>
-        </select>
-      </div>
     </div>
     <div class="toolbar-acciones">
       <button class="btn-icon btn-icon-lg btn-icon-primary" id="btn-nuevo-rol" title="Nuevo rol">
@@ -65,7 +59,7 @@
     </div>
     <div class="card">
       <div class="table-wrap"><table>
-        <thead><tr><th class="w-48">ID</th><th>Nombre</th><th>Requiere Proyecto</th><th>Estado</th><th class="text-right">Opciones</th></tr></thead>
+        <thead><tr><th class="w-48">ID</th><th>Nombre</th><th>Requiere Proyecto</th><th>Estado</th></tr></thead>
         <tbody id="tabla-roles"></tbody>
       </table></div>
     </div>
@@ -113,7 +107,7 @@
 <div class="modal-overlay hidden" id="modal-opciones">
   <div class="modal modal-w-520">
     <div class="mb-16">
-      <h3 class="m-0" id="modal-opciones-titulo">Opciones de menu</h3>
+      <h3 class="m-0" id="modal-opciones-titulo">Opciones de menú</h3>
     </div>
     <div id="lista-opciones" class="lista-scroll"></div>
     <div class="modal-actions">

@@ -46,7 +46,7 @@ function filtrarYRender() {
       <td style="color:var(--fg-muted);font-size:.85rem">${p.id}</td>
       <td><strong>${esc(p.nombre)}</strong></td>
       <td style="color:var(--fg-muted)">${esc(p.descripcion || '-')}</td>
-      <td><span class="badge badge-neutral">${p.activo ? 'Activo' : 'Inactivo'}</span></td>
+      <td>${p.activo ? 'Activo' : 'Inactivo'}</td>
     </tr>`).join('');
 
   actualizarToolbar();
@@ -112,7 +112,7 @@ function editarProyecto(id) {
 }
 
 function eliminarProyecto(id, nombre) {
-  showConfirm(`Eliminar proyecto "${nombre}"?`, async () => {
+  showConfirm(`¿Eliminar proyecto "${nombre}"?`, async () => {
     try {
       await apiCall('DELETE', `/api/projects/${id}`);
       showToast('Proyecto eliminado', 'ok');

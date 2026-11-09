@@ -59,7 +59,7 @@
       </div>
     </div>
     <div class="toolbar-acciones">
-      <button class="btn-icon btn-icon-lg" id="btn-carga-masiva-usuario" title="Carga masiva de usuarios desde Excel">
+      <button class="btn-icon btn-icon-lg btn-icon-secondary" id="btn-carga-masiva-usuario" title="Carga masiva de usuarios desde Excel">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
       </button>
       <button class="btn-icon btn-icon-lg btn-icon-primary" id="btn-nuevo-usuario" title="Nuevo usuario">
@@ -97,27 +97,28 @@
           <thead>
             <tr>
               <th>Campo</th>
+              <th>Obligatorio</th>
               <th>Notas</th>
             </tr>
           </thead>
           <tbody>
-            <tr><td>nombre</td><td>Nombre del usuario</td></tr>
-            <tr><td>apellido</td><td>Apellido del usuario</td></tr>
-            <tr><td>correo</td><td>Correo electrónico único</td></tr>
-            <tr><td>login</td><td>Único, sin espacios</td></tr>
-            <tr><td>rol_id</td><td>ID del rol. Opcional</td></tr>
-            <tr><td>proyecto_id</td><td>ID del proyecto. Opcional</td></tr>
-            <tr><td>activo</td><td>1 = Activo, 0 = Inactivo</td></tr>
+            <tr><td>nombre</td><td>*</td><td>Nombre del usuario</td></tr>
+            <tr><td>apellido</td><td>*</td><td>Apellido del usuario</td></tr>
+            <tr><td>correo</td><td>*</td><td>Correo electrónico único</td></tr>
+            <tr><td>login</td><td>*</td><td>Único, sin espacios</td></tr>
+            <tr><td>rol_id</td><td></td><td>ID del rol</td></tr>
+            <tr><td>proyecto_id</td><td></td><td>ID del proyecto</td></tr>
+            <tr><td>activo</td><td></td><td>1 = Activo, 0 = Inactivo</td></tr>
           </tbody>
         </table>
         <div id="drop-zone-usuarios" class="dropzone">
           <svg width="26" height="26" fill="none" stroke="var(--fg-muted)" stroke-width="1.5" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          <p>Arrastra el archivo aqui o haz clic para seleccionar</p>
+          <p>Arrastra el archivo aquí o haz clic para seleccionar</p>
           <p id="nombre-archivo-masiva">Ninguno seleccionado</p>
           <input type="file" id="archivo-usuarios-masivo" accept=".xlsx,.xls,.csv" class="hidden">
         </div>
         <div class="flex gap-10 items-center">
-          <button class="btn btn-secondary btn-sm flex-1 justify-center" id="btn-descargar-plantilla-usuario">
+          <button class="btn btn-secondary flex-1 justify-center" id="btn-descargar-plantilla-usuario">
             <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             Descargar plantilla
           </button>
@@ -127,9 +128,9 @@
           </button>
         </div>
       </div>
-      <!-- Derecha: resultado de validacion -->
+      <!-- Derecha: resultado de validación -->
       <div id="panel-resultado-masiva" class="panel-resultado">
-        <p>Sube un archivo para ver el resultado de la validacion.</p>
+        <p>Sube un archivo para ver el resultado de la validación.</p>
       </div>
     </div>
   </div>

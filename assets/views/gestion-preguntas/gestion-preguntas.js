@@ -63,7 +63,7 @@ function filtrarYRender() {
       <td>${p.orden}</td>
       <td style="max-width:320px;white-space:normal">${esc(p.pregunta)}</td>
       <td>${esc(tipoLabel(p.tipo))}</td>
-      <td><span class="badge badge-neutral">${p.activo ? 'Activo' : 'Inactivo'}</span></td>
+      <td>${p.activo ? 'Activo' : 'Inactivo'}</td>
     </tr>`).join('')
     : '<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--fg-muted)">No hay preguntas para este proyecto</td></tr>';
 
@@ -193,6 +193,10 @@ document.getElementById('p-activo').addEventListener('change', e => {
   document.getElementById('p-activo-texto').textContent = e.target.checked ? 'Activo' : 'Inactivo';
 });
 
+document.getElementById('p-respuesta-vf').addEventListener('change', e => {
+  document.getElementById('p-respuesta-vf-texto').textContent = e.target.checked ? 'Verdadero' : 'Falso';
+});
+
 document.getElementById('btn-nueva-pregunta').addEventListener('click', async () => {
   const proyF = document.getElementById('filtro-proyecto-preguntas').value;
   const proy = proyectos.find(p => String(p.id) === proyF);
@@ -202,7 +206,8 @@ document.getElementById('btn-nueva-pregunta').addEventListener('click', async ()
   document.getElementById('p-activo').checked = true;
   document.getElementById('p-activo-texto').textContent = 'Activo';
   document.getElementById('p-tipo').value = 'opcion_multiple';
-  document.getElementById('p-respuesta').value = '1';
+  document.getElementById('p-respuesta-vf').checked = true;
+  document.getElementById('p-respuesta-vf-texto').textContent = 'Verdadero';
   opcionesActuales = ['', ''];
   respuestaCorrectaIdx = null;
   renderOpciones();
@@ -229,7 +234,7 @@ document.getElementById('form-pregunta').addEventListener('submit', async e => {
   let opciones, respuesta;
   if (tipo === 'verdadero_falso') {
     opciones = ['verdadero', 'falso'];
-    respuesta = document.getElementById('p-respuesta').value;
+    respuesta = document.getElementById('p-respuesta-vf').checked ? '1' : '2';
   } else {
     const conIndice = opcionesActuales.map((o, i) => ({ texto: o, i })).filter(x => x.texto.trim());
     opciones = conIndice.map(x => x.texto);
@@ -276,7 +281,11 @@ async function editarPregunta(id) {
     opcionesActuales = Array.isArray(p.opciones) ? [...p.opciones] : [];
     respuestaCorrectaIdx = p.tipo === 'verdadero_falso' ? null : Number(p.respuesta) - 1;
     renderOpciones();
-    if (p.tipo === 'verdadero_falso') document.getElementById('p-respuesta').value = String(p.respuesta);
+    if (p.tipo === 'verdadero_falso') {
+      const esVerdadero = String(p.respuesta) === '1';
+      document.getElementById('p-respuesta-vf').checked = esVerdadero;
+      document.getElementById('p-respuesta-vf-texto').textContent = esVerdadero ? 'Verdadero' : 'Falso';
+    }
     document.getElementById('modal-pregunta-titulo').textContent = 'Editar pregunta';
     document.getElementById('modal-pregunta').classList.remove('hidden');
     setTimeout(() => document.getElementById('p-texto').focus(), 50);
@@ -284,7 +293,7 @@ async function editarPregunta(id) {
 }
 
 function eliminarPregunta(id, texto) {
-  showConfirm(`Eliminar la pregunta "${texto}..."?`, async () => {
+  showConfirm(`¿Eliminar la pregunta "${texto}..."?`, async () => {
     try {
       await apiCall('DELETE', `/api/questions/${id}`);
       showToast('Pregunta eliminada', 'ok');
@@ -402,7 +411,7 @@ document.getElementById('btn-validar-cargar-preguntas').addEventListener('click'
       continue;
     }
     if (!Number.isInteger(respNum) || respNum < 1 || respNum > 4) {
-      errores.push({ fila: idx + 2, msg: 'respuesta debe ser un numero del 1 al 4' });
+      errores.push({ fila: idx + 2, msg: 'respuesta debe ser un número del 1 al 4' });
       continue;
     }
     let opciones;
@@ -413,12 +422,12 @@ document.getElementById('btn-validar-cargar-preguntas').addEventListener('click'
       }
       opciones = [op1, op2, op3, op4].filter(Boolean);
       if (respNum > opciones.length) {
-        errores.push({ fila: idx + 2, msg: `respuesta (${respNum}) supera el numero de opciones (${opciones.length})` });
+        errores.push({ fila: idx + 2, msg: `respuesta (${respNum}) supera el número de opciones (${opciones.length})` });
         continue;
       }
     } else {
       if (op1 || op2 || op3 || op4) {
-        errores.push({ fila: idx + 2, msg: 'verdadero/falso no debe tener opciones; deja las 4 columnas vacias' });
+        errores.push({ fila: idx + 2, msg: 'verdadero/falso no debe tener opciones; deja las 4 columnas vacías' });
         continue;
       }
       opciones = ['verdadero', 'falso'];

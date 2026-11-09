@@ -116,7 +116,7 @@ function filtrarYRender() {
       <td>${esc(u.correo ?? '-')}</td>
       <td>${esc(displayRol(u.rol))}</td>
       <td>${esc(u.proyecto_nombre || '-')}</td>
-      <td><span class="badge badge-neutral">${u.activo ? 'Activo' : 'Inactivo'}</span></td>
+      <td>${u.activo ? 'Activo' : 'Inactivo'}</td>
     </tr>`).join('');
 
   actualizarToolbar();
@@ -248,7 +248,7 @@ function editarUsuario(id) {
 }
 
 function eliminarUsuario(id, nombre) {
-  showConfirm(`Eliminar el usuario "${nombre}"? Esta accion no se puede deshacer.`, async () => {
+  showConfirm(`¿Eliminar el usuario "${nombre}"? Esta acción no se puede deshacer.`, async () => {
     try {
       await apiCall('DELETE', `/api/users/${id}`);
       showToast('Usuario eliminado', 'ok');
@@ -266,7 +266,7 @@ async function cargarXLSX() {
     const s = document.createElement('script');
     s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
     s.onload = resolve;
-    s.onerror = () => reject(new Error('No se pudo cargar la libreria de Excel.'));
+    s.onerror = () => reject(new Error('No se pudo cargar la librería de Excel.'));
     document.head.appendChild(s);
   });
 }
@@ -275,7 +275,7 @@ document.getElementById('btn-carga-masiva-usuario').addEventListener('click', as
   archivoMasivaData = null;
   document.getElementById('nombre-archivo-masiva').textContent = 'Ninguno seleccionado';
   document.getElementById('btn-validar-cargar-usuarios').disabled = true;
-  document.getElementById('panel-resultado-masiva').innerHTML = '<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Sube un archivo para ver el resultado de la validacion.</p>';
+  document.getElementById('panel-resultado-masiva').innerHTML = '<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Sube un archivo para ver el resultado de la validación.</p>';
   document.getElementById('modal-carga-masiva-usuario').classList.remove('hidden');
   if (!rolesDisponibles.length || !proyectosDisponibles.length) await cargarFiltros();
 });
@@ -335,7 +335,7 @@ function validarFilasMasiva(filas) {
     if (!correo) {
       errs.push('correo requerido');
     } else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) {
-      errs.push('correo con formato invalido');
+      errs.push('correo con formato inválido');
     } else if (correosVistos.has(correo)) {
       errs.push('correo duplicado en el archivo');
     } else if (usuarios.some(u => (u.correo ?? '').toLowerCase() === correo)) {
@@ -358,11 +358,11 @@ function validarFilasMasiva(filas) {
     if (rolIdStr !== '') {
       const rolId = Number(rolIdStr);
       if (!Number.isInteger(rolId) || rolId <= 0) {
-        errs.push(`rol_id "${rolIdStr}" debe ser un numero entero positivo`);
+        errs.push(`rol_id "${rolIdStr}" debe ser un número entero positivo`);
       } else {
         rolObj = rolesDisponibles.find(r => Number(r.id) === rolId);
         if (!rolObj) errs.push(`rol_id ${rolId} no existe`);
-        else if (!rolObj.activo) errs.push(`rol_id ${rolId} no esta activo`);
+        else if (!rolObj.activo) errs.push(`rol_id ${rolId} no está activo`);
       }
     }
     const proyIdStr = String(fila.proyecto_id ?? '').trim();
@@ -373,13 +373,13 @@ function validarFilasMasiva(filas) {
         const proyId = Number(proyIdStr);
         const proy = proyectosDisponibles.find(p => Number(p.id) === proyId);
         if (!proy) errs.push(`proyecto_id ${proyId} no existe`);
-        else if (!proy.activo) errs.push(`proyecto_id ${proyId} no esta activo`);
+        else if (!proy.activo) errs.push(`proyecto_id ${proyId} no está activo`);
       }
     } else if (proyIdStr !== '') {
       const proyId = Number(proyIdStr);
       const proy = proyectosDisponibles.find(p => Number(p.id) === proyId);
       if (!proy) errs.push(`proyecto_id ${proyId} no existe`);
-      else if (!proy.activo) errs.push(`proyecto_id ${proyId} no esta activo`);
+      else if (!proy.activo) errs.push(`proyecto_id ${proyId} no está activo`);
     }
     const activoStr = String(fila.activo ?? '').trim().toLowerCase();
     if (activoStr && !['0', '1'].includes(activoStr)) errs.push('activo debe ser 0 o 1');
@@ -399,7 +399,7 @@ document.getElementById('btn-validar-cargar-usuarios').addEventListener('click',
     panel.innerHTML = `
       <div style="margin-bottom:10px;display:flex;align-items:center;gap:8px">
         <svg width="16" height="16" fill="none" stroke="var(--danger)" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-        <strong style="font-size:.875rem;color:var(--danger)">${errores.length} fila(s) con error. No se cargo ningun registro.</strong>
+        <strong style="font-size:.875rem;color:var(--danger)">${errores.length} fila(s) con error. No se cargó ningún registro.</strong>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px">
         ${errores.map(e => `

@@ -54,7 +54,7 @@ function filtrarYRender() {
       <td><strong>${esc(b.titulo)}</strong></td>
       <td>${esc(b.proyecto_nombre || '-')}</td>
       <td style="color:var(--fg-muted)">${esc(b.descripcion || '-')}</td>
-      <td><span class="badge badge-neutral">${b.activo ? 'Activo' : 'Inactivo'}</span></td>
+      <td>${b.activo ? 'Activo' : 'Inactivo'}</td>
     </tr>`).join('')
     : '<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--fg-muted)">No hay bloques para este proyecto</td></tr>';
 
@@ -112,7 +112,7 @@ document.getElementById('btn-nuevo-bloque').addEventListener('click', async () =
   document.getElementById('b-activo').checked = true;
   document.getElementById('b-activo-texto').textContent = 'Activo';
   modalProyectoId = proy.id;
-  document.getElementById('modal-bloque-titulo').textContent = `Nuevo bloque - ${proy.nombre}`;
+  document.getElementById('modal-bloque-titulo').textContent = 'Nuevo bloque';
   document.getElementById('modal-bloque').classList.remove('hidden');
   setTimeout(() => document.getElementById('b-titulo').focus(), 50);
 });
@@ -159,14 +159,14 @@ async function editarBloque(id) {
     document.getElementById('b-orden').value = b.orden ?? 0;
     document.getElementById('b-activo').checked = !!b.activo;
     document.getElementById('b-activo-texto').textContent = b.activo ? 'Activo' : 'Inactivo';
-    document.getElementById('modal-bloque-titulo').textContent = `Editar bloque - ${b.proyecto_nombre || ''}`;
+    document.getElementById('modal-bloque-titulo').textContent = 'Editar bloque';
     document.getElementById('modal-bloque').classList.remove('hidden');
     setTimeout(() => document.getElementById('b-titulo').focus(), 50);
   } catch (err) { showToast(err.message, 'error'); }
 }
 
 function eliminarBloque(id, titulo) {
-  showConfirm(`Eliminar bloque "${titulo}"?`, async () => {
+  showConfirm(`¿Eliminar bloque "${titulo}"?`, async () => {
     try {
       await apiCall('DELETE', `/api/blocks/${id}`);
       showToast('Bloque eliminado', 'ok');
@@ -199,7 +199,7 @@ document.getElementById('btn-carga-masiva-contenido').addEventListener('click', 
   filasMasivasContenido = [];
   document.getElementById('input-file-contenido').value = '';
   document.getElementById('panel-resultado-masiva-contenido').innerHTML =
-    '<p style="color:var(--fg-muted);text-align:center">Selecciona un archivo para ver la vista previa</p>';
+    '<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Sube un archivo para ver el resultado de la validación.</p>';
   document.getElementById('btn-validar-contenido').disabled = true;
   masivaProyectoId = proy.id;
   document.getElementById('masiva-proyecto-nombre').textContent = proy.nombre;

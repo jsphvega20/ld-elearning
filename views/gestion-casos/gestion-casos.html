@@ -53,7 +53,7 @@
       </div>
     </div>
     <div class="toolbar-acciones">
-      <button class="btn-icon btn-icon-lg" id="btn-carga-masiva-caso" title="Carga masiva de casos desde Excel">
+      <button class="btn-icon btn-icon-lg btn-icon-secondary" id="btn-carga-masiva-caso" title="Carga masiva de casos desde Excel">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
       </button>
       <button class="btn-icon btn-icon-lg btn-icon-primary" id="btn-nuevo-caso" title="Nuevo caso">
@@ -95,28 +95,29 @@
           <thead>
             <tr>
               <th>Campo</th>
+              <th>Obligatorio</th>
               <th>Notas</th>
             </tr>
           </thead>
           <tbody>
-            <tr><td>bloque_id</td><td>ID del bloque. Requerido</td></tr>
-            <tr><td>titulo</td><td>Requerido</td></tr>
-            <tr><td>subtitulo</td><td>Opcional</td></tr>
-            <tr><td>contexto</td><td>Opcional</td></tr>
-            <tr><td>detalle</td><td>Requerido. Detalle del caso</td></tr>
-            <tr><td>reflexion</td><td>Opcional</td></tr>
-            <tr><td>tiempo</td><td>Minutos estimados. Opcional</td></tr>
-            <tr><td>orden</td><td>Opcional. 0 por defecto</td></tr>
+            <tr><td>bloque_id</td><td>*</td><td>ID del bloque</td></tr>
+            <tr><td>titulo</td><td>*</td><td></td></tr>
+            <tr><td>subtitulo</td><td></td><td></td></tr>
+            <tr><td>contexto</td><td></td><td></td></tr>
+            <tr><td>detalle</td><td>*</td><td>Detalle del caso</td></tr>
+            <tr><td>reflexion</td><td></td><td></td></tr>
+            <tr><td>tiempo</td><td></td><td>Minutos estimados</td></tr>
+            <tr><td>orden</td><td></td><td>0 por defecto</td></tr>
           </tbody>
         </table>
         <div id="drop-zone-casos" class="dropzone">
           <svg width="26" height="26" fill="none" stroke="var(--fg-muted)" stroke-width="1.5" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          <p>Arrastra el archivo aqui o haz clic para seleccionar</p>
+          <p>Arrastra el archivo aquí o haz clic para seleccionar</p>
           <p id="nombre-archivo-casos-masiva">Ninguno seleccionado</p>
           <input type="file" id="archivo-casos-masivo" accept=".xlsx,.xls,.csv" class="hidden">
         </div>
         <div class="flex gap-10 items-center">
-          <button class="btn btn-secondary btn-sm flex-1 justify-center" id="btn-descargar-plantilla-casos">
+          <button class="btn btn-secondary flex-1 justify-center" id="btn-descargar-plantilla-casos">
             <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             Descargar plantilla
           </button>
@@ -127,7 +128,7 @@
         </div>
       </div>
       <div id="panel-resultado-casos-masiva" class="panel-resultado">
-        <p>Sube un archivo para ver el resultado de la validacion.</p>
+        <p>Sube un archivo para ver el resultado de la validación.</p>
       </div>
     </div>
   </div>
@@ -162,7 +163,7 @@
       <div class="form-group">
         <label>Contenido <span class="text-danger">*</span></label>
         <input id="c-contenido" type="hidden">
-        <trix-editor input="c-contenido" id="c-contenido-editor" class="trix-caso" placeholder="Detalle del caso practico..."></trix-editor>
+        <trix-editor input="c-contenido" id="c-contenido-editor" class="trix-caso" placeholder="Detalle del caso práctico..."></trix-editor>
       </div>
       <div class="form-group">
         <label>Pregunta final</label>
