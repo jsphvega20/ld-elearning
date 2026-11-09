@@ -87,13 +87,13 @@ export async function handleUserResetPassword(request, env, session, id) {
         .condicion('u.id = ?', id)
         .obtenerUno();
     if (!row) return err('Usuario no encontrado', 404);
-    if (row.rol_id === 1) return err('No se puede reiniciar la contrasena del administrador', 403);
+    if (row.rol_id === 1) return err('No se puede reiniciar la contraseña del administrador', 403);
     const hash = await hashPassword('12345678');
     await actualizar(env.DB, 'seguridad_usuario', id, {
         password: hash, cambiar_contrasena: 1,
         actualizado_en: expresion(AHORA_CR), actualizado_por: session.login ?? '',
     });
-    return ok({ message: 'Contrasena reiniciada' });
+    return ok({ message: 'Contraseña reiniciada' });
 }
 
 export async function handleUsers(request, env, session) {

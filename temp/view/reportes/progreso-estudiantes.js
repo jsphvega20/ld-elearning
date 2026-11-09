@@ -152,7 +152,7 @@ function toggleDetalle(idx, est, respuestas) {
   trDet.style.display = '';
 
   if (!respuestas.length) {
-    inner.innerHTML = '<div class="detalle-titulo">Respuestas de casos</div><p style="font-size:.82rem;color:var(--fg-muted)">Este estudiante no ha respondido ningun caso todavia.</p>';
+    inner.innerHTML = '<div class="detalle-titulo">Respuestas de casos</div><p style="font-size:.82rem;color:var(--fg-muted)">Este estudiante no ha respondido ningún caso todavía.</p>';
     return;
   }
 

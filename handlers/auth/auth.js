@@ -1,4 +1,4 @@
-// handlers/auth.js - Login, logout, cambio de contrasena, perfil
+// handlers/auth.js - Login, logout, cambio de contraseña, perfil
 import { CORS, SESSION_TTL, ok, err, hashPassword, verifyPassword, createSession, deleteSession, AHORA_CR } from '../lib.js';
 import { ConsultaSQL, actualizar, expresion } from '../db/sql.js';
 
@@ -6,7 +6,7 @@ export async function handleLogin(request, env) {
     if (request.method !== 'POST') return err('Method Not Allowed', 405);
     const body = await request.json().catch(() => ({}));
     const { correo, usuario, password } = body;
-    if (!password) return err('Contrasena requerida');
+    if (!password) return err('Contraseña requerida');
 
     let row;
     if (usuario) {
@@ -60,7 +60,7 @@ export async function handleLogin(request, env) {
 export async function handleLogout(request, env, session, token) {
     if (request.method !== 'POST') return err('Method Not Allowed', 405);
     if (token) await deleteSession(env.SESSIONS, token);
-    return new Response(JSON.stringify({ ok: true, message: 'Sesion cerrada' }), {
+    return new Response(JSON.stringify({ ok: true, message: 'Sesión cerrada' }), {
         status: 200,
         headers: {
             ...CORS,
@@ -76,7 +76,7 @@ export async function handleChangePassword(request, env, session) {
     const { password_actual, password_nueva } = body;
 
     if (!password_nueva || password_nueva.length < 8)
-        return err('La contrasena debe tener al menos 8 caracteres');
+        return err('La contraseña debe tener al menos 8 caracteres');
 
     const row = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
         .columnas('u.password').condicion('u.id = ?', session.userId).obtenerUno();
@@ -84,7 +84,7 @@ export async function handleChangePassword(request, env, session) {
 
     if (password_actual) {
         const valid = await verifyPassword(password_actual, row.password);
-        if (!valid) return err('Contrasena actual incorrecta', 401);
+        if (!valid) return err('Contraseña actual incorrecta', 401);
     }
 
     const hash = await hashPassword(password_nueva);
@@ -93,7 +93,7 @@ export async function handleChangePassword(request, env, session) {
         actualizado_en: expresion(AHORA_CR), actualizado_por: session.login ?? '',
     });
 
-    return ok({ message: 'Contrasena actualizada correctamente' });
+    return ok({ message: 'Contraseña actualizada correctamente' });
 }
 
 export async function handleMe(request, env, session) {

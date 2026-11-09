@@ -1,5 +1,5 @@
-// handlers/db/sql.js - Capa SQL generica. Todo acceso a D1 pasa por aqui:
-// ejecutar() centraliza el try/catch, transaccion() centraliza el batch() atomico.
+// handlers/db/sql.js - Capa SQL genérica. Todo acceso a D1 pasa por aquí:
+// ejecutar() centraliza el try/catch, transaccion() centraliza el batch() atómico.
 // La Capa Consulta (handlers/*.js) nunca llama env.DB.prepare directamente.
 
 export class ErrorSQL extends Error {
@@ -11,19 +11,19 @@ export class ErrorSQL extends Error {
 }
 
 function interpretarErrorSQL(e) {
-    if (e.message?.includes('UNIQUE')) return { tipo: 'UNIQUE', mensaje: 'Ya existe un registro con ese valor unico' };
+    if (e.message?.includes('UNIQUE')) return { tipo: 'UNIQUE', mensaje: 'Ya existe un registro con ese valor único' };
     return { tipo: 'DESCONOCIDO', mensaje: 'Error al acceder a la base de datos' };
 }
 
 // Marca un valor como fragmento de SQL crudo (p. ej. AHORA_CR), no como dato a enlazar.
-// El fragmento lo escribe el desarrollador en el codigo, nunca llega desde el usuario.
+// El fragmento lo escribe el desarrollador en el código, nunca llega desde el usuario.
 export class ExpresionSQL {
     constructor(fragmento) { this.fragmento = fragmento; }
 }
 
 export function expresion(fragmento) { return new ExpresionSQL(fragmento); }
 
-// Punto unico de ejecucion de SQL crudo, con try/catch.
+// Punto único de ejecución de SQL crudo, con try/catch.
 export async function ejecutar(db, sql, valores = [], modo = 'run') {
     try {
         const stmt = db.prepare(sql).bind(...valores);
@@ -65,7 +65,7 @@ export async function eliminar(db, tabla, id) {
     return ejecutar(db, `DELETE FROM ${tabla} WHERE id = ?`, [id], 'run');
 }
 
-// Para borrados con condicion compuesta (no por id solo).
+// Para borrados con condición compuesta (no por id solo).
 export async function eliminarDonde(db, tabla, condicion, valores = []) {
     return ejecutar(db, `DELETE FROM ${tabla} WHERE ${condicion}`, valores, 'run');
 }
@@ -81,7 +81,7 @@ export async function transaccion(db, declaraciones) {
     }
 }
 
-// Builder de SELECT: tabla + columnas + condiciones + uniones + grupos, por metodos.
+// Builder de SELECT: tabla + columnas + condiciones + uniones + grupos, por métodos.
 export class ConsultaSQL {
     constructor(db, tabla) {
         this.db = db;

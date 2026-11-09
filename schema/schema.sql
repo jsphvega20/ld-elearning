@@ -3,9 +3,9 @@
 -- cero; no se re-ejecuta contra la base real (ya existe). Cambios de esquema futuros
 -- van como archivos nuevos en schema/migrations/.
 --
--- Las tablas con prefijo "X_" están marcadas como pendientes de revision propia:
--- siguen en uso real por la aplicacion, solo se les puso el prefijo como señal de
--- que su estructura todavia no paso por el repaso de columnas/nombres.
+-- Las tablas con prefijo "X_" están marcadas como pendientes de revisión propia:
+-- siguen en uso real por la aplicación, solo se les puso el prefijo como señal de
+-- que su estructura todavía no pasó por el repaso de columnas/nombres.
 
 CREATE TABLE "proyecto" (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -122,7 +122,7 @@ CREATE TABLE seguridad_menu_x_rol (
     UNIQUE(rol_id, opcion_id)
 );
 
--- Pendientes de revision propia (ver nota del encabezado):
+-- Pendientes de revisión propia (ver nota del encabezado):
 
 CREATE TABLE "X_bloque_caso_respuesta" (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

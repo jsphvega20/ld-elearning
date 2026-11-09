@@ -1,4 +1,4 @@
-// handlers/lib.js - Utilidades compartidas: crypto, CORS, respuestas, sesion
+// handlers/lib.js - Utilidades compartidas: crypto, CORS, respuestas, sesión
 
 // ============================================================
 // Crypto
@@ -63,7 +63,7 @@ export function cors() {
 }
 
 // ============================================================
-// Sesion (KV)
+// Sesión (KV)
 // ============================================================
 export const SESSION_TTL = 86400;
 
@@ -103,7 +103,7 @@ export function tokenFromCookie(request) {
 export const AHORA_CR = "datetime('now', '-6 hours')";
 
 // ============================================================
-// Validacion de inputs
+// Validación de inputs
 // ============================================================
 export function validarTexto(valor, max, nombreCampo) {
     if (valor === undefined || valor === null) return null;
@@ -115,20 +115,20 @@ export function validarTexto(valor, max, nombreCampo) {
 export function validarEntero(valor, nombreCampo) {
     if (valor === undefined || valor === null || valor === '') return null;
     const n = Number(valor);
-    if (!Number.isFinite(n) || !Number.isInteger(n)) return `${nombreCampo} debe ser un numero entero`;
+    if (!Number.isFinite(n) || !Number.isInteger(n)) return `${nombreCampo} debe ser un número entero`;
     return null;
 }
 
 export function validarCorreo(valor, nombreCampo) {
     if (valor === undefined || valor === null || valor === '') return null;
-    if (typeof valor !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor)) return `${nombreCampo} no es un correo valido`;
+    if (typeof valor !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor)) return `${nombreCampo} no es un correo válido`;
     return null;
 }
 
 export function validarOpciones(valor, max, maxItem, nombreCampo) {
     if (valor === undefined || valor === null) return null;
     if (!Array.isArray(valor)) return `${nombreCampo} debe ser una lista`;
-    if (valor.length > max) return `${nombreCampo} no puede tener mas de ${max} elementos`;
+    if (valor.length > max) return `${nombreCampo} no puede tener más de ${max} elementos`;
     if (valor.some(v => typeof v !== 'string' || v.length > maxItem)) return `cada elemento de ${nombreCampo} no puede superar los ${maxItem} caracteres`;
     return null;
 }

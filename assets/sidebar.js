@@ -1,4 +1,4 @@
-// assets/sidebar.js - Sidebar compartido por todas las vistas admin (excepto Main y Actualizar-Contrasena)
+// assets/sidebar.js - Sidebar compartido por todas las vistas admin (excepto Main y Actualizar-Contraseña)
 
 const DEFAULT_ICON = '/assets/icons/book.svg';
 const iconCache = new Map();

@@ -1,6 +1,6 @@
--- I6: indices para las columnas de filtro mas frecuentes que no quedaban cubiertas
--- por ningun UNIQUE existente (bloque_progreso, bloque_caso_respuesta y
--- bloque_quiz_intento ya tienen indice via su propio UNIQUE(usuario_id, ...)).
+-- I6: índices para las columnas de filtro más frecuentes que no quedaban cubiertas
+-- por ningún UNIQUE existente (bloque_progreso, bloque_caso_respuesta y
+-- bloque_quiz_intento ya tienen índice vía su propio UNIQUE(usuario_id, ...)).
 
 CREATE INDEX IF NOT EXISTS idx_seguridad_usuario_login ON seguridad_usuario(login);
 CREATE INDEX IF NOT EXISTS idx_seguridad_usuario_correo ON seguridad_usuario(correo);

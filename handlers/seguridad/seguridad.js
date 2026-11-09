@@ -1,4 +1,4 @@
-// handlers/seguridad.js - Opciones de menu y permisos por rol
+// handlers/seguridad.js - Opciones de menú y permisos por rol
 import { ok, err, AHORA_CR } from '../lib.js';
 import { ConsultaSQL, insertar, actualizar, eliminarDonde, transaccion, expresion, ErrorSQL } from '../db/sql.js';
 
@@ -42,18 +42,18 @@ export async function handleOpcion(request, env, session, id) {
         if (padre_id !== undefined) datos.padre_id = padre_id;
         if (!Object.keys(datos).length) return err('Nada que actualizar');
         await actualizar(env.DB, 'seguridad_menu', id, datos);
-        return ok({ message: 'Opcion actualizada' });
+        return ok({ message: 'Opción actualizada' });
     }
 
     if (request.method === 'DELETE') {
         const hijos = await new ConsultaSQL(env.DB, 'seguridad_menu')
             .columnas('COUNT(*) AS c').condicion('padre_id = ?', id).obtenerUno();
-        if (hijos?.c > 0) return err('No se puede eliminar una opcion con hijos', 409);
+        if (hijos?.c > 0) return err('No se puede eliminar una opción con hijos', 409);
         await transaccion(env.DB, [
             { sql: 'DELETE FROM seguridad_menu_x_rol WHERE opcion_id = ?', valores: [id] },
             { sql: 'DELETE FROM seguridad_menu WHERE id = ?', valores: [id] },
         ]);
-        return ok({ message: 'Opcion eliminada' });
+        return ok({ message: 'Opción eliminada' });
     }
 
     return err('Method Not Allowed', 405);
@@ -83,9 +83,9 @@ export async function handleOpcionesXRol(request, env, session) {
                 rol_id: Number(rol_id), opcion_id: Number(opcion_id),
                 creado_en: expresion(AHORA_CR), creado_por: session.login ?? '',
             });
-            return ok({ id: result.meta.last_row_id, message: 'Asignacion creada' }, 201);
+            return ok({ id: result.meta.last_row_id, message: 'Asignación creada' }, 201);
         } catch (e) {
-            if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('Esa opcion ya esta asignada a ese rol', 409);
+            if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('Esa opción ya está asignada a ese rol', 409);
             throw e;
         }
     }
@@ -95,7 +95,7 @@ export async function handleOpcionesXRol(request, env, session) {
         const { rol_id, opcion_id } = body;
         if (!rol_id || !opcion_id) return err('rol_id y opcion_id son requeridos');
         await eliminarDonde(env.DB, 'seguridad_menu_x_rol', 'rol_id = ? AND opcion_id = ?', [Number(rol_id), Number(opcion_id)]);
-        return ok({ message: 'Asignacion eliminada' });
+        return ok({ message: 'Asignación eliminada' });
     }
 
     return err('Method Not Allowed', 405);
