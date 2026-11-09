@@ -212,7 +212,7 @@ tr.fila-seleccionada:hover td { background: rgba(26,111,232,.12); }
 .stat-card .stat-value { font-size: 2rem; font-weight: 700; color: var(--primary); line-height: 1.2; margin-top: 4px; font-family: 'Plus Jakarta Sans', sans-serif; }
 
 /* Lista de seleccion unica (radio) */
-.radio-lista { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--border); border-radius: 7px; padding: 6px 10px; background: var(--surface); }
+.radio-lista { display: flex; flex-direction: row; flex-wrap: wrap; gap: 4px 14px; border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; background: var(--surface); }
 .radio-item { display: flex; align-items: center; gap: 8px; font-size: .8rem; font-weight: 400; cursor: pointer; padding: 3px 0; }
 .radio-item input[type=radio] { accent-color: var(--primary); width: 14px; height: 14px; cursor: pointer; }
 
