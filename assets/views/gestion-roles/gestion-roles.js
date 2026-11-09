@@ -17,6 +17,7 @@ function actualizarToolbar() {
   const hay = rolSeleccionadoId != null;
   document.getElementById('btn-editar-rol').classList.toggle('inactivo', !hay);
   document.getElementById('btn-eliminar-rol').classList.toggle('inactivo', !hay);
+  document.getElementById('btn-opciones-rol').classList.toggle('inactivo', !hay);
 }
 
 function seleccionarFila(id) {
@@ -87,20 +88,12 @@ document.getElementById('btn-nuevo-rol').addEventListener('click', () => {
   document.getElementById('r-activo-texto').textContent = 'Activo';
   document.getElementById('r-req-proyecto').checked = true;
   document.getElementById('r-req-proyecto-texto').textContent = 'Si requiere';
-  document.getElementById('btn-opciones-rol-modal').classList.add('inactivo');
   document.getElementById('modal-rol-titulo').textContent = 'Nuevo rol';
   document.getElementById('modal-rol').classList.remove('hidden');
   setTimeout(() => document.getElementById('r-nombre').focus(), 50);
 });
 
 document.getElementById('btn-cerrar-rol').addEventListener('click', () => document.getElementById('modal-rol').classList.add('hidden'));
-
-document.getElementById('btn-opciones-rol-modal').addEventListener('click', () => {
-  const id = document.getElementById('rol-id').value;
-  if (!id) { showToast('Guarda el rol primero para asignarle opciones de menú', 'warn'); return; }
-  const nombre = document.getElementById('r-nombre').value;
-  abrirOpciones(Number(id), nombre);
-});
 
 document.getElementById('btn-editar-rol').addEventListener('click', () => {
   const r = exigirSeleccion();
@@ -110,6 +103,11 @@ document.getElementById('btn-editar-rol').addEventListener('click', () => {
 document.getElementById('btn-eliminar-rol').addEventListener('click', () => {
   const r = exigirSeleccion();
   if (r) eliminarRol(r.id, r.nombre);
+});
+
+document.getElementById('btn-opciones-rol').addEventListener('click', () => {
+  const r = exigirSeleccion();
+  if (r) abrirOpciones(r.id, r.nombre);
 });
 
 document.getElementById('form-rol').addEventListener('submit', async e => {
@@ -129,7 +127,6 @@ document.getElementById('form-rol').addEventListener('submit', async e => {
       const r = await apiCall('POST', '/api/roles', payload);
       document.getElementById('rol-id').value = r.id;
       document.getElementById('modal-rol-titulo').textContent = 'Editar rol';
-      document.getElementById('btn-opciones-rol-modal').classList.remove('inactivo');
       showToast('El rol se creó correctamente', 'ok');
     }
     cargarRoles();
@@ -145,7 +142,6 @@ function editarRol(id) {
   document.getElementById('r-activo-texto').textContent = r.activo ? 'Activo' : 'Inactivo';
   document.getElementById('r-req-proyecto').checked = !!r.requiere_proyecto;
   document.getElementById('r-req-proyecto-texto').textContent = r.requiere_proyecto ? 'Si requiere' : 'No requiere';
-  document.getElementById('btn-opciones-rol-modal').classList.remove('inactivo');
   document.getElementById('modal-rol-titulo').textContent = 'Editar rol';
   document.getElementById('modal-rol').classList.remove('hidden');
   setTimeout(() => document.getElementById('r-nombre').focus(), 50);
@@ -184,7 +180,7 @@ document.getElementById('btn-guardar-opciones').addEventListener('click', async 
       ...toAdd.map(id => apiCall('POST', '/api/opciones-x-rol', { rol_id: rolOpcionesActivo, opcion_id: id })),
       ...toRemove.map(id => apiCall('DELETE', '/api/opciones-x-rol', { rol_id: rolOpcionesActivo, opcion_id: id })),
     ]);
-    showToast('Las opciones se guardaron correctamente', 'ok');
+    showToast('Las opciones de menú se guardaron correctamente', 'ok');
     cerrarModalOpciones();
   } catch (err) { showToast(err.message, 'error'); }
   finally { btn.disabled = false; }
