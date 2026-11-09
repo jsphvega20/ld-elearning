@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mi Aprendizaje - Logical Data</title>
+<link rel="stylesheet" href="/assets/app.css">
+<style>
+.bloque-card { margin-bottom: 20px; }
+.pregunta { background: var(--bg); border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+.pregunta p { font-weight: 500; margin-bottom: 12px; }
+.opciones { display: flex; flex-direction: column; gap: 8px; }
+.opcion {
+  display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+  border: 1px solid var(--border); border-radius: 7px; cursor: pointer;
+  background: var(--surface); transition: all .15s; font-size: .875rem;
+}
+.opcion:hover { border-color: var(--primary); background: rgba(0,111,149,.04); }
+.opcion.correcta { border-color: var(--success); background: var(--success-bg); }
+.opcion.incorrecta { border-color: var(--danger); background: var(--danger-bg); }
+.opcion.ya-respondida { cursor: default; pointer-events: none; }
+.feedback { font-size: .85rem; margin-top: 8px; font-weight: 500; }
+.feedback.ok { color: var(--success); }
+.feedback.fail { color: var(--danger); }
+.bloque-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.bloque-header h3 { font-size: 1rem; }
+.section { display: none; }
+.section.active { display: block; }
+</style>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo"><h2>Logical Data</h2><span>E-Learning</span></div>
+    <nav class="sidebar-nav">
+      <button class="nav-item active" data-section="aprendizaje">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        Aprendizaje
+      </button>
+      <button class="nav-item" data-section="progreso">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Mi Progreso
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user"><strong id="nombre-usuario"></strong>Estudiante</div>
+      <button class="btn btn-secondary btn-sm" id="btn-logout" style="width:100%">Cerrar sesión</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <h1 id="topbar-titulo">Aprendizaje</h1>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span id="resumen-pct" style="font-size:.875rem;color:var(--fg-muted)"></span>
+        <div class="progress-bar" style="width:120px" id="barra-general"><div class="progress-fill" id="fill-general"></div></div>
+      </div>
+    </div>
+    <div class="content">
+
+      <div id="section-aprendizaje" class="section active">
+        <div id="bloques-container"><p style="color:var(--fg-muted);text-align:center;padding:40px">Cargando contenido...</p></div>
+      </div>
+
+      <div id="section-progreso" class="section">
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label">Correctas</div><div class="stat-value" id="stat-correctas">-</div></div>
+          <div class="stat-card"><div class="stat-label">Total preguntas</div><div class="stat-value" id="stat-total">-</div></div>
+          <div class="stat-card"><div class="stat-label">Avance</div><div class="stat-value" id="stat-pct">-</div></div>
+        </div>
+        <div class="card">
+          <h3 style="font-size:1rem;margin-bottom:14px">Detalle por bloque</h3>
+          <div id="detalle-bloques"></div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script type="module" src="/assets/views/panel-estudiante/panel-estudiante.js"></script>
+</body>
+</html>

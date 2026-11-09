@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mis Asignaciones - Logical Data</title>
+<link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo"><h2>Logical Data</h2><span>E-Learning</span></div>
+  <nav class="sidebar-nav" id="sidebar-nav">
+    <div style="display:flex;justify-content:center;align-items:center;height:80px">
+      <div style="width:20px;height:20px;border:2px solid rgba(255,255,255,.1);border-top-color:#4f7cff;border-radius:50%;animation:spin .7s linear infinite"></div>
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-chip">
+      <div class="user-avatar" id="user-avatar">?</div>
+      <div class="user-info">
+        <div class="user-name" id="user-name">Cargando...</div>
+        <div class="user-apellido" id="user-apellido"></div>
+        <div class="user-rol" id="user-rol"></div>
+      </div>
+    </div>
+    <button class="btn-logout-side" id="btn-logout">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Cerrar sesión
+    </button>
+  </div>
+</aside>
+
+<div class="main-wrap">
+  <header class="topbar">
+    <button class="topbar-back" id="btn-volver" style="display:none">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+      Volver
+    </button>
+    <h1 id="topbar-titulo">Mis asignaciones</h1>
+  </header>
+
+  <!-- Vista lista de bloques -->
+  <div class="content vista-lista" id="vista-lista">
+    <div id="bloques-grid" class="bloques-grid">
+      <div style="display:flex;justify-content:center;align-items:center;height:120px;width:100%">
+        <div style="width:24px;height:24px;border:2px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vista detalle de un bloque -->
+  <div class="content vista-detalle" id="vista-detalle">
+    <div class="tabs">
+      <button class="tab-btn activo" data-tab="casos">Casos</button>
+      <button class="tab-btn" data-tab="quiz">Quiz</button>
+    </div>
+
+    <!-- Tab Casos -->
+    <div class="tab-content activo" id="tab-casos">
+      <div id="lista-casos"></div>
+    </div>
+
+    <!-- Tab Quiz -->
+    <div class="tab-content" id="tab-quiz">
+      <div id="seccion-quiz"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal confirmación respuesta caso -->
+<div class="modal-overlay hidden" id="modal-confirmar-caso">
+  <div class="modal" style="max-width:460px">
+    <h3>Confirmar respuesta</h3>
+    <p style="color:var(--fg-muted);margin-bottom:20px">Una vez guardada, no podrás modificar tu respuesta para este caso.</p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-secondary" id="btn-cancelar-resp">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="btn-confirmar-resp">Guardar respuesta</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal confirmación envío quiz -->
+<div class="modal-overlay hidden" id="modal-confirmar-quiz">
+  <div class="modal" style="max-width:460px">
+    <h3>Confirmar envío del quiz</h3>
+    <p style="color:var(--fg-muted);margin-bottom:20px">Una vez enviado, no podrás cambiar tus respuestas. El quiz solo puede realizarse una vez.</p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-secondary" id="btn-cancelar-quiz-confirm">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="btn-confirmar-quiz">Enviar quiz</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="/assets/views/asignaciones/asignaciones.js"></script>
+</body>
+</html>
