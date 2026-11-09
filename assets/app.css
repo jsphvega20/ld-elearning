@@ -1,9 +1,15 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Inter:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poppins:wght@700;800&family=Inter:wght@400;500;600&display=swap');
 
 :root {
-  --primary: #006f95;
-  --primary-dark: #004e6a;
+  --primary: #1a6fe8;
+  --primary-dark: #145dc4;
   --secondary: #0054a6;
+  --accent: linear-gradient(135deg, #1a6fe8, #00d4ff);
+  --cyan: #00d4ff;
+  --navy: #050d1a;
+  --navy-mid: #0b1628;
+  --navy-card: #0f1e35;
+  --navy-light: #132240;
   --bg: #f4f6f9;
   --surface: #ffffff;
   --border: #dce1ea;
@@ -16,7 +22,10 @@
   --warn: #a05c00;
   --warn-bg: #fef8e7;
   --radius: 10px;
+  --radius-lg: 24px;
+  --radius-pill: 50px;
   --shadow: 0 1px 4px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.06);
+  --shadow-dark: 0 8px 32px rgba(0,0,0,.45);
   --trix-icon-filter: none;
 }
 
@@ -46,11 +55,11 @@
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--fg); min-height: 100vh; display: flex; }
-h1,h2,h3,h4 { font-family: 'Plus Jakarta Sans', sans-serif; }
+h1,h2,h3,h4 { font-family: 'Poppins', sans-serif; }
 
 /* Sidebar admin */
 .sidebar {
-  width: 240px; min-height: 100vh; background: #1a1d27;
+  width: 240px; min-height: 100vh; background: var(--navy-mid);
   display: flex; flex-direction: column;
   position: fixed; top: 0; left: 0; bottom: 0; z-index: 100;
 }
@@ -73,13 +82,13 @@ h1,h2,h3,h4 { font-family: 'Plus Jakarta Sans', sans-serif; }
   cursor: pointer; text-decoration: none; transition: background .15s, color .15s;
 }
 .nav-item:hover { background: rgba(255,255,255,.06); color: #fff; }
-.nav-item.active { background: rgba(79,124,255,.18); color: #fff; font-weight: 500; }
+.nav-item.active { background: rgba(26,111,232,.22); color: #fff; font-weight: 500; }
 .nav-item svg { flex-shrink: 0; opacity: .7; }
 .nav-item.active svg { opacity: 1; }
 .sidebar-footer { padding: 14px 16px; border-top: 1px solid rgba(255,255,255,.06); }
 .user-chip { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer; transition: background .15s; }
 .user-chip:hover { background: rgba(255,255,255,.06); }
-.user-avatar { width: 32px; height: 32px; border-radius: 50%; background: #4f7cff; color: #fff; font-size: .8rem; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+.user-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--primary); color: #fff; font-size: .8rem; font-weight: 600; display: flex; align-items: center; justify-content: center; }
 .user-info { flex: 1; min-width: 0; }
 .user-name { font-size: .8rem; font-weight: 500; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .user-apellido { font-size: .72rem; color: #b0b8cc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -101,7 +110,7 @@ h1,h2,h3,h4 { font-family: 'Plus Jakarta Sans', sans-serif; }
 }
 .topbar h1 { font-size: 1rem; font-weight: 700; flex: 1; }
 .topbar-title { font-size: .95rem; font-weight: 600; flex: 1; color: var(--fg); }
-.rol-badge { padding: 3px 10px; border-radius: 20px; background: #eef2ff; color: var(--secondary); font-size: .72rem; font-weight: 600; text-transform: capitalize; }
+.rol-badge { padding: 3px 10px; border-radius: 20px; background: rgba(26,111,232,.1); color: var(--primary); font-size: .72rem; font-weight: 600; text-transform: capitalize; }
 .content { flex: 1; padding: 24px; }
 
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -311,19 +320,33 @@ trix-editor:empty:not(:focus)::before { content: attr(placeholder); color: var(-
 input[type=checkbox]:checked + .toggle-track { background: var(--primary); }
 input[type=checkbox]:checked + .toggle-track::after { left: 21px; }
 
-/* Login */
+/* Login (tratamiento "hero" oscuro, igual al site institucional) */
 .login-page {
   flex: 1; display: flex; align-items: center; justify-content: center;
   padding: max(16px, env(safe-area-inset-left, 0px));
+  background:
+    radial-gradient(ellipse 800px 500px at 50% -10%, rgba(26,111,232,.35), transparent 60%),
+    var(--navy);
 }
-.login-card { background: var(--surface); border-radius: 16px; padding: 40px; width: 100%; max-width: 420px; box-shadow: var(--shadow); }
+.login-card {
+  background: var(--navy-card); border: 1px solid rgba(255,255,255,.08);
+  border-radius: var(--radius-lg); padding: 40px; width: 100%; max-width: 420px;
+  box-shadow: var(--shadow-dark);
+}
 .login-logo { text-align: center; margin-bottom: 28px; }
 .login-logo img { height: 48px; }
-.login-logo h1 { font-size: 1.25rem; color: var(--primary); margin-top: 10px; }
-.tabs { display: flex; border-bottom: 2px solid var(--border); margin-bottom: 24px; }
-.tab { flex: 1; padding: 10px; text-align: center; cursor: pointer; font-size: .875rem; font-weight: 600; color: var(--fg-muted); border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all .2s; }
-.tab.active { color: var(--primary); border-bottom-color: var(--primary); }
-.login-btn { width: 100%; padding: 11px; margin-top: 8px; font-size: 1rem; }
+.login-logo h1 { font-size: 1.25rem; color: #fff; margin-top: 14px; }
+.login-logo p { color: var(--gray-400, #8b9bb8); }
+.login-page .tabs { display: flex; border-bottom: 2px solid rgba(255,255,255,.1); margin-bottom: 24px; }
+.login-page .tab { flex: 1; padding: 10px; text-align: center; cursor: pointer; font-size: .875rem; font-weight: 600; color: var(--gray-400, #8b9bb8); border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all .2s; }
+.login-page .tab.active { color: #fff; border-bottom-color: var(--cyan); }
+.login-page label { color: var(--gray-400, #8b9bb8); }
+.login-page input {
+  background: #f0f4fa; border: 1px solid transparent; color: #0d1b2e;
+}
+.login-page input::placeholder { color: #8b9bb8; }
+.login-page input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(26,111,232,.2); }
+.login-btn { width: 100%; padding: 13px; margin-top: 8px; font-size: 1rem; border-radius: var(--radius-pill); }
 .password-wrapper { position: relative; }
 .password-wrapper input { padding-right: 40px; }
 .password-wrapper input::-ms-reveal,
@@ -331,6 +354,14 @@ input[type=checkbox]:checked + .toggle-track::after { left: 21px; }
 .password-wrapper input::-webkit-credentials-auto-fill-button { display: none !important; }
 .toggle-password { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--fg-muted); padding: 0; line-height: 1; display: flex; align-items: center; }
 .toggle-password:hover { color: var(--fg); }
+.login-page .toggle-password { color: #5a6580; }
+.login-page .toggle-password:hover { color: var(--primary); }
+.login-page .strength-bar { background: rgba(255,255,255,.12); }
+.login-page .strength-label { color: var(--gray-400, #8b9bb8); }
+.login-page .req-list li { color: var(--gray-400, #8b9bb8); }
+.login-page .req-list li::before { color: rgba(255,255,255,.25); }
+.login-page .req-list li.met { color: #4ade80; }
+.login-page .req-list li.met::before { color: #4ade80; }
 
 /* Sidebar movil (overlay + boton de toggle) */
 .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 99; }
@@ -339,7 +370,7 @@ input[type=checkbox]:checked + .toggle-track::after { left: 21px; }
 
 /* Spinner de carga */
 .spinner { width: 18px; height: 18px; border: 2px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin .7s linear infinite; }
-.sidebar-nav .spinner { width: 22px; height: 22px; border-color: rgba(255,255,255,.1); border-top-color: #4f7cff; }
+.sidebar-nav .spinner { width: 22px; height: 22px; border-color: rgba(255,255,255,.1); border-top-color: var(--primary); }
 
 /* Estado vacio */
 .empty-state { text-align: center; padding: 60px 24px; color: var(--fg-muted); }
@@ -359,7 +390,7 @@ input[type=checkbox]:checked + .toggle-track::after { left: 21px; }
 
 /* Barra de progreso con variantes (progreso-estudiantes) */
 .progress-bar-wrap { width: 100%; height: 6px; background: var(--border); border-radius: 4px; overflow: hidden; }
-.progress-bar-fill { height: 100%; background: #4f7cff; border-radius: 4px; transition: width .3s; }
+.progress-bar-fill { height: 100%; background: var(--primary); border-radius: 4px; transition: width .3s; }
 .progress-bar-fill.alta { background: #22c55e; }
 .progress-bar-fill.media { background: #f59e0b; }
 .progress-bar-fill.baja { background: #ef4444; }
