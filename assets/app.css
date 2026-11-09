@@ -323,6 +323,7 @@ trix-editor:empty:not(:focus)::before { content: attr(placeholder); color: var(-
 .toast.toast-error { background: var(--danger); color: #fff; }
 .toast.toast-ok { background: var(--success); color: #fff; }
 .toast.toast-info { background: #2563eb; color: #fff; }
+.toast.toast-warn { background: #fbbf24; color: #1a2035; }
 
 /* Icon buttons */
 .btn-icon {

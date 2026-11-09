@@ -64,6 +64,16 @@ export async function handleProject(request, env, session, id) {
         const bloques = await new ConsultaSQL(env.DB, 'bloque')
             .columnas('COUNT(*) AS c').condicion('proyecto_id = ?', id).obtenerUno();
         if (bloques?.c > 0) return err('No se puede eliminar un proyecto que tiene bloques asignados', 409);
+        const preguntas = await new ConsultaSQL(env.DB, 'bloque_pregunta bp')
+            .columnas('COUNT(*) AS c')
+            .unir('INNER', 'bloque b', 'b.id = bp.bloque_id')
+            .condicion('b.proyecto_id = ?', id).obtenerUno();
+        if (preguntas?.c > 0) return err('No se puede eliminar un proyecto que tiene preguntas asignadas', 409);
+        const casos = await new ConsultaSQL(env.DB, 'bloque_caso bc')
+            .columnas('COUNT(*) AS c')
+            .unir('INNER', 'bloque b', 'b.id = bc.bloque_id')
+            .condicion('b.proyecto_id = ?', id).obtenerUno();
+        if (casos?.c > 0) return err('No se puede eliminar un proyecto que tiene casos asignados', 409);
         await eliminar(env.DB, 'proyecto', id);
         return ok({ message: 'Proyecto eliminado' });
     }

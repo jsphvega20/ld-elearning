@@ -28,7 +28,7 @@ function seleccionarFila(id) {
 window.seleccionarFilaProyecto = seleccionarFila;
 
 function exigirSeleccion() {
-  if (proyectoSeleccionadoId == null) { showToast('Selecciona un proyecto en la tabla primero', 'error'); return null; }
+  if (proyectoSeleccionadoId == null) { showToast('Selecciona un proyecto en la tabla primero', 'warn'); return null; }
   return proyectos.find(p => p.id === proyectoSeleccionadoId) ?? null;
 }
 
@@ -106,7 +106,7 @@ document.getElementById('form-proyecto').addEventListener('submit', async e => {
     document.getElementById('modal-proyecto').classList.add('hidden');
     showToast(id ? 'Proyecto actualizado' : 'Proyecto creado', 'ok');
     cargarProyectos();
-  } catch (err) { showToast(err.message, 'error'); }
+  } catch (err) { showToast(err.message, 'warn'); }
 });
 
 function editarProyecto(id) {
