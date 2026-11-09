@@ -28,7 +28,7 @@ function seleccionarFila(id) {
 window.seleccionarFilaBloque = seleccionarFila;
 
 function exigirSeleccion() {
-  if (bloqueSeleccionadoId == null) { showToast('Selecciona un bloque en la tabla primero', 'warn'); return null; }
+  if (bloqueSeleccionadoId == null) { showToast('Selecciona un bloque en la tabla', 'warn'); return null; }
   return bloques.find(b => b.id === bloqueSeleccionadoId) ?? null;
 }
 

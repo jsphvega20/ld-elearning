@@ -34,7 +34,7 @@ function seleccionarFila(id) {
 window.seleccionarFilaPregunta = seleccionarFila;
 
 function exigirSeleccion() {
-  if (preguntaSeleccionadaId == null) { showToast('Selecciona una pregunta en la tabla primero', 'warn'); return null; }
+  if (preguntaSeleccionadaId == null) { showToast('Selecciona una pregunta en la tabla', 'warn'); return null; }
   return preguntas.find(p => p.id === preguntaSeleccionadaId) ?? null;
 }
 

@@ -28,7 +28,7 @@ function seleccionarFila(id) {
 window.seleccionarFilaProyecto = seleccionarFila;
 
 function exigirSeleccion() {
-  if (proyectoSeleccionadoId == null) { showToast('Selecciona un proyecto en la tabla primero', 'warn'); return null; }
+  if (proyectoSeleccionadoId == null) { showToast('Selecciona un proyecto en la tabla', 'warn'); return null; }
   return proyectos.find(p => p.id === proyectoSeleccionadoId) ?? null;
 }
 

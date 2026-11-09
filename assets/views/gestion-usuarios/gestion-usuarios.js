@@ -32,7 +32,7 @@ function seleccionarFila(id) {
 window.seleccionarFilaUsuario = seleccionarFila;
 
 function exigirSeleccion() {
-  if (usuarioSeleccionadoId == null) { showToast('Selecciona un usuario en la tabla primero', 'warn'); return null; }
+  if (usuarioSeleccionadoId == null) { showToast('Selecciona un usuario en la tabla', 'warn'); return null; }
   return usuarios.find(u => u.id === usuarioSeleccionadoId) ?? null;
 }
 

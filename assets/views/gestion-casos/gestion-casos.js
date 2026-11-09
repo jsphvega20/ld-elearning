@@ -27,7 +27,7 @@ function seleccionarFila(id) {
 window.seleccionarFilaCaso = seleccionarFila;
 
 function exigirSeleccion() {
-  if (casoSeleccionadoId == null) { showToast('Selecciona un caso en la tabla primero', 'warn'); return null; }
+  if (casoSeleccionadoId == null) { showToast('Selecciona un caso en la tabla', 'warn'); return null; }
   return casos.find(c => c.id === casoSeleccionadoId) ?? null;
 }
 

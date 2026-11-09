@@ -28,7 +28,7 @@ function seleccionarFila(id) {
 }
 
 function exigirSeleccion() {
-  if (rolSeleccionadoId == null) { showToast('Selecciona un rol en la tabla primero', 'warn'); return null; }
+  if (rolSeleccionadoId == null) { showToast('Selecciona un rol en la tabla', 'warn'); return null; }
   return roles.find(r => r.id === rolSeleccionadoId) ?? null;
 }
 
