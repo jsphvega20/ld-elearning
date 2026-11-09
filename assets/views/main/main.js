@@ -1,5 +1,5 @@
 import { getSession, saveSession, clearSession } from '/assets/app.js';
-import { iconSvg } from '/assets/sidebar.js';
+import { precargarIconos, iconSvgSync } from '/assets/sidebar.js';
 
 const session = getSession();
 if (!session) { window.location.href = '/'; }
@@ -10,11 +10,11 @@ function initUser(u) {
   document.getElementById('user-name').textContent = u.nombre ?? '';
   document.getElementById('user-apellido').textContent = u.apellido ?? '';
   document.getElementById('user-rol').textContent = u.rol ?? '';
-  document.getElementById('topbar-rol').textContent = u.rol ?? '';
   document.getElementById('welcome-heading').textContent = `Hola, ${[u.nombre, u.apellido].filter(Boolean).join(' ')}`;
 }
 
-function buildMenu(opciones) {
+async function buildMenu(opciones) {
+  await precargarIconos(opciones.map(o => o.icono));
   const nav = document.getElementById('sidebar-nav');
   nav.innerHTML = '';
 
@@ -79,7 +79,7 @@ function makeNavItem(o) {
   el.className = 'nav-item';
   el.href = o.ruta || '#';
   el.dataset.ruta = o.ruta ?? '';
-  el.innerHTML = `${iconSvg(o.icono)}<span>${o.nombre}</span>`;
+  el.innerHTML = `${iconSvgSync(o.icono)}<span>${o.nombre}</span>`;
   return el;
 }
 
