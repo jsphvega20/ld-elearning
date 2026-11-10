@@ -1,11 +1,11 @@
-import { getSession, saveSession, clearSession } from '/assets/app.js';
+import { checkAuth, saveSession, clearSession } from '/assets/app.js';
 import { precargarIconos, iconSvgSync } from '/assets/sidebar.js';
 
-const session = getSession();
-if (!session) { window.location.href = '/'; }
+const session = checkAuth();
+if (!session) throw new Error('auth');
 
 function initUser(u) {
-  const initials = (u.nombre ?? '?').split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  const initials = [u.nombre, u.apellido].filter(Boolean).map(w => w[0]).join('').toUpperCase() || '?';
   document.getElementById('user-avatar').textContent = initials;
   document.getElementById('user-name').textContent = u.nombre ?? '';
   document.getElementById('user-apellido').textContent = u.apellido ?? '';
@@ -23,12 +23,6 @@ async function buildMenu(opciones) {
   inicioEl.href = '/views/main/main.html';
   inicioEl.innerHTML = '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Inicio</span>';
   nav.appendChild(inicioEl);
-
-  const panelEl = document.createElement('a');
-  panelEl.className = 'nav-item';
-  panelEl.href = '/panel-estudiante.html';
-  panelEl.innerHTML = '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><span>Panel Estudiante</span>';
-  nav.appendChild(panelEl);
 
   if (!opciones.length) {
     return;

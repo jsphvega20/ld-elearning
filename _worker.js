@@ -21,7 +21,6 @@ const PUBLIC_PATHS = ['/api/auth/login'];
 const ENFORCE_PAGE_AUTH = false;
 
 const PAGE_ROLES = {
-    '/views/panel-estudiante.html':                                  ['admin', 'estudiante'],
     '/views/actualizar-contrasena/actualizar-contrasena.html':       ['admin', 'coordinador', 'gestor', 'estudiante'],
 };
 
@@ -29,7 +28,7 @@ const ROLE_HOME = {
     admin:       '/views/main/main.html',
     coordinador: '/views/main/main.html',
     gestor:      '/views/main/main.html',
-    estudiante:  '/views/panel-estudiante.html',
+    estudiante:  '/views/main/main.html',
 };
 
 export default {
