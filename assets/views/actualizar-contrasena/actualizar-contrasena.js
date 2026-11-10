@@ -1,7 +1,9 @@
-import { getSession, saveSession, showToast } from '/assets/app.js';
+import { getSession, saveSession, showToast, logout } from '/assets/app.js';
 
 const session = getSession();
 if (!session) { window.location.href = '/'; }
+
+document.getElementById('btn-cancelar').addEventListener('click', () => { logout(); });
 
 const inputNueva = document.getElementById('password-nueva');
 const fill = document.getElementById('strength-fill');
