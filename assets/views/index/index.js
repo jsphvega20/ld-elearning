@@ -43,6 +43,7 @@ async function doLogin(payload, btn) {
     if (!data.ok) { showError(data.error || 'Error al ingresar', 'error'); return; }
     saveSession({ token: data.token, ...data.usuario });
     if (data.usuario.cambiar_contrasena) {
+      sessionStorage.setItem('fromLogin', '1');
       window.location.href = '/views/actualizar-contrasena/actualizar-contrasena.html';
     } else {
       redirectByRole(data.usuario.rol, data.usuario.rolId);

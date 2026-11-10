@@ -1,8 +1,8 @@
 import { getSession, saveSession, showToast, logout } from '/assets/app.js';
 
 const session = getSession();
-if (!session) { window.location.href = '/'; }
-if (session && !session.cambiar_contrasena) { window.location.href = '/views/main/main.html'; }
+if (!session || !sessionStorage.getItem('fromLogin')) { window.location.href = '/'; }
+sessionStorage.removeItem('fromLogin');
 
 document.getElementById('btn-cancelar').addEventListener('click', () => { logout(); });
 
