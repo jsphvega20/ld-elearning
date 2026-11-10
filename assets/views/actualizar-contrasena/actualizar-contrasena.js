@@ -1,10 +1,16 @@
 import { getSession, saveSession, showToast, logout } from '/assets/app.js';
 
 const session = getSession();
-if (!session || !sessionStorage.getItem('fromLogin')) { window.location.href = '/'; }
+const fromLogin = !!sessionStorage.getItem('fromLogin');
+const fromMain = !!sessionStorage.getItem('fromMain');
+if (!session || (!fromLogin && !fromMain)) { window.location.href = '/'; }
 sessionStorage.removeItem('fromLogin');
+sessionStorage.removeItem('fromMain');
 
-document.getElementById('btn-cancelar').addEventListener('click', () => { logout(); });
+document.getElementById('btn-cancelar').addEventListener('click', () => {
+  if (fromMain) { window.location.href = '/views/main/main.html'; }
+  else { logout(); }
+});
 
 const inputNueva = document.getElementById('password-nueva');
 const fill = document.getElementById('strength-fill');
