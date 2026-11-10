@@ -6,7 +6,7 @@ import { handleProjects, handleProject } from './handlers/proyectos/proyectos.js
 import { handleBlocks, handleBlock, handleQuestions, handleQuestion, handleCasos, handleCaso } from './handlers/contenido/contenido.js';
 import { handleProgress, handleAsignaciones, handleAsignacionDetalle, handleCasoRespuesta, handleQuizSubmit } from './handlers/evaluaciones/evaluaciones.js';
 import { handleDashboard, handleReports, handleReporteProgreso, handleProgresoEstudiantes } from './handlers/reportes/reportes.js';
-import { handleOpciones, handleOpcion, handleOpcionesXRol, handleMisOpciones } from './handlers/seguridad/seguridad.js';
+import { handleOpciones, handleOpcion, handleOpcionesXRol, handleMisOpciones, handleAcciones, handleAccionesXRol, handleMisAcciones } from './handlers/seguridad/seguridad.js';
 
 // ============================================================
 // ROUTER
@@ -94,6 +94,9 @@ export default {
             if (path === '/api/opciones')            return await handleOpciones(request, env, session);
             if (path === '/api/opciones-x-rol')      return await handleOpcionesXRol(request, env, session);
             if (path === '/api/mis-opciones')        return await handleMisOpciones(request, env, session);
+            if (path === '/api/acciones')            return await handleAcciones(request, env, session);
+            if (path === '/api/acciones-x-rol')      return await handleAccionesXRol(request, env, session);
+            if (path === '/api/mis-acciones')        return await handleMisAcciones(request, env, session);
             if (path === '/api/casos')               return await handleCasos(request, env, session);
 
             const asignacionDetalleMatch = path.match(/^\/api\/asignaciones\/(\d+)$/);

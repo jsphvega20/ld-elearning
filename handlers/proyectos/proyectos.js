@@ -1,6 +1,7 @@
 // handlers/proyectos.js - Proyectos (CRUD)
 import { ok, err, validarTexto, esVacio, AHORA_CR } from '../lib.js';
 import { ConsultaSQL, insertar, actualizar, eliminar, expresion } from '../db/sql.js';
+import { tieneAccion, ACCION_ID } from '../seguridad/seguridad.js';
 
 export async function handleProjects(request, env, session) {
     if (request.method === 'GET') {
@@ -17,6 +18,7 @@ export async function handleProjects(request, env, session) {
 
     if (request.method === 'POST') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.PROYECTOS_CREAR)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
         const { nombre, descripcion = '', activo = 1 } = body;
         if (esVacio(nombre)) return err('El nombre es requerido');
@@ -39,6 +41,7 @@ export async function handleProjects(request, env, session) {
 export async function handleProject(request, env, session, id) {
     if (request.method === 'PUT') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.PROYECTOS_EDITAR)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
         const { nombre, descripcion, activo } = body;
         if (nombre !== undefined && esVacio(nombre)) return err('El nombre es requerido');
@@ -60,6 +63,7 @@ export async function handleProject(request, env, session, id) {
 
     if (request.method === 'DELETE') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.PROYECTOS_ELIMINAR)) return err('No tienes permisos para realizar esta acción', 403);
         const usuarios = await new ConsultaSQL(env.DB, 'seguridad_usuario')
             .columnas('COUNT(*) AS c').condicion('proyecto_id = ?', id).obtenerUno();
         if (usuarios?.c > 0) return err('No se puede eliminar un proyecto con usuarios asignados', 409);

@@ -1,10 +1,16 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, cargarMisAcciones } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
 if (!session) throw new Error('auth');
 
 initSidebar(session, logout);
+
+const OPCION_ID = 7; // Bloques
+const ACCION = { CREAR: 12, EDITAR: 13, ELIMINAR: 14, CARGA_MASIVA: 15 };
+let misAcciones = [];
+function tienePermiso(accionId) { return misAcciones.includes(accionId); }
+function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
 
 const POR_PAGINA = 10;
 let bloques = [], proyectos = [], proyectosCargados = false, modalProyectoId = 0, masivaProyectoId = 0;
@@ -14,8 +20,10 @@ function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt
 
 function actualizarToolbar() {
   const hay = bloqueSeleccionadoId != null;
-  document.getElementById('btn-editar-bloque').classList.toggle('inactivo', !hay);
-  document.getElementById('btn-eliminar-bloque').classList.toggle('inactivo', !hay);
+  document.getElementById('btn-carga-masiva-contenido').classList.toggle('inactivo', !tienePermiso(ACCION.CARGA_MASIVA));
+  document.getElementById('btn-nuevo-bloque').classList.toggle('inactivo', !tienePermiso(ACCION.CREAR));
+  document.getElementById('btn-editar-bloque').classList.toggle('inactivo', !tienePermiso(ACCION.EDITAR) || !hay);
+  document.getElementById('btn-eliminar-bloque').classList.toggle('inactivo', !tienePermiso(ACCION.ELIMINAR) || !hay);
 }
 
 function seleccionarFila(id) {
@@ -113,6 +121,7 @@ document.getElementById('b-activo').addEventListener('change', e => {
 });
 
 document.getElementById('btn-nuevo-bloque').addEventListener('click', async () => {
+  if (!tienePermiso(ACCION.CREAR)) { avisarSinPermiso(); return; }
   await cargarProyectos();
   const proy = proyectoSeleccionado();
   if (!proy) { showToast('Selecciona un proyecto antes de agregar un bloque', 'warn'); return; }
@@ -128,11 +137,13 @@ document.getElementById('btn-nuevo-bloque').addEventListener('click', async () =
 document.getElementById('btn-cerrar-bloque').addEventListener('click', () => document.getElementById('modal-bloque').classList.add('hidden'));
 
 document.getElementById('btn-editar-bloque').addEventListener('click', () => {
+  if (!tienePermiso(ACCION.EDITAR)) { avisarSinPermiso(); return; }
   const b = exigirSeleccion();
   if (b) editarBloque(b.id);
 });
 
 document.getElementById('btn-eliminar-bloque').addEventListener('click', () => {
+  if (!tienePermiso(ACCION.ELIMINAR)) { avisarSinPermiso(); return; }
   const b = exigirSeleccion();
   if (b) eliminarBloque(b.id, b.titulo);
 });
@@ -185,7 +196,11 @@ function eliminarBloque(id, titulo) {
   }, 'Eliminar');
 }
 
-cargarContenido();
+(async () => {
+  misAcciones = (await cargarMisAcciones())[OPCION_ID] ?? [];
+  actualizarToolbar();
+  cargarContenido();
+})();
 
 let archivoMasivoContenido = null;
 let filasMasivasContenido = [];
@@ -228,6 +243,7 @@ function estadoInicialMasivaContenido() {
 }
 
 document.getElementById('btn-carga-masiva-contenido').addEventListener('click', async () => {
+  if (!tienePermiso(ACCION.CARGA_MASIVA)) { avisarSinPermiso(); return; }
   await cargarProyectos();
   const proy = proyectoSeleccionado();
   if (!proy) { showToast('Selecciona un proyecto antes de realizar una carga masiva', 'warn'); return; }

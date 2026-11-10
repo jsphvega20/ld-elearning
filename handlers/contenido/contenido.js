@@ -1,6 +1,7 @@
 // handlers/contenido.js - Bloques, preguntas y casos (CRUD)
 import { ok, err, validarTexto, validarEntero, validarOpciones, esVacio, AHORA_CR } from '../lib.js';
 import { ConsultaSQL, insertar, actualizar, eliminar, transaccion, expresion } from '../db/sql.js';
+import { tieneAccion, ACCION_ID } from '../seguridad/seguridad.js';
 
 export async function handleBlocks(request, env, session) {
     if (request.method === 'GET') {
@@ -26,6 +27,7 @@ export async function handleBlocks(request, env, session) {
 
     if (request.method === 'POST') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.BLOQUES_CREAR, ACCION_ID.BLOQUES_CARGA_MASIVA)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
         const { titulo, descripcion = '', orden = 0, proyecto_id, activo = 1 } = body;
         if (esVacio(titulo)) return err('El título es requerido');
@@ -55,6 +57,7 @@ export async function handleBlocks(request, env, session) {
 export async function handleBlock(request, env, session, id) {
     if (request.method === 'PUT') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.BLOQUES_EDITAR)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
         const { titulo, descripcion, orden, activo, proyecto_id } = body;
         if (titulo !== undefined && esVacio(titulo)) return err('El título es requerido');
@@ -86,6 +89,7 @@ export async function handleBlock(request, env, session, id) {
 
     if (request.method === 'DELETE') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.BLOQUES_ELIMINAR)) return err('No tienes permisos para realizar esta acción', 403);
         const preguntas = await new ConsultaSQL(env.DB, 'bloque_pregunta')
             .columnas('COUNT(*) AS c').condicion('bloque_id = ?', id).obtenerUno();
         if (preguntas?.c > 0) return err('No se puede eliminar un bloque con preguntas', 409);
@@ -111,6 +115,7 @@ export async function handleQuestions(request, env, session) {
 
     if (request.method === 'POST') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.PREGUNTAS_CREAR, ACCION_ID.PREGUNTAS_CARGA_MASIVA)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
         const { bloque_id, pregunta, tipo = 'opcion_multiple', opciones = [], respuesta, detalle = '', orden = 0, activo = 1 } = body;
         if (!bloque_id || esVacio(pregunta) || respuesta === undefined)
@@ -137,6 +142,7 @@ export async function handleQuestions(request, env, session) {
 export async function handleQuestion(request, env, session, id) {
     if (request.method === 'PUT') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.PREGUNTAS_EDITAR)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
         const { pregunta, tipo, opciones, respuesta, detalle, orden, activo } = body;
         if (pregunta !== undefined && esVacio(pregunta)) return err('La pregunta es requerida');
@@ -165,6 +171,7 @@ export async function handleQuestion(request, env, session, id) {
 
     if (request.method === 'DELETE') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.PREGUNTAS_ELIMINAR)) return err('No tienes permisos para realizar esta acción', 403);
         await transaccion(env.DB, [
             { sql: 'DELETE FROM X_bloque_progreso WHERE pregunta_id = ?', valores: [id] },
             { sql: 'DELETE FROM bloque_pregunta WHERE id = ?', valores: [id] },
@@ -192,6 +199,7 @@ export async function handleCasos(request, env, session) {
 
     if (request.method === 'POST') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.CASOS_CREAR, ACCION_ID.CASOS_CARGA_MASIVA)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
         const { bloque_id, titulo, subtitulo = '', contexto = '', detalle = '', tiempo = 0, reflexion = '', orden = 0, activo = 1 } = body;
         if (esVacio(titulo)) return err('El título es requerido');
@@ -222,6 +230,7 @@ export async function handleCaso(request, env, session, id) {
     if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
 
     if (request.method === 'PUT') {
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.CASOS_EDITAR)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
         const { bloque_id, titulo, subtitulo, contexto, detalle, tiempo, reflexion, orden, activo } = body;
         if (titulo !== undefined && esVacio(titulo)) return err('El título es requerido');
@@ -253,6 +262,7 @@ export async function handleCaso(request, env, session, id) {
     }
 
     if (request.method === 'DELETE') {
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.CASOS_ELIMINAR)) return err('No tienes permisos para realizar esta acción', 403);
         await eliminar(env.DB, 'bloque_caso', id);
         return ok({ message: 'Caso eliminado' });
     }

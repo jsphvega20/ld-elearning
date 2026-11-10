@@ -1,10 +1,16 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, cargarMisAcciones } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
 if (!session) throw new Error('auth');
 
 initSidebar(session, logout);
+
+const OPCION_ID = 11; // Casos
+const ACCION = { CREAR: 20, EDITAR: 21, ELIMINAR: 22, CARGA_MASIVA: 23 };
+let misAcciones = [];
+function tienePermiso(accionId) { return misAcciones.includes(accionId); }
+function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
 
 const POR_PAGINA = 10;
 let casos = [], bloques = [], proyectos = [], bloquesCargados = false;
@@ -13,8 +19,10 @@ let paginaActual = 1;
 
 function actualizarToolbar() {
   const hay = casoSeleccionadoId != null;
-  document.getElementById('btn-editar-caso').classList.toggle('inactivo', !hay);
-  document.getElementById('btn-eliminar-caso').classList.toggle('inactivo', !hay);
+  document.getElementById('btn-carga-masiva-caso').classList.toggle('inactivo', !tienePermiso(ACCION.CARGA_MASIVA));
+  document.getElementById('btn-nuevo-caso').classList.toggle('inactivo', !tienePermiso(ACCION.CREAR));
+  document.getElementById('btn-editar-caso').classList.toggle('inactivo', !tienePermiso(ACCION.EDITAR) || !hay);
+  document.getElementById('btn-eliminar-caso').classList.toggle('inactivo', !tienePermiso(ACCION.ELIMINAR) || !hay);
 }
 
 function seleccionarFila(id) {
@@ -135,6 +143,7 @@ document.getElementById('filtro-proyecto-caso').addEventListener('change', async
 });
 
 document.getElementById('btn-nuevo-caso').addEventListener('click', async () => {
+  if (!tienePermiso(ACCION.CREAR)) { avisarSinPermiso(); return; }
   const proy = proyectoSeleccionado();
   if (!proy) { showToast('Selecciona un proyecto primero.', 'warn'); return; }
   await cargarBloques();
@@ -151,11 +160,13 @@ document.getElementById('btn-nuevo-caso').addEventListener('click', async () => 
 document.getElementById('btn-cerrar-caso').addEventListener('click', () => document.getElementById('modal-caso').classList.add('hidden'));
 
 document.getElementById('btn-editar-caso').addEventListener('click', () => {
+  if (!tienePermiso(ACCION.EDITAR)) { avisarSinPermiso(); return; }
   const c = exigirSeleccion();
   if (c) editarCaso(c.id);
 });
 
 document.getElementById('btn-eliminar-caso').addEventListener('click', () => {
+  if (!tienePermiso(ACCION.ELIMINAR)) { avisarSinPermiso(); return; }
   const c = exigirSeleccion();
   if (c) eliminarCaso(c.id, c.titulo);
 });
@@ -229,7 +240,11 @@ function eliminarCaso(id, titulo) {
   }, 'Eliminar');
 }
 
-cargarCasos();
+(async () => {
+  misAcciones = (await cargarMisAcciones())[OPCION_ID] ?? [];
+  actualizarToolbar();
+  cargarCasos();
+})();
 
 let archivoMasivaCasos = null;
 
@@ -271,6 +286,7 @@ function estadoInicialMasivaCaso() {
 }
 
 document.getElementById('btn-carga-masiva-caso').addEventListener('click', async () => {
+  if (!tienePermiso(ACCION.CARGA_MASIVA)) { avisarSinPermiso(); return; }
   const proy = proyectoSeleccionado();
   if (!proy) { showToast('Selecciona un proyecto primero.', 'warn'); return; }
   estadoInicialMasivaCaso();

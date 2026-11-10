@@ -1,10 +1,16 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, cargarMisAcciones } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
 if (!session) throw new Error('auth');
 
 initSidebar(session, logout);
+
+const OPCION_ID = 4; // Usuarios
+const ACCION = { CREAR: 8, EDITAR: 9, ELIMINAR: 10, CARGA_MASIVA: 11 };
+let misAcciones = [];
+function tienePermiso(accionId) { return misAcciones.includes(accionId); }
+function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
 
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function displayRol(n) { return n === 'admin' ? 'Administrador' : (n ?? '-'); }
@@ -18,8 +24,10 @@ let paginaActual = 1;
 
 function actualizarToolbar() {
   const hay = usuarioSeleccionadoId != null;
-  document.getElementById('btn-editar-usuario').classList.toggle('inactivo', !hay);
-  document.getElementById('btn-eliminar-usuario').classList.toggle('inactivo', !hay);
+  document.getElementById('btn-carga-masiva-usuario').classList.toggle('inactivo', !tienePermiso(ACCION.CARGA_MASIVA));
+  document.getElementById('btn-nuevo-usuario').classList.toggle('inactivo', !tienePermiso(ACCION.CREAR));
+  document.getElementById('btn-editar-usuario').classList.toggle('inactivo', !tienePermiso(ACCION.EDITAR) || !hay);
+  document.getElementById('btn-eliminar-usuario').classList.toggle('inactivo', !tienePermiso(ACCION.ELIMINAR) || !hay);
 }
 
 function seleccionarFila(id) {
@@ -164,6 +172,7 @@ document.getElementById('u-activo').addEventListener('change', e => {
 });
 
 document.getElementById('btn-nuevo-usuario').addEventListener('click', () => {
+  if (!tienePermiso(ACCION.CREAR)) { avisarSinPermiso(); return; }
   document.getElementById('usu-id').value = '';
   document.getElementById('form-usuario').reset();
   document.getElementById('u-activo').checked = true;
@@ -179,11 +188,13 @@ document.getElementById('btn-cerrar-usuario').addEventListener('click', () => {
 });
 
 document.getElementById('btn-editar-usuario').addEventListener('click', () => {
+  if (!tienePermiso(ACCION.EDITAR)) { avisarSinPermiso(); return; }
   const u = exigirSeleccion();
   if (u) editarUsuario(u.id);
 });
 
 document.getElementById('btn-eliminar-usuario').addEventListener('click', () => {
+  if (!tienePermiso(ACCION.ELIMINAR)) { avisarSinPermiso(); return; }
   const u = exigirSeleccion();
   if (u) eliminarUsuario(u.id, (u.nombre ?? '') + (u.apellido ? ' ' + u.apellido : ''));
 });
@@ -307,6 +318,7 @@ function estadoInicialMasivaUsuario() {
 }
 
 document.getElementById('btn-carga-masiva-usuario').addEventListener('click', async () => {
+  if (!tienePermiso(ACCION.CARGA_MASIVA)) { avisarSinPermiso(); return; }
   estadoInicialMasivaUsuario();
   document.getElementById('modal-carga-masiva-usuario').classList.remove('hidden');
   if (!rolesDisponibles.length || !proyectosDisponibles.length) await cargarFiltros();
@@ -494,5 +506,7 @@ document.getElementById('btn-validar-cargar-usuarios').addEventListener('click',
   }
 });
 
+misAcciones = (await cargarMisAcciones())[OPCION_ID] ?? [];
+actualizarToolbar();
 await cargarFiltros();
 cargarUsuarios();

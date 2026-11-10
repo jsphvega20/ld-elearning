@@ -36,6 +36,13 @@ export async function apiCall(method, path, body) {
     return data;
 }
 
+export async function cargarMisAcciones() {
+    try {
+        const d = await apiCall('GET', '/api/mis-acciones');
+        return d.acciones ?? {};
+    } catch { return {}; }
+}
+
 export async function logout() {
     try { await apiCall('POST', '/api/auth/logout'); } catch {}
     clearSession();

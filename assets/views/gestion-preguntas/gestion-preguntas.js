@@ -1,10 +1,16 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, cargarMisAcciones } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
 if (!session) throw new Error('auth');
 
 initSidebar(session, logout);
+
+const OPCION_ID = 10; // Preguntas
+const ACCION = { CREAR: 16, EDITAR: 17, ELIMINAR: 18, CARGA_MASIVA: 19 };
+let misAcciones = [];
+function tienePermiso(accionId) { return misAcciones.includes(accionId); }
+function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
 
 const POR_PAGINA = 10;
 let preguntas = [], bloques = [], bloquesCargados = false, proyectos = [], proyectosCargados = false;
@@ -20,8 +26,10 @@ function tipoLabel(t) {
 
 function actualizarToolbar() {
   const hay = preguntaSeleccionadaId != null;
-  document.getElementById('btn-editar-pregunta').classList.toggle('inactivo', !hay);
-  document.getElementById('btn-eliminar-pregunta').classList.toggle('inactivo', !hay);
+  document.getElementById('btn-carga-masiva-pregunta').classList.toggle('inactivo', !tienePermiso(ACCION.CARGA_MASIVA));
+  document.getElementById('btn-nueva-pregunta').classList.toggle('inactivo', !tienePermiso(ACCION.CREAR));
+  document.getElementById('btn-editar-pregunta').classList.toggle('inactivo', !tienePermiso(ACCION.EDITAR) || !hay);
+  document.getElementById('btn-eliminar-pregunta').classList.toggle('inactivo', !tienePermiso(ACCION.ELIMINAR) || !hay);
 }
 
 function seleccionarFila(id) {
@@ -213,6 +221,7 @@ document.getElementById('p-respuesta-vf').addEventListener('change', e => {
 });
 
 document.getElementById('btn-nueva-pregunta').addEventListener('click', async () => {
+  if (!tienePermiso(ACCION.CREAR)) { avisarSinPermiso(); return; }
   const proyF = document.getElementById('filtro-proyecto-preguntas').value;
   const proy = proyectos.find(p => String(p.id) === proyF);
   if (!proy) { showToast('Selecciona un proyecto antes de agregar una pregunta', 'warn'); return; }
@@ -236,11 +245,13 @@ document.getElementById('btn-nueva-pregunta').addEventListener('click', async ()
 document.getElementById('btn-cerrar-pregunta').addEventListener('click', () => document.getElementById('modal-pregunta').classList.add('hidden'));
 
 document.getElementById('btn-editar-pregunta').addEventListener('click', () => {
+  if (!tienePermiso(ACCION.EDITAR)) { avisarSinPermiso(); return; }
   const p = exigirSeleccion();
   if (p) editarPregunta(p.id);
 });
 
 document.getElementById('btn-eliminar-pregunta').addEventListener('click', () => {
+  if (!tienePermiso(ACCION.ELIMINAR)) { avisarSinPermiso(); return; }
   const p = exigirSeleccion();
   if (p) eliminarPregunta(p.id, p.pregunta.slice(0, 40));
 });
@@ -330,7 +341,11 @@ function eliminarPregunta(id, texto) {
   }, 'Eliminar');
 }
 
-cargarPreguntas();
+(async () => {
+  misAcciones = (await cargarMisAcciones())[OPCION_ID] ?? [];
+  actualizarToolbar();
+  cargarPreguntas();
+})();
 
 let archivoMasivaPreguntas = null;
 let archivoMasivaWB = null;
@@ -446,6 +461,7 @@ function estadoInicialMasivaPreguntas() {
 }
 
 document.getElementById('btn-carga-masiva-pregunta').addEventListener('click', () => {
+  if (!tienePermiso(ACCION.CARGA_MASIVA)) { avisarSinPermiso(); return; }
   if (!document.getElementById('filtro-proyecto-preguntas').value) {
     showToast('Selecciona un proyecto antes de abrir la carga masiva', 'warn');
     return;

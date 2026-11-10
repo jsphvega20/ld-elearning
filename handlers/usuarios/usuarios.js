@@ -1,6 +1,7 @@
 // handlers/usuarios.js - Roles y usuarios (CRUD)
 import { ok, err, hashPassword, validarTexto, validarCorreo, esVacio, AHORA_CR } from '../lib.js';
 import { ConsultaSQL, insertar, actualizar, transaccion, expresion, ErrorSQL } from '../db/sql.js';
+import { tieneAccion, ACCION_ID } from '../seguridad/seguridad.js';
 
 export async function handleRoles(request, env, session) {
     if (request.method === 'GET') {
@@ -13,6 +14,7 @@ export async function handleRoles(request, env, session) {
     }
     if (request.method === 'POST') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.ROLES_CREAR)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
         const { nombre, activo = 1, requiere_proyecto = 1 } = body;
         if (esVacio(nombre)) return err('El nombre es requerido');
@@ -43,6 +45,7 @@ export async function handleRol(request, env, session, id) {
         return ok({ rol: row });
     }
     if (request.method === 'PUT') {
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.ROLES_EDITAR)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
         const { nombre, activo, requiere_proyecto } = body;
         if (nombre !== undefined && esVacio(nombre)) return err('El nombre es requerido');
@@ -63,6 +66,7 @@ export async function handleRol(request, env, session, id) {
         }
     }
     if (request.method === 'DELETE') {
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.ROLES_ELIMINAR)) return err('No tienes permisos para realizar esta acción', 403);
         const existing = await new ConsultaSQL(env.DB, 'seguridad_rol')
             .columnas('nombre').condicion('id = ?', id).obtenerUno();
         if (!existing) return err('Rol no encontrado', 404);
@@ -72,6 +76,7 @@ export async function handleRol(request, env, session, id) {
         if ((count?.c ?? 0) > 0) return err('No se puede eliminar un rol con usuarios asignados', 409);
         await transaccion(env.DB, [
             { sql: 'DELETE FROM seguridad_menu_x_rol WHERE rol_id = ?', valores: [id] },
+            { sql: 'DELETE FROM seguridad_menu_accion_x_rol WHERE rol_id = ?', valores: [id] },
             { sql: 'DELETE FROM seguridad_rol WHERE id = ?', valores: [id] },
         ]);
         return ok({ message: 'Rol eliminado' });
@@ -134,6 +139,7 @@ export async function handleUsers(request, env, session) {
 
     if (request.method === 'POST') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.USUARIOS_CREAR, ACCION_ID.USUARIOS_CARGA_MASIVA)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
         const { nombre, apellido = '', correo, login, rol: newRol, rol_id: newRolId, proyecto_id, activo = 1 } = body;
 
@@ -197,6 +203,7 @@ export async function handleUsers(request, env, session) {
 export async function handleUser(request, env, session, id) {
     if (request.method === 'PUT') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.USUARIOS_EDITAR)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
         const { nombre, apellido, correo, login, rol, proyecto_id, activo } = body;
         if (nombre !== undefined && esVacio(nombre)) return err('El nombre es requerido');
@@ -266,6 +273,7 @@ export async function handleUser(request, env, session, id) {
 
     if (request.method === 'DELETE') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.USUARIOS_ELIMINAR)) return err('No tienes permisos para realizar esta acción', 403);
         const row = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
             .columnas('u.id', 'r.id AS rol_id')
             .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')

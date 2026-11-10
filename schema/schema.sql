@@ -122,6 +122,29 @@ CREATE TABLE seguridad_menu_x_rol (
     UNIQUE(rol_id, opcion_id)
 );
 
+-- Catálogo de acciones (botones) dentro de una opción de menú: Crear/Editar/
+-- Eliminar/Carga masiva/Opciones de menú, según la ventana. Se identifican por
+-- id (no hay columna "clave"), igual que seguridad_menu.
+CREATE TABLE seguridad_menu_accion (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    opcion_id  INTEGER NOT NULL REFERENCES seguridad_menu(id),
+    nombre     TEXT    NOT NULL,
+    activo     INTEGER NOT NULL DEFAULT 1,
+    creado_en  TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
+    creado_por TEXT    NOT NULL DEFAULT 'system'
+);
+
+-- Qué roles tienen otorgada cada acción.
+CREATE TABLE seguridad_menu_accion_x_rol (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    rol_id     INTEGER NOT NULL REFERENCES seguridad_rol(id),
+    opcion_id  INTEGER NOT NULL REFERENCES seguridad_menu(id),
+    accion_id  INTEGER NOT NULL REFERENCES seguridad_menu_accion(id),
+    creado_en  TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
+    creado_por TEXT    NOT NULL DEFAULT 'system',
+    UNIQUE(rol_id, accion_id)
+);
+
 -- Pendientes de revisión propia (ver nota del encabezado):
 
 CREATE TABLE "X_bloque_caso_respuesta" (

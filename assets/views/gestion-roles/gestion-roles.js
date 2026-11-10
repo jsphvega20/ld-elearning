@@ -1,10 +1,16 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, cargarMisAcciones } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
 if (!session) throw new Error('auth');
 
 initSidebar(session, logout);
+
+const OPCION_ID = 5; // Roles
+const ACCION = { CREAR: 4, EDITAR: 5, ELIMINAR: 6, OPCIONES_MENU: 7 };
+let misAcciones = [];
+function tienePermiso(accionId) { return misAcciones.includes(accionId); }
+function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
 
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
@@ -15,9 +21,10 @@ let paginaActual = 1;
 
 function actualizarToolbar() {
   const hay = rolSeleccionadoId != null;
-  document.getElementById('btn-editar-rol').classList.toggle('inactivo', !hay);
-  document.getElementById('btn-eliminar-rol').classList.toggle('inactivo', !hay);
-  document.getElementById('btn-opciones-rol').classList.toggle('inactivo', !hay);
+  document.getElementById('btn-nuevo-rol').classList.toggle('inactivo', !tienePermiso(ACCION.CREAR));
+  document.getElementById('btn-editar-rol').classList.toggle('inactivo', !tienePermiso(ACCION.EDITAR) || !hay);
+  document.getElementById('btn-eliminar-rol').classList.toggle('inactivo', !tienePermiso(ACCION.ELIMINAR) || !hay);
+  document.getElementById('btn-opciones-rol').classList.toggle('inactivo', !tienePermiso(ACCION.OPCIONES_MENU) || !hay);
 }
 
 function seleccionarFila(id) {
@@ -82,6 +89,7 @@ document.getElementById('r-req-proyecto').addEventListener('change', e => {
 });
 
 document.getElementById('btn-nuevo-rol').addEventListener('click', () => {
+  if (!tienePermiso(ACCION.CREAR)) { avisarSinPermiso(); return; }
   document.getElementById('rol-id').value = '';
   document.getElementById('form-rol').reset();
   document.getElementById('r-activo').checked = true;
@@ -96,16 +104,19 @@ document.getElementById('btn-nuevo-rol').addEventListener('click', () => {
 document.getElementById('btn-cerrar-rol').addEventListener('click', () => document.getElementById('modal-rol').classList.add('hidden'));
 
 document.getElementById('btn-editar-rol').addEventListener('click', () => {
+  if (!tienePermiso(ACCION.EDITAR)) { avisarSinPermiso(); return; }
   const r = exigirSeleccion();
   if (r) editarRol(r.id);
 });
 
 document.getElementById('btn-eliminar-rol').addEventListener('click', () => {
+  if (!tienePermiso(ACCION.ELIMINAR)) { avisarSinPermiso(); return; }
   const r = exigirSeleccion();
   if (r) eliminarRol(r.id, r.nombre);
 });
 
 document.getElementById('btn-opciones-rol').addEventListener('click', () => {
+  if (!tienePermiso(ACCION.OPCIONES_MENU)) { avisarSinPermiso(); return; }
   const r = exigirSeleccion();
   if (r) abrirOpciones(r.id, r.nombre);
 });
@@ -155,6 +166,8 @@ function eliminarRol(id, nombre) {
 let rolOpcionesActivo = null;
 let originalAsig = new Set();
 let currentAsig = new Set();
+let originalAcciones = new Set();
+let currentAcciones = new Set();
 
 function cerrarModalOpciones() {
   document.getElementById('modal-opciones').classList.add('hidden');
@@ -170,9 +183,13 @@ document.getElementById('btn-guardar-opciones').addEventListener('click', async 
   try {
     const toAdd = [...currentAsig].filter(id => !originalAsig.has(id));
     const toRemove = [...originalAsig].filter(id => !currentAsig.has(id));
+    const toAddAcc = [...currentAcciones].filter(id => !originalAcciones.has(id));
+    const toRemoveAcc = [...originalAcciones].filter(id => !currentAcciones.has(id));
     await Promise.all([
       ...toAdd.map(id => apiCall('POST', '/api/opciones-x-rol', { rol_id: rolOpcionesActivo, opcion_id: id })),
       ...toRemove.map(id => apiCall('DELETE', '/api/opciones-x-rol', { rol_id: rolOpcionesActivo, opcion_id: id })),
+      ...toAddAcc.map(id => apiCall('POST', '/api/acciones-x-rol', { rol_id: rolOpcionesActivo, accion_id: id })),
+      ...toRemoveAcc.map(id => apiCall('DELETE', '/api/acciones-x-rol', { rol_id: rolOpcionesActivo, accion_id: id })),
     ]);
     showToast('Las opciones de menú se guardaron correctamente', 'ok');
     cerrarModalOpciones();
@@ -184,20 +201,31 @@ window.abrirOpciones = async (rolId, rolNombre) => {
   rolOpcionesActivo = rolId;
   originalAsig = new Set();
   currentAsig = new Set();
+  originalAcciones = new Set();
+  currentAcciones = new Set();
   document.getElementById('modal-opciones-titulo').textContent = `Opciones: ${rolNombre}`;
   document.getElementById('lista-opciones').innerHTML = '<div style="text-align:center;padding:24px;color:var(--fg-muted);font-size:.875rem">Cargando...</div>';
   document.getElementById('modal-opciones').classList.remove('hidden');
 
   try {
-    const [dOpc, dAsig] = await Promise.all([
+    const [dOpc, dAsig, dAcc, dAccAsig] = await Promise.all([
       apiCall('GET', '/api/opciones'),
       apiCall('GET', `/api/opciones-x-rol?rol_id=${rolId}`),
+      apiCall('GET', '/api/acciones'),
+      apiCall('GET', `/api/acciones-x-rol?rol_id=${rolId}`),
     ]);
 
     const todasOpc = dOpc.opciones ?? [];
     const asignadas = new Set((dAsig.asignaciones ?? []).map(a => a.opcion_id));
     originalAsig = new Set(asignadas);
     currentAsig = new Set(asignadas);
+
+    const todasAcciones = dAcc.acciones ?? [];
+    const accionesAsignadas = new Set((dAccAsig.asignaciones ?? []).map(a => a.accion_id));
+    originalAcciones = new Set(accionesAsignadas);
+    currentAcciones = new Set(accionesAsignadas);
+    const accionesPorOpcion = {};
+    todasAcciones.forEach(a => { (accionesPorOpcion[a.opcion_id] ??= []).push(a); });
 
     const n1Opc = todasOpc.filter(o => !o.padre_id);
     const n2Opc = todasOpc.filter(o => o.padre_id);
@@ -233,10 +261,13 @@ window.abrirOpciones = async (rolId, rolNombre) => {
       const hijosDiv = document.createElement('div');
       hijosDiv.style.cssText = 'padding:6px 10px';
       hijos.forEach(h => {
+        const filaHijo = document.createElement('div');
+
         const lbl = document.createElement('label');
         lbl.style.cssText = 'display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:6px;cursor:pointer';
         const cb = document.createElement('input');
         cb.type = 'checkbox';
+        cb.className = 'cb-opcion';
         cb.dataset.opcionId = h.id;
         cb.checked = asignadas.has(h.id);
         cb.style.cssText = 'width:16px;height:16px;flex-shrink:0';
@@ -245,12 +276,40 @@ window.abrirOpciones = async (rolId, rolNombre) => {
         t.style.fontSize = '.875rem';
         t.textContent = h.nombre;
         lbl.appendChild(t);
-        hijosDiv.appendChild(lbl);
+        filaHijo.appendChild(lbl);
+
+        const accionesDeH = accionesPorOpcion[h.id];
+        if (accionesDeH?.length) {
+          const accionesDiv = document.createElement('div');
+          accionesDiv.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px 16px;padding:0 10px 8px 36px';
+          accionesDeH.forEach(accion => {
+            const accLbl = document.createElement('label');
+            accLbl.style.cssText = 'display:flex;align-items:center;gap:6px;cursor:pointer;font-size:.78rem;color:var(--fg-muted)';
+            const accCb = document.createElement('input');
+            accCb.type = 'checkbox';
+            accCb.className = 'cb-accion';
+            accCb.dataset.accionId = accion.id;
+            accCb.checked = accionesAsignadas.has(accion.id);
+            accCb.style.cssText = 'width:14px;height:14px;flex-shrink:0';
+            accCb.addEventListener('change', () => {
+              if (accCb.checked) currentAcciones.add(Number(accCb.dataset.accionId));
+              else currentAcciones.delete(Number(accCb.dataset.accionId));
+            });
+            accLbl.appendChild(accCb);
+            const accSpan = document.createElement('span');
+            accSpan.textContent = accion.nombre;
+            accLbl.appendChild(accSpan);
+            accionesDiv.appendChild(accLbl);
+          });
+          filaHijo.appendChild(accionesDiv);
+        }
+
+        hijosDiv.appendChild(filaHijo);
       });
       bloque.appendChild(hijosDiv);
       lista.appendChild(bloque);
 
-      const children = () => hijosDiv.querySelectorAll('input[type=checkbox]');
+      const children = () => hijosDiv.querySelectorAll('input.cb-opcion');
       const updateParent = () => {
         const total = children().length;
         const checked = [...children()].filter(c => c.checked).length;
@@ -281,4 +340,8 @@ window.abrirOpciones = async (rolId, rolNombre) => {
   }
 };
 
-cargarRoles();
+(async () => {
+  misAcciones = (await cargarMisAcciones())[OPCION_ID] ?? [];
+  actualizarToolbar();
+  cargarRoles();
+})();

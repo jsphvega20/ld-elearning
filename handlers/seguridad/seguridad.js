@@ -2,6 +2,19 @@
 import { ok, err, AHORA_CR } from '../lib.js';
 import { ConsultaSQL, insertar, actualizar, eliminarDonde, transaccion, expresion, ErrorSQL } from '../db/sql.js';
 
+// id de cada opción de menú (seguridad_menu) que corresponde a una de las 6 ventanas de gestión.
+export const OPCION_ID = { PROYECTOS: 6, ROLES: 5, USUARIOS: 4, BLOQUES: 7, PREGUNTAS: 10, CASOS: 11 };
+
+// id de cada acción (seguridad_menu_accion) — fijos según la migración 001, no se recalculan.
+export const ACCION_ID = {
+    PROYECTOS_CREAR: 1, PROYECTOS_EDITAR: 2, PROYECTOS_ELIMINAR: 3,
+    ROLES_CREAR: 4, ROLES_EDITAR: 5, ROLES_ELIMINAR: 6, ROLES_OPCIONES_MENU: 7,
+    USUARIOS_CREAR: 8, USUARIOS_EDITAR: 9, USUARIOS_ELIMINAR: 10, USUARIOS_CARGA_MASIVA: 11,
+    BLOQUES_CREAR: 12, BLOQUES_EDITAR: 13, BLOQUES_ELIMINAR: 14, BLOQUES_CARGA_MASIVA: 15,
+    PREGUNTAS_CREAR: 16, PREGUNTAS_EDITAR: 17, PREGUNTAS_ELIMINAR: 18, PREGUNTAS_CARGA_MASIVA: 19,
+    CASOS_CREAR: 20, CASOS_EDITAR: 21, CASOS_ELIMINAR: 22, CASOS_CARGA_MASIVA: 23,
+};
+
 export async function handleOpciones(request, env, session) {
     if (request.method === 'GET') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
@@ -59,6 +72,92 @@ export async function handleOpcion(request, env, session, id) {
     return err('Method Not Allowed', 405);
 }
 
+// Catálogo de acciones (botones) disponibles dentro de una opción de menú.
+export async function handleAcciones(request, env, session) {
+    if (request.method !== 'GET') return err('Method Not Allowed', 405);
+    const url = new URL(request.url);
+    const opcionId = url.searchParams.get('opcion_id');
+    const consulta = new ConsultaSQL(env.DB, 'seguridad_menu_accion')
+        .columnas('id', 'opcion_id', 'nombre', 'activo')
+        .condicion('activo = 1')
+        .ordenarPor('opcion_id, id');
+    if (opcionId) consulta.condicion('opcion_id = ?', Number(opcionId));
+    const rows = await consulta.obtenerTodos();
+    return ok({ acciones: rows });
+}
+
+// Asignación de acciones a roles (quién puede usar cada botón).
+export async function handleAccionesXRol(request, env, session) {
+    if (request.method === 'GET') {
+        const url = new URL(request.url);
+        const rolId = url.searchParams.get('rol_id');
+        const consulta = new ConsultaSQL(env.DB, 'seguridad_menu_accion_x_rol axr')
+            .columnas('axr.id', 'axr.rol_id', 'axr.opcion_id', 'axr.accion_id', 'a.nombre AS accion_nombre')
+            .unir('INNER', 'seguridad_menu_accion a', 'a.id = axr.accion_id')
+            .ordenarPor('axr.opcion_id, axr.accion_id');
+        if (rolId) consulta.condicion('axr.rol_id = ?', Number(rolId));
+        const rows = await consulta.obtenerTodos();
+        return ok({ asignaciones: rows });
+    }
+
+    if (request.method === 'POST') {
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.ROLES_OPCIONES_MENU)) return err('No tienes permisos para realizar esta acción', 403);
+        const body = await request.json().catch(() => ({}));
+        const { rol_id, accion_id } = body;
+        if (!rol_id || !accion_id) return err('El rol y la acción son obligatorios');
+        const accion = await new ConsultaSQL(env.DB, 'seguridad_menu_accion')
+            .columnas('opcion_id').condicion('id = ?', Number(accion_id)).obtenerUno();
+        if (!accion) return err('Acción no encontrada', 404);
+        try {
+            const result = await insertar(env.DB, 'seguridad_menu_accion_x_rol', {
+                rol_id: Number(rol_id), opcion_id: accion.opcion_id, accion_id: Number(accion_id),
+                creado_en: expresion(AHORA_CR), creado_por: session.login ?? '',
+            });
+            return ok({ id: result.meta.last_row_id, message: 'Asignación creada' }, 201);
+        } catch (e) {
+            if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('Esa acción ya está asignada a ese rol', 409);
+            throw e;
+        }
+    }
+
+    if (request.method === 'DELETE') {
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.ROLES_OPCIONES_MENU)) return err('No tienes permisos para realizar esta acción', 403);
+        const body = await request.json().catch(() => ({}));
+        const { rol_id, accion_id } = body;
+        if (!rol_id || !accion_id) return err('El rol y la acción son obligatorios');
+        await eliminarDonde(env.DB, 'seguridad_menu_accion_x_rol', 'rol_id = ? AND accion_id = ?', [Number(rol_id), Number(accion_id)]);
+        return ok({ message: 'Asignación eliminada' });
+    }
+
+    return err('Method Not Allowed', 405);
+}
+
+// Acciones que tiene otorgadas el rol de la sesión actual, agrupadas por opción de menú.
+export async function handleMisAcciones(request, env, session) {
+    if (request.method !== 'GET') return err('Method Not Allowed', 405);
+    const rows = await new ConsultaSQL(env.DB, 'seguridad_menu_accion_x_rol')
+        .columnas('opcion_id', 'accion_id')
+        .condicion('rol_id = ?', session.rolId)
+        .obtenerTodos();
+    const acciones = {};
+    rows.forEach(r => { (acciones[r.opcion_id] ??= []).push(r.accion_id); });
+    return ok({ acciones });
+}
+
+// Helper de autorización: ¿el rol tiene otorgada alguna de estas acciones?
+// Usado por los handlers de cada módulo antes de crear/editar/eliminar o
+// aceptar una carga masiva. Las acciones que comparten el mismo endpoint
+// (crear y carga_masiva) se pasan juntas: basta con tener una de las dos.
+export async function tieneAccion(env, rolId, ...accionIds) {
+    const placeholders = accionIds.map(() => '?').join(',');
+    const row = await new ConsultaSQL(env.DB, 'seguridad_menu_accion_x_rol')
+        .columnas('id')
+        .condicion('rol_id = ?', rolId)
+        .condicion(`accion_id IN (${placeholders})`, accionIds)
+        .obtenerUno();
+    return !!row;
+}
+
 export async function handleOpcionesXRol(request, env, session) {
     if (request.method === 'GET') {
         const url = new URL(request.url);
@@ -75,6 +174,7 @@ export async function handleOpcionesXRol(request, env, session) {
     }
 
     if (request.method === 'POST') {
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.ROLES_OPCIONES_MENU)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
         const { rol_id, opcion_id } = body;
         if (!rol_id || !opcion_id) return err('El rol y la opción son obligatorios');
@@ -91,6 +191,7 @@ export async function handleOpcionesXRol(request, env, session) {
     }
 
     if (request.method === 'DELETE') {
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.ROLES_OPCIONES_MENU)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
         const { rol_id, opcion_id } = body;
         if (!rol_id || !opcion_id) return err('El rol y la opción son obligatorios');
