@@ -42,10 +42,13 @@ document.getElementById('form-cambio').addEventListener('submit', async e => {
   const actual = document.getElementById('password-actual').value;
 
   if (!actual) { showError('La contraseña actual es requerida'); return; }
+  if (!nueva) { showError('La nueva contraseña es requerida'); return; }
+  if (!confirmar) { showError('Confirmar la contraseña es requerido'); return; }
 
   const reqs = checkReqs(nueva);
-  if (!reqs.len || !reqs.upper || !reqs.num || !reqs.special) {
-    showError('La contraseña debe cumplir todos los requisitos: 8 caracteres, mayúscula, número y carácter especial');
+  if (!reqs.len) { showError('La contraseña debe tener al menos 8 caracteres'); return; }
+  if (!reqs.upper || !reqs.num || !reqs.special) {
+    showError('La contraseña debe incluir una mayúscula, un número y un carácter especial');
     return;
   }
   if (nueva !== confirmar) { showError('Las contraseñas no coinciden'); return; }
