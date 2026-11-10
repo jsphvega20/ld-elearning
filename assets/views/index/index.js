@@ -59,7 +59,7 @@ document.getElementById('form-ingreso').addEventListener('submit', async e => {
   e.preventDefault();
   const correo = document.getElementById('correo').value.trim();
   const password = document.getElementById('password').value;
-  if (!correo) { showError('El correo es requerido'); return; }
+  if (!correo) { showError('El correo electrónico es requerido'); return; }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) { showError('Ingresa un correo electrónico válido'); return; }
   if (!password) { showError('La contraseña es requerida'); return; }
   await doLogin(
