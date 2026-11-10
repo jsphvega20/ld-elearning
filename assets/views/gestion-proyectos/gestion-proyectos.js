@@ -99,7 +99,7 @@ document.getElementById('btn-eliminar-proyecto').addEventListener('click', () =>
 document.getElementById('form-proyecto').addEventListener('submit', async e => {
   e.preventDefault();
   const id = document.getElementById('proyecto-id').value;
-  const payload = { nombre: document.getElementById('p-nombre').value, descripcion: document.getElementById('p-descripcion').value, activo: document.getElementById('p-activo').checked };
+  const payload = { nombre: document.getElementById('p-nombre').value.trim(), descripcion: document.getElementById('p-descripcion').value.trim(), activo: document.getElementById('p-activo').checked };
   try {
     if (id) await apiCall('PUT', `/api/projects/${id}`, payload);
     else await apiCall('POST', '/api/projects', payload);

@@ -105,6 +105,10 @@ export const AHORA_CR = "datetime('now', '-6 hours')";
 // ============================================================
 // Validación de inputs
 // ============================================================
+export function esVacio(valor) {
+    return valor === undefined || valor === null || String(valor).trim() === '';
+}
+
 export function validarTexto(valor, max, nombreCampo) {
     if (valor === undefined || valor === null) return null;
     if (typeof valor !== 'string') return `${nombreCampo} debe ser texto`;

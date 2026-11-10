@@ -1,5 +1,5 @@
 // handlers/usuarios.js - Roles y usuarios (CRUD)
-import { ok, err, hashPassword, validarTexto, validarCorreo, AHORA_CR } from '../lib.js';
+import { ok, err, hashPassword, validarTexto, validarCorreo, esVacio, AHORA_CR } from '../lib.js';
 import { ConsultaSQL, insertar, actualizar, transaccion, expresion, ErrorSQL } from '../db/sql.js';
 
 export async function handleRoles(request, env, session) {
@@ -15,7 +15,7 @@ export async function handleRoles(request, env, session) {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         const body = await request.json().catch(() => ({}));
         const { nombre, activo = 1, requiere_proyecto = 1 } = body;
-        if (!nombre) return err('El nombre es requerido');
+        if (esVacio(nombre)) return err('El nombre es requerido');
         const errorValidacion = validarTexto(nombre, 100, 'El nombre');
         if (errorValidacion) return err(errorValidacion);
         try {
@@ -45,7 +45,7 @@ export async function handleRol(request, env, session, id) {
     if (request.method === 'PUT') {
         const body = await request.json().catch(() => ({}));
         const { nombre, activo, requiere_proyecto } = body;
-        if (nombre !== undefined && !nombre) return err('El nombre es requerido');
+        if (nombre !== undefined && esVacio(nombre)) return err('El nombre es requerido');
         const errorValidacion = validarTexto(nombre, 100, 'El nombre');
         if (errorValidacion) return err(errorValidacion);
         const datos = {};
@@ -137,10 +137,11 @@ export async function handleUsers(request, env, session) {
         const body = await request.json().catch(() => ({}));
         const { nombre, apellido = '', correo, login, rol: newRol, rol_id: newRolId, proyecto_id, activo = 1 } = body;
 
-        if (!nombre) return err('El nombre es requerido');
-        if (!apellido) return err('El apellido es requerido');
-        if (!correo) return err('El correo es requerido');
-        if (!login) return err('El login es requerido');
+        if (esVacio(nombre)) return err('El nombre es requerido');
+        if (esVacio(apellido)) return err('El apellido es requerido');
+        if (esVacio(correo)) return err('El correo es requerido');
+        if (esVacio(login)) return err('El login es requerido');
+        if (/\s/.test(login)) return err('El login no puede tener espacios');
         const errorValidacion = [
             validarTexto(nombre, 100, 'El nombre'),
             validarTexto(apellido, 100, 'El apellido'),
@@ -150,16 +151,19 @@ export async function handleUsers(request, env, session) {
         if (errorValidacion) return err(errorValidacion);
 
         let finalRolId = null;
+        let rolRequiereProyecto = false;
         if (newRolId != null && newRolId !== '') {
             const check = await new ConsultaSQL(env.DB, 'seguridad_rol')
-                .columnas('id').condicion('id = ?', Number(newRolId)).condicion('id != 1').obtenerUno();
+                .columnas('id', 'requiere_proyecto').condicion('id = ?', Number(newRolId)).condicion('id != 1').obtenerUno();
             if (!check) return err('Rol no encontrado');
             finalRolId = Number(newRolId);
+            rolRequiereProyecto = !!check.requiere_proyecto;
         } else if (newRol) {
             const rolRow = await new ConsultaSQL(env.DB, 'seguridad_rol')
-                .columnas('id').condicion('nombre = ?', newRol).condicion('id != 1').obtenerUno();
+                .columnas('id', 'requiere_proyecto').condicion('nombre = ?', newRol).condicion('id != 1').obtenerUno();
             if (!rolRow) return err('Rol no encontrado');
             finalRolId = rolRow.id;
+            rolRequiereProyecto = !!rolRow.requiere_proyecto;
         }
 
         let finalProyectoId = null;
@@ -169,6 +173,8 @@ export async function handleUsers(request, env, session) {
             if (!pCheck) return err('Proyecto no encontrado');
             finalProyectoId = Number(proyecto_id);
         }
+
+        if (rolRequiereProyecto && !finalProyectoId) return err('El rol seleccionado requiere un proyecto');
 
         const hash = await hashPassword('12345678');
         try {
@@ -193,10 +199,11 @@ export async function handleUser(request, env, session, id) {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         const body = await request.json().catch(() => ({}));
         const { nombre, apellido, correo, login, rol, proyecto_id, activo } = body;
-        if (nombre !== undefined && !nombre) return err('El nombre es requerido');
-        if (apellido !== undefined && !apellido) return err('El apellido es requerido');
-        if (correo !== undefined && !correo) return err('El correo es requerido');
-        if (login !== undefined && !login) return err('El login es requerido');
+        if (nombre !== undefined && esVacio(nombre)) return err('El nombre es requerido');
+        if (apellido !== undefined && esVacio(apellido)) return err('El apellido es requerido');
+        if (correo !== undefined && esVacio(correo)) return err('El correo es requerido');
+        if (login !== undefined && esVacio(login)) return err('El login es requerido');
+        if (login !== undefined && /\s/.test(login)) return err('El login no puede tener espacios');
         const errorValidacion = [
             validarTexto(nombre, 100, 'El nombre'),
             validarTexto(apellido, 100, 'El apellido'),
@@ -206,7 +213,7 @@ export async function handleUser(request, env, session, id) {
         if (errorValidacion) return err(errorValidacion);
 
         const existing = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
-            .columnas('u.id', 'r.nombre AS rol', 'r.id AS rol_id')
+            .columnas('u.id', 'u.proyecto_id', 'r.nombre AS rol', 'r.id AS rol_id', 'r.requiere_proyecto')
             .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
             .condicion('u.id = ?', id)
             .obtenerUno();
@@ -218,26 +225,36 @@ export async function handleUser(request, env, session, id) {
         if (apellido !== undefined) datos.apellido = apellido;
         if (correo !== undefined) datos.correo = correo;
         if (login !== undefined) datos.login = login || null;
+
+        let requiereProyectoFinal = !!existing.requiere_proyecto;
         if (rol !== undefined) {
             if (rol) {
                 const rolRow = await new ConsultaSQL(env.DB, 'seguridad_rol')
-                    .columnas('id').condicion('nombre = ?', rol).condicion('id != 1').obtenerUno();
+                    .columnas('id', 'requiere_proyecto').condicion('nombre = ?', rol).condicion('id != 1').obtenerUno();
                 if (!rolRow) return err('Rol no encontrado');
                 datos.rol_id = rolRow.id;
+                requiereProyectoFinal = !!rolRow.requiere_proyecto;
             } else {
                 datos.rol_id = null;
+                requiereProyectoFinal = false;
             }
         }
+
+        let proyectoIdFinal = existing.proyecto_id;
         if (proyecto_id !== undefined) {
             if (proyecto_id != null && proyecto_id !== '') {
                 const pCheck = await new ConsultaSQL(env.DB, 'proyecto')
                     .columnas('id').condicion('id = ?', Number(proyecto_id)).obtenerUno();
                 if (!pCheck) return err('Proyecto no encontrado');
                 datos.proyecto_id = Number(proyecto_id);
+                proyectoIdFinal = Number(proyecto_id);
             } else {
                 datos.proyecto_id = null;
+                proyectoIdFinal = null;
             }
         }
+        if (requiereProyectoFinal && !proyectoIdFinal) return err('El rol seleccionado requiere un proyecto');
+
         if (activo !== undefined) datos.activo = activo ? 1 : 0;
         if (!Object.keys(datos).length) return err('Nada que actualizar');
         datos.actualizado_en = expresion(AHORA_CR);

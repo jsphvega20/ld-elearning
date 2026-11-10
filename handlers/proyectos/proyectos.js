@@ -1,5 +1,5 @@
 // handlers/proyectos.js - Proyectos (CRUD)
-import { ok, err, validarTexto, AHORA_CR } from '../lib.js';
+import { ok, err, validarTexto, esVacio, AHORA_CR } from '../lib.js';
 import { ConsultaSQL, insertar, actualizar, eliminar, expresion } from '../db/sql.js';
 
 export async function handleProjects(request, env, session) {
@@ -19,7 +19,7 @@ export async function handleProjects(request, env, session) {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         const body = await request.json().catch(() => ({}));
         const { nombre, descripcion = '', activo = 1 } = body;
-        if (!nombre) return err('El nombre es requerido');
+        if (esVacio(nombre)) return err('El nombre es requerido');
         const errorValidacion = [
             validarTexto(nombre, 150, 'El nombre'),
             validarTexto(descripcion, 2000, 'La descripción'),
@@ -41,7 +41,7 @@ export async function handleProject(request, env, session, id) {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         const body = await request.json().catch(() => ({}));
         const { nombre, descripcion, activo } = body;
-        if (nombre !== undefined && !nombre) return err('El nombre es requerido');
+        if (nombre !== undefined && esVacio(nombre)) return err('El nombre es requerido');
         const errorValidacion = [
             validarTexto(nombre, 150, 'El nombre'),
             validarTexto(descripcion, 2000, 'La descripción'),
