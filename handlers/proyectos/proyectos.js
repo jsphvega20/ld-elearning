@@ -16,7 +16,7 @@ export async function handleProjects(request, env, session) {
     }
 
     if (request.method === 'POST') {
-        if (!session.userId) return err('Acceso denegado', 403);
+        if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         const body = await request.json().catch(() => ({}));
         const { nombre, descripcion = '', activo = 1 } = body;
         if (!nombre) return err('El nombre es requerido');
@@ -38,7 +38,7 @@ export async function handleProjects(request, env, session) {
 
 export async function handleProject(request, env, session, id) {
     if (request.method === 'PUT') {
-        if (!session.userId) return err('Acceso denegado', 403);
+        if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         const body = await request.json().catch(() => ({}));
         const { nombre, descripcion, activo } = body;
         const errorValidacion = [
@@ -50,6 +50,7 @@ export async function handleProject(request, env, session, id) {
         if (nombre !== undefined) datos.nombre = nombre;
         if (descripcion !== undefined) datos.descripcion = descripcion;
         if (activo !== undefined) datos.activo = activo ? 1 : 0;
+        if (!Object.keys(datos).length) return err('Nada que actualizar');
         datos.actualizado_en = expresion(AHORA_CR);
         datos.actualizado_por = session.login ?? '';
         await actualizar(env.DB, 'proyecto', id, datos);
@@ -57,13 +58,13 @@ export async function handleProject(request, env, session, id) {
     }
 
     if (request.method === 'DELETE') {
-        if (!session.userId) return err('Acceso denegado', 403);
+        if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         const usuarios = await new ConsultaSQL(env.DB, 'seguridad_usuario')
             .columnas('COUNT(*) AS c').condicion('proyecto_id = ?', id).obtenerUno();
         if (usuarios?.c > 0) return err('No se puede eliminar un proyecto con usuarios asignados', 409);
         const bloques = await new ConsultaSQL(env.DB, 'bloque')
             .columnas('COUNT(*) AS c').condicion('proyecto_id = ?', id).obtenerUno();
-        if (bloques?.c > 0) return err('No se puede eliminar un proyecto que tiene bloques asignados', 409);
+        if (bloques?.c > 0) return err('No se puede eliminar un proyecto con bloques asignados', 409);
         await eliminar(env.DB, 'proyecto', id);
         return ok({ message: 'Proyecto eliminado' });
     }

@@ -91,48 +91,49 @@
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
-    <div class="grid-2 gap-20">
-      <!-- Izquierda: instrucciones y carga -->
-      <div>
-        <table class="tabla-referencia">
-          <thead>
-            <tr>
-              <th>Campo</th>
-              <th>Notas</th>
-              <th>Obligatorio</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td>nombre</td><td>Nombre del usuario</td><td>*</td></tr>
-            <tr><td>apellido</td><td>Apellido del usuario</td><td>*</td></tr>
-            <tr><td>correo</td><td>Correo electrónico único</td><td>*</td></tr>
-            <tr><td>login</td><td>Único, sin espacios</td><td>*</td></tr>
-            <tr><td>rol_id</td><td>ID del rol</td><td></td></tr>
-            <tr><td>proyecto_id</td><td>ID del proyecto</td><td></td></tr>
-            <tr><td>activo</td><td>1 = Activo, 0 = Inactivo</td><td>*</td></tr>
-          </tbody>
-        </table>
-        <div id="drop-zone-usuarios" class="dropzone">
-          <svg width="26" height="26" fill="none" stroke="var(--fg-muted)" stroke-width="1.5" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          <p>Arrastra el archivo aquí o haz clic para seleccionar</p>
-          <p id="nombre-archivo-masiva">Ninguno seleccionado</p>
-          <input type="file" id="archivo-usuarios-masivo" accept=".xlsx,.xls,.csv" class="hidden">
-        </div>
-        <div class="flex gap-10 items-center">
-          <button class="btn btn-secondary flex-1 justify-center" id="btn-descargar-plantilla-usuario">
-            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            Descargar plantilla
-          </button>
-          <button class="btn btn-primary flex-1 justify-center" id="btn-validar-cargar-usuarios" disabled>
-            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-            Validar y cargar
-          </button>
-        </div>
-      </div>
-      <!-- Derecha: resultado de validación -->
-      <div id="panel-resultado-masiva" class="panel-resultado">
-        <p>Sube un archivo para ver el resultado de la validación.</p>
-      </div>
+    <div id="drop-zone-usuarios" class="dropzone">
+      <svg width="26" height="26" fill="none" stroke="var(--fg-muted)" stroke-width="1.5" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <p>Arrastra el archivo aquí o haz clic para seleccionar</p>
+      <p id="nombre-archivo-masiva">Ninguno seleccionado</p>
+      <input type="file" id="archivo-usuarios-masivo" accept=".xlsx,.xls,.csv" class="hidden">
+    </div>
+    <div class="toolbar-carga">
+      <button class="btn-icon btn-icon-lg btn-icon-secondary" id="btn-descargar-plantilla-usuario" title="Descargar plantilla">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </button>
+      <button class="btn-icon btn-icon-lg" id="btn-refrescar-masiva-usuario" title="Refrescar">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+      </button>
+      <button class="btn-icon btn-icon-lg btn-icon-primary" id="btn-validar-cargar-usuarios" title="Validar y cargar" disabled>
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+      </button>
+    </div>
+    <div class="table-wrap">
+      <table class="tabla-masiva" id="tabla-masiva-usuarios">
+        <thead id="masiva-usuarios-head">
+          <tr><th>nombre</th><th>apellido</th><th>correo</th><th>login</th><th>rol_id</th><th>proyecto_id</th><th>activo</th></tr>
+        </thead>
+        <tbody id="masiva-usuarios-body">
+          <tr class="fila-notas">
+            <td>Nombre del usuario</td>
+            <td>Apellido del usuario</td>
+            <td>Correo electrónico único</td>
+            <td>Único, sin espacios</td>
+            <td>ID del rol</td>
+            <td>ID del proyecto</td>
+            <td>1 = Activo, 0 = Inactivo</td>
+          </tr>
+          <tr class="fila-obligatorio">
+            <td><span class="badge badge-danger">Obligatorio</span></td>
+            <td><span class="badge badge-danger">Obligatorio</span></td>
+            <td><span class="badge badge-danger">Obligatorio</span></td>
+            <td><span class="badge badge-danger">Obligatorio</span></td>
+            <td><span class="badge badge-neutral">Opcional</span></td>
+            <td><span class="badge badge-neutral">Opcional</span></td>
+            <td><span class="badge badge-danger">Obligatorio</span></td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   </div>
 </div>

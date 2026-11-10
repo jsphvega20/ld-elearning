@@ -25,7 +25,7 @@ export async function handleBlocks(request, env, session) {
     }
 
     if (request.method === 'POST') {
-        if (!session.userId) return err('Acceso denegado', 403);
+        if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         const body = await request.json().catch(() => ({}));
         const { titulo, descripcion = '', orden = 0, proyecto_id, activo = 1 } = body;
         if (!titulo) return err('El título es requerido');
@@ -54,7 +54,7 @@ export async function handleBlocks(request, env, session) {
 
 export async function handleBlock(request, env, session, id) {
     if (request.method === 'PUT') {
-        if (!session.userId) return err('Acceso denegado', 403);
+        if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         const body = await request.json().catch(() => ({}));
         const { titulo, descripcion, orden, activo, proyecto_id } = body;
         const errorValidacion = [
@@ -84,7 +84,7 @@ export async function handleBlock(request, env, session, id) {
     }
 
     if (request.method === 'DELETE') {
-        if (!session.userId) return err('Acceso denegado', 403);
+        if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         const preguntas = await new ConsultaSQL(env.DB, 'bloque_pregunta')
             .columnas('COUNT(*) AS c').condicion('bloque_id = ?', id).obtenerUno();
         if (preguntas?.c > 0) return err('No se puede eliminar un bloque con preguntas', 409);
@@ -109,7 +109,7 @@ export async function handleQuestions(request, env, session) {
     }
 
     if (request.method === 'POST') {
-        if (!session.userId) return err('Acceso denegado', 403);
+        if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         const body = await request.json().catch(() => ({}));
         const { bloque_id, pregunta, tipo = 'opcion_multiple', opciones = [], respuesta, detalle = '', orden = 0, activo = 1 } = body;
         if (!bloque_id || !pregunta || respuesta === undefined)
@@ -135,7 +135,7 @@ export async function handleQuestions(request, env, session) {
 
 export async function handleQuestion(request, env, session, id) {
     if (request.method === 'PUT') {
-        if (!session.userId) return err('Acceso denegado', 403);
+        if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         const body = await request.json().catch(() => ({}));
         const { pregunta, tipo, opciones, respuesta, detalle, orden, activo } = body;
         const errorValidacion = [
@@ -161,7 +161,7 @@ export async function handleQuestion(request, env, session, id) {
     }
 
     if (request.method === 'DELETE') {
-        if (!session.userId) return err('Acceso denegado', 403);
+        if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         await transaccion(env.DB, [
             { sql: 'DELETE FROM X_bloque_progreso WHERE pregunta_id = ?', valores: [id] },
             { sql: 'DELETE FROM bloque_pregunta WHERE id = ?', valores: [id] },
@@ -188,7 +188,7 @@ export async function handleCasos(request, env, session) {
     }
 
     if (request.method === 'POST') {
-        if (!session.userId) return err('Acceso denegado', 403);
+        if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         const body = await request.json().catch(() => ({}));
         const { bloque_id, titulo, subtitulo = '', contexto = '', detalle = '', tiempo = 0, reflexion = '', orden = 0, activo = 1 } = body;
         if (!titulo) return err('El título es requerido');
@@ -216,7 +216,7 @@ export async function handleCasos(request, env, session) {
 }
 
 export async function handleCaso(request, env, session, id) {
-    if (!session.userId) return err('Acceso denegado', 403);
+    if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
 
     if (request.method === 'PUT') {
         const body = await request.json().catch(() => ({}));

@@ -512,6 +512,9 @@ input[type=checkbox]:checked + .toggle-track::after { left: 21px; }
 .btn-icon-primary:hover { background: var(--primary-dark); color: #fff; border-color: var(--primary-dark); }
 .btn-icon-secondary { background: #0f9aa8; color: #fff; border-color: #0f9aa8; }
 .btn-icon-secondary:hover { background: #0c7e8a; color: #fff; border-color: #0c7e8a; }
+.btn-icon:disabled { opacity: .4; cursor: not-allowed; }
+.btn-icon:disabled:hover { background: var(--surface); color: var(--fg-muted); border-color: var(--border); }
+.btn-icon-primary:disabled:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
 
 /* Encabezado de modal con botón de cerrar */
 .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
@@ -531,6 +534,16 @@ input[type=checkbox]:checked + .toggle-track::after { left: 21px; }
 .tabla-referencia td { padding: 5px 6px; }
 .tabla-referencia td:first-child { padding-left: 0; font-family: monospace; }
 .tabla-referencia td:last-child { padding-right: 0; color: var(--fg-muted); }
+
+/* Toolbar de acciones del modal de carga masiva (descargar/refrescar/validar) */
+.toolbar-carga { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 12px; }
+
+/* Tabla de carga masiva: columnas = campos, sin scroll horizontal */
+.tabla-masiva { table-layout: fixed; }
+.tabla-masiva th, .tabla-masiva td { overflow-wrap: break-word; }
+.tabla-masiva .fila-notas td { color: var(--fg-muted); font-style: italic; }
+.tabla-masiva .fila-error td { color: var(--danger); }
+.tabla-masiva th.th-error { color: var(--danger); }
 
 /* Zona de arrastrar y soltar archivo (carga masiva) */
 .dropzone { border: 2px dashed var(--border); border-radius: 8px; padding: 22px 16px; text-align: center; cursor: pointer; transition: border-color .2s, background .2s; margin-bottom: 12px; }

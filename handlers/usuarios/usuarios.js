@@ -12,7 +12,7 @@ export async function handleRoles(request, env, session) {
         return ok({ roles: rows });
     }
     if (request.method === 'POST') {
-        if (!session.userId) return err('Acceso denegado', 403);
+        if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         const body = await request.json().catch(() => ({}));
         const { nombre, activo = 1, requiere_proyecto = 1 } = body;
         if (!nombre) return err('El nombre es requerido');
@@ -33,7 +33,7 @@ export async function handleRoles(request, env, session) {
 }
 
 export async function handleRol(request, env, session, id) {
-    if (!session.userId) return err('Acceso denegado', 403);
+    if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
     if (request.method === 'GET') {
         const row = await new ConsultaSQL(env.DB, 'seguridad_rol')
             .columnas('id', 'nombre', 'activo', 'requiere_proyecto')
@@ -80,7 +80,7 @@ export async function handleRol(request, env, session, id) {
 
 export async function handleUserResetPassword(request, env, session, id) {
     if (request.method !== 'POST') return err('Method Not Allowed', 405);
-    if (!session.userId) return err('Acceso denegado', 403);
+    if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
     const row = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
         .columnas('r.id AS rol_id')
         .unir('INNER', 'seguridad_rol r', 'r.id = u.rol_id')
@@ -132,7 +132,7 @@ export async function handleUsers(request, env, session) {
     }
 
     if (request.method === 'POST') {
-        if (!session.userId) return err('Acceso denegado', 403);
+        if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         const body = await request.json().catch(() => ({}));
         const { nombre, apellido = '', correo, login, rol: newRol, rol_id: newRolId, proyecto_id, activo = 1 } = body;
 
@@ -189,9 +189,10 @@ export async function handleUsers(request, env, session) {
 
 export async function handleUser(request, env, session, id) {
     if (request.method === 'PUT') {
-        if (!session.userId) return err('Acceso denegado', 403);
+        if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         const body = await request.json().catch(() => ({}));
         const { nombre, apellido, correo, login, rol, proyecto_id, activo } = body;
+        if (apellido !== undefined && !apellido) return err('El apellido es requerido');
         const errorValidacion = [
             validarTexto(nombre, 100, 'El nombre'),
             validarTexto(apellido, 100, 'El apellido'),
@@ -234,6 +235,7 @@ export async function handleUser(request, env, session, id) {
             }
         }
         if (activo !== undefined) datos.activo = activo ? 1 : 0;
+        if (!Object.keys(datos).length) return err('Nada que actualizar');
         datos.actualizado_en = expresion(AHORA_CR);
         datos.actualizado_por = session.login ?? '';
 
@@ -242,7 +244,7 @@ export async function handleUser(request, env, session, id) {
     }
 
     if (request.method === 'DELETE') {
-        if (!session.userId) return err('Acceso denegado', 403);
+        if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         const row = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
             .columnas('u.id', 'r.id AS rol_id')
             .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
