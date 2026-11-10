@@ -1,0 +1,501 @@
+{
+  "info": {
+    "name": "ld-elearning API",
+    "description": "Coleccion para probar el backend de ld-elearning (Proyectos, Roles, Usuarios, Bloques, Preguntas, Casos) y el nuevo sistema de permisos por accion. El request 'Login' guarda el token automaticamente en la variable {{token}}; todos los demas lo usan de ahi, no hay que copiarlo a mano.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://ld-elearning.jvega-e03.workers.dev" },
+    { "key": "token", "value": "" },
+    { "key": "usuario", "value": "" },
+    { "key": "correo", "value": "" },
+    { "key": "password", "value": "" },
+    { "key": "projectId", "value": "1" },
+    { "key": "rolId", "value": "1" },
+    { "key": "userId", "value": "1" },
+    { "key": "blockId", "value": "1" },
+    { "key": "questionId", "value": "1" },
+    { "key": "casoId", "value": "1" },
+    { "key": "opcionId", "value": "1" },
+    { "key": "accionId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Autenticación",
+      "item": [
+        {
+          "name": "Login (usuario, pestaña Administrador)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"{{usuario}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] },
+            "description": "Login de Administrador (login + password). Guarda el token en {{token}}."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const json = pm.response.json();",
+                "if (json.token) { pm.collectionVariables.set('token', json.token); }"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Login (correo, pestaña Ingreso)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correo}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] },
+            "description": "Login de Coordinador/Gestor/Estudiante (correo + password). Guarda el token en {{token}}."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const json = pm.response.json();",
+                "if (json.token) { pm.collectionVariables.set('token', json.token); }"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/logout", "host": ["{{baseUrl}}"], "path": ["api", "auth", "logout"] }
+          }
+        },
+        {
+          "name": "Cambiar contraseña",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password_actual\": \"\",\n  \"password_nueva\": \"\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/change-password", "host": ["{{baseUrl}}"], "path": ["api", "auth", "change-password"] }
+          }
+        },
+        {
+          "name": "Mi perfil (me)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/me", "host": ["{{baseUrl}}"], "path": ["api", "me"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Proyectos",
+      "item": [
+        {
+          "name": "Listar proyectos",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/projects", "host": ["{{baseUrl}}"], "path": ["api", "projects"] }
+          }
+        },
+        {
+          "name": "Crear proyecto (permiso: crear)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Proyecto de prueba\",\n  \"descripcion\": \"\",\n  \"activo\": true\n}" },
+            "url": { "raw": "{{baseUrl}}/api/projects", "host": ["{{baseUrl}}"], "path": ["api", "projects"] }
+          }
+        },
+        {
+          "name": "Editar proyecto (permiso: editar)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Proyecto editado\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/projects/{{projectId}}", "host": ["{{baseUrl}}"], "path": ["api", "projects", "{{projectId}}"] }
+          }
+        },
+        {
+          "name": "Eliminar proyecto (permiso: eliminar)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/projects/{{projectId}}", "host": ["{{baseUrl}}"], "path": ["api", "projects", "{{projectId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Roles",
+      "item": [
+        {
+          "name": "Listar roles",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/roles", "host": ["{{baseUrl}}"], "path": ["api", "roles"] }
+          }
+        },
+        {
+          "name": "Crear rol (permiso: crear)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Rol de prueba\",\n  \"activo\": true,\n  \"requiere_proyecto\": true\n}" },
+            "url": { "raw": "{{baseUrl}}/api/roles", "host": ["{{baseUrl}}"], "path": ["api", "roles"] }
+          }
+        },
+        {
+          "name": "Editar rol (permiso: editar)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Rol editado\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/roles/{{rolId}}", "host": ["{{baseUrl}}"], "path": ["api", "roles", "{{rolId}}"] }
+          }
+        },
+        {
+          "name": "Eliminar rol (permiso: eliminar)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/roles/{{rolId}}", "host": ["{{baseUrl}}"], "path": ["api", "roles", "{{rolId}}"] }
+          }
+        },
+        {
+          "name": "Opciones de menú asignadas a un rol",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/opciones-x-rol?rol_id={{rolId}}",
+              "host": ["{{baseUrl}}"], "path": ["api", "opciones-x-rol"],
+              "query": [{ "key": "rol_id", "value": "{{rolId}}" }]
+            }
+          }
+        },
+        {
+          "name": "Asignar opción de menú a un rol (permiso: opciones_menu)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"rol_id\": {{rolId}},\n  \"opcion_id\": {{opcionId}}\n}" },
+            "url": { "raw": "{{baseUrl}}/api/opciones-x-rol", "host": ["{{baseUrl}}"], "path": ["api", "opciones-x-rol"] }
+          }
+        },
+        {
+          "name": "Quitar opción de menú a un rol (permiso: opciones_menu)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"rol_id\": {{rolId}},\n  \"opcion_id\": {{opcionId}}\n}" },
+            "url": { "raw": "{{baseUrl}}/api/opciones-x-rol", "host": ["{{baseUrl}}"], "path": ["api", "opciones-x-rol"] }
+          }
+        },
+        {
+          "name": "Acciones asignadas a un rol",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/acciones-x-rol?rol_id={{rolId}}",
+              "host": ["{{baseUrl}}"], "path": ["api", "acciones-x-rol"],
+              "query": [{ "key": "rol_id", "value": "{{rolId}}" }]
+            }
+          }
+        },
+        {
+          "name": "Otorgar acción a un rol (permiso: opciones_menu)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"rol_id\": {{rolId}},\n  \"accion_id\": {{accionId}}\n}" },
+            "url": { "raw": "{{baseUrl}}/api/acciones-x-rol", "host": ["{{baseUrl}}"], "path": ["api", "acciones-x-rol"] },
+            "description": "accion_id va del 1 al 23 segun la ventana (1-3 Proyectos, 4-7 Roles, 8-11 Usuarios, 12-15 Bloques, 16-19 Preguntas, 20-23 Casos)."
+          }
+        },
+        {
+          "name": "Quitar acción a un rol (permiso: opciones_menu)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"rol_id\": {{rolId}},\n  \"accion_id\": {{accionId}}\n}" },
+            "url": { "raw": "{{baseUrl}}/api/acciones-x-rol", "host": ["{{baseUrl}}"], "path": ["api", "acciones-x-rol"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Usuarios",
+      "item": [
+        {
+          "name": "Listar usuarios",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/users", "host": ["{{baseUrl}}"], "path": ["api", "users"] }
+          }
+        },
+        {
+          "name": "Crear usuario (permiso: crear o carga_masiva)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Ana\",\n  \"apellido\": \"Prueba\",\n  \"correo\": \"ana.prueba@correo.com\",\n  \"login\": \"anaprueba\",\n  \"rol_id\": null,\n  \"proyecto_id\": null,\n  \"activo\": true\n}" },
+            "url": { "raw": "{{baseUrl}}/api/users", "host": ["{{baseUrl}}"], "path": ["api", "users"] }
+          }
+        },
+        {
+          "name": "Editar usuario (permiso: editar)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Ana editada\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/users/{{userId}}", "host": ["{{baseUrl}}"], "path": ["api", "users", "{{userId}}"] }
+          }
+        },
+        {
+          "name": "Eliminar usuario (permiso: eliminar)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/users/{{userId}}", "host": ["{{baseUrl}}"], "path": ["api", "users", "{{userId}}"] }
+          }
+        },
+        {
+          "name": "Resetear contraseña de usuario",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/users/{{userId}}/reset-password", "host": ["{{baseUrl}}"], "path": ["api", "users", "{{userId}}", "reset-password"] },
+            "description": "Existe en el backend pero no hay boton en la UI que lo use."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bloques",
+      "item": [
+        {
+          "name": "Listar bloques",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/blocks", "host": ["{{baseUrl}}"], "path": ["api", "blocks"] }
+          }
+        },
+        {
+          "name": "Crear bloque (permiso: crear o carga_masiva)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"titulo\": \"Bloque de prueba\",\n  \"descripcion\": \"\",\n  \"orden\": 0,\n  \"proyecto_id\": {{projectId}},\n  \"activo\": true\n}" },
+            "url": { "raw": "{{baseUrl}}/api/blocks", "host": ["{{baseUrl}}"], "path": ["api", "blocks"] }
+          }
+        },
+        {
+          "name": "Editar bloque (permiso: editar)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"titulo\": \"Bloque editado\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/blocks/{{blockId}}", "host": ["{{baseUrl}}"], "path": ["api", "blocks", "{{blockId}}"] }
+          }
+        },
+        {
+          "name": "Eliminar bloque (permiso: eliminar)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/blocks/{{blockId}}", "host": ["{{baseUrl}}"], "path": ["api", "blocks", "{{blockId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Preguntas",
+      "item": [
+        {
+          "name": "Listar preguntas",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/questions?bloque_id={{blockId}}",
+              "host": ["{{baseUrl}}"], "path": ["api", "questions"],
+              "query": [{ "key": "bloque_id", "value": "{{blockId}}" }]
+            }
+          }
+        },
+        {
+          "name": "Crear pregunta (permiso: crear o carga_masiva)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"bloque_id\": {{blockId}},\n  \"pregunta\": \"Pregunta de prueba\",\n  \"tipo\": \"opcion_multiple\",\n  \"opciones\": [\"Opción 1\", \"Opción 2\"],\n  \"respuesta\": 1,\n  \"activo\": true\n}" },
+            "url": { "raw": "{{baseUrl}}/api/questions", "host": ["{{baseUrl}}"], "path": ["api", "questions"] }
+          }
+        },
+        {
+          "name": "Editar pregunta (permiso: editar)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"pregunta\": \"Pregunta editada\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/questions/{{questionId}}", "host": ["{{baseUrl}}"], "path": ["api", "questions", "{{questionId}}"] }
+          }
+        },
+        {
+          "name": "Eliminar pregunta (permiso: eliminar)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/questions/{{questionId}}", "host": ["{{baseUrl}}"], "path": ["api", "questions", "{{questionId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Casos",
+      "item": [
+        {
+          "name": "Listar casos",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/casos?bloque_id={{blockId}}",
+              "host": ["{{baseUrl}}"], "path": ["api", "casos"],
+              "query": [{ "key": "bloque_id", "value": "{{blockId}}" }]
+            }
+          }
+        },
+        {
+          "name": "Crear caso (permiso: crear o carga_masiva)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"bloque_id\": {{blockId}},\n  \"titulo\": \"Caso de prueba\",\n  \"detalle\": \"<p>Contenido</p>\",\n  \"activo\": true\n}" },
+            "url": { "raw": "{{baseUrl}}/api/casos", "host": ["{{baseUrl}}"], "path": ["api", "casos"] }
+          }
+        },
+        {
+          "name": "Editar caso (permiso: editar)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"titulo\": \"Caso editado\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/casos/{{casoId}}", "host": ["{{baseUrl}}"], "path": ["api", "casos", "{{casoId}}"] }
+          }
+        },
+        {
+          "name": "Eliminar caso (permiso: eliminar)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/casos/{{casoId}}", "host": ["{{baseUrl}}"], "path": ["api", "casos", "{{casoId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Permisos (lectura)",
+      "item": [
+        {
+          "name": "Opciones de menú (catálogo completo)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/opciones", "host": ["{{baseUrl}}"], "path": ["api", "opciones"] }
+          }
+        },
+        {
+          "name": "Mis opciones de menú (según mi rol)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/mis-opciones", "host": ["{{baseUrl}}"], "path": ["api", "mis-opciones"] }
+          }
+        },
+        {
+          "name": "Acciones (catálogo completo)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/acciones", "host": ["{{baseUrl}}"], "path": ["api", "acciones"] }
+          }
+        },
+        {
+          "name": "Mis acciones (según mi rol)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/mis-acciones", "host": ["{{baseUrl}}"], "path": ["api", "mis-acciones"] }
+          }
+        }
+      ]
+    }
+  ]
+}
