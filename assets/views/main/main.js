@@ -9,7 +9,7 @@ function initUser(u) {
   document.getElementById('user-avatar').textContent = initials;
   document.getElementById('user-name').textContent = u.nombre ?? '';
   document.getElementById('user-apellido').textContent = u.apellido ?? '';
-  document.getElementById('user-rol').textContent = u.rol ?? '';
+  document.getElementById('user-rol').textContent = u.rol ?? 'Sin rol asignado';
   document.getElementById('welcome-heading').textContent = `Hola, ${[u.nombre, u.apellido].filter(Boolean).join(' ')}`;
 }
 

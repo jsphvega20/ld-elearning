@@ -45,6 +45,7 @@ document.getElementById('form-cambio').addEventListener('submit', async e => {
   if (!actual) { showError('La contraseña actual es requerida'); return; }
   if (!nueva) { showError('La nueva contraseña es requerida'); return; }
   if (!confirmar) { showError('Confirmar la contraseña es requerido'); return; }
+  if (nueva === actual) { showError('La nueva contraseña no puede ser igual a la actual'); return; }
 
   const reqs = checkReqs(nueva);
   if (!reqs.len) { showError('La contraseña debe tener al menos 8 caracteres'); return; }
@@ -67,7 +68,9 @@ document.getElementById('form-cambio').addEventListener('submit', async e => {
     const data = await res.json();
     if (!data.ok) { showError(data.error || 'Error al cambiar'); return; }
     saveSession({ ...session, cambiar_contrasena: false });
-    window.location.href = '/views/main/main.html';
+    showToast('Contraseña actualizada correctamente', 'ok');
+    setTimeout(() => { logout(); }, 1200);
+    return;
   } catch { showError('Error de conexión', 'error'); }
   finally { btn.disabled = false; btn.textContent = 'Cambiar Contraseña'; }
 });

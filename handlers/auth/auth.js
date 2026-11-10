@@ -85,6 +85,7 @@ export async function handleChangePassword(request, env, session) {
     if (!password_actual) return err('La contraseña actual es requerida');
     const valid = await verifyPassword(password_actual, row.password);
     if (!valid) return err('Contraseña actual incorrecta', 401);
+    if (password_nueva === password_actual) return err('La nueva contraseña no puede ser igual a la actual');
 
     const hash = await hashPassword(password_nueva);
     await actualizar(env.DB, 'seguridad_usuario', session.userId, {
