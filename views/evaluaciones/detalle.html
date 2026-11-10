@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Evaluación de bloque - Logical Data</title>
+<link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo"><div class="sidebar-logo-row"><a href="/views/main/main.html"><img src="/assets/img/ld-icon.png" alt="Logical Data"></a><div class="sidebar-logo-text"><h2>Logical Data</h2><span>E-Learning</span></div></div></div>
+  <nav class="sidebar-nav" id="sidebar-nav">
+    <div class="sidebar-loading"><div class="spinner"></div></div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-chip">
+      <div class="user-avatar" id="user-avatar">?</div>
+      <div class="user-info">
+        <div class="user-name" id="user-name">Cargando...</div>
+        <div class="user-apellido" id="user-apellido"></div>
+        <div class="user-rol" id="user-rol"></div>
+      </div>
+    </div>
+    <button class="btn-logout-side" id="btn-logout">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Cerrar sesión
+    </button>
+  </div>
+</aside>
+
+<div class="main-wrap">
+  <header class="topbar">
+    <button class="topbar-back" id="btn-volver" style="display:flex">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+      Volver
+    </button>
+    <h1 id="topbar-titulo">Evaluación</h1>
+    <button class="btn-icon btn-icon-lg btn-icon-primary hidden" id="btn-aceptar-evaluacion" title="Aceptar">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+    </button>
+  </header>
+
+  <div class="content">
+    <div id="detalle-contenedor">
+      <div class="sidebar-loading" style="height:160px"><div class="spinner"></div></div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="/assets/views/evaluaciones/detalle.js"></script>
+</body>
+</html>

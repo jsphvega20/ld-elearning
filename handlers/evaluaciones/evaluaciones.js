@@ -92,10 +92,12 @@ export async function handleAsignaciones(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
     if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
 
-    const usuario = await new ConsultaSQL(env.DB, 'seguridad_usuario')
-        .columnas('proyecto_id').condicion('id = ?', session.userId).obtenerUno();
+    const usuario = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
+        .columnas('u.proyecto_id', 'p.nombre AS proyecto_nombre')
+        .unir('LEFT', 'proyecto p', 'p.id = u.proyecto_id')
+        .condicion('u.id = ?', session.userId).obtenerUno();
 
-    if (!usuario?.proyecto_id) return ok({ bloques: [] });
+    if (!usuario?.proyecto_id) return ok({ proyecto: null, bloques: [] });
 
     const bloques = await ejecutar(env.DB,
         `SELECT b.id, b.titulo, b.descripcion, b.orden,
@@ -111,7 +113,7 @@ export async function handleAsignaciones(request, env, session) {
          ORDER BY b.orden, b.titulo`,
         [session.userId, session.userId, session.userId, usuario.proyecto_id], 'all');
 
-    return ok({ bloques });
+    return ok({ proyecto: { id: usuario.proyecto_id, nombre: usuario.proyecto_nombre }, bloques });
 }
 
 export async function handleAsignacionDetalle(request, env, session, bloqueId) {
@@ -260,21 +262,25 @@ export async function handleQuizSubmit(request, env, session) {
         if (existing) return err('Ya completaste este quiz', 409);
 
         const preguntas = await new ConsultaSQL(env.DB, 'bloque_pregunta')
-            .columnas('id', 'respuesta', 'detalle', 'pregunta', 'opciones')
+            .columnas('id', 'tipo', 'respuesta', 'detalle', 'pregunta', 'opciones')
             .condicion('bloque_id = ?', Number(bloque_id)).condicion('activo = 1')
             .obtenerTodos();
-        const total = preguntas.length;
-        if (total === 0) return err('El bloque no tiene preguntas');
+        if (preguntas.length === 0) return err('El bloque no tiene preguntas');
 
         const correctaMap = {};
         for (const p of preguntas) correctaMap[p.id] = p;
+
+        // Las preguntas de calificación (estrella) no tienen respuesta correcta:
+        // se guardan pero no cuentan para la nota ni muestran correcto/incorrecto.
+        const totalCalificable = preguntas.filter(p => p.tipo !== 'estrella').length;
 
         let correctas = 0;
         const detalles = [];
         for (const r of respuestas) {
             const pregunta = correctaMap[r.pregunta_id];
             if (!pregunta) continue;
-            const esCorrecto = Number(r.respuesta_dada) === Number(pregunta.respuesta) ? 1 : 0;
+            const esCalificable = pregunta.tipo !== 'estrella';
+            const esCorrecto = esCalificable && Number(r.respuesta_dada) === Number(pregunta.respuesta) ? 1 : 0;
             if (esCorrecto) correctas++;
             detalles.push({
                 pregunta_id: r.pregunta_id,
@@ -283,6 +289,7 @@ export async function handleQuizSubmit(request, env, session) {
             });
         }
 
+        const total = totalCalificable;
         const nota = total > 0 ? Math.round((correctas / total) * 100) / 100 : 0;
 
         const intentoResult = await insertar(env.DB, 'X_bloque_quiz_intento', {
@@ -304,6 +311,7 @@ export async function handleQuizSubmit(request, env, session) {
             return {
                 pregunta_id: d.pregunta_id,
                 pregunta: p?.pregunta ?? '',
+                tipo: p?.tipo ?? 'opcion_multiple',
                 respuesta_dada: d.respuesta_dada,
                 correcto: d.correcto === 1,
                 respuesta: p?.respuesta ?? '',

@@ -19,7 +19,54 @@ export function checkAuth() {
     const session = getSession();
     if (!session) { window.location.href = '/'; return null; }
     if (session.cambiar_contrasena) { window.location.href = '/views/actualizar-contrasena/actualizar-contrasena.html'; return null; }
+    iniciarTemporizadorInactividad();
     return session;
+}
+
+const INACTIVIDAD_MS = 5 * 60 * 1000;
+let temporizadorInactividad = null;
+let temporizadorIniciado = false;
+
+async function cerrarSesionPorInactividad() {
+    try { await apiCall('POST', '/api/auth/logout'); } catch {}
+    clearSession();
+    mostrarAvisoSesionExpirada();
+}
+
+function mostrarAvisoSesionExpirada() {
+    const overlay = document.createElement('div');
+    overlay.className = 'confirm-overlay';
+    overlay.innerHTML = `<div class="confirm-box">
+        <p class="confirm-msg">Tu sesión se cerró por inactividad. Por tu seguridad, debes iniciar sesión de nuevo para continuar.</p>
+        <div class="confirm-actions">
+            <button class="btn-icon btn-icon-lg btn-icon-primary confirm-btn-ok" title="Aceptar">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            </button>
+        </div>
+    </div>`;
+    document.body.appendChild(overlay);
+    overlay.querySelector('.confirm-btn-ok').addEventListener('click', () => { window.location.href = '/'; });
+    setTimeout(() => overlay.querySelector('.confirm-btn-ok')?.focus(), 10);
+}
+
+let ultimoReinicioInactividad = 0;
+
+function reiniciarTemporizadorInactividad() {
+    const ahora = Date.now();
+    if (ahora - ultimoReinicioInactividad < 1000) return; // evita reiniciar en cada pixel de mousemove
+    ultimoReinicioInactividad = ahora;
+    clearTimeout(temporizadorInactividad);
+    temporizadorInactividad = setTimeout(cerrarSesionPorInactividad, INACTIVIDAD_MS);
+}
+
+function iniciarTemporizadorInactividad() {
+    if (temporizadorIniciado) return;
+    temporizadorIniciado = true;
+    ['click', 'keydown', 'mousemove', 'scroll', 'touchstart'].forEach(evento => {
+        document.addEventListener(evento, reiniciarTemporizadorInactividad, { passive: true });
+    });
+    clearTimeout(temporizadorInactividad);
+    temporizadorInactividad = setTimeout(cerrarSesionPorInactividad, INACTIVIDAD_MS);
 }
 
 export async function apiCall(method, path, body) {

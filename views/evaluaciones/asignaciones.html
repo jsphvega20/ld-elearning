@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Asignaciones - Logical Data</title>
+<link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo"><div class="sidebar-logo-row"><a href="/views/main/main.html"><img src="/assets/img/ld-icon.png" alt="Logical Data"></a><div class="sidebar-logo-text"><h2>Logical Data</h2><span>E-Learning</span></div></div></div>
+  <nav class="sidebar-nav" id="sidebar-nav">
+    <div class="sidebar-loading"><div class="spinner"></div></div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-chip">
+      <div class="user-avatar" id="user-avatar">?</div>
+      <div class="user-info">
+        <div class="user-name" id="user-name">Cargando...</div>
+        <div class="user-apellido" id="user-apellido"></div>
+        <div class="user-rol" id="user-rol"></div>
+      </div>
+    </div>
+    <button class="btn-logout-side" id="btn-logout">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Cerrar sesión
+    </button>
+  </div>
+</aside>
+
+<div class="main-wrap">
+  <header class="topbar"><h1>Asignaciones</h1></header>
+  <div class="content">
+    <div id="proyectos-contenedor">
+      <div class="sidebar-loading" style="height:160px"><div class="spinner"></div></div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="/assets/views/evaluaciones/asignaciones.js"></script>
+</body>
+</html>
