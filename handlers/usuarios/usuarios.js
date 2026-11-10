@@ -70,7 +70,6 @@ export async function handleRol(request, env, session, id) {
         const existing = await new ConsultaSQL(env.DB, 'seguridad_rol')
             .columnas('nombre').condicion('id = ?', id).obtenerUno();
         if (!existing) return err('Rol no encontrado', 404);
-        if (Number(id) === 1) return err('No se puede eliminar el rol administrador', 403);
         const count = await new ConsultaSQL(env.DB, 'seguridad_usuario')
             .columnas('COUNT(*) AS c').condicion('rol_id = ?', id).obtenerUno();
         if ((count?.c ?? 0) > 0) return err('No se puede eliminar un rol con usuarios asignados', 409);
@@ -89,11 +88,10 @@ export async function handleUserResetPassword(request, env, session, id) {
     if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
     const row = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
         .columnas('r.id AS rol_id')
-        .unir('INNER', 'seguridad_rol r', 'r.id = u.rol_id')
+        .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
         .condicion('u.id = ?', id)
         .obtenerUno();
     if (!row) return err('Usuario no encontrado', 404);
-    if (row.rol_id === 1) return err('No se puede reiniciar la contraseña del administrador', 403);
     const hash = await hashPassword('12345678');
     await actualizar(env.DB, 'seguridad_usuario', id, {
         password: hash, cambiar_contrasena: 1,
@@ -225,7 +223,6 @@ export async function handleUser(request, env, session, id) {
             .condicion('u.id = ?', id)
             .obtenerUno();
         if (!existing) return err('Usuario no encontrado', 404);
-        if (existing.rol_id === 1) return err('No se puede modificar el administrador', 403);
 
         const datos = {};
         if (nombre !== undefined) datos.nombre = nombre;
@@ -274,13 +271,9 @@ export async function handleUser(request, env, session, id) {
     if (request.method === 'DELETE') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         if (!await tieneAccion(env, session.rolId, ACCION_ID.USUARIOS_ELIMINAR)) return err('No tienes permisos para realizar esta acción', 403);
-        const row = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
-            .columnas('u.id', 'r.id AS rol_id')
-            .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
-            .condicion('u.id = ?', id)
-            .obtenerUno();
+        const row = await new ConsultaSQL(env.DB, 'seguridad_usuario')
+            .columnas('id').condicion('id = ?', id).obtenerUno();
         if (!row) return err('Usuario no encontrado', 404);
-        if (row.rol_id === 1) return err('No se puede eliminar el administrador', 403);
 
         await transaccion(env.DB, [
             { sql: 'DELETE FROM X_bloque_progreso WHERE usuario_id = ?', valores: [id] },

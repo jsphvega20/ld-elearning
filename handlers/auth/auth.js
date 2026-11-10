@@ -82,10 +82,9 @@ export async function handleChangePassword(request, env, session) {
         .columnas('u.password').condicion('u.id = ?', session.userId).obtenerUno();
     if (!row) return err('Usuario no encontrado', 404);
 
-    if (password_actual) {
-        const valid = await verifyPassword(password_actual, row.password);
-        if (!valid) return err('Contraseña actual incorrecta', 401);
-    }
+    if (!password_actual) return err('La contraseña actual es requerida');
+    const valid = await verifyPassword(password_actual, row.password);
+    if (!valid) return err('Contraseña actual incorrecta', 401);
 
     const hash = await hashPassword(password_nueva);
     await actualizar(env.DB, 'seguridad_usuario', session.userId, {

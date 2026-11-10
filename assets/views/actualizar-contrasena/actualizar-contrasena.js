@@ -3,10 +3,6 @@ import { getSession, saveSession, showToast } from '/assets/app.js';
 const session = getSession();
 if (!session) { window.location.href = '/'; }
 
-if (session.rolId === 1) {
-  document.getElementById('grupo-actual').classList.remove('hidden');
-}
-
 const inputNueva = document.getElementById('password-nueva');
 const fill = document.getElementById('strength-fill');
 const label = document.getElementById('strength-label');
@@ -43,6 +39,8 @@ document.getElementById('form-cambio').addEventListener('submit', async e => {
   const confirmar = document.getElementById('password-confirmar').value;
   const actual = document.getElementById('password-actual').value;
 
+  if (!actual) { showError('La contraseña actual es requerida'); return; }
+
   const reqs = checkReqs(nueva);
   if (!reqs.len || !reqs.upper || !reqs.num || !reqs.special) {
     showError('La contraseña debe cumplir todos los requisitos: 8 caracteres, mayúscula, número y carácter especial');
@@ -54,8 +52,7 @@ document.getElementById('form-cambio').addEventListener('submit', async e => {
   btn.disabled = true; btn.textContent = 'Guardando...';
 
   try {
-    const body = { password_nueva: nueva };
-    if (actual) body.password_actual = actual;
+    const body = { password_nueva: nueva, password_actual: actual };
     const res = await fetch('/api/auth/change-password', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.token}` },
