@@ -57,6 +57,7 @@ export async function handleBlock(request, env, session, id) {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         const body = await request.json().catch(() => ({}));
         const { titulo, descripcion, orden, activo, proyecto_id } = body;
+        if (titulo !== undefined && !titulo) return err('El título es requerido');
         const errorValidacion = [
             validarTexto(titulo, 150, 'El título'),
             validarTexto(descripcion, 2000, 'La descripción'),
@@ -138,6 +139,8 @@ export async function handleQuestion(request, env, session, id) {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         const body = await request.json().catch(() => ({}));
         const { pregunta, tipo, opciones, respuesta, detalle, orden, activo } = body;
+        if (pregunta !== undefined && !pregunta) return err('La pregunta es requerida');
+        if (respuesta !== undefined && (respuesta === null || respuesta === '')) return err('La respuesta es requerida');
         const errorValidacion = [
             validarTexto(pregunta, 2000, 'La pregunta'),
             validarTexto(detalle, 2000, 'El detalle'),
@@ -221,6 +224,7 @@ export async function handleCaso(request, env, session, id) {
     if (request.method === 'PUT') {
         const body = await request.json().catch(() => ({}));
         const { bloque_id, titulo, subtitulo, contexto, detalle, tiempo, reflexion, orden, activo } = body;
+        if (titulo !== undefined && !titulo) return err('El título es requerido');
         const errorValidacion = [
             validarTexto(titulo, 150, 'El título'),
             validarTexto(subtitulo, 200, 'El subtítulo'),

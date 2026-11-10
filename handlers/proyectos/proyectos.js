@@ -41,6 +41,7 @@ export async function handleProject(request, env, session, id) {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         const body = await request.json().catch(() => ({}));
         const { nombre, descripcion, activo } = body;
+        if (nombre !== undefined && !nombre) return err('El nombre es requerido');
         const errorValidacion = [
             validarTexto(nombre, 150, 'El nombre'),
             validarTexto(descripcion, 2000, 'La descripción'),

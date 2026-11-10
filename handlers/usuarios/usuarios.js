@@ -45,6 +45,7 @@ export async function handleRol(request, env, session, id) {
     if (request.method === 'PUT') {
         const body = await request.json().catch(() => ({}));
         const { nombre, activo, requiere_proyecto } = body;
+        if (nombre !== undefined && !nombre) return err('El nombre es requerido');
         const errorValidacion = validarTexto(nombre, 100, 'El nombre');
         if (errorValidacion) return err(errorValidacion);
         const datos = {};
@@ -192,7 +193,10 @@ export async function handleUser(request, env, session, id) {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         const body = await request.json().catch(() => ({}));
         const { nombre, apellido, correo, login, rol, proyecto_id, activo } = body;
+        if (nombre !== undefined && !nombre) return err('El nombre es requerido');
         if (apellido !== undefined && !apellido) return err('El apellido es requerido');
+        if (correo !== undefined && !correo) return err('El correo es requerido');
+        if (login !== undefined && !login) return err('El login es requerido');
         const errorValidacion = [
             validarTexto(nombre, 100, 'El nombre'),
             validarTexto(apellido, 100, 'El apellido'),
