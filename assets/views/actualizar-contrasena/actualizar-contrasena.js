@@ -33,7 +33,7 @@ inputNueva.addEventListener('input', () => {
   label.textContent = val ? labels[met] : 'Ingrese una contraseña';
 });
 
-function showError(msg) { showToast(msg, 'error'); }
+function showError(msg, tipo = 'warn') { showToast(msg, tipo); }
 
 document.getElementById('form-cambio').addEventListener('submit', async e => {
   e.preventDefault();
@@ -67,6 +67,6 @@ document.getElementById('form-cambio').addEventListener('submit', async e => {
     if (!data.ok) { showError(data.error || 'Error al cambiar'); return; }
     saveSession({ ...session, cambiar_contrasena: false });
     window.location.href = '/views/main/main.html';
-  } catch { showError('Error de conexión'); }
+  } catch { showError('Error de conexión', 'error'); }
   finally { btn.disabled = false; btn.textContent = 'Cambiar Contraseña'; }
 });

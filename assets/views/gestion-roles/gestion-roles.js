@@ -193,7 +193,7 @@ document.getElementById('btn-guardar-opciones').addEventListener('click', async 
     ]);
     showToast('Las opciones de menú se guardaron correctamente', 'ok');
     cerrarModalOpciones();
-  } catch (err) { showToast(err.message, 'error'); }
+  } catch (err) { showToast(err.message, 'warn'); }
   finally { btn.disabled = false; }
 });
 

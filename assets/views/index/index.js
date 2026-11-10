@@ -27,7 +27,7 @@ document.querySelectorAll('.toggle-password').forEach(btn => {
 });
 
 function clearError() {}
-function showError(msg) { showToast(msg, 'error'); }
+function showError(msg, tipo = 'warn') { showToast(msg, tipo); }
 
 async function doLogin(payload, btn) {
   clearError();
@@ -40,7 +40,7 @@ async function doLogin(payload, btn) {
       body: JSON.stringify(payload),
     });
     const data = await res.json();
-    if (!data.ok) { showError(data.error || 'Error al ingresar'); return; }
+    if (!data.ok) { showError(data.error || 'Error al ingresar', 'error'); return; }
     saveSession({ token: data.token, ...data.usuario });
     if (data.usuario.cambiar_contrasena) {
       window.location.href = '/views/actualizar-contrasena/actualizar-contrasena.html';
@@ -48,7 +48,7 @@ async function doLogin(payload, btn) {
       redirectByRole(data.usuario.rol, data.usuario.rolId);
     }
   } catch {
-    showError('No se pudo conectar con el servidor');
+    showError('No se pudo conectar con el servidor', 'error');
   } finally {
     btn.disabled = false;
     btn.textContent = 'Ingresar';
