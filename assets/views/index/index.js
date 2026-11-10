@@ -70,10 +70,11 @@ document.getElementById('form-ingreso').addEventListener('submit', async e => {
 
 document.getElementById('form-admin').addEventListener('submit', async e => {
   e.preventDefault();
-  await doLogin(
-    { usuario: document.getElementById('usuario').value, password: document.getElementById('password-admin').value },
-    document.getElementById('btn-admin')
-  );
+  const usuario = document.getElementById('usuario').value.trim();
+  const password = document.getElementById('password-admin').value;
+  if (!usuario) { showError('El usuario es requerido'); return; }
+  if (!password) { showError('La contraseña es requerida'); return; }
+  await doLogin({ usuario, password }, document.getElementById('btn-admin'));
 });
 
 function redirectByRole(rol, rolId) {
