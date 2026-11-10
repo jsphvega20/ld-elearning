@@ -318,12 +318,16 @@ trix-editor:empty:not(:focus)::before { content: attr(placeholder); color: var(-
 /* Toast */
 .toast {
   position: fixed; bottom: 24px; right: 24px;
+  display: flex; align-items: flex-start; gap: 10px;
+  max-width: 20vw; width: max-content;
   background: var(--fg); color: var(--surface);
-  padding: 12px 20px; border-radius: 8px; font-size: .875rem;
+  padding: 12px 16px; border-radius: 8px; font-size: .875rem;
   box-shadow: var(--shadow); transform: translateY(8px); opacity: 0;
   transition: all .25s; z-index: 9999;
 }
 .toast.visible { transform: translateY(0); opacity: 1; }
+.toast-icon { flex-shrink: 0; margin-top: 1px; }
+.toast-text { word-break: break-word; }
 .toast.toast-error { background: var(--danger); color: #fff; }
 .toast.toast-ok { background: var(--success); color: #fff; }
 .toast.toast-info { background: #2563eb; color: #fff; }
