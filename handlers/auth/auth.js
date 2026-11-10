@@ -12,13 +12,13 @@ export async function handleLogin(request, env) {
     if (usuario) {
         row = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
             .columnas('u.*', 'r.nombre AS rol', 'r.id AS rol_id')
-            .unir('INNER', 'seguridad_rol r', 'r.id = u.rol_id')
+            .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
             .condicion('u.login = ?', usuario)
             .obtenerUno();
     } else if (correo) {
         row = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
             .columnas('u.*', 'r.nombre AS rol', 'r.id AS rol_id')
-            .unir('INNER', 'seguridad_rol r', 'r.id = u.rol_id')
+            .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
             .condicion('u.correo = ?', correo)
             .obtenerUno();
     } else {
