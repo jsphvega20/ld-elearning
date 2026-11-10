@@ -86,6 +86,7 @@ export async function handleRol(request, env, session, id) {
 export async function handleUserResetPassword(request, env, session, id) {
     if (request.method !== 'POST') return err('Method Not Allowed', 405);
     if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+    if (!await tieneAccion(env, session.rolId, ACCION_ID.USUARIOS_RESET_PASSWORD)) return err('No tienes permisos para realizar esta acción', 403);
     const row = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
         .columnas('r.id AS rol_id')
         .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')

@@ -7,7 +7,7 @@ if (!session) throw new Error('auth');
 initSidebar(session, logout);
 
 const OPCION_ID = 4; // Usuarios
-const ACCION = { CREAR: 8, EDITAR: 9, ELIMINAR: 10, CARGA_MASIVA: 11 };
+const ACCION = { CREAR: 8, EDITAR: 9, ELIMINAR: 10, CARGA_MASIVA: 11, RESET_PASSWORD: 24 };
 let misAcciones = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
 function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
@@ -28,6 +28,7 @@ function actualizarToolbar() {
   document.getElementById('btn-nuevo-usuario').classList.toggle('inactivo', !tienePermiso(ACCION.CREAR));
   document.getElementById('btn-editar-usuario').classList.toggle('inactivo', !tienePermiso(ACCION.EDITAR) || !hay);
   document.getElementById('btn-eliminar-usuario').classList.toggle('inactivo', !tienePermiso(ACCION.ELIMINAR) || !hay);
+  document.getElementById('btn-reset-password-usuario').classList.toggle('inactivo', !tienePermiso(ACCION.RESET_PASSWORD) || !hay);
 }
 
 function seleccionarFila(id) {
@@ -198,6 +199,21 @@ document.getElementById('btn-eliminar-usuario').addEventListener('click', () => 
   const u = exigirSeleccion();
   if (u) eliminarUsuario(u.id, (u.nombre ?? '') + (u.apellido ? ' ' + u.apellido : ''));
 });
+
+document.getElementById('btn-reset-password-usuario').addEventListener('click', () => {
+  if (!tienePermiso(ACCION.RESET_PASSWORD)) { avisarSinPermiso(); return; }
+  const u = exigirSeleccion();
+  if (u) reiniciarPasswordUsuario(u.id, (u.nombre ?? '') + (u.apellido ? ' ' + u.apellido : ''));
+});
+
+function reiniciarPasswordUsuario(id, nombre) {
+  showConfirm(`¿Reiniciar la contraseña de "${nombre}" a la contraseña por defecto (12345678)?`, async () => {
+    try {
+      await apiCall('POST', `/api/users/${id}/reset-password`);
+      showToast('La contraseña se reinició correctamente', 'ok');
+    } catch (err) { showToast(err.message, 'error'); }
+  }, 'Reiniciar');
+}
 
 async function validarDuplicados(correo, login, idActual) {
   let ok = true;
