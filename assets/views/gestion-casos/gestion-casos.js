@@ -233,6 +233,10 @@ cargarCasos();
 
 let archivoMasivaCasos = null;
 
+const CAMPOS_MASIVA_CASOS = ['bloque_id', 'titulo', 'subtitulo', 'contexto', 'detalle', 'reflexion', 'tiempo', 'orden', 'activo'];
+const NOTAS_MASIVA_CASOS = ['ID del bloque', 'Título del caso', 'Subtítulo del caso', 'Contexto del caso', 'Detalle del caso', 'Pregunta final al estudiante', 'Minutos estimados', 'Orden del caso', '1 = Activo, 0 = Inactivo'];
+const OBLIGATORIO_MASIVA_CASOS = [true, true, false, false, true, false, false, false, true];
+
 async function cargarXLSX_casos() {
   if (window.XLSX) return;
   await new Promise((resolve, reject) => {
@@ -244,13 +248,32 @@ async function cargarXLSX_casos() {
   });
 }
 
-document.getElementById('btn-carga-masiva-caso').addEventListener('click', async () => {
-  const proy = proyectoSeleccionado();
-  if (!proy) { showToast('Selecciona un proyecto primero.', 'warn'); return; }
+function filaMasivaCaso(celdas, claseFila) {
+  const tr = document.createElement('tr');
+  if (claseFila) tr.className = claseFila;
+  celdas.forEach(c => { const td = document.createElement('td'); td.innerHTML = c; tr.appendChild(td); });
+  return tr;
+}
+
+function estadoInicialMasivaCaso() {
+  const head = document.getElementById('masiva-casos-head');
+  const body = document.getElementById('masiva-casos-body');
+  head.innerHTML = '<tr>' + CAMPOS_MASIVA_CASOS.map(c => `<th>${c}</th>`).join('') + '</tr>';
+  body.innerHTML = '';
+  body.appendChild(filaMasivaCaso(NOTAS_MASIVA_CASOS, 'fila-notas'));
+  body.appendChild(filaMasivaCaso(OBLIGATORIO_MASIVA_CASOS.map(o => o
+    ? '<span class="badge badge-danger">Obligatorio</span>'
+    : '<span class="badge badge-neutral">Opcional</span>'), 'fila-obligatorio'));
   archivoMasivaCasos = null;
   document.getElementById('nombre-archivo-casos-masiva').textContent = 'Ninguno seleccionado';
   document.getElementById('btn-validar-cargar-casos').disabled = true;
-  document.getElementById('panel-resultado-casos-masiva').innerHTML = '<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Sube un archivo para ver el resultado de la validación.</p>';
+  document.getElementById('archivo-casos-masivo').value = '';
+}
+
+document.getElementById('btn-carga-masiva-caso').addEventListener('click', async () => {
+  const proy = proyectoSeleccionado();
+  if (!proy) { showToast('Selecciona un proyecto primero.', 'warn'); return; }
+  estadoInicialMasivaCaso();
   document.getElementById('masiva-proyecto-nombre-caso').textContent = proy.nombre;
   document.getElementById('modal-carga-masiva-caso').classList.remove('hidden');
 });
@@ -259,12 +282,13 @@ document.getElementById('btn-cerrar-carga-masiva-caso').addEventListener('click'
   document.getElementById('modal-carga-masiva-caso').classList.add('hidden');
 });
 
+document.getElementById('btn-refrescar-casos-masiva').addEventListener('click', estadoInicialMasivaCaso);
+
 document.getElementById('btn-descargar-plantilla-casos').addEventListener('click', async () => {
   try {
     await cargarXLSX_casos();
     const wb = XLSX.utils.book_new();
-    const encabezados = ['bloque_id', 'titulo', 'subtitulo', 'contexto', 'detalle', 'reflexion', 'tiempo', 'orden', 'activo'];
-    const ws = XLSX.utils.aoa_to_sheet([encabezados]);
+    const ws = XLSX.utils.aoa_to_sheet([CAMPOS_MASIVA_CASOS]);
     ws['!cols'] = [10, 28, 22, 22, 30, 30, 12, 8, 8].map(w => ({ wch: w }));
     XLSX.utils.book_append_sheet(wb, ws, 'Casos');
     XLSX.writeFile(wb, 'plantilla_casos.xlsx');
@@ -289,68 +313,94 @@ async function procesarArchivoCasosMasivo(archivo) {
     archivoMasivaCasos = filas;
     document.getElementById('nombre-archivo-casos-masiva').textContent = `${archivo.name} - ${filas.length} fila(s)`;
     document.getElementById('btn-validar-cargar-casos').disabled = filas.length === 0;
-    document.getElementById('panel-resultado-casos-masiva').innerHTML = `<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">${filas.length} fila(s) listas para validar.</p>`;
+    const head = document.getElementById('masiva-casos-head');
+    const body = document.getElementById('masiva-casos-body');
+    head.innerHTML = '<tr>' + CAMPOS_MASIVA_CASOS.map(c => `<th>${c}</th>`).join('') + '</tr>';
+    body.innerHTML = '';
+    body.appendChild(filaMasivaCaso(NOTAS_MASIVA_CASOS, 'fila-notas'));
+    body.appendChild(filaMasivaCaso(OBLIGATORIO_MASIVA_CASOS.map(o => o
+      ? '<span class="badge badge-danger">Obligatorio</span>'
+      : '<span class="badge badge-neutral">Opcional</span>'), 'fila-obligatorio'));
   } catch (err) { showToast('Error al leer el archivo: ' + err.message, 'error'); }
+}
+
+function validarFilasCasosMasivo(filas) {
+  const errores = [];
+  const bloquesIds = new Set(bloques.map(b => b.id));
+  filas.forEach((fila, idx) => {
+    const n = idx + 2;
+    const errs = [];
+    const titulo = String(fila.titulo ?? '').trim();
+    const bloqueIdStr = String(fila.bloque_id ?? '').trim();
+    const bloqueId = Number(bloqueIdStr);
+    if (!bloqueIdStr || !Number.isInteger(bloqueId) || bloqueId <= 0) {
+      errs.push('bloque_id debe ser un número entero positivo');
+    } else if (!bloquesIds.has(bloqueId)) {
+      errs.push(`bloque_id ${bloqueId} no existe`);
+    }
+    if (!titulo) errs.push('titulo es requerido');
+    if (!String(fila.detalle ?? '').trim()) errs.push('detalle es obligatorio');
+    const activoStr = String(fila.activo ?? '').trim();
+    if (activoStr && !['0', '1'].includes(activoStr)) errs.push('activo debe ser 0 o 1');
+    if (errs.length) errores.push({ fila: n, errores: errs });
+  });
+  return errores;
 }
 
 document.getElementById('btn-validar-cargar-casos').addEventListener('click', async () => {
   if (!archivoMasivaCasos?.length) return;
-  const panel = document.getElementById('panel-resultado-casos-masiva');
+  const head = document.getElementById('masiva-casos-head');
+  const body = document.getElementById('masiva-casos-body');
   const btn = document.getElementById('btn-validar-cargar-casos');
   btn.disabled = true;
-  panel.innerHTML = '<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Cargando registros...</p>';
+  body.innerHTML = `<tr><td colspan="${CAMPOS_MASIVA_CASOS.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Validando...</td></tr>`;
+
+  const errores = validarFilasCasosMasivo(archivoMasivaCasos);
+  if (errores.length) {
+    head.innerHTML = '<tr><th class="th-error">Error</th></tr>';
+    body.innerHTML = '';
+    errores.forEach(e => e.errores.forEach(msg => body.appendChild(filaMasivaCaso([`Fila ${e.fila}: ${esc(msg)}`], 'fila-error'))));
+    showToast(`${errores.length} fila(s) con error. No se cargó ningún registro.`, 'error');
+    btn.disabled = false;
+    return;
+  }
+
+  body.innerHTML = `<tr><td colspan="${CAMPOS_MASIVA_CASOS.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Cargando registros...</td></tr>`;
   let insertados = 0;
-  const errores = [];
-  const bloquesIds = new Set(bloques.map(b => b.id));
+  const erroresInsert = [];
   for (const [idx, fila] of archivoMasivaCasos.entries()) {
-    const titulo = String(fila.titulo ?? '').trim();
-    const detalle = String(fila.detalle ?? '').trim();
-    const bloqueId = Number(fila.bloque_id);
-    if (!titulo || !bloqueId) {
-      errores.push({ fila: idx + 2, msg: 'bloque_id y titulo son requeridos' });
-      continue;
-    }
-    if (!bloquesIds.has(bloqueId)) {
-      errores.push({ fila: idx + 2, msg: `bloque_id ${bloqueId} no existe en la base de datos` });
-      continue;
-    }
-    if (!detalle) {
-      errores.push({ fila: idx + 2, msg: 'detalle es obligatorio' });
-      continue;
-    }
-    const activoStr = String(fila.activo ?? '').trim();
-    if (activoStr && !['0', '1'].includes(activoStr)) {
-      errores.push({ fila: idx + 2, msg: 'activo debe ser 0 o 1' });
-      continue;
-    }
     try {
+      const activoStr = String(fila.activo ?? '1').trim();
       await apiCall('POST', '/api/casos', {
-        bloque_id: bloqueId,
-        titulo,
+        bloque_id: Number(fila.bloque_id),
+        titulo: String(fila.titulo ?? '').trim(),
         subtitulo: String(fila.subtitulo ?? '').trim(),
         contexto: String(fila.contexto ?? '').trim(),
-        detalle,
+        detalle: String(fila.detalle ?? '').trim(),
         reflexion: String(fila.reflexion ?? '').trim(),
         tiempo: Number(fila.tiempo) || 0,
         orden: Number(fila.orden) || idx + 1,
         activo: activoStr === '0' ? false : true,
       });
       insertados++;
-    } catch (err) { errores.push({ fila: idx + 2, msg: err.message }); }
+    } catch (err) {
+      erroresInsert.push({ fila: idx + 2, msg: err.message });
+    }
   }
-  if (errores.length) {
-    panel.innerHTML = `
-      <div style="margin-bottom:10px;display:flex;align-items:center;gap:8px">
-        <svg width="16" height="16" fill="none" stroke="var(--danger)" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-        <strong style="font-size:.875rem;color:var(--danger)">${insertados} cargados, ${errores.length} con error.</strong>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:8px">
-        ${errores.map(e => `<div style="border-left:3px solid var(--danger);padding:6px 10px;border-radius:0 6px 6px 0;background:rgba(239,68,68,.07)"><div style="font-size:.78rem;font-weight:600;color:var(--danger);margin-bottom:2px">Fila ${e.fila}</div><div style="font-size:.8rem">${e.msg}</div></div>`).join('')}
-      </div>`;
+
+  if (erroresInsert.length) {
+    head.innerHTML = '<tr><th class="th-error">Error</th></tr>';
+    body.innerHTML = '';
+    erroresInsert.forEach(e => body.appendChild(filaMasivaCaso([`Fila ${e.fila}: ${esc(e.msg)}`], 'fila-error')));
+    showToast(`${erroresInsert.length} error(es) al guardar. ${insertados} caso(s) creado(s) antes del primer fallo.`, 'error');
+    btn.disabled = false;
   } else {
-    panel.innerHTML = `<div style="display:flex;align-items:center;gap:8px;margin:auto"><svg width="18" height="18" fill="none" stroke="#22c55e" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg><strong>${insertados} casos cargados correctamente.</strong></div>`;
+    head.innerHTML = '<tr>' + CAMPOS_MASIVA_CASOS.map(c => `<th>${c}</th>`).join('') + '</tr>';
+    body.innerHTML = '';
+    archivoMasivaCasos.forEach(fila => body.appendChild(filaMasivaCaso(CAMPOS_MASIVA_CASOS.map(c => esc(fila[c] ?? '')))));
+    showToast(`${insertados} caso(s) creado(s) correctamente`, 'ok');
     bloquesCargados = false;
     cargarCasos();
+    btn.disabled = false;
   }
-  btn.disabled = false;
 });

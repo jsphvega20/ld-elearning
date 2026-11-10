@@ -540,7 +540,8 @@ input[type=checkbox]:checked + .toggle-track::after { left: 21px; }
 
 /* Tabla de carga masiva: columnas = campos, sin scroll horizontal */
 .tabla-masiva { table-layout: fixed; }
-.tabla-masiva th, .tabla-masiva td { overflow-wrap: break-word; }
+.tabla-masiva th { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tabla-masiva td { overflow-wrap: break-word; }
 .tabla-masiva .fila-notas td { color: var(--fg-muted); font-style: italic; }
 .tabla-masiva .fila-error td { color: var(--danger); }
 .tabla-masiva th.th-error { color: var(--danger); }

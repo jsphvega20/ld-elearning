@@ -77,47 +77,47 @@
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
-    <div class="grid-2 gap-20">
-      <div>
-        <div id="masiva-proyecto-aviso" class="aviso-proyecto">
-          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-          <span>Proyecto: <strong id="masiva-proyecto-nombre" class="text-primary">-</strong></span>
-        </div>
-        <table class="tabla-referencia">
-          <thead>
-            <tr>
-              <th>Campo</th>
-              <th>Notas</th>
-              <th>Obligatorio</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td>titulo</td><td>Título del bloque</td><td>*</td></tr>
-            <tr><td>descripcion</td><td>Descripción del bloque</td><td></td></tr>
-            <tr><td>orden</td><td>Número de orden</td><td></td></tr>
-            <tr><td>activo</td><td>1 = Activo, 0 = Inactivo</td><td>*</td></tr>
-          </tbody>
-        </table>
-        <div id="drop-zone-contenido" class="dropzone">
-          <svg width="26" height="26" fill="none" stroke="var(--fg-muted)" stroke-width="1.5" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          <p>Arrastra el archivo aquí o haz clic para seleccionar</p>
-          <p id="nombre-archivo-masiva-contenido">Ninguno seleccionado</p>
-          <input type="file" id="input-file-contenido" accept=".xlsx,.xls,.csv" class="hidden">
-        </div>
-        <div class="flex gap-10 items-center">
-          <button type="button" class="btn btn-secondary flex-1 justify-center" id="btn-plantilla-contenido">
-            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            Descargar plantilla
-          </button>
-          <button type="button" class="btn btn-primary flex-1 justify-center" id="btn-validar-contenido" disabled>
-            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-            Validar y cargar
-          </button>
-        </div>
-      </div>
-      <div id="panel-resultado-masiva-contenido" class="panel-resultado">
-        <p>Sube un archivo para ver el resultado de la validación.</p>
-      </div>
+    <div id="masiva-proyecto-aviso" class="aviso-proyecto">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      <span>Proyecto: <strong id="masiva-proyecto-nombre" class="text-primary">-</strong></span>
+    </div>
+    <div id="drop-zone-contenido" class="dropzone">
+      <svg width="26" height="26" fill="none" stroke="var(--fg-muted)" stroke-width="1.5" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <p>Arrastra el archivo aquí o haz clic para seleccionar</p>
+      <p id="nombre-archivo-masiva-contenido">Ninguno seleccionado</p>
+      <input type="file" id="input-file-contenido" accept=".xlsx,.xls,.csv" class="hidden">
+    </div>
+    <div class="toolbar-carga">
+      <button type="button" class="btn-icon btn-icon-lg btn-icon-secondary" id="btn-plantilla-contenido" title="Descargar plantilla">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </button>
+      <button type="button" class="btn-icon btn-icon-lg" id="btn-refrescar-contenido" title="Refrescar">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+      </button>
+      <button type="button" class="btn-icon btn-icon-lg btn-icon-primary" id="btn-validar-contenido" title="Validar y cargar" disabled>
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+      </button>
+    </div>
+    <div class="table-wrap">
+      <table class="tabla-masiva" id="tabla-masiva-contenido">
+        <thead id="masiva-contenido-head">
+          <tr><th>titulo</th><th>descripcion</th><th>orden</th><th>activo</th></tr>
+        </thead>
+        <tbody id="masiva-contenido-body">
+          <tr class="fila-notas">
+            <td>Título del bloque</td>
+            <td>Descripción del bloque</td>
+            <td>Número de orden</td>
+            <td>1 = Activo, 0 = Inactivo</td>
+          </tr>
+          <tr class="fila-obligatorio">
+            <td><span class="badge badge-danger">Obligatorio</span></td>
+            <td><span class="badge badge-neutral">Opcional</span></td>
+            <td><span class="badge badge-neutral">Opcional</span></td>
+            <td><span class="badge badge-danger">Obligatorio</span></td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   </div>
 </div>

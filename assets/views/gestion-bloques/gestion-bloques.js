@@ -190,6 +190,10 @@ cargarContenido();
 let archivoMasivoContenido = null;
 let filasMasivasContenido = [];
 
+const CAMPOS_MASIVA_CONTENIDO = ['titulo', 'descripcion', 'orden', 'activo'];
+const NOTAS_MASIVA_CONTENIDO = ['Título del bloque', 'Descripción del bloque', 'Número de orden', '1 = Activo, 0 = Inactivo'];
+const OBLIGATORIO_MASIVA_CONTENIDO = [true, false, false, true];
+
 function cargarXLSX_contenido() {
   return new Promise(resolve => {
     if (window.XLSX) { resolve(); return; }
@@ -200,16 +204,34 @@ function cargarXLSX_contenido() {
   });
 }
 
+function filaMasivaContenido(celdas, claseFila) {
+  const tr = document.createElement('tr');
+  if (claseFila) tr.className = claseFila;
+  celdas.forEach(c => { const td = document.createElement('td'); td.innerHTML = c; tr.appendChild(td); });
+  return tr;
+}
+
+function estadoInicialMasivaContenido() {
+  const head = document.getElementById('masiva-contenido-head');
+  const body = document.getElementById('masiva-contenido-body');
+  head.innerHTML = '<tr>' + CAMPOS_MASIVA_CONTENIDO.map(c => `<th>${c}</th>`).join('') + '</tr>';
+  body.innerHTML = '';
+  body.appendChild(filaMasivaContenido(NOTAS_MASIVA_CONTENIDO, 'fila-notas'));
+  body.appendChild(filaMasivaContenido(OBLIGATORIO_MASIVA_CONTENIDO.map(o => o
+    ? '<span class="badge badge-danger">Obligatorio</span>'
+    : '<span class="badge badge-neutral">Opcional</span>'), 'fila-obligatorio'));
+  archivoMasivoContenido = null;
+  filasMasivasContenido = [];
+  document.getElementById('input-file-contenido').value = '';
+  document.getElementById('nombre-archivo-masiva-contenido').textContent = 'Ninguno seleccionado';
+  document.getElementById('btn-validar-contenido').disabled = true;
+}
+
 document.getElementById('btn-carga-masiva-contenido').addEventListener('click', async () => {
   await cargarProyectos();
   const proy = proyectoSeleccionado();
   if (!proy) { showToast('Selecciona un proyecto antes de realizar una carga masiva', 'warn'); return; }
-  archivoMasivoContenido = null;
-  filasMasivasContenido = [];
-  document.getElementById('input-file-contenido').value = '';
-  document.getElementById('panel-resultado-masiva-contenido').innerHTML =
-    '<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Sube un archivo para ver el resultado de la validación.</p>';
-  document.getElementById('btn-validar-contenido').disabled = true;
+  estadoInicialMasivaContenido();
   masivaProyectoId = proy.id;
   document.getElementById('masiva-proyecto-nombre').textContent = proy.nombre;
   document.getElementById('modal-carga-masiva-contenido').classList.remove('hidden');
@@ -218,6 +240,8 @@ document.getElementById('btn-carga-masiva-contenido').addEventListener('click', 
 document.getElementById('btn-cancelar-carga-contenido').addEventListener('click', () => {
   document.getElementById('modal-carga-masiva-contenido').classList.add('hidden');
 });
+
+document.getElementById('btn-refrescar-contenido').addEventListener('click', estadoInicialMasivaContenido);
 
 const dropZoneC = document.getElementById('drop-zone-contenido');
 dropZoneC.addEventListener('dragover', e => { e.preventDefault(); dropZoneC.style.borderColor = 'var(--primary)'; });
@@ -235,100 +259,91 @@ document.getElementById('input-file-contenido').addEventListener('change', e => 
 
 async function procesarArchivoContenidoMasivo(archivo) {
   archivoMasivoContenido = archivo;
-  const nombreEl = document.getElementById('nombre-archivo-masiva-contenido');
-  if (nombreEl) nombreEl.textContent = archivo.name;
-  const panel = document.getElementById('panel-resultado-masiva-contenido');
-  panel.innerHTML = '<p style="color:var(--fg-muted);text-align:center">Leyendo archivo...</p>';
+  document.getElementById('nombre-archivo-masiva-contenido').textContent = archivo.name;
   try {
     await cargarXLSX_contenido();
     const buf = await archivo.arrayBuffer();
     const wb = XLSX.read(buf, { type: 'array' });
     const ws = wb.Sheets[wb.SheetNames[0]];
     const filas = XLSX.utils.sheet_to_json(ws, { defval: '' });
-    filasMasivasContenido = validarFilasContenidoMasivo(filas);
-    mostrarResultadoMasivoContenido(filasMasivasContenido, panel);
-    document.getElementById('btn-validar-contenido').disabled =
-      filasMasivasContenido.filter(f => f._error).length === filasMasivasContenido.length;
+    filasMasivasContenido = filas;
+    document.getElementById('btn-validar-contenido').disabled = filas.length === 0;
+    const head = document.getElementById('masiva-contenido-head');
+    const body = document.getElementById('masiva-contenido-body');
+    head.innerHTML = '<tr>' + CAMPOS_MASIVA_CONTENIDO.map(c => `<th>${c}</th>`).join('') + '</tr>';
+    body.innerHTML = '';
+    body.appendChild(filaMasivaContenido(NOTAS_MASIVA_CONTENIDO, 'fila-notas'));
+    body.appendChild(filaMasivaContenido(OBLIGATORIO_MASIVA_CONTENIDO.map(o => o
+      ? '<span class="badge badge-danger">Obligatorio</span>'
+      : '<span class="badge badge-neutral">Opcional</span>'), 'fila-obligatorio'));
   } catch (err) {
-    panel.innerHTML = `<p style="color:var(--danger);text-align:center">Error al leer el archivo: ${err.message}</p>`;
+    showToast('Error al leer el archivo: ' + err.message, 'error');
   }
 }
 
 function validarFilasContenidoMasivo(filas) {
-  return filas.map((f, i) => {
-    const errores = [];
-    if (!String(f.titulo || '').trim()) errores.push('Título es requerido');
-    return {
-      _fila: i + 2,
-      titulo: String(f.titulo || '').trim(),
-      descripcion: String(f.descripcion || '').trim(),
-      orden: Number(f.orden) || 0,
-      activo: f.activo === 0 || f.activo === '0' || f.activo === false ? 0 : 1,
-      _error: errores.length ? errores.join(', ') : null,
-    };
+  const errores = [];
+  filas.forEach((f, i) => {
+    const errs = [];
+    if (!String(f.titulo || '').trim()) errs.push('titulo es requerido');
+    const activoStr = String(f.activo ?? '').trim();
+    if (activoStr && !['0', '1'].includes(activoStr)) errs.push('activo debe ser 0 o 1');
+    if (errs.length) errores.push({ fila: i + 2, errores: errs });
   });
-}
-
-function mostrarResultadoMasivoContenido(filas, panel) {
-  const mal = filas.filter(f => f._error).length;
-  const ok = filas.length - mal;
-  if (mal > 0) {
-    panel.innerHTML = `
-      <div style="margin-bottom:10px;display:flex;align-items:center;gap:8px">
-        <svg width="16" height="16" fill="none" stroke="var(--danger)" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-        <strong style="font-size:.875rem;color:var(--danger)">${mal} fila(s) con error.${ok > 0 ? ` ${ok} fila(s) válida(s).` : ' No se cargará ningún registro.'}</strong>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:8px">
-        ${filas.filter(f => f._error).map(f => `
-          <div style="border-left:3px solid var(--danger);padding:6px 10px;border-radius:0 6px 6px 0;background:rgba(var(--danger-rgb,220,53,69),.07)">
-            <div style="font-size:.78rem;font-weight:600;color:var(--danger);margin-bottom:2px">Fila ${f._fila}</div>
-            <div style="font-size:.8rem;color:var(--fg)">- ${f._error}</div>
-          </div>`).join('')}
-      </div>`;
-  } else {
-    panel.innerHTML = `<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">${filas.length} fila(s) lista(s) para cargar.</p>`;
-  }
+  return errores;
 }
 
 document.getElementById('btn-validar-contenido').addEventListener('click', async () => {
   if (!masivaProyectoId) { showToast('Selecciona un proyecto antes de cargar', 'warn'); return; }
-  const validas = filasMasivasContenido.filter(f => !f._error);
-  if (!validas.length) { showToast('No hay filas válidas para cargar', 'warn'); return; }
+  if (!filasMasivasContenido.length) return;
+  const head = document.getElementById('masiva-contenido-head');
+  const body = document.getElementById('masiva-contenido-body');
   const btn = document.getElementById('btn-validar-contenido');
-  const panel = document.getElementById('panel-resultado-masiva-contenido');
   btn.disabled = true;
-  btn.textContent = 'Cargando...';
-  panel.innerHTML = '<p style="color:var(--fg-muted);font-size:.875rem;text-align:center;margin:auto">Cargando registros...</p>';
+  body.innerHTML = `<tr><td colspan="${CAMPOS_MASIVA_CONTENIDO.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Validando...</td></tr>`;
+
+  const errores = validarFilasContenidoMasivo(filasMasivasContenido);
+  if (errores.length) {
+    head.innerHTML = '<tr><th class="th-error">Error</th></tr>';
+    body.innerHTML = '';
+    errores.forEach(e => e.errores.forEach(msg => body.appendChild(filaMasivaContenido([`Fila ${e.fila}: ${esc(msg)}`], 'fila-error'))));
+    showToast(`${errores.length} fila(s) con error. No se cargó ningún registro.`, 'error');
+    btn.disabled = false;
+    return;
+  }
+
+  body.innerHTML = `<tr><td colspan="${CAMPOS_MASIVA_CONTENIDO.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Cargando registros...</td></tr>`;
   let insertados = 0;
   const erroresInsert = [];
-  for (const f of validas) {
+  for (const f of filasMasivasContenido) {
     try {
+      const activoStr = String(f.activo ?? '1').trim();
       await apiCall('POST', '/api/blocks', {
-        titulo: f.titulo,
+        titulo: String(f.titulo || '').trim(),
         proyecto_id: masivaProyectoId,
-        descripcion: f.descripcion,
-        orden: f.orden,
-        activo: f.activo,
+        descripcion: String(f.descripcion || '').trim(),
+        orden: Number(f.orden) || 0,
+        activo: activoStr === '0' ? false : true,
       });
       insertados++;
     } catch (err) {
-      erroresInsert.push({ fila: f._fila, msg: err.message });
+      erroresInsert.push({ fila: filasMasivasContenido.indexOf(f) + 2, msg: err.message });
     }
   }
-  btn.disabled = false;
-  btn.textContent = 'Validar y cargar';
+
   if (erroresInsert.length) {
-    panel.innerHTML = `
-      <div style="color:var(--danger);font-size:.875rem;margin-bottom:10px"><strong>${erroresInsert.length} error(es) al guardar.</strong> ${insertados} bloque(s) creado(s) antes del primer fallo.</div>
-      ${erroresInsert.map(e => `<div style="font-size:.8rem;color:var(--danger)">Fila ${e.fila}: ${esc(e.msg)}</div>`).join('')}`;
+    head.innerHTML = '<tr><th class="th-error">Error</th></tr>';
+    body.innerHTML = '';
+    erroresInsert.forEach(e => body.appendChild(filaMasivaContenido([`Fila ${e.fila}: ${esc(e.msg)}`], 'fila-error')));
+    showToast(`${erroresInsert.length} error(es) al guardar. ${insertados} bloque(s) creado(s) antes del primer fallo.`, 'error');
+    btn.disabled = false;
   } else {
-    panel.innerHTML = `
-      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:10px">
-        <svg width="40" height="40" fill="none" stroke="var(--success,#28a745)" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/></svg>
-        <p style="font-size:.95rem;font-weight:600;color:var(--success,#28a745);margin:0">${insertados} bloque(s) creado(s) correctamente</p>
-      </div>`;
+    head.innerHTML = '<tr>' + CAMPOS_MASIVA_CONTENIDO.map(c => `<th>${c}</th>`).join('') + '</tr>';
+    body.innerHTML = '';
+    filasMasivasContenido.forEach(f => body.appendChild(filaMasivaContenido(CAMPOS_MASIVA_CONTENIDO.map(c => esc(f[c] ?? '')))));
     showToast(`${insertados} bloque(s) creado(s) correctamente`, 'ok');
     cargarContenido();
+    btn.disabled = false;
   }
 });
 
