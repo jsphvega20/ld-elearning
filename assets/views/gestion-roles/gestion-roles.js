@@ -323,6 +323,13 @@ window.abrirOpciones = async (rolId, rolNombre) => {
           c.checked = pCb.checked;
           if (pCb.checked) currentAsig.add(Number(c.dataset.opcionId));
           else currentAsig.delete(Number(c.dataset.opcionId));
+
+          const filaHijo = c.closest('div');
+          filaHijo?.querySelectorAll('input.cb-accion').forEach(accCb => {
+            accCb.checked = pCb.checked;
+            if (pCb.checked) currentAcciones.add(Number(accCb.dataset.accionId));
+            else currentAcciones.delete(Number(accCb.dataset.accionId));
+          });
         });
       });
 
@@ -330,6 +337,14 @@ window.abrirOpciones = async (rolId, rolNombre) => {
         c.addEventListener('change', () => {
           if (c.checked) currentAsig.add(Number(c.dataset.opcionId));
           else currentAsig.delete(Number(c.dataset.opcionId));
+
+          const filaHijo = c.closest('div');
+          filaHijo?.querySelectorAll('input.cb-accion').forEach(accCb => {
+            accCb.checked = c.checked;
+            if (c.checked) currentAcciones.add(Number(accCb.dataset.accionId));
+            else currentAcciones.delete(Number(accCb.dataset.accionId));
+          });
+
           updateParent();
         });
       });
