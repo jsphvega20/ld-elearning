@@ -30,6 +30,11 @@ export function initSidebar(session, logoutFn) {
   document.getElementById('user-apellido').textContent = session.apellido ?? '';
   document.getElementById('user-rol').textContent = session.rol ?? '';
   document.getElementById('btn-logout').addEventListener('click', logoutFn);
+  document.getElementById('btn-actualizar-contrasena')?.addEventListener('click', () => {
+    sessionStorage.removeItem('fromLogin');
+    sessionStorage.setItem('fromMain', '1');
+    window.location.href = '/views/actualizar-contrasena/actualizar-contrasena.html';
+  });
 
   const nav = document.getElementById('sidebar-nav');
   const currentPath = window.location.pathname;

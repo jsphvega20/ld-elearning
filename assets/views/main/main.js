@@ -88,6 +88,7 @@ document.getElementById('btn-menu-toggle').addEventListener('click', () => {
 document.getElementById('overlay').addEventListener('click', closeSidebar);
 
 document.getElementById('btn-actualizar-contrasena').addEventListener('click', () => {
+  sessionStorage.removeItem('fromLogin');
   sessionStorage.setItem('fromMain', '1');
   window.location.href = '/views/actualizar-contrasena/actualizar-contrasena.html';
 });
