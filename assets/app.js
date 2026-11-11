@@ -69,6 +69,15 @@ function iniciarTemporizadorInactividad() {
     temporizadorInactividad = setTimeout(cerrarSesionPorInactividad, INACTIVIDAD_MS);
 }
 
+export function redirigirSiSesionInvalida(status) {
+    if (status === 401) {
+        clearSession();
+        window.location.href = '/';
+        return true;
+    }
+    return false;
+}
+
 export async function apiCall(method, path, body) {
     const session = getSession();
     const opts = {
@@ -79,7 +88,10 @@ export async function apiCall(method, path, body) {
     if (body !== undefined) opts.body = JSON.stringify(body);
     const res = await fetch(path, opts);
     const data = await res.json();
-    if (!data.ok) throw Object.assign(new Error(data.error || 'Error desconocido'), { status: res.status });
+    if (!data.ok) {
+        redirigirSiSesionInvalida(res.status);
+        throw Object.assign(new Error(data.error || 'Error desconocido'), { status: res.status });
+    }
     return data;
 }
 

@@ -1,4 +1,5 @@
 // assets/sidebar.js - Sidebar compartido por todas las vistas admin (excepto Main y Actualizar-Contraseña)
+import { redirigirSiSesionInvalida } from '/assets/app.js';
 
 const DEFAULT_ICON = '/assets/icons/book.svg';
 const iconCache = new Map();
@@ -40,8 +41,12 @@ export function initSidebar(session, logoutFn) {
   const currentPath = window.location.pathname;
 
   fetch('/api/mis-opciones', { headers: { 'Authorization': `Bearer ${session.token}` } })
-    .then(r => r.json())
+    .then(async r => {
+      if (redirigirSiSesionInvalida(r.status)) return null;
+      return r.json();
+    })
     .then(async d => {
+      if (!d) return;
       const opciones = d.ok ? d.opciones : [];
       await precargarIconos(opciones.map(o => o.icono));
       nav.innerHTML = '';

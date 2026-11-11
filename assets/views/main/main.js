@@ -1,4 +1,4 @@
-import { checkAuth, saveSession, clearSession } from '/assets/app.js';
+import { checkAuth, saveSession, clearSession, redirigirSiSesionInvalida } from '/assets/app.js';
 import { precargarIconos, iconSvgSync } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -110,6 +110,8 @@ async function init() {
       fetch('/api/me', { headers: { 'Authorization': `Bearer ${session.token}` } }),
       fetch('/api/mis-opciones', { headers: { 'Authorization': `Bearer ${session.token}` } }),
     ]);
+    if (redirigirSiSesionInvalida(meRes.status) || redirigirSiSesionInvalida(opRes.status)) return;
+
     const meData = await meRes.json();
     const opData = await opRes.json();
 
