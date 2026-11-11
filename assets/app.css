@@ -245,7 +245,8 @@ tr.fila-seleccionada:hover td { background: rgba(26,111,232,.12); }
 
 /* Tablas */
 .table-wrap { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+table { width: 100%; border-collapse: collapse; font-size: .875rem; table-layout: fixed; }
+table td { overflow-wrap: break-word; }
 th { text-align: left; padding: 10px 14px; background: var(--bg); font-size: .75rem; font-weight: 600; color: var(--fg-muted); text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid var(--border); }
 td { padding: 12px 14px; border-bottom: 1px solid var(--border); }
 tr:last-child td { border-bottom: none; }
