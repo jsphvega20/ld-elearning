@@ -1,0 +1,96 @@
+// assets/reportes.js - Utilidades genéricas para pantallas de reporte tipo wizard:
+// barra de pasos (anterior/siguiente/generar), selector de doble lista y export a Excel.
+// Pensado para que cada reporte nuevo reutilice esto y solo defina sus propios pasos/columnas.
+
+function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+export function initWizard({ pasos, btnAnterior, btnSiguiente, btnGenerar, labelPaso, onCambiarPaso, onGenerar }) {
+  let actual = 0;
+
+  function render() {
+    pasos.forEach((el, i) => el.classList.toggle('hidden', i !== actual));
+    const esPrimero = actual === 0;
+    const esUltimo = actual === pasos.length - 1;
+    labelPaso.textContent = `Paso ${actual + 1} de ${pasos.length}`;
+    btnAnterior.disabled = esPrimero;
+    btnSiguiente.classList.toggle('hidden', esUltimo);
+    btnSiguiente.disabled = esUltimo;
+    btnGenerar.classList.toggle('hidden', !esUltimo);
+    if (onCambiarPaso) onCambiarPaso(actual);
+  }
+
+  btnAnterior.addEventListener('click', () => { if (actual > 0) { actual--; render(); } });
+  btnSiguiente.addEventListener('click', () => { if (actual < pasos.length - 1) { actual++; render(); } });
+  btnGenerar.addEventListener('click', () => { if (onGenerar) onGenerar(); });
+
+  render();
+  return { irA(i) { actual = i; render(); }, actual: () => actual };
+}
+
+// contenedor debe tener dentro: [data-selector-busqueda], [data-selector-disponibles] (tbody),
+// [data-selector-filtro], [data-selector-agregados] (tbody),
+// [data-selector-agregar-todos], [data-selector-quitar-todos]
+export function crearSelectorDual({ contenedor, datos, seleccionadosIniciales = [] }) {
+  const disponiblesBox = contenedor.querySelector('[data-selector-disponibles]');
+  const agregadosBox = contenedor.querySelector('[data-selector-agregados]');
+  const inputBusqueda = contenedor.querySelector('[data-selector-busqueda]');
+  const inputFiltro = contenedor.querySelector('[data-selector-filtro]');
+  const btnAgregarTodos = contenedor.querySelector('[data-selector-agregar-todos]');
+  const btnQuitarTodos = contenedor.querySelector('[data-selector-quitar-todos]');
+
+  let seleccionados = new Set(seleccionadosIniciales);
+
+  function filaVacia() { return '<tr><td colspan="2" class="selector-dual-vacio">No se encontraron registros</td></tr>'; }
+
+  function filaHtml(d) {
+    return `<tr class="fila-seleccionable" data-id="${d.id}"><td style="color:var(--fg-muted);font-size:.85rem">${d.id}</td><td>${esc(d.nombre)}</td></tr>`;
+  }
+
+  function coincide(d, q) { return !q || d.nombre.toLowerCase().includes(q) || String(d.id).includes(q); }
+
+  function render() {
+    const q = (inputBusqueda.value || '').trim().toLowerCase();
+    const disponibles = datos.filter(d => !seleccionados.has(d.id) && coincide(d, q));
+    disponiblesBox.innerHTML = disponibles.length ? disponibles.map(filaHtml).join('') : filaVacia();
+
+    const qf = (inputFiltro.value || '').trim().toLowerCase();
+    const agregados = datos.filter(d => seleccionados.has(d.id) && coincide(d, qf));
+    agregadosBox.innerHTML = agregados.length ? agregados.map(filaHtml).join('') : filaVacia();
+
+    disponiblesBox.querySelectorAll('tr[data-id]').forEach(tr => {
+      tr.addEventListener('click', () => { seleccionados.add(Number(tr.dataset.id)); render(); });
+    });
+    agregadosBox.querySelectorAll('tr[data-id]').forEach(tr => {
+      tr.addEventListener('click', () => { seleccionados.delete(Number(tr.dataset.id)); render(); });
+    });
+  }
+
+  inputBusqueda.addEventListener('input', render);
+  inputFiltro.addEventListener('input', render);
+  btnAgregarTodos.addEventListener('click', () => {
+    const q = (inputBusqueda.value || '').trim().toLowerCase();
+    datos.filter(d => !seleccionados.has(d.id) && coincide(d, q)).forEach(d => seleccionados.add(d.id));
+    render();
+  });
+  btnQuitarTodos.addEventListener('click', () => { seleccionados.clear(); render(); });
+
+  render();
+
+  return {
+    getSeleccionados: () => datos.filter(d => seleccionados.has(d.id)),
+    setDatos(nuevos, seleccionAnterior = true) {
+      datos = nuevos;
+      if (!seleccionAnterior) seleccionados = new Set();
+      render();
+    },
+  };
+}
+
+export function exportarExcel({ columnas, filas, nombreArchivo }) {
+  if (!window.XLSX) throw new Error('No se pudo cargar la librería de Excel');
+  const datos = [columnas.map(c => c.titulo), ...filas.map(f => columnas.map(c => f[c.clave] ?? ''))];
+  const hoja = window.XLSX.utils.aoa_to_sheet(datos);
+  const libro = window.XLSX.utils.book_new();
+  window.XLSX.utils.book_append_sheet(libro, hoja, 'Reporte');
+  window.XLSX.writeFile(libro, nombreArchivo);
+}

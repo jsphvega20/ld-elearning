@@ -2,6 +2,35 @@
 import { ok, err } from '../lib.js';
 import { ConsultaSQL, ejecutar } from '../db/sql.js';
 
+export async function handleUsuariosPorProyecto(request, env, session) {
+    if (request.method !== 'GET') return err('Method Not Allowed', 405);
+
+    const url = new URL(request.url);
+    const proyectoIdsParam = url.searchParams.get('proyecto_id');
+
+    const consulta = new ConsultaSQL(env.DB, 'seguridad_usuario u')
+        .columnas(
+            'p.id AS proyecto_id', 'p.nombre AS proyecto_nombre',
+            'r.id AS rol_id', 'r.nombre AS rol_nombre',
+            'u.id AS usuario_id', 'u.nombre AS usuario_nombre', 'u.apellido AS usuario_apellido',
+            'u.login', 'u.correo', 'u.activo', 'u.actualizado_en',
+        )
+        .unir('INNER', 'proyecto p', 'p.id = u.proyecto_id')
+        .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
+        .ordenarPor('p.nombre, r.nombre, u.nombre');
+
+    if (proyectoIdsParam) {
+        const ids = proyectoIdsParam.split(',').map(Number).filter(Number.isFinite);
+        if (ids.length) {
+            const placeholders = ids.map(() => '?').join(',');
+            consulta.condicion(`u.proyecto_id IN (${placeholders})`, ids);
+        }
+    }
+
+    const rows = await consulta.obtenerTodos();
+    return ok({ usuarios: rows });
+}
+
 export async function handleDashboard(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
 

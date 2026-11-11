@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Usuarios por Proyecto - Logical Data</title>
+<link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo"><div class="sidebar-logo-row"><a href="/views/main/main.html"><img src="/assets/img/ld-icon.png" alt="Logical Data"></a><div class="sidebar-logo-text"><h2>Logical Data</h2><span>E-Learning</span></div></div></div>
+  <nav class="sidebar-nav" id="sidebar-nav">
+    <div class="sidebar-loading"><div class="spinner"></div></div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-chip">
+      <div class="user-avatar" id="user-avatar">?</div>
+      <div class="user-info">
+        <div class="user-name" id="user-name">Cargando...</div>
+        <div class="user-apellido" id="user-apellido"></div>
+        <div class="user-rol" id="user-rol"></div>
+      </div>
+    </div>
+    <button class="btn-logout-side" id="btn-actualizar-contrasena">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="M11 11l7-7h3v3l-7 7"/><path d="M15 9l3 3"/></svg>
+      Actualizar contraseña
+    </button>
+    <button class="btn-logout-side" id="btn-logout">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Cerrar sesión
+    </button>
+  </div>
+</aside>
+
+<div class="main-wrap">
+  <header class="topbar"><h1>Usuarios por Proyecto</h1></header>
+  <div class="content">
+
+    <div class="wizard-bar">
+      <span class="wizard-paso-label" id="wizard-paso-label">Paso 1 de 2</span>
+      <div class="wizard-acciones">
+        <button class="btn-icon btn-icon-lg" id="btn-paso-anterior" title="Anterior">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <button class="btn-icon btn-icon-lg btn-icon-primary" id="btn-paso-siguiente" title="Siguiente">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+        <button class="btn-icon btn-icon-lg btn-icon-primary hidden" id="btn-generar-reporte" title="Generar reporte">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Paso 1: Proyectos -->
+    <section class="wizard-paso" data-paso="0">
+      <div class="card">
+        <h3 class="wizard-paso-titulo">Seleccione los Proyectos a Consultar</h3>
+
+        <div class="form-group">
+          <label>Todos los Proyectos</label>
+          <label class="status-toggle"><input type="checkbox" id="toggle-todos-proyectos"><span class="toggle-track"></span><span id="toggle-todos-proyectos-texto">No</span></label>
+        </div>
+
+        <div class="selector-dual" id="selector-proyectos">
+          <div class="selector-dual-panel">
+            <label>Resultado de Búsqueda</label>
+            <div class="selector-dual-busqueda">
+              <input type="search" data-selector-busqueda placeholder="Buscar por id o nombre...">
+            </div>
+            <div class="selector-dual-acciones">
+              <button type="button" class="btn-icon" id="btn-limpiar-busqueda-proyectos" title="Limpiar búsqueda">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+              <button type="button" class="btn-icon btn-icon-primary" data-selector-agregar-todos title="Agregar todos los resultados">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+            </div>
+            <div class="selector-dual-tabla">
+              <table>
+                <thead><tr><th class="w-48">Id</th><th>Nombre</th></tr></thead>
+                <tbody data-selector-disponibles></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="selector-dual-panel">
+            <label>Proyectos Agregados</label>
+            <div class="selector-dual-busqueda">
+              <input type="search" data-selector-filtro placeholder="Filtrar en tabla...">
+            </div>
+            <div class="selector-dual-acciones">
+              <button type="button" class="btn-icon" id="btn-limpiar-filtro-proyectos" title="Limpiar filtro">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+              <button type="button" class="btn-icon danger" data-selector-quitar-todos title="Quitar todos">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+              </button>
+            </div>
+            <div class="selector-dual-tabla">
+              <table>
+                <thead><tr><th class="w-48">Id</th><th>Nombre</th></tr></thead>
+                <tbody data-selector-agregados></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Paso final: Resumen y Generar -->
+    <section class="wizard-paso hidden" data-paso="1">
+      <div class="card">
+        <h3 class="wizard-paso-titulo">Resumen</h3>
+        <div id="resumen-filtros"></div>
+      </div>
+    </section>
+
+    <!-- Resultado del reporte generado -->
+    <section class="hidden" id="seccion-resultado">
+      <div class="card">
+        <div class="toolbar-acciones">
+          <button class="btn-icon btn-icon-lg" id="btn-exportar-excel" title="Exportar a Excel">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr>
+            <th class="w-48">ID Proyecto</th><th>Proyecto</th>
+            <th class="w-48">ID Rol</th><th>Rol</th>
+            <th class="w-48">ID Usuario</th><th>Nombre</th><th>Apellido</th>
+            <th>Login</th><th>Correo</th><th>Estado</th><th>Actualizado</th>
+          </tr></thead>
+          <tbody id="tabla-resultado"></tbody>
+        </table></div>
+        <div class="paginador" id="paginador-resultado"></div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script type="module" src="/assets/views/reportes/usuarios-por-proyecto.js"></script>
+</body>
+</html>

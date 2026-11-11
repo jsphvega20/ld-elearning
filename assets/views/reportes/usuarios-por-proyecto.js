@@ -1,0 +1,138 @@
+import { checkAuth, apiCall, logout, showToast, renderPaginador } from '/assets/app.js';
+import { initSidebar } from '/assets/sidebar.js';
+import { initWizard, crearSelectorDual, exportarExcel } from '/assets/reportes.js';
+
+const session = checkAuth();
+if (!session) throw new Error('auth');
+
+initSidebar(session, logout);
+
+const POR_PAGINA = 10;
+let proyectos = [];
+let resultado = [];
+let paginaActual = 1;
+
+function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+const pasos = [...document.querySelectorAll('.wizard-paso')];
+const wizard = initWizard({
+  pasos,
+  btnAnterior: document.getElementById('btn-paso-anterior'),
+  btnSiguiente: document.getElementById('btn-paso-siguiente'),
+  btnGenerar: document.getElementById('btn-generar-reporte'),
+  labelPaso: document.getElementById('wizard-paso-label'),
+  onCambiarPaso: (i) => { if (i === pasos.length - 1) renderResumen(); },
+  onGenerar: generarReporte,
+});
+
+const toggleTodos = document.getElementById('toggle-todos-proyectos');
+const toggleTodosTexto = document.getElementById('toggle-todos-proyectos-texto');
+const selectorProyectosEl = document.getElementById('selector-proyectos');
+let selectorProyectos = null;
+
+toggleTodos.addEventListener('change', () => {
+  toggleTodosTexto.textContent = toggleTodos.checked ? 'Sí' : 'No';
+  selectorProyectosEl.classList.toggle('deshabilitado', toggleTodos.checked);
+});
+
+document.getElementById('btn-limpiar-busqueda-proyectos').addEventListener('click', () => {
+  const input = selectorProyectosEl.querySelector('[data-selector-busqueda]');
+  input.value = '';
+  input.dispatchEvent(new Event('input'));
+});
+document.getElementById('btn-limpiar-filtro-proyectos').addEventListener('click', () => {
+  const input = selectorProyectosEl.querySelector('[data-selector-filtro]');
+  input.value = '';
+  input.dispatchEvent(new Event('input'));
+});
+
+function renderResumen() {
+  const cont = document.getElementById('resumen-filtros');
+  if (toggleTodos.checked) {
+    cont.innerHTML = `
+      <div class="resumen-grupo">
+        <div class="resumen-grupo-titulo">Proyectos</div>
+        <div class="resumen-lista"><span class="resumen-chip">Todos los proyectos</span></div>
+      </div>`;
+    return;
+  }
+  const seleccionados = selectorProyectos ? selectorProyectos.getSeleccionados() : [];
+  cont.innerHTML = `
+    <div class="resumen-grupo">
+      <div class="resumen-grupo-titulo">Proyectos (${seleccionados.length})</div>
+      <div class="resumen-lista">${
+        seleccionados.length
+          ? seleccionados.map(p => `<span class="resumen-chip">${esc(p.nombre)}</span>`).join('')
+          : '<span class="resumen-chip">Ninguno seleccionado</span>'
+      }</div>
+    </div>`;
+}
+
+async function cargarProyectos() {
+  try {
+    const d = await apiCall('GET', '/api/projects');
+    proyectos = (d.proyectos ?? []).map(p => ({ id: p.id, nombre: p.nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre));
+    selectorProyectos = crearSelectorDual({ contenedor: selectorProyectosEl, datos: proyectos });
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function generarReporte() {
+  const seleccionados = toggleTodos.checked ? [] : selectorProyectos.getSeleccionados();
+  if (!toggleTodos.checked && !seleccionados.length) {
+    showToast('Selecciona al menos un proyecto, o activa "Todos los Proyectos"', 'warn');
+    return;
+  }
+  try {
+    const qs = seleccionados.length ? `?proyecto_id=${seleccionados.map(p => p.id).join(',')}` : '';
+    const d = await apiCall('GET', `/api/reportes/usuarios-por-proyecto${qs}`);
+    resultado = d.usuarios ?? [];
+    paginaActual = 1;
+    document.getElementById('seccion-resultado').classList.remove('hidden');
+    renderTablaResultado();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function renderTablaResultado() {
+  const inicio = (paginaActual - 1) * POR_PAGINA;
+  const pagina = resultado.slice(inicio, inicio + POR_PAGINA);
+  document.getElementById('tabla-resultado').innerHTML = pagina.length
+    ? pagina.map(r => `<tr>
+        <td style="color:var(--fg-muted);font-size:.85rem">${r.proyecto_id}</td>
+        <td>${esc(r.proyecto_nombre)}</td>
+        <td style="color:var(--fg-muted);font-size:.85rem">${r.rol_id ?? '-'}</td>
+        <td>${esc(r.rol_nombre || '-')}</td>
+        <td style="color:var(--fg-muted);font-size:.85rem">${r.usuario_id}</td>
+        <td>${esc(r.usuario_nombre)}</td>
+        <td>${esc(r.usuario_apellido)}</td>
+        <td>${esc(r.login)}</td>
+        <td>${esc(r.correo)}</td>
+        <td>${r.activo ? 'Activo' : 'Inactivo'}</td>
+        <td>${esc(r.actualizado_en)}</td>
+      </tr>`).join('')
+    : `<tr><td colspan="11" style="text-align:center;color:var(--fg-muted)">No se encontraron registros</td></tr>`;
+
+  renderPaginador(document.getElementById('paginador-resultado'), resultado.length, paginaActual, POR_PAGINA, p => { paginaActual = p; renderTablaResultado(); });
+}
+
+document.getElementById('btn-exportar-excel').addEventListener('click', () => {
+  if (!resultado.length) { showToast('No hay datos para exportar', 'warn'); return; }
+  exportarExcel({
+    columnas: [
+      { titulo: 'ID Proyecto', clave: 'proyecto_id' },
+      { titulo: 'Proyecto', clave: 'proyecto_nombre' },
+      { titulo: 'ID Rol', clave: 'rol_id' },
+      { titulo: 'Rol', clave: 'rol_nombre' },
+      { titulo: 'ID Usuario', clave: 'usuario_id' },
+      { titulo: 'Nombre', clave: 'usuario_nombre' },
+      { titulo: 'Apellido', clave: 'usuario_apellido' },
+      { titulo: 'Login', clave: 'login' },
+      { titulo: 'Correo', clave: 'correo' },
+      { titulo: 'Estado', clave: 'activo' },
+      { titulo: 'Actualizado', clave: 'actualizado_en' },
+    ],
+    filas: resultado.map(r => ({ ...r, activo: r.activo ? 'Activo' : 'Inactivo' })),
+    nombreArchivo: 'usuarios-por-proyecto.xlsx',
+  });
+});
+
+cargarProyectos();

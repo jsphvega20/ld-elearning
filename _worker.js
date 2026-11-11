@@ -5,7 +5,7 @@ import { handleRoles, handleRol, handleUsers, handleUser, handleUserResetPasswor
 import { handleProjects, handleProject } from './handlers/proyectos/proyectos.js';
 import { handleBlocks, handleBlock, handleQuestions, handleQuestion, handleCasos, handleCaso } from './handlers/contenido/contenido.js';
 import { handleProgress, handleAsignaciones, handleAsignacionDetalle, handleCasoRespuesta, handleQuizSubmit } from './handlers/evaluaciones/evaluaciones.js';
-import { handleDashboard, handleReports, handleReporteProgreso, handleProgresoEstudiantes } from './handlers/reportes/reportes.js';
+import { handleDashboard, handleReports, handleReporteProgreso, handleProgresoEstudiantes, handleUsuariosPorProyecto } from './handlers/reportes/reportes.js';
 import { handleOpciones, handleOpcion, handleOpcionesXRol, handleMisOpciones, handleAcciones, handleAccionesXRol, handleMisAcciones } from './handlers/seguridad/seguridad.js';
 
 // ============================================================
@@ -90,6 +90,7 @@ export default {
             if (path === '/api/caso-respuesta')      return await handleCasoRespuesta(request, env, session);
             if (path === '/api/quiz-submit')         return await handleQuizSubmit(request, env, session);
             if (path === '/api/progreso-estudiantes') return await handleProgresoEstudiantes(request, env, session);
+            if (path === '/api/reportes/usuarios-por-proyecto') return await handleUsuariosPorProyecto(request, env, session);
             if (path === '/api/opciones')            return await handleOpciones(request, env, session);
             if (path === '/api/opciones-x-rol')      return await handleOpcionesXRol(request, env, session);
             if (path === '/api/mis-opciones')        return await handleMisOpciones(request, env, session);
