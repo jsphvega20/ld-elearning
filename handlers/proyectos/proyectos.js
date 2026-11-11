@@ -23,8 +23,8 @@ export async function handleProjects(request, env, session) {
         const { nombre, descripcion = '', activo = 1 } = body;
         if (esVacio(nombre)) return err('El nombre es requerido');
         const errorValidacion = [
-            validarTexto(nombre, 150, 'El nombre'),
-            validarTexto(descripcion, 2000, 'La descripción'),
+            validarTexto(nombre, 50, 'El nombre'),
+            validarTexto(descripcion, 200, 'La descripción'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
         const result = await insertar(env.DB, 'proyecto', {
@@ -46,8 +46,8 @@ export async function handleProject(request, env, session, id) {
         const { nombre, descripcion, activo } = body;
         if (nombre !== undefined && esVacio(nombre)) return err('El nombre es requerido');
         const errorValidacion = [
-            validarTexto(nombre, 150, 'El nombre'),
-            validarTexto(descripcion, 2000, 'La descripción'),
+            validarTexto(nombre, 50, 'El nombre'),
+            validarTexto(descripcion, 200, 'La descripción'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
         const datos = {};

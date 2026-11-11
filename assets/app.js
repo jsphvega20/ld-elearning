@@ -154,8 +154,12 @@ export function showConfirm(mensaje, onConfirm, labelConfirm = 'Eliminar') {
     overlay.innerHTML = `<div class="confirm-box">
         <p class="confirm-msg">${mensaje}</p>
         <div class="confirm-actions">
-            <button class="btn btn-secondary confirm-btn-cancel">Cancelar</button>
-            <button class="btn btn-danger confirm-btn-ok">${labelConfirm}</button>
+            <button class="btn-icon btn-icon-lg btn-icon-primary confirm-btn-ok" title="${labelConfirm}">
+                <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            </button>
+            <button class="btn-icon btn-icon-lg confirm-btn-cancel" title="Cancelar">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
         </div>
     </div>`;
     document.body.appendChild(overlay);
