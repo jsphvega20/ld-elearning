@@ -140,12 +140,14 @@ export function renderPaginador(contenedor, total, paginaActual, porPagina, onCa
     const totalPaginas = Math.max(1, Math.ceil(total / porPagina));
     if (!contenedor) return;
     if (totalPaginas <= 1) { contenedor.innerHTML = ''; return; }
-    contenedor.innerHTML = Array.from({ length: totalPaginas }, (_, i) => i + 1)
-        .map(p => `<button type="button" class="pag-btn${p === paginaActual ? ' activo' : ''}" data-pagina="${p}">${p}</button>`)
-        .join('');
-    contenedor.querySelectorAll('.pag-btn').forEach(btn => {
-        btn.addEventListener('click', () => onCambiar(Number(btn.dataset.pagina)));
-    });
+    contenedor.innerHTML = `
+      <label class="paginador-label" for="paginador-select">Página</label>
+      <select class="filter paginador-select" id="paginador-select">
+        ${Array.from({ length: totalPaginas }, (_, i) => i + 1)
+            .map(p => `<option value="${p}"${p === paginaActual ? ' selected' : ''}>${p} de ${totalPaginas}</option>`)
+            .join('')}
+      </select>`;
+    contenedor.querySelector('.paginador-select').addEventListener('change', e => onCambiar(Number(e.target.value)));
 }
 
 export function showConfirm(mensaje, onConfirm, labelConfirm = 'Eliminar') {
