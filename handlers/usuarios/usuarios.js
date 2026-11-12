@@ -209,19 +209,9 @@ export async function handleUser(request, env, session, id) {
         if (!await tieneAccion(env, session.rolId, ACCION_ID.USUARIOS_EDITAR)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
         const { nombre, apellido1, apellido2, correo, login, rol, proyecto_id, activo } = body;
-
-        const existing = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
-            .columnas('u.id', 'u.apellido1', 'u.apellido2', 'u.proyecto_id', 'r.nombre AS rol', 'r.id AS rol_id', 'r.requiere_proyecto')
-            .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
-            .condicion('u.id = ?', id)
-            .obtenerUno();
-        if (!existing) return err('Usuario no encontrado', 404);
-
         if (nombre !== undefined && esVacio(nombre)) return err('El nombre es requerido');
-        // Si ya estaba vacío (usuarios de antes de agregar este campo) y no se está
-        // modificando, se deja pasar para no bloquear el resto de la edición.
-        if (apellido1 !== undefined && esVacio(apellido1) && !esVacio(existing.apellido1)) return err('El apellido 1 es requerido');
-        if (apellido2 !== undefined && esVacio(apellido2) && !esVacio(existing.apellido2)) return err('El apellido 2 es requerido');
+        if (apellido1 !== undefined && esVacio(apellido1)) return err('El apellido 1 es requerido');
+        if (apellido2 !== undefined && esVacio(apellido2)) return err('El apellido 2 es requerido');
         if (correo !== undefined && esVacio(correo)) return err('El correo es requerido');
         if (login !== undefined && esVacio(login)) return err('El login es requerido');
         if (login !== undefined && /\s/.test(login)) return err('El login no puede tener espacios');
@@ -233,6 +223,13 @@ export async function handleUser(request, env, session, id) {
             validarCorreo(correo, 'El correo'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
+
+        const existing = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
+            .columnas('u.id', 'u.proyecto_id', 'r.nombre AS rol', 'r.id AS rol_id', 'r.requiere_proyecto')
+            .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
+            .condicion('u.id = ?', id)
+            .obtenerUno();
+        if (!existing) return err('Usuario no encontrado', 404);
 
         const datos = {};
         if (nombre !== undefined) datos.nombre = nombre;
