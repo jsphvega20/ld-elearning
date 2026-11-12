@@ -601,6 +601,17 @@ input[type=checkbox]:checked + .toggle-track::after { left: 21px; }
 .wizard-acciones { display: flex; gap: 8px; }
 .wizard-paso-titulo { font-size: 1rem; font-weight: 600; margin-bottom: 14px; color: var(--fg); }
 
+/* Parámetros: cuadros colapsables a dos columnas */
+.parametro-cuadro { margin-bottom: 20px; }
+.parametro-cuadro-titulo { display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none; margin-bottom: 14px; }
+.parametro-cuadro-titulo .wizard-paso-titulo { margin-bottom: 0; }
+.parametro-cuadro-titulo svg { color: var(--fg-muted); transition: transform .2s; flex-shrink: 0; }
+.parametro-cuadro-titulo.colapsado svg { transform: rotate(-90deg); }
+.parametro-cuadro-titulo.colapsado { margin-bottom: 0; }
+.parametro-cuadro-body { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px; }
+.parametro-cuadro-body.hidden { display: none; }
+@media (max-width: 640px) { .parametro-cuadro-body { grid-template-columns: 1fr; } }
+
 /* Reportes: selector de doble lista (disponibles / agregados) */
 .selector-dual { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 14px; }
 .selector-dual.deshabilitado { opacity: .45; pointer-events: none; }

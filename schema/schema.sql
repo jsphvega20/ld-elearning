@@ -149,6 +149,14 @@ CREATE TABLE seguridad_menu_accion_x_rol (
     UNIQUE(rol_id, accion_id)
 );
 
+CREATE TABLE parametro (
+  id               INTEGER PRIMARY KEY AUTOINCREMENT,
+  parametro_nombre TEXT    NOT NULL UNIQUE,
+  parametro_valor  TEXT    NOT NULL DEFAULT '',
+  actualizado_en   TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
+  actualizado_por  TEXT    NOT NULL DEFAULT 'system'
+);
+
 -- Pendientes de revisión propia (ver nota del encabezado):
 
 CREATE TABLE "X_bloque_caso_respuesta" (

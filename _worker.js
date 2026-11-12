@@ -7,6 +7,7 @@ import { handleBlocks, handleBlock, handleQuestions, handleQuestion, handleCasos
 import { handleProgress, handleAsignaciones, handleAsignacionDetalle, handleCasoRespuesta, handleQuizSubmit } from './handlers/evaluaciones/evaluaciones.js';
 import { handleDashboard, handleReports, handleReporteProgreso, handleProgresoEstudiantes, handleUsuariosPorProyecto } from './handlers/reportes/reportes.js';
 import { handleOpciones, handleOpcion, handleOpcionesXRol, handleMisOpciones, handleAcciones, handleAccionesXRol, handleMisAcciones } from './handlers/seguridad/seguridad.js';
+import { handleParametros } from './handlers/parametros/parametros.js';
 
 // ============================================================
 // ROUTER
@@ -98,6 +99,7 @@ export default {
             if (path === '/api/acciones-x-rol')      return await handleAccionesXRol(request, env, session);
             if (path === '/api/mis-acciones')        return await handleMisAcciones(request, env, session);
             if (path === '/api/casos')               return await handleCasos(request, env, session);
+            if (path === '/api/parametros')          return await handleParametros(request, env, session);
 
             const asignacionDetalleMatch = path.match(/^\/api\/asignaciones\/(\d+)$/);
             if (asignacionDetalleMatch) return await handleAsignacionDetalle(request, env, session, Number(asignacionDetalleMatch[1]));

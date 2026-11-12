@@ -150,8 +150,8 @@ export async function handleUsers(request, env, session) {
         if (esVacio(login)) return err('El login es requerido');
         if (/\s/.test(login)) return err('El login no puede tener espacios');
         const errorValidacion = [
-            validarTexto(nombre, 100, 'El nombre'),
-            validarTexto(apellido, 100, 'El apellido'),
+            validarTexto(nombre, 50, 'El nombre'),
+            validarTexto(apellido, 50, 'El apellido'),
             validarTexto(login, 100, 'El login'),
             validarCorreo(correo, 'El correo'),
         ].find(Boolean);
@@ -213,8 +213,8 @@ export async function handleUser(request, env, session, id) {
         if (login !== undefined && esVacio(login)) return err('El login es requerido');
         if (login !== undefined && /\s/.test(login)) return err('El login no puede tener espacios');
         const errorValidacion = [
-            validarTexto(nombre, 100, 'El nombre'),
-            validarTexto(apellido, 100, 'El apellido'),
+            validarTexto(nombre, 50, 'El nombre'),
+            validarTexto(apellido, 50, 'El apellido'),
             validarTexto(login, 100, 'El login'),
             validarCorreo(correo, 'El correo'),
         ].find(Boolean);
