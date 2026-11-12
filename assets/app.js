@@ -152,7 +152,7 @@ export function renderPaginador(contenedor, totalPaginas, paginaActual, onCambia
 // ocupe el contenido (p. ej. descripciones largas). Renderiza todas las filas
 // en `tbody` para medir su alto real, agrupa por página y vuelve a renderizar
 // solo las filas de `paginaActual`. Devuelve la página y el total ya ajustados.
-export function paginarPorAltura(tbody, items, renderFila, paginaActual, maxAltura = 600) {
+export function paginarPorAltura(tbody, items, renderFila, paginaActual, maxAltura = 500) {
     if (!tbody) return { totalPaginas: 1, paginaActual: 1 };
     if (!items.length) { tbody.innerHTML = ''; return { totalPaginas: 1, paginaActual: 1 }; }
 

@@ -97,8 +97,8 @@ h1,h2,h3,h4 { font-family: 'Poppins', sans-serif; }
 .user-chip:hover { background: rgba(255,255,255,.06); }
 .user-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--primary); color: #fff; font-size: .8rem; font-weight: 600; display: flex; align-items: center; justify-content: center; }
 .user-info { flex: 1; min-width: 0; }
-.user-name { font-size: .8rem; font-weight: 500; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.user-apellido { font-size: .8rem; font-weight: 500; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-name { font-size: .8rem; font-weight: 500; color: #fff; overflow-wrap: break-word; }
+.user-apellido { font-size: .8rem; font-weight: 500; color: #fff; overflow-wrap: break-word; }
 .user-rol { font-size: .7rem; color: #b0b8cc; text-transform: capitalize; overflow-wrap: break-word; }
 .btn-logout-side {
   display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 8px 10px;
