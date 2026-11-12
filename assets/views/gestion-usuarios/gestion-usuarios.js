@@ -301,7 +301,7 @@ let archivoMasivaData = null;
 
 const CAMPOS_MASIVA_USUARIO = ['nombre', 'apellido1', 'apellido2', 'correo', 'login', 'rol_id', 'proyecto_id', 'activo'];
 const NOTAS_MASIVA_USUARIO = ['Nombre del usuario', 'Apellido 1 del usuario', 'Apellido 2 del usuario', 'Correo único, sin espacios', 'Login único, sin espacios', 'ID del rol', 'ID del proyecto', '1 = Activo, 0 = Inactivo'];
-const TAMANO_MASIVA_USUARIO = ['Máx. 50 caracteres', 'Máx. 50 caracteres', 'Máx. 50 caracteres', '-', 'Máx. 50 caracteres', '-', '-', '-'];
+const TAMANO_MASIVA_USUARIO = ['Máx. 50 caracteres', 'Máx. 50 caracteres', 'Máx. 50 caracteres', '-', 'Máx. 20 caracteres', '-', '-', '-'];
 const OBLIGATORIO_MASIVA_USUARIO = [true, true, true, true, true, false, false, true];
 
 async function cargarXLSX() {

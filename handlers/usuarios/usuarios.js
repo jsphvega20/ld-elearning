@@ -154,7 +154,7 @@ export async function handleUsers(request, env, session) {
             validarTexto(nombre, 50, 'El nombre'),
             validarTexto(apellido1, 50, 'El apellido 1'),
             validarTexto(apellido2, 50, 'El apellido 2'),
-            validarTexto(login, 50, 'El login'),
+            validarTexto(login, 20, 'El login'),
             validarCorreo(correo, 'El correo'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
@@ -219,7 +219,7 @@ export async function handleUser(request, env, session, id) {
             validarTexto(nombre, 50, 'El nombre'),
             validarTexto(apellido1, 50, 'El apellido 1'),
             validarTexto(apellido2, 50, 'El apellido 2'),
-            validarTexto(login, 50, 'El login'),
+            validarTexto(login, 20, 'El login'),
             validarCorreo(correo, 'El correo'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
