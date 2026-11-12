@@ -544,7 +544,7 @@ input[type=checkbox]:checked + .toggle-track::after { left: 21px; }
 .modal-w-520 { max-width: 660px; }
 .modal-w-560 { max-width: 660px; }
 .modal-w-580 { max-width: 660px; }
-.modal-w-900 { max-width: 900px; width: 95vw; }
+.modal-w-900 { max-width: 990px; width: 95vw; }
 
 /* Tabla de referencia de campos (modales de carga masiva) */
 .tabla-referencia { width: 100%; font-size: .8rem; border-collapse: collapse; margin-bottom: 14px; }
@@ -560,11 +560,12 @@ input[type=checkbox]:checked + .toggle-track::after { left: 21px; }
 /* Toolbar de acciones del modal de carga masiva (descargar/refrescar/validar) */
 .toolbar-carga { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 12px; }
 
-/* Tabla de carga masiva: columnas = campos, sin scroll horizontal */
-.tabla-masiva { table-layout: fixed; }
-.tabla-masiva th { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Tabla de carga masiva: columnas = campos, ancho segun el contenido del encabezado */
+.tabla-masiva { table-layout: auto; }
+.tabla-masiva th { white-space: nowrap; }
 .tabla-masiva td { overflow-wrap: break-word; }
 .tabla-masiva .fila-notas td { color: var(--fg-muted); font-style: italic; }
+.tabla-masiva .fila-tamano td { color: var(--fg-muted); font-size: .78rem; }
 .tabla-masiva .fila-error td { color: var(--danger); }
 .tabla-masiva th.th-error { color: var(--danger); }
 

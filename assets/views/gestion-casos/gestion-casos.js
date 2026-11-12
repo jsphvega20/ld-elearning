@@ -251,6 +251,7 @@ let archivoMasivaCasos = null;
 
 const CAMPOS_MASIVA_CASOS = ['bloque_id', 'titulo', 'subtitulo', 'contexto', 'detalle', 'reflexion', 'tiempo', 'orden', 'activo'];
 const NOTAS_MASIVA_CASOS = ['ID del bloque', 'Título del caso', 'Subtítulo del caso', 'Contexto del caso', 'Detalle del caso', 'Pregunta final al estudiante', 'Minutos estimados', 'Orden del caso', '1 = Activo, 0 = Inactivo'];
+const TAMANO_MASIVA_CASOS = ['-', 'Máx. 150 caracteres', 'Máx. 200 caracteres', 'Máx. 2000 caracteres', 'Máx. 20000 caracteres', 'Máx. 2000 caracteres', '-', '-', '-'];
 const OBLIGATORIO_MASIVA_CASOS = [true, true, false, false, true, false, false, false, true];
 
 async function cargarXLSX_casos() {
@@ -277,6 +278,7 @@ function estadoInicialMasivaCaso() {
   head.innerHTML = '<tr>' + CAMPOS_MASIVA_CASOS.map(c => `<th>${c}</th>`).join('') + '</tr>';
   body.innerHTML = '';
   body.appendChild(filaMasivaCaso(NOTAS_MASIVA_CASOS, 'fila-notas'));
+  body.appendChild(filaMasivaCaso(TAMANO_MASIVA_CASOS, 'fila-tamano'));
   body.appendChild(filaMasivaCaso(OBLIGATORIO_MASIVA_CASOS.map(o => o
     ? '<span class="badge badge-danger">Obligatorio</span>'
     : '<span class="badge badge-neutral">Opcional</span>'), 'fila-obligatorio'));
@@ -306,7 +308,6 @@ document.getElementById('btn-descargar-plantilla-casos').addEventListener('click
     await cargarXLSX_casos();
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.aoa_to_sheet([CAMPOS_MASIVA_CASOS]);
-    ws['!cols'] = [10, 28, 22, 22, 30, 30, 12, 8, 8].map(w => ({ wch: w }));
     XLSX.utils.book_append_sheet(wb, ws, 'Casos');
     XLSX.writeFile(wb, 'plantilla_casos.xlsx');
   } catch (err) { showToast(err.message, 'error'); }

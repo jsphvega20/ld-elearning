@@ -363,32 +363,32 @@ const HOJAS_MASIVA_PREG = {
 
 const REFERENCIA_MASIVA_PREG = {
   opcion_multiple: [
-    ['bloque', 'ID del bloque', '*'],
-    ['pregunta', 'Texto de la pregunta', '*'],
-    ['opcion1', 'Primera opción de respuesta', '*'],
-    ['opcion2', 'Segunda opción de respuesta', '*'],
-    ['opcion3', 'Tercera opción de respuesta', ''],
-    ['opcion4', 'Cuarta opción de respuesta', ''],
-    ['respuesta', 'Número de la opción correcta', '*'],
-    ['detalle', 'Explicación de la respuesta correcta', ''],
-    ['orden', 'Orden de la pregunta', ''],
-    ['activo', '1 = Activo, 0 = Inactivo', '*'],
+    ['bloque', 'ID del bloque', '*', '-'],
+    ['pregunta', 'Texto de la pregunta', '*', 'Máx. 2000 caracteres'],
+    ['opcion1', 'Primera opción de respuesta', '*', 'Máx. 500 caracteres'],
+    ['opcion2', 'Segunda opción de respuesta', '*', 'Máx. 500 caracteres'],
+    ['opcion3', 'Tercera opción de respuesta', '', 'Máx. 500 caracteres'],
+    ['opcion4', 'Cuarta opción de respuesta', '', 'Máx. 500 caracteres'],
+    ['respuesta', 'Número de la opción correcta', '*', '-'],
+    ['detalle', 'Explicación de la respuesta correcta', '', 'Máx. 2000 caracteres'],
+    ['orden', 'Orden de la pregunta', '', '-'],
+    ['activo', '1 = Activo, 0 = Inactivo', '*', '-'],
   ],
   verdadero_falso: [
-    ['bloque', 'ID del bloque', '*'],
-    ['pregunta', 'Texto de la pregunta', '*'],
-    ['respuesta', '1 = Verdadero, 2 = Falso', '*'],
-    ['detalle', 'Explicación de la respuesta correcta', ''],
-    ['orden', 'Orden de la pregunta', ''],
-    ['activo', '1 = Activo, 0 = Inactivo', '*'],
+    ['bloque', 'ID del bloque', '*', '-'],
+    ['pregunta', 'Texto de la pregunta', '*', 'Máx. 2000 caracteres'],
+    ['respuesta', '1 = Verdadero, 2 = Falso', '*', '-'],
+    ['detalle', 'Explicación de la respuesta correcta', '', 'Máx. 2000 caracteres'],
+    ['orden', 'Orden de la pregunta', '', '-'],
+    ['activo', '1 = Activo, 0 = Inactivo', '*', '-'],
   ],
   estrella: [
-    ['bloque', 'ID del bloque', '*'],
-    ['pregunta', 'Texto de la pregunta', '*'],
-    ['etiqueta_min', 'Texto para 1 estrella', '*'],
-    ['etiqueta_max', 'Texto para 5 estrellas', '*'],
-    ['orden', 'Orden de la pregunta', ''],
-    ['activo', '1 = Activo, 0 = Inactivo', '*'],
+    ['bloque', 'ID del bloque', '*', '-'],
+    ['pregunta', 'Texto de la pregunta', '*', 'Máx. 2000 caracteres'],
+    ['etiqueta_min', 'Texto para 1 estrella', '*', 'Máx. 500 caracteres'],
+    ['etiqueta_max', 'Texto para 5 estrellas', '*', 'Máx. 500 caracteres'],
+    ['orden', 'Orden de la pregunta', '', '-'],
+    ['activo', '1 = Activo, 0 = Inactivo', '*', '-'],
   ],
 };
 
@@ -422,6 +422,7 @@ function renderTablaReferenciaPreg() {
   head.innerHTML = '<tr>' + defs.map(([campo]) => `<th>${campo}</th>`).join('') + '</tr>';
   body.innerHTML = '';
   body.appendChild(filaMasivaPreg(defs.map(([, nota]) => nota), 'fila-notas'));
+  body.appendChild(filaMasivaPreg(defs.map(([, , , tamano]) => tamano), 'fila-tamano'));
   body.appendChild(filaMasivaPreg(defs.map(([, , obl]) => obl === '*'
     ? '<span class="badge badge-danger">Obligatorio</span>'
     : '<span class="badge badge-neutral">Opcional</span>'), 'fila-obligatorio'));
@@ -489,13 +490,12 @@ document.getElementById('btn-descargar-plantilla-preguntas').addEventListener('c
     await cargarXLSX_preg();
     const wb = XLSX.utils.book_new();
     const hojas = [
-      { tipo: 'opcion_multiple', encabezados: ['bloque', 'pregunta', 'opcion1', 'opcion2', 'opcion3', 'opcion4', 'respuesta', 'detalle', 'orden', 'activo'], anchos: [10, 34, 16, 16, 16, 16, 12, 28, 8, 8] },
-      { tipo: 'verdadero_falso', encabezados: ['bloque', 'pregunta', 'respuesta', 'detalle', 'orden', 'activo'], anchos: [10, 34, 12, 28, 8, 8] },
-      { tipo: 'estrella', encabezados: ['bloque', 'pregunta', 'etiqueta_min', 'etiqueta_max', 'orden', 'activo'], anchos: [10, 34, 24, 24, 8, 8] },
+      { tipo: 'opcion_multiple', encabezados: ['bloque', 'pregunta', 'opcion1', 'opcion2', 'opcion3', 'opcion4', 'respuesta', 'detalle', 'orden', 'activo'] },
+      { tipo: 'verdadero_falso', encabezados: ['bloque', 'pregunta', 'respuesta', 'detalle', 'orden', 'activo'] },
+      { tipo: 'estrella', encabezados: ['bloque', 'pregunta', 'etiqueta_min', 'etiqueta_max', 'orden', 'activo'] },
     ];
     hojas.forEach(h => {
       const ws = XLSX.utils.aoa_to_sheet([h.encabezados]);
-      ws['!cols'] = h.anchos.map(w => ({ wch: w }));
       XLSX.utils.book_append_sheet(wb, ws, HOJAS_MASIVA_PREG[h.tipo]);
     });
     XLSX.writeFile(wb, 'plantilla_preguntas.xlsx');

@@ -210,6 +210,7 @@ let filasMasivasContenido = [];
 
 const CAMPOS_MASIVA_CONTENIDO = ['titulo', 'descripcion', 'orden', 'activo'];
 const NOTAS_MASIVA_CONTENIDO = ['Título del bloque', 'Descripción del bloque', 'Número de orden', '1 = Activo, 0 = Inactivo'];
+const TAMANO_MASIVA_CONTENIDO = ['Máx. 150 caracteres', 'Máx. 2000 caracteres', '-', '-'];
 const OBLIGATORIO_MASIVA_CONTENIDO = [true, false, false, true];
 
 function cargarXLSX_contenido() {
@@ -235,6 +236,7 @@ function estadoInicialMasivaContenido() {
   head.innerHTML = '<tr>' + CAMPOS_MASIVA_CONTENIDO.map(c => `<th>${c}</th>`).join('') + '</tr>';
   body.innerHTML = '';
   body.appendChild(filaMasivaContenido(NOTAS_MASIVA_CONTENIDO, 'fila-notas'));
+  body.appendChild(filaMasivaContenido(TAMANO_MASIVA_CONTENIDO, 'fila-tamano'));
   body.appendChild(filaMasivaContenido(OBLIGATORIO_MASIVA_CONTENIDO.map(o => o
     ? '<span class="badge badge-danger">Obligatorio</span>'
     : '<span class="badge badge-neutral">Opcional</span>'), 'fila-obligatorio'));
@@ -292,6 +294,7 @@ async function procesarArchivoContenidoMasivo(archivo) {
     head.innerHTML = '<tr>' + CAMPOS_MASIVA_CONTENIDO.map(c => `<th>${c}</th>`).join('') + '</tr>';
     body.innerHTML = '';
     body.appendChild(filaMasivaContenido(NOTAS_MASIVA_CONTENIDO, 'fila-notas'));
+    body.appendChild(filaMasivaContenido(TAMANO_MASIVA_CONTENIDO, 'fila-tamano'));
     body.appendChild(filaMasivaContenido(OBLIGATORIO_MASIVA_CONTENIDO.map(o => o
       ? '<span class="badge badge-danger">Obligatorio</span>'
       : '<span class="badge badge-neutral">Opcional</span>'), 'fila-obligatorio'));

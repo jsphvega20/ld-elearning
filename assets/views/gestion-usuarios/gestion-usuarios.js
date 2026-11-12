@@ -300,7 +300,8 @@ function eliminarUsuario(id, nombre) {
 let archivoMasivaData = null;
 
 const CAMPOS_MASIVA_USUARIO = ['nombre', 'apellido1', 'apellido2', 'correo', 'login', 'rol_id', 'proyecto_id', 'activo'];
-const NOTAS_MASIVA_USUARIO = ['Nombre del usuario', 'Apellido 1 del usuario', 'Apellido 2 del usuario', 'Correo electrónico único', 'Único, sin espacios', 'ID del rol', 'ID del proyecto', '1 = Activo, 0 = Inactivo'];
+const NOTAS_MASIVA_USUARIO = ['Nombre del usuario', 'Apellido 1 del usuario', 'Apellido 2 del usuario', 'Correo único, sin espacios', 'Login único, sin espacios', 'ID del rol', 'ID del proyecto', '1 = Activo, 0 = Inactivo'];
+const TAMANO_MASIVA_USUARIO = ['Máx. 50 caracteres', 'Máx. 50 caracteres', 'Máx. 50 caracteres', '-', 'Máx. 50 caracteres', '-', '-', '-'];
 const OBLIGATORIO_MASIVA_USUARIO = [true, true, true, true, true, false, false, true];
 
 async function cargarXLSX() {
@@ -327,6 +328,7 @@ function estadoInicialMasivaUsuario() {
   head.innerHTML = '<tr>' + CAMPOS_MASIVA_USUARIO.map(c => `<th>${c}</th>`).join('') + '</tr>';
   body.innerHTML = '';
   body.appendChild(filaMasiva(NOTAS_MASIVA_USUARIO, 'fila-notas'));
+  body.appendChild(filaMasiva(TAMANO_MASIVA_USUARIO, 'fila-tamano'));
   body.appendChild(filaMasiva(OBLIGATORIO_MASIVA_USUARIO.map(o => o
     ? '<span class="badge badge-danger">Obligatorio</span>'
     : '<span class="badge badge-neutral">Opcional</span>'), 'fila-obligatorio'));
@@ -354,7 +356,6 @@ document.getElementById('btn-descargar-plantilla-usuario').addEventListener('cli
     await cargarXLSX();
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.aoa_to_sheet([CAMPOS_MASIVA_USUARIO]);
-    ws['!cols'] = [16, 16, 16, 28, 18, 10, 12, 8].map(w => ({ wch: w }));
     XLSX.utils.book_append_sheet(wb, ws, 'Usuarios');
     XLSX.writeFile(wb, 'plantilla_usuarios.xlsx');
     showToast('Plantilla descargada', 'ok');
@@ -386,6 +387,7 @@ async function procesarArchivoMasivo(archivo) {
     head.innerHTML = '<tr>' + CAMPOS_MASIVA_USUARIO.map(c => `<th>${c}</th>`).join('') + '</tr>';
     body.innerHTML = '';
     body.appendChild(filaMasiva(NOTAS_MASIVA_USUARIO, 'fila-notas'));
+    body.appendChild(filaMasiva(TAMANO_MASIVA_USUARIO, 'fila-tamano'));
     body.appendChild(filaMasiva(OBLIGATORIO_MASIVA_USUARIO.map(o => o
       ? '<span class="badge badge-danger">Obligatorio</span>'
       : '<span class="badge badge-neutral">Opcional</span>'), 'fila-obligatorio'));
