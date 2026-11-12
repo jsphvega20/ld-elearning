@@ -293,8 +293,16 @@ window.abrirOpciones = async (rolId, rolNombre) => {
             accCb.checked = accionesAsignadas.has(accion.id);
             accCb.style.cssText = 'width:14px;height:14px;flex-shrink:0';
             accCb.addEventListener('change', () => {
-              if (accCb.checked) currentAcciones.add(Number(accCb.dataset.accionId));
-              else currentAcciones.delete(Number(accCb.dataset.accionId));
+              if (accCb.checked) {
+                currentAcciones.add(Number(accCb.dataset.accionId));
+                if (!cb.checked) {
+                  cb.checked = true;
+                  currentAsig.add(Number(cb.dataset.opcionId));
+                  updateParent();
+                }
+              } else {
+                currentAcciones.delete(Number(accCb.dataset.accionId));
+              }
             });
             accLbl.appendChild(accCb);
             const accSpan = document.createElement('span');

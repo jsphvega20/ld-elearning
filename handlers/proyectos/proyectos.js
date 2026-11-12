@@ -55,6 +55,8 @@ export async function handleProject(request, env, session, id) {
             validarTexto(descripcion, 200, 'La descripción'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
+        const existente = await new ConsultaSQL(env.DB, 'proyecto').columnas('id').condicion('id = ?', id).obtenerUno();
+        if (!existente) return err('Proyecto no encontrado', 404);
         const datos = {};
         if (nombre !== undefined) datos.nombre = nombre;
         if (descripcion !== undefined) datos.descripcion = descripcion;
@@ -74,6 +76,8 @@ export async function handleProject(request, env, session, id) {
     if (request.method === 'DELETE') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         if (!await tieneAccion(env, session.rolId, ACCION_ID.PROYECTOS_ELIMINAR)) return err('No tienes permisos para realizar esta acción', 403);
+        const existente = await new ConsultaSQL(env.DB, 'proyecto').columnas('id').condicion('id = ?', id).obtenerUno();
+        if (!existente) return err('Proyecto no encontrado', 404);
         const usuarios = await new ConsultaSQL(env.DB, 'seguridad_usuario')
             .columnas('COUNT(*) AS c').condicion('proyecto_id = ?', id).obtenerUno();
         if (usuarios?.c > 0) return err('No se puede eliminar un proyecto con usuarios asignados', 409);

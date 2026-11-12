@@ -51,6 +51,8 @@ export async function handleRol(request, env, session, id) {
         if (nombre !== undefined && esVacio(nombre)) return err('El nombre es requerido');
         const errorValidacion = validarTexto(nombre, 50, 'El nombre');
         if (errorValidacion) return err(errorValidacion);
+        const existente = await new ConsultaSQL(env.DB, 'seguridad_rol').columnas('id').condicion('id = ?', id).obtenerUno();
+        if (!existente) return err('Rol no encontrado', 404);
         const datos = {};
         if (nombre !== undefined) datos.nombre = nombre.trim();
         if (activo !== undefined) datos.activo = activo ? 1 : 0;
