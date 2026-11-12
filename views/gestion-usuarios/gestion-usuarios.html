@@ -118,12 +118,13 @@
     <div class="table-wrap">
       <table class="tabla-masiva" id="tabla-masiva-usuarios">
         <thead id="masiva-usuarios-head">
-          <tr><th>nombre</th><th>apellido</th><th>correo</th><th>login</th><th>rol_id</th><th>proyecto_id</th><th>activo</th></tr>
+          <tr><th>nombre</th><th>apellido1</th><th>apellido2</th><th>correo</th><th>login</th><th>rol_id</th><th>proyecto_id</th><th>activo</th></tr>
         </thead>
         <tbody id="masiva-usuarios-body">
           <tr class="fila-notas">
             <td>Nombre del usuario</td>
-            <td>Apellido del usuario</td>
+            <td>Apellido 1 del usuario</td>
+            <td>Apellido 2 del usuario</td>
             <td>Correo electrónico único</td>
             <td>Único, sin espacios</td>
             <td>ID del rol</td>
@@ -131,6 +132,7 @@
             <td>1 = Activo, 0 = Inactivo</td>
           </tr>
           <tr class="fila-obligatorio">
+            <td><span class="badge badge-danger">Obligatorio</span></td>
             <td><span class="badge badge-danger">Obligatorio</span></td>
             <td><span class="badge badge-danger">Obligatorio</span></td>
             <td><span class="badge badge-danger">Obligatorio</span></td>
@@ -163,12 +165,23 @@
       <input type="hidden" id="usu-id">
       <div class="grid-2 gap-12">
         <div class="form-group">
+          <label>Login <span class="text-danger">*</span></label>
+          <input type="text" id="u-login" required autocomplete="off">
+          <div id="u-login-error" class="form-error hidden"></div>
+        </div>
+        <div class="form-group">
           <label>Nombre <span class="text-danger">*</span></label>
           <input type="text" id="u-nombre" required>
         </div>
+      </div>
+      <div class="grid-2 gap-12">
         <div class="form-group">
-          <label>Apellido <span class="text-danger">*</span></label>
-          <input type="text" id="u-apellido" required>
+          <label>Apellido 1 <span class="text-danger">*</span></label>
+          <input type="text" id="u-apellido1" required>
+        </div>
+        <div class="form-group">
+          <label>Apellido 2 <span class="text-danger">*</span></label>
+          <input type="text" id="u-apellido2" required>
         </div>
       </div>
       <div class="form-group">
@@ -176,18 +189,11 @@
         <input type="email" id="u-correo" required>
         <div id="u-correo-error" class="form-error hidden"></div>
       </div>
-      <div class="form-group flex gap-12">
-        <div class="flex-1">
-          <label>Login <span class="text-danger">*</span></label>
-          <input type="text" id="u-login" required autocomplete="off">
-          <div id="u-login-error" class="form-error hidden"></div>
-        </div>
-        <div class="flex-1">
-          <label>Rol</label>
-          <select id="u-rol">
-            <option value="">Sin rol</option>
-          </select>
-        </div>
+      <div class="form-group">
+        <label>Rol</label>
+        <select id="u-rol">
+          <option value="">Sin rol</option>
+        </select>
       </div>
       <div class="form-group">
         <label>Proyecto</label>

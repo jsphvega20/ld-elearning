@@ -109,7 +109,7 @@ export async function handleUsers(request, env, session) {
         const proyecto = url.searchParams.get('proyecto_id');
         const rolFilter = url.searchParams.get('rol');
         const consulta = new ConsultaSQL(env.DB, 'seguridad_usuario u')
-            .columnas('u.id', 'u.nombre', 'u.apellido', 'u.correo', 'u.login', 'r.nombre AS rol',
+            .columnas('u.id', 'u.nombre', 'u.apellido1', 'u.apellido2', 'u.correo', 'u.login', 'r.nombre AS rol',
                       'u.proyecto_id', 'u.activo', 'u.cambiar_contrasena', 'p.nombre AS proyecto_nombre')
             .unir('LEFT', 'proyecto p', 'p.id = u.proyecto_id')
             .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
@@ -142,17 +142,19 @@ export async function handleUsers(request, env, session) {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         if (!await tieneAccion(env, session.rolId, ACCION_ID.USUARIOS_CREAR, ACCION_ID.USUARIOS_CARGA_MASIVA)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
-        const { nombre, apellido = '', correo, login, rol: newRol, rol_id: newRolId, proyecto_id, activo = 1 } = body;
+        const { nombre, apellido1 = '', apellido2 = '', correo, login, rol: newRol, rol_id: newRolId, proyecto_id, activo = 1 } = body;
 
         if (esVacio(nombre)) return err('El nombre es requerido');
-        if (esVacio(apellido)) return err('El apellido es requerido');
+        if (esVacio(apellido1)) return err('El apellido 1 es requerido');
+        if (esVacio(apellido2)) return err('El apellido 2 es requerido');
         if (esVacio(correo)) return err('El correo es requerido');
         if (esVacio(login)) return err('El login es requerido');
         if (/\s/.test(login)) return err('El login no puede tener espacios');
         const errorValidacion = [
             validarTexto(nombre, 50, 'El nombre'),
-            validarTexto(apellido, 50, 'El apellido'),
-            validarTexto(login, 100, 'El login'),
+            validarTexto(apellido1, 50, 'El apellido 1'),
+            validarTexto(apellido2, 50, 'El apellido 2'),
+            validarTexto(login, 50, 'El login'),
             validarCorreo(correo, 'El correo'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
@@ -186,7 +188,7 @@ export async function handleUsers(request, env, session) {
         const hash = await hashPassword('12345678');
         try {
             const result = await insertar(env.DB, 'seguridad_usuario', {
-                nombre, apellido, correo: correo ?? null, login: login ?? null, password: hash,
+                nombre, apellido1, apellido2, correo: correo ?? null, login: login ?? null, password: hash,
                 rol_id: finalRolId, proyecto_id: finalProyectoId, activo: activo ? 1 : 0, cambiar_contrasena: 1,
                 creado_en: expresion(AHORA_CR), actualizado_en: expresion(AHORA_CR),
                 creado_por: session.login ?? '', actualizado_por: session.login ?? '',
@@ -206,30 +208,36 @@ export async function handleUser(request, env, session, id) {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         if (!await tieneAccion(env, session.rolId, ACCION_ID.USUARIOS_EDITAR)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
-        const { nombre, apellido, correo, login, rol, proyecto_id, activo } = body;
-        if (nombre !== undefined && esVacio(nombre)) return err('El nombre es requerido');
-        if (apellido !== undefined && esVacio(apellido)) return err('El apellido es requerido');
-        if (correo !== undefined && esVacio(correo)) return err('El correo es requerido');
-        if (login !== undefined && esVacio(login)) return err('El login es requerido');
-        if (login !== undefined && /\s/.test(login)) return err('El login no puede tener espacios');
-        const errorValidacion = [
-            validarTexto(nombre, 50, 'El nombre'),
-            validarTexto(apellido, 50, 'El apellido'),
-            validarTexto(login, 100, 'El login'),
-            validarCorreo(correo, 'El correo'),
-        ].find(Boolean);
-        if (errorValidacion) return err(errorValidacion);
+        const { nombre, apellido1, apellido2, correo, login, rol, proyecto_id, activo } = body;
 
         const existing = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
-            .columnas('u.id', 'u.proyecto_id', 'r.nombre AS rol', 'r.id AS rol_id', 'r.requiere_proyecto')
+            .columnas('u.id', 'u.apellido1', 'u.apellido2', 'u.proyecto_id', 'r.nombre AS rol', 'r.id AS rol_id', 'r.requiere_proyecto')
             .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
             .condicion('u.id = ?', id)
             .obtenerUno();
         if (!existing) return err('Usuario no encontrado', 404);
 
+        if (nombre !== undefined && esVacio(nombre)) return err('El nombre es requerido');
+        // Si ya estaba vacío (usuarios de antes de agregar este campo) y no se está
+        // modificando, se deja pasar para no bloquear el resto de la edición.
+        if (apellido1 !== undefined && esVacio(apellido1) && !esVacio(existing.apellido1)) return err('El apellido 1 es requerido');
+        if (apellido2 !== undefined && esVacio(apellido2) && !esVacio(existing.apellido2)) return err('El apellido 2 es requerido');
+        if (correo !== undefined && esVacio(correo)) return err('El correo es requerido');
+        if (login !== undefined && esVacio(login)) return err('El login es requerido');
+        if (login !== undefined && /\s/.test(login)) return err('El login no puede tener espacios');
+        const errorValidacion = [
+            validarTexto(nombre, 50, 'El nombre'),
+            validarTexto(apellido1, 50, 'El apellido 1'),
+            validarTexto(apellido2, 50, 'El apellido 2'),
+            validarTexto(login, 50, 'El login'),
+            validarCorreo(correo, 'El correo'),
+        ].find(Boolean);
+        if (errorValidacion) return err(errorValidacion);
+
         const datos = {};
         if (nombre !== undefined) datos.nombre = nombre;
-        if (apellido !== undefined) datos.apellido = apellido;
+        if (apellido1 !== undefined) datos.apellido1 = apellido1;
+        if (apellido2 !== undefined) datos.apellido2 = apellido2;
         if (correo !== undefined) datos.correo = correo;
         if (login !== undefined) datos.login = login || null;
 

@@ -100,6 +100,7 @@ function filaResultado(r) {
         <td style="color:var(--fg-muted);font-size:.85rem">${r.usuario_id}</td>
         <td>${esc(r.usuario_nombre)}</td>
         <td>${esc(r.usuario_apellido)}</td>
+        <td>${esc(r.usuario_apellido2)}</td>
         <td>${esc(r.login)}</td>
         <td>${esc(r.correo)}</td>
         <td>${r.activo ? 'Activo' : 'Inactivo'}</td>
@@ -129,7 +130,8 @@ document.getElementById('btn-exportar-excel').addEventListener('click', () => {
       { titulo: 'Rol', clave: 'rol_nombre' },
       { titulo: 'ID Usuario', clave: 'usuario_id' },
       { titulo: 'Nombre', clave: 'usuario_nombre' },
-      { titulo: 'Apellido', clave: 'usuario_apellido' },
+      { titulo: 'Apellido 1', clave: 'usuario_apellido' },
+      { titulo: 'Apellido 2', clave: 'usuario_apellido2' },
       { titulo: 'Login', clave: 'login' },
       { titulo: 'Correo', clave: 'correo' },
       { titulo: 'Estado', clave: 'activo' },

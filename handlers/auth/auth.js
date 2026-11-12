@@ -39,7 +39,7 @@ export async function handleLogin(request, env) {
         usuario: {
             id: row.id,
             nombre: row.nombre,
-            apellido: row.apellido ?? '',
+            apellido: [row.apellido1, row.apellido2].filter(Boolean).join(' '),
             correo: row.correo,
             login: row.login,
             rol: row.rol,
@@ -99,11 +99,12 @@ export async function handleChangePassword(request, env, session) {
 export async function handleMe(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
     const row = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
-        .columnas('u.id', 'u.nombre', 'u.apellido', 'u.correo', 'u.login', 'r.nombre AS rol',
+        .columnas('u.id', 'u.nombre', 'u.apellido1', 'u.apellido2', 'u.correo', 'u.login', 'r.nombre AS rol',
                   'u.proyecto_id', 'u.activo', 'u.cambiar_contrasena')
         .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
         .condicion('u.id = ?', session.userId)
         .obtenerUno();
     if (!row) return err('Usuario no encontrado', 404);
+    row.apellido = [row.apellido1, row.apellido2].filter(Boolean).join(' ');
     return ok({ usuario: row });
 }

@@ -36,7 +36,8 @@ CREATE UNIQUE INDEX idx_rol_nombre_nocase ON seguridad_rol(nombre COLLATE NOCASE
 CREATE TABLE "seguridad_usuario" (
   id                  INTEGER PRIMARY KEY AUTOINCREMENT,
   nombre              TEXT    NOT NULL,
-  apellido            TEXT    NOT NULL DEFAULT '',
+  apellido1           TEXT    NOT NULL DEFAULT '',
+  apellido2           TEXT    NOT NULL DEFAULT '',
   login               TEXT    UNIQUE,
   correo              TEXT    UNIQUE,
   password            TEXT    NOT NULL,

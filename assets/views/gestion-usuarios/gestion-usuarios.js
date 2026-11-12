@@ -14,6 +14,7 @@ function avisarSinPermiso() { showToast('No tienes permisos para realizar esta a
 
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function displayRol(n) { return n === 'admin' ? 'Administrador' : (n ?? '-'); }
+function nombreCompleto(u) { return [u.nombre, u.apellido1, u.apellido2].filter(Boolean).join(' '); }
 
 let usuarios = [];
 let rolesDisponibles = [];
@@ -106,7 +107,7 @@ function filaUsuario(u) {
   return `
     <tr class="fila-seleccionable${u.id === usuarioSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${u.id}" onclick="seleccionarFilaUsuario(${u.id})">
       <td style="color:var(--fg-muted);font-size:.85rem">${u.id}</td>
-      <td><strong>${esc((u.nombre ?? '') + (u.apellido ? ' ' + u.apellido : ''))}</strong></td>
+      <td><strong>${esc(nombreCompleto(u))}</strong></td>
       <td><span style="font-size:.8rem;color:var(--fg-muted)">${esc(u.login ?? '-')}</span></td>
       <td>${esc(u.correo ?? '-')}</td>
       <td>${esc(displayRol(u.rol))}</td>
@@ -122,8 +123,7 @@ function filtrarYRender() {
   const activoF = document.getElementById('filtro-activo-usuario').value;
 
   const lista = usuarios.filter(u => {
-    const nombreCompleto = ((u.nombre ?? '') + ' ' + (u.apellido ?? '')).toLowerCase();
-    if (q && !nombreCompleto.includes(q)) return false;
+    if (q && !nombreCompleto(u).toLowerCase().includes(q)) return false;
     if (rolF && u.rol !== rolF) return false;
     if (proyF && String(u.proyecto_id) !== proyF) return false;
     if (activoF !== '' && String(u.activo ? 1 : 0) !== activoF) return false;
@@ -198,13 +198,13 @@ document.getElementById('btn-editar-usuario').addEventListener('click', () => {
 document.getElementById('btn-eliminar-usuario').addEventListener('click', () => {
   if (!tienePermiso(ACCION.ELIMINAR)) { avisarSinPermiso(); return; }
   const u = exigirSeleccion();
-  if (u) eliminarUsuario(u.id, (u.nombre ?? '') + (u.apellido ? ' ' + u.apellido : ''));
+  if (u) eliminarUsuario(u.id, nombreCompleto(u));
 });
 
 document.getElementById('btn-reset-password-usuario').addEventListener('click', () => {
   if (!tienePermiso(ACCION.RESET_PASSWORD)) { avisarSinPermiso(); return; }
   const u = exigirSeleccion();
-  if (u) reiniciarPasswordUsuario(u.id, (u.nombre ?? '') + (u.apellido ? ' ' + u.apellido : ''));
+  if (u) reiniciarPasswordUsuario(u.id, nombreCompleto(u));
 });
 
 function reiniciarPasswordUsuario(id, nombre) {
@@ -246,7 +246,8 @@ document.getElementById('form-usuario').addEventListener('submit', async e => {
 
   const payload = {
     nombre: document.getElementById('u-nombre').value.trim(),
-    apellido: document.getElementById('u-apellido').value.trim(),
+    apellido1: document.getElementById('u-apellido1').value.trim(),
+    apellido2: document.getElementById('u-apellido2').value.trim(),
     correo,
     login,
     rol: document.getElementById('u-rol').value || null,
@@ -273,7 +274,8 @@ function editarUsuario(id) {
   poblarSelectProyecto();
   document.getElementById('usu-id').value = u.id;
   document.getElementById('u-nombre').value = u.nombre ?? '';
-  document.getElementById('u-apellido').value = u.apellido ?? '';
+  document.getElementById('u-apellido1').value = u.apellido1 ?? '';
+  document.getElementById('u-apellido2').value = u.apellido2 ?? '';
   document.getElementById('u-correo').value = u.correo ?? '';
   document.getElementById('u-login').value = u.login ?? '';
   document.getElementById('u-rol').value = u.rol ?? '';
@@ -297,9 +299,9 @@ function eliminarUsuario(id, nombre) {
 
 let archivoMasivaData = null;
 
-const CAMPOS_MASIVA_USUARIO = ['nombre', 'apellido', 'correo', 'login', 'rol_id', 'proyecto_id', 'activo'];
-const NOTAS_MASIVA_USUARIO = ['Nombre del usuario', 'Apellido del usuario', 'Correo electrónico único', 'Único, sin espacios', 'ID del rol', 'ID del proyecto', '1 = Activo, 0 = Inactivo'];
-const OBLIGATORIO_MASIVA_USUARIO = [true, true, true, true, false, false, true];
+const CAMPOS_MASIVA_USUARIO = ['nombre', 'apellido1', 'apellido2', 'correo', 'login', 'rol_id', 'proyecto_id', 'activo'];
+const NOTAS_MASIVA_USUARIO = ['Nombre del usuario', 'Apellido 1 del usuario', 'Apellido 2 del usuario', 'Correo electrónico único', 'Único, sin espacios', 'ID del rol', 'ID del proyecto', '1 = Activo, 0 = Inactivo'];
+const OBLIGATORIO_MASIVA_USUARIO = [true, true, true, true, true, false, false, true];
 
 async function cargarXLSX() {
   if (window.XLSX) return;
@@ -352,7 +354,7 @@ document.getElementById('btn-descargar-plantilla-usuario').addEventListener('cli
     await cargarXLSX();
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.aoa_to_sheet([CAMPOS_MASIVA_USUARIO]);
-    ws['!cols'] = [16, 16, 28, 18, 10, 12, 8].map(w => ({ wch: w }));
+    ws['!cols'] = [16, 16, 16, 28, 18, 10, 12, 8].map(w => ({ wch: w }));
     XLSX.utils.book_append_sheet(wb, ws, 'Usuarios');
     XLSX.writeFile(wb, 'plantilla_usuarios.xlsx');
     showToast('Plantilla descargada', 'ok');
@@ -400,7 +402,8 @@ function validarFilasMasiva(filas) {
     const n = idx + 2;
     const errs = [];
     if (!String(fila.nombre ?? '').trim()) errs.push('nombre requerido');
-    if (!String(fila.apellido ?? '').trim()) errs.push('apellido requerido');
+    if (!String(fila.apellido1 ?? '').trim()) errs.push('apellido1 requerido');
+    if (!String(fila.apellido2 ?? '').trim()) errs.push('apellido2 requerido');
     const correo = String(fila.correo ?? '').trim().toLowerCase();
     if (!correo) {
       errs.push('correo requerido');
@@ -494,7 +497,8 @@ document.getElementById('btn-validar-cargar-usuarios').addEventListener('click',
       const activoStr = String(fila.activo ?? '1').trim();
       await apiCall('POST', '/api/users', {
         nombre: String(fila.nombre ?? '').trim(),
-        apellido: String(fila.apellido ?? '').trim(),
+        apellido1: String(fila.apellido1 ?? '').trim(),
+        apellido2: String(fila.apellido2 ?? '').trim(),
         correo: String(fila.correo ?? '').trim(),
         login: String(fila.login ?? '').trim(),
         rol_id: rolIdStr !== '' ? Number(rolIdStr) : null,

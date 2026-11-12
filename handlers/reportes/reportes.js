@@ -12,7 +12,7 @@ export async function handleUsuariosPorProyecto(request, env, session) {
         .columnas(
             'p.id AS proyecto_id', 'p.nombre AS proyecto_nombre',
             'r.id AS rol_id', 'r.nombre AS rol_nombre',
-            'u.id AS usuario_id', 'u.nombre AS usuario_nombre', 'u.apellido AS usuario_apellido',
+            'u.id AS usuario_id', 'u.nombre AS usuario_nombre', 'u.apellido1 AS usuario_apellido', 'u.apellido2 AS usuario_apellido2',
             'u.login', 'u.correo', 'u.activo', 'u.actualizado_en',
         )
         .unir('INNER', 'proyecto p', 'p.id = u.proyecto_id')
