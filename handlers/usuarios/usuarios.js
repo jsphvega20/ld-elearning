@@ -18,7 +18,7 @@ export async function handleRoles(request, env, session) {
         const body = await request.json().catch(() => ({}));
         const { nombre, activo = 1, requiere_proyecto = 1 } = body;
         if (esVacio(nombre)) return err('El nombre es requerido');
-        const errorValidacion = validarTexto(nombre, 100, 'El nombre');
+        const errorValidacion = validarTexto(nombre, 50, 'El nombre');
         if (errorValidacion) return err(errorValidacion);
         try {
             const r = await insertar(env.DB, 'seguridad_rol', {
@@ -49,7 +49,7 @@ export async function handleRol(request, env, session, id) {
         const body = await request.json().catch(() => ({}));
         const { nombre, activo, requiere_proyecto } = body;
         if (nombre !== undefined && esVacio(nombre)) return err('El nombre es requerido');
-        const errorValidacion = validarTexto(nombre, 100, 'El nombre');
+        const errorValidacion = validarTexto(nombre, 50, 'El nombre');
         if (errorValidacion) return err(errorValidacion);
         const datos = {};
         if (nombre !== undefined) datos.nombre = nombre.trim();

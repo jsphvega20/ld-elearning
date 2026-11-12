@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, cargarMisAcciones } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -12,8 +12,8 @@ let misAcciones = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
 function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
 
-const POR_PAGINA = 10;
 let preguntas = [], bloques = [], bloquesCargados = false, proyectos = [], proyectosCargados = false;
+let bloquePorIdActual = {};
 let preguntaSeleccionadaId = null;
 let paginaActual = 1;
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -46,6 +46,17 @@ function exigirSeleccion() {
   return preguntas.find(p => p.id === preguntaSeleccionadaId) ?? null;
 }
 
+function filaPregunta(p) {
+  return `
+    <tr class="fila-seleccionable${p.id === preguntaSeleccionadaId ? ' fila-seleccionada' : ''}" data-id="${p.id}" onclick="seleccionarFilaPregunta(${p.id})">
+      <td>${esc(bloquePorIdActual[p.bloque_id] || '-')}</td>
+      <td style="max-width:320px;white-space:normal">${esc(p.pregunta)}</td>
+      <td>${esc(tipoLabel(p.tipo))}</td>
+      <td>${p.orden}</td>
+      <td>${p.activo ? 'Activo' : 'Inactivo'}</td>
+    </tr>`;
+}
+
 function filtrarYRender() {
   const proyF = document.getElementById('filtro-proyecto-preguntas').value;
   const tbody = document.getElementById('tabla-preguntas');
@@ -69,22 +80,16 @@ function filtrarYRender() {
 
   if (preguntaSeleccionadaId != null && !lista.some(p => p.id === preguntaSeleccionadaId)) preguntaSeleccionadaId = null;
 
-  const totalPaginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
-  if (paginaActual > totalPaginas) paginaActual = totalPaginas;
-  const paginaLista = lista.slice((paginaActual - 1) * POR_PAGINA, paginaActual * POR_PAGINA);
+  bloquePorIdActual = Object.fromEntries(bloques.map(b => [b.id, b.titulo]));
 
-  const bloquePorId = Object.fromEntries(bloques.map(b => [b.id, b.titulo]));
-  tbody.innerHTML = paginaLista.length ? paginaLista.map(p => `
-    <tr class="fila-seleccionable${p.id === preguntaSeleccionadaId ? ' fila-seleccionada' : ''}" data-id="${p.id}" onclick="seleccionarFilaPregunta(${p.id})">
-      <td>${esc(bloquePorId[p.bloque_id] || '-')}</td>
-      <td style="max-width:320px;white-space:normal">${esc(p.pregunta)}</td>
-      <td>${esc(tipoLabel(p.tipo))}</td>
-      <td>${p.orden}</td>
-      <td>${p.activo ? 'Activo' : 'Inactivo'}</td>
-    </tr>`).join('')
-    : '<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--fg-muted)">No hay preguntas para este proyecto</td></tr>';
+  let totalPaginas = 1;
+  if (lista.length) {
+    ({ totalPaginas, paginaActual } = paginarPorAltura(tbody, lista, filaPregunta, paginaActual));
+  } else {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--fg-muted)">No hay preguntas para este proyecto</td></tr>';
+  }
 
-  renderPaginador(document.getElementById('paginador-preguntas'), lista.length, paginaActual, POR_PAGINA, p => { paginaActual = p; filtrarYRender(); });
+  renderPaginador(document.getElementById('paginador-preguntas'), totalPaginas, paginaActual, p => { paginaActual = p; filtrarYRender(); });
   actualizarToolbar();
 }
 

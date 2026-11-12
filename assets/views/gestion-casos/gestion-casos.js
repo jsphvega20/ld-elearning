@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, cargarMisAcciones } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -12,8 +12,8 @@ let misAcciones = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
 function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
 
-const POR_PAGINA = 10;
 let casos = [], bloques = [], proyectos = [], bloquesCargados = false;
+let bloquePorIdActual = {};
 let casoSeleccionadoId = null;
 let paginaActual = 1;
 
@@ -70,6 +70,18 @@ function poblarBloquesModal(proyectoId) {
 }
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
+function filaCaso(c) {
+  return `
+    <tr class="fila-seleccionable${c.id === casoSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${c.id}" onclick="seleccionarFilaCaso(${c.id})">
+      <td>${esc(bloquePorIdActual[c.bloque_id] || '-')}</td>
+      <td><strong>${esc(c.titulo)}</strong></td>
+      <td style="color:var(--fg-muted)">${esc(c.contexto || '-')}</td>
+      <td>${c.tiempo ?? 0} min</td>
+      <td>${c.orden}</td>
+      <td>${c.activo ? 'Activo' : 'Inactivo'}</td>
+    </tr>`;
+}
+
 function filtrarYRender() {
   const proy = proyectoSeleccionado();
   const q = document.getElementById('busqueda-casos').value.toLowerCase();
@@ -90,22 +102,11 @@ function filtrarYRender() {
 
   if (casoSeleccionadoId != null && !lista.some(c => c.id === casoSeleccionadoId)) casoSeleccionadoId = null;
 
-  const totalPaginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
-  if (paginaActual > totalPaginas) paginaActual = totalPaginas;
-  const paginaLista = lista.slice((paginaActual - 1) * POR_PAGINA, paginaActual * POR_PAGINA);
+  bloquePorIdActual = Object.fromEntries(bloques.map(b => [b.id, b.titulo]));
+  const { totalPaginas, paginaActual: pa } = paginarPorAltura(document.getElementById('tabla-casos'), lista, filaCaso, paginaActual);
+  paginaActual = pa;
 
-  const bloquePorId = Object.fromEntries(bloques.map(b => [b.id, b.titulo]));
-  document.getElementById('tabla-casos').innerHTML = paginaLista.map(c => `
-    <tr class="fila-seleccionable${c.id === casoSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${c.id}" onclick="seleccionarFilaCaso(${c.id})">
-      <td>${esc(bloquePorId[c.bloque_id] || '-')}</td>
-      <td><strong>${esc(c.titulo)}</strong></td>
-      <td style="color:var(--fg-muted)">${esc(c.contexto || '-')}</td>
-      <td>${c.tiempo ?? 0} min</td>
-      <td>${c.orden}</td>
-      <td>${c.activo ? 'Activo' : 'Inactivo'}</td>
-    </tr>`).join('');
-
-  renderPaginador(document.getElementById('paginador-casos'), lista.length, paginaActual, POR_PAGINA, p => { paginaActual = p; filtrarYRender(); });
+  renderPaginador(document.getElementById('paginador-casos'), totalPaginas, paginaActual, p => { paginaActual = p; filtrarYRender(); });
   actualizarToolbar();
 }
 

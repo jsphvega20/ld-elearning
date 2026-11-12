@@ -1,6 +1,6 @@
 // handlers/proyectos.js - Proyectos (CRUD)
 import { ok, err, validarTexto, esVacio, AHORA_CR } from '../lib.js';
-import { ConsultaSQL, insertar, actualizar, eliminar, expresion } from '../db/sql.js';
+import { ConsultaSQL, insertar, actualizar, eliminar, expresion, ErrorSQL } from '../db/sql.js';
 import { tieneAccion, ACCION_ID } from '../seguridad/seguridad.js';
 
 export async function handleProjects(request, env, session) {
@@ -27,12 +27,17 @@ export async function handleProjects(request, env, session) {
             validarTexto(descripcion, 200, 'La descripción'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
-        const result = await insertar(env.DB, 'proyecto', {
-            nombre, descripcion, activo: activo ? 1 : 0,
-            creado_en: expresion(AHORA_CR), actualizado_en: expresion(AHORA_CR),
-            creado_por: session.login ?? '', actualizado_por: session.login ?? '',
-        });
-        return ok({ id: result.meta.last_row_id, message: 'Proyecto creado' }, 201);
+        try {
+            const result = await insertar(env.DB, 'proyecto', {
+                nombre, descripcion, activo: activo ? 1 : 0,
+                creado_en: expresion(AHORA_CR), actualizado_en: expresion(AHORA_CR),
+                creado_por: session.login ?? '', actualizado_por: session.login ?? '',
+            });
+            return ok({ id: result.meta.last_row_id, message: 'Proyecto creado' }, 201);
+        } catch (e) {
+            if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('Ya existe un proyecto con ese nombre', 409);
+            throw e;
+        }
     }
 
     return err('Method Not Allowed', 405);
@@ -57,8 +62,13 @@ export async function handleProject(request, env, session, id) {
         if (!Object.keys(datos).length) return err('Nada que actualizar');
         datos.actualizado_en = expresion(AHORA_CR);
         datos.actualizado_por = session.login ?? '';
-        await actualizar(env.DB, 'proyecto', id, datos);
-        return ok({ message: 'Proyecto actualizado' });
+        try {
+            await actualizar(env.DB, 'proyecto', id, datos);
+            return ok({ message: 'Proyecto actualizado' });
+        } catch (e) {
+            if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('Ya existe un proyecto con ese nombre', 409);
+            throw e;
+        }
     }
 
     if (request.method === 'DELETE') {

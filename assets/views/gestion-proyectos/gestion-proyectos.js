@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, cargarMisAcciones } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -12,7 +12,6 @@ let misAcciones = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
 function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
 
-const POR_PAGINA = 10;
 let proyectos = [];
 let proyectoSeleccionadoId = null;
 let paginaActual = 1;
@@ -39,6 +38,16 @@ function exigirSeleccion() {
   return proyectos.find(p => p.id === proyectoSeleccionadoId) ?? null;
 }
 
+function filaProyecto(p) {
+  return `
+    <tr class="fila-seleccionable${p.id === proyectoSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${p.id}" onclick="seleccionarFilaProyecto(${p.id})">
+      <td style="color:var(--fg-muted);font-size:.85rem">${p.id}</td>
+      <td><strong>${esc(p.nombre)}</strong></td>
+      <td style="color:var(--fg-muted)">${esc(p.descripcion || '-')}</td>
+      <td>${p.activo ? 'Activo' : 'Inactivo'}</td>
+    </tr>`;
+}
+
 function filtrarYRender() {
   const q = document.getElementById('busqueda-proyectos').value.toLowerCase();
   const activoF = document.getElementById('filtro-activo-proyecto').value;
@@ -50,19 +59,11 @@ function filtrarYRender() {
 
   if (proyectoSeleccionadoId != null && !lista.some(p => p.id === proyectoSeleccionadoId)) proyectoSeleccionadoId = null;
 
-  const totalPaginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
-  if (paginaActual > totalPaginas) paginaActual = totalPaginas;
-  const paginaLista = lista.slice((paginaActual - 1) * POR_PAGINA, paginaActual * POR_PAGINA);
+  const tbody = document.getElementById('tabla-proyectos');
+  const { totalPaginas, paginaActual: pa } = paginarPorAltura(tbody, lista, filaProyecto, paginaActual);
+  paginaActual = pa;
 
-  document.getElementById('tabla-proyectos').innerHTML = paginaLista.map(p => `
-    <tr class="fila-seleccionable${p.id === proyectoSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${p.id}" onclick="seleccionarFilaProyecto(${p.id})">
-      <td style="color:var(--fg-muted);font-size:.85rem">${p.id}</td>
-      <td><strong>${esc(p.nombre)}</strong></td>
-      <td style="color:var(--fg-muted)">${esc(p.descripcion || '-')}</td>
-      <td>${p.activo ? 'Activo' : 'Inactivo'}</td>
-    </tr>`).join('');
-
-  renderPaginador(document.getElementById('paginador-proyectos'), lista.length, paginaActual, POR_PAGINA, p => { paginaActual = p; filtrarYRender(); });
+  renderPaginador(document.getElementById('paginador-proyectos'), totalPaginas, paginaActual, p => { paginaActual = p; filtrarYRender(); });
   actualizarToolbar();
 }
 

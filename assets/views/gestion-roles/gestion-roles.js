@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, cargarMisAcciones } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -14,7 +14,6 @@ function avisarSinPermiso() { showToast('No tienes permisos para realizar esta a
 
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
-const POR_PAGINA = 10;
 let roles = [];
 let rolSeleccionadoId = null;
 let paginaActual = 1;
@@ -40,6 +39,16 @@ function exigirSeleccion() {
   return roles.find(r => r.id === rolSeleccionadoId) ?? null;
 }
 
+function filaRol(r) {
+  return `
+    <tr class="fila-seleccionable${r.id === rolSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${r.id}" onclick="seleccionarFilaRol(${r.id})">
+      <td style="color:var(--fg-muted);font-size:.85rem">${r.id}</td>
+      <td><strong>${esc(r.nombre)}</strong></td>
+      <td>${r.requiere_proyecto ? 'Si' : 'No'}</td>
+      <td>${r.activo ? 'Activo' : 'Inactivo'}</td>
+    </tr>`;
+}
+
 function filtrarYRender() {
   const q = document.getElementById('busqueda-rol').value.toLowerCase();
   const activoF = document.getElementById('filtro-activo-rol').value;
@@ -52,19 +61,11 @@ function filtrarYRender() {
 
   if (rolSeleccionadoId != null && !lista.some(r => r.id === rolSeleccionadoId)) rolSeleccionadoId = null;
 
-  const totalPaginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
-  if (paginaActual > totalPaginas) paginaActual = totalPaginas;
-  const paginaLista = lista.slice((paginaActual - 1) * POR_PAGINA, paginaActual * POR_PAGINA);
+  const tbody = document.getElementById('tabla-roles');
+  const { totalPaginas, paginaActual: pa } = paginarPorAltura(tbody, lista, filaRol, paginaActual);
+  paginaActual = pa;
 
-  document.getElementById('tabla-roles').innerHTML = paginaLista.map(r => `
-    <tr class="fila-seleccionable${r.id === rolSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${r.id}" onclick="seleccionarFilaRol(${r.id})">
-      <td style="color:var(--fg-muted);font-size:.85rem">${r.id}</td>
-      <td><strong>${esc(r.nombre)}</strong></td>
-      <td>${r.requiere_proyecto ? 'Si' : 'No'}</td>
-      <td>${r.activo ? 'Activo' : 'Inactivo'}</td>
-    </tr>`).join('');
-
-  renderPaginador(document.getElementById('paginador-roles'), lista.length, paginaActual, POR_PAGINA, p => { paginaActual = p; filtrarYRender(); });
+  renderPaginador(document.getElementById('paginador-roles'), totalPaginas, paginaActual, p => { paginaActual = p; filtrarYRender(); });
   actualizarToolbar();
 }
 

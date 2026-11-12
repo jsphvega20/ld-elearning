@@ -136,18 +136,43 @@ export function showToast(msg, tipo = 'ok') {
     setTimeout(() => { t.classList.remove('visible'); setTimeout(() => t.remove(), 300); }, 3000);
 }
 
-export function renderPaginador(contenedor, total, paginaActual, porPagina, onCambiar) {
-    const totalPaginas = Math.max(1, Math.ceil(total / porPagina));
+export function renderPaginador(contenedor, totalPaginas, paginaActual, onCambiar) {
     if (!contenedor) return;
     if (totalPaginas <= 1) { contenedor.innerHTML = ''; return; }
-    contenedor.innerHTML = `
-      <label class="paginador-label" for="paginador-select">Página</label>
-      <select class="filter paginador-select" id="paginador-select">
-        ${Array.from({ length: totalPaginas }, (_, i) => i + 1)
-            .map(p => `<option value="${p}"${p === paginaActual ? ' selected' : ''}>${p} de ${totalPaginas}</option>`)
-            .join('')}
-      </select>`;
-    contenedor.querySelector('.paginador-select').addEventListener('change', e => onCambiar(Number(e.target.value)));
+    contenedor.innerHTML = Array.from({ length: totalPaginas }, (_, i) => i + 1)
+        .map(p => `<button type="button" class="pag-btn${p === paginaActual ? ' activo' : ''}" data-pagina="${p}">${p}</button>`)
+        .join('');
+    contenedor.querySelectorAll('.pag-btn').forEach(btn => {
+        btn.addEventListener('click', () => onCambiar(Number(btn.dataset.pagina)));
+    });
+}
+
+// Pagina una lista por altura real renderizada (en vez de una cantidad fija
+// de filas), para que ninguna página supere `maxAltura` px sin importar cuánto
+// ocupe el contenido (p. ej. descripciones largas). Renderiza todas las filas
+// en `tbody` para medir su alto real, agrupa por página y vuelve a renderizar
+// solo las filas de `paginaActual`. Devuelve la página y el total ya ajustados.
+export function paginarPorAltura(tbody, items, renderFila, paginaActual, maxAltura = 600) {
+    if (!tbody) return { totalPaginas: 1, paginaActual: 1 };
+    if (!items.length) { tbody.innerHTML = ''; return { totalPaginas: 1, paginaActual: 1 }; }
+
+    tbody.innerHTML = items.map(renderFila).join('');
+    const filas = Array.from(tbody.children);
+    const grupos = [];
+    let grupoActual = [];
+    let altura = 0;
+    filas.forEach((tr, i) => {
+        const alto = tr.offsetHeight;
+        if (grupoActual.length && altura + alto > maxAltura) { grupos.push(grupoActual); grupoActual = []; altura = 0; }
+        grupoActual.push(items[i]);
+        altura += alto;
+    });
+    if (grupoActual.length) grupos.push(grupoActual);
+
+    const totalPaginas = grupos.length;
+    const pagina = Math.min(Math.max(1, paginaActual), totalPaginas);
+    tbody.innerHTML = grupos[pagina - 1].map(renderFila).join('');
+    return { totalPaginas, paginaActual: pagina };
 }
 
 export function showConfirm(mensaje, onConfirm, labelConfirm = 'Eliminar') {

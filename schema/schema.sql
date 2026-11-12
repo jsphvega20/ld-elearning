@@ -18,6 +18,8 @@ CREATE TABLE "proyecto" (
   actualizado_por TEXT    NOT NULL DEFAULT 'system'
 );
 
+CREATE UNIQUE INDEX idx_proyecto_nombre_nocase ON proyecto(nombre COLLATE NOCASE);
+
 CREATE TABLE "seguridad_rol" (
   id                INTEGER PRIMARY KEY AUTOINCREMENT,
   nombre            TEXT    NOT NULL UNIQUE,
@@ -28,6 +30,8 @@ CREATE TABLE "seguridad_rol" (
   actualizado_en    TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
   actualizado_por   TEXT    NOT NULL DEFAULT 'system'
 );
+
+CREATE UNIQUE INDEX idx_rol_nombre_nocase ON seguridad_rol(nombre COLLATE NOCASE);
 
 CREATE TABLE "seguridad_usuario" (
   id                  INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, renderPaginador } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, renderPaginador, paginarPorAltura } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 import { initWizard, crearSelectorDual, exportarExcel } from '/assets/reportes.js';
 
@@ -7,7 +7,6 @@ if (!session) throw new Error('auth');
 
 initSidebar(session, logout);
 
-const POR_PAGINA = 10;
 let proyectos = [];
 let resultado = [];
 let paginaActual = 1;
@@ -92,11 +91,8 @@ async function generarReporte() {
   } catch (e) { showToast(e.message, 'error'); }
 }
 
-function renderTablaResultado() {
-  const inicio = (paginaActual - 1) * POR_PAGINA;
-  const pagina = resultado.slice(inicio, inicio + POR_PAGINA);
-  document.getElementById('tabla-resultado').innerHTML = pagina.length
-    ? pagina.map(r => `<tr>
+function filaResultado(r) {
+  return `<tr>
         <td style="color:var(--fg-muted);font-size:.85rem">${r.proyecto_id}</td>
         <td>${esc(r.proyecto_nombre)}</td>
         <td style="color:var(--fg-muted);font-size:.85rem">${r.rol_id ?? '-'}</td>
@@ -108,10 +104,19 @@ function renderTablaResultado() {
         <td>${esc(r.correo)}</td>
         <td>${r.activo ? 'Activo' : 'Inactivo'}</td>
         <td>${esc(r.actualizado_en)}</td>
-      </tr>`).join('')
-    : `<tr><td colspan="11" style="text-align:center;color:var(--fg-muted)">No se encontraron registros</td></tr>`;
+      </tr>`;
+}
 
-  renderPaginador(document.getElementById('paginador-resultado'), resultado.length, paginaActual, POR_PAGINA, p => { paginaActual = p; renderTablaResultado(); });
+function renderTablaResultado() {
+  const tbody = document.getElementById('tabla-resultado');
+  let totalPaginas = 1;
+  if (resultado.length) {
+    ({ totalPaginas, paginaActual } = paginarPorAltura(tbody, resultado, filaResultado, paginaActual));
+  } else {
+    tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;color:var(--fg-muted)">No se encontraron registros</td></tr>`;
+  }
+
+  renderPaginador(document.getElementById('paginador-resultado'), totalPaginas, paginaActual, p => { paginaActual = p; renderTablaResultado(); });
 }
 
 document.getElementById('btn-exportar-excel').addEventListener('click', () => {

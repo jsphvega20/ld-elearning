@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, cargarMisAcciones } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -15,7 +15,6 @@ function avisarSinPermiso() { showToast('No tienes permisos para realizar esta a
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function displayRol(n) { return n === 'admin' ? 'Administrador' : (n ?? '-'); }
 
-const POR_PAGINA = 10;
 let usuarios = [];
 let rolesDisponibles = [];
 let proyectosDisponibles = [];
@@ -103,6 +102,19 @@ function actualizarEstadoProyecto(limpiar = true) {
   if (limpiar && deshabilitar) selProy.value = '';
 }
 
+function filaUsuario(u) {
+  return `
+    <tr class="fila-seleccionable${u.id === usuarioSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${u.id}" onclick="seleccionarFilaUsuario(${u.id})">
+      <td style="color:var(--fg-muted);font-size:.85rem">${u.id}</td>
+      <td><strong>${esc((u.nombre ?? '') + (u.apellido ? ' ' + u.apellido : ''))}</strong></td>
+      <td><span style="font-size:.8rem;color:var(--fg-muted)">${esc(u.login ?? '-')}</span></td>
+      <td>${esc(u.correo ?? '-')}</td>
+      <td>${esc(displayRol(u.rol))}</td>
+      <td>${esc(u.proyecto_nombre || '-')}</td>
+      <td>${u.activo ? 'Activo' : 'Inactivo'}</td>
+    </tr>`;
+}
+
 function filtrarYRender() {
   const q = document.getElementById('busqueda-usuario').value.toLowerCase();
   const rolF = document.getElementById('filtro-rol-usuario').value;
@@ -120,22 +132,11 @@ function filtrarYRender() {
 
   if (usuarioSeleccionadoId != null && !lista.some(u => u.id === usuarioSeleccionadoId)) usuarioSeleccionadoId = null;
 
-  const totalPaginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
-  if (paginaActual > totalPaginas) paginaActual = totalPaginas;
-  const paginaLista = lista.slice((paginaActual - 1) * POR_PAGINA, paginaActual * POR_PAGINA);
+  const tbody = document.getElementById('tabla-usuarios');
+  const { totalPaginas, paginaActual: pa } = paginarPorAltura(tbody, lista, filaUsuario, paginaActual);
+  paginaActual = pa;
 
-  document.getElementById('tabla-usuarios').innerHTML = paginaLista.map(u => `
-    <tr class="fila-seleccionable${u.id === usuarioSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${u.id}" onclick="seleccionarFilaUsuario(${u.id})">
-      <td style="color:var(--fg-muted);font-size:.85rem">${u.id}</td>
-      <td><strong>${esc((u.nombre ?? '') + (u.apellido ? ' ' + u.apellido : ''))}</strong></td>
-      <td><span style="font-size:.8rem;color:var(--fg-muted)">${esc(u.login ?? '-')}</span></td>
-      <td>${esc(u.correo ?? '-')}</td>
-      <td>${esc(displayRol(u.rol))}</td>
-      <td>${esc(u.proyecto_nombre || '-')}</td>
-      <td>${u.activo ? 'Activo' : 'Inactivo'}</td>
-    </tr>`).join('');
-
-  renderPaginador(document.getElementById('paginador-usuarios'), lista.length, paginaActual, POR_PAGINA, p => { paginaActual = p; filtrarYRender(); });
+  renderPaginador(document.getElementById('paginador-usuarios'), totalPaginas, paginaActual, p => { paginaActual = p; filtrarYRender(); });
   actualizarToolbar();
 }
 

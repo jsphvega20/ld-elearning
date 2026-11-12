@@ -238,9 +238,10 @@ tr.fila-seleccionada:hover td { background: rgba(26,111,232,.12); }
 .radio-item input[type=radio] { accent-color: var(--primary); width: 14px; height: 14px; cursor: pointer; }
 
 /* Paginador */
-.paginador { display: flex; gap: 8px; align-items: center; justify-content: center; margin-top: 14px; }
-.paginador-label { font-size: .8rem; color: var(--fg-muted); }
-.paginador-select { min-width: 100px; }
+.paginador { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+.pag-btn { min-width: 32px; height: 32px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--fg); cursor: pointer; font-size: .8rem; font-weight: 600; }
+.pag-btn:hover { border-color: var(--primary); color: var(--primary); }
+.pag-btn.activo { background: var(--primary); border-color: var(--primary); color: #fff; }
 
 /* Tablas */
 .table-wrap { overflow-x: auto; }
