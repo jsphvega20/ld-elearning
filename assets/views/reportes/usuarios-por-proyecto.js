@@ -90,15 +90,11 @@ async function generarReporte() {
 }
 
 function filaResultado(r) {
+  const nombreCompleto = [r.usuario_nombre, r.usuario_apellido, r.usuario_apellido2].filter(Boolean).join(' ');
   return `<tr data-proyecto-id="${r.proyecto_id ?? ''}" data-rol-id="${r.rol_id ?? ''}">
-        <td style="color:var(--fg-muted);font-size:.85rem">${r.proyecto_id ?? '-'}</td>
-        <td>${esc(r.proyecto_nombre ?? 'Sin proyecto')}</td>
-        <td style="color:var(--fg-muted);font-size:.85rem">${r.rol_id ?? '-'}</td>
-        <td>${esc(r.rol_nombre || 'Sin rol')}</td>
-        <td style="color:var(--fg-muted);font-size:.85rem">${r.usuario_id}</td>
-        <td>${esc(r.usuario_nombre)}</td>
-        <td>${esc(r.usuario_apellido)}</td>
-        <td>${esc(r.usuario_apellido2)}</td>
+        <td>${r.proyecto_id ?? 0} | ${esc(r.proyecto_nombre || 'Sin proyecto')}</td>
+        <td>${r.rol_id ?? 0} | ${esc(r.rol_nombre || 'Sin rol')}</td>
+        <td>${r.usuario_id} | ${esc(nombreCompleto)}</td>
         <td>${esc(r.login)}</td>
         <td>${esc(r.correo)}</td>
         <td>${r.activo ? 'Activo' : 'Inactivo'}</td>
@@ -129,8 +125,8 @@ function fusionarColumnas(filas, colIndices, mismoGrupo) {
 function fusionarFilasResultado(tbody) {
   const filas = Array.from(tbody.children).filter(tr => tr.dataset.proyectoId !== undefined);
   if (!filas.length) return;
-  fusionarColumnas(filas, [0, 1], (a, b) => a.dataset.proyectoId === b.dataset.proyectoId);
-  fusionarColumnas(filas, [2, 3], (a, b) => a.dataset.proyectoId === b.dataset.proyectoId && a.dataset.rolId === b.dataset.rolId);
+  fusionarColumnas(filas, [0], (a, b) => a.dataset.proyectoId === b.dataset.proyectoId);
+  fusionarColumnas(filas, [1], (a, b) => a.dataset.proyectoId === b.dataset.proyectoId && a.dataset.rolId === b.dataset.rolId);
 }
 
 function renderTablaResultado() {
@@ -140,7 +136,7 @@ function renderTablaResultado() {
     ({ totalPaginas, paginaActual } = paginarPorAltura(tbody, resultado, filaResultado, paginaActual));
     fusionarFilasResultado(tbody);
   } else {
-    tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;color:var(--fg-muted)">No se encontraron registros</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--fg-muted)">No se encontraron registros</td></tr>`;
   }
 
   renderPaginador(document.getElementById('paginador-resultado'), totalPaginas, paginaActual, p => { paginaActual = p; renderTablaResultado(); });
@@ -156,12 +152,12 @@ document.getElementById('btn-exportar-excel').addEventListener('click', () => {
       { titulo: 'Rol', clave: 'rol_nombre' },
       { titulo: 'ID Usuario', clave: 'usuario_id' },
       { titulo: 'Nombre', clave: 'usuario_nombre' },
-      { titulo: 'Apellido 1', clave: 'usuario_apellido' },
-      { titulo: 'Apellido 2', clave: 'usuario_apellido2' },
+      { titulo: 'Primer Apellido', clave: 'usuario_apellido' },
+      { titulo: 'Segundo Apellido', clave: 'usuario_apellido2' },
       { titulo: 'Login', clave: 'login' },
-      { titulo: 'Correo', clave: 'correo' },
+      { titulo: 'Correo Electrónico', clave: 'correo' },
       { titulo: 'Estado', clave: 'activo' },
-      { titulo: 'Actualizado', clave: 'actualizado_en' },
+      { titulo: 'Última Actualización', clave: 'actualizado_en' },
     ],
     filas: resultado.map(r => ({ ...r, activo: r.activo ? 'Activo' : 'Inactivo', proyecto_nombre: r.proyecto_nombre ?? 'Sin proyecto', rol_nombre: r.rol_nombre || 'Sin rol' })),
     nombreArchivo: 'usuarios-por-proyecto.xlsx',
