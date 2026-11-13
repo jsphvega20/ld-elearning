@@ -18,17 +18,24 @@ function calcularPorcentaje(b) {
 
 function crearTarjetaBloque(b) {
   const pct = calcularPorcentaje(b);
+  const sinEvaluaciones = !(b.total_casos || 0) && !(b.total_preguntas || 0);
   const card = document.createElement('div');
   card.className = 'bloque-card';
   card.innerHTML = `
-    <h3>${esc(b.titulo)}</h3>
+    <h3 class="bloque-titulo" title="${esc(b.titulo)}">${esc(b.titulo)}</h3>
     <p>${esc(b.descripcion || '')}</p>
+    ${sinEvaluaciones ? `
+    <p class="bloque-sin-evaluaciones">No existen evaluaciones asignadas</p>` : `
     <div class="progreso-bar"><div class="progreso-fill" style="width:${pct}%"></div></div>
     <div class="bloque-stats">
       <span>${(b.casos_completados || 0)}/${b.total_casos || 0} casos</span>
       <span>${(b.quiz_intentado ? (b.total_preguntas || 0) : 0)}/${b.total_preguntas || 0} preguntas</span>
       <span style="margin-left:auto;font-weight:600;color:var(--primary)">${pct}%</span>
-    </div>`;
+    </div>`}`;
+  card.querySelector('.bloque-titulo').addEventListener('click', (e) => {
+    e.stopPropagation();
+    e.currentTarget.classList.toggle('expandido');
+  });
   card.addEventListener('click', () => {
     window.location.href = `/views/evaluaciones/detalle.html?bloque_id=${b.id}`;
   });
