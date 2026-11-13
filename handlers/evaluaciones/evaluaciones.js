@@ -88,18 +88,8 @@ export async function handleProgress(request, env, session) {
     return err('Method Not Allowed', 405);
 }
 
-export async function handleAsignaciones(request, env, session) {
-    if (request.method !== 'GET') return err('Method Not Allowed', 405);
-    if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
-
-    const usuario = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
-        .columnas('u.proyecto_id', 'p.nombre AS proyecto_nombre')
-        .unir('LEFT', 'proyecto p', 'p.id = u.proyecto_id')
-        .condicion('u.id = ?', session.userId).obtenerUno();
-
-    if (!usuario?.proyecto_id) return ok({ proyecto: null, bloques: [] });
-
-    const bloques = await ejecutar(env.DB,
+async function obtenerBloquesDeProyecto(env, userId, proyectoId) {
+    return ejecutar(env.DB,
         `SELECT b.id, b.titulo, b.descripcion, b.orden,
                 (SELECT COUNT(*) FROM bloque_caso bc WHERE bc.bloque_id = b.id AND bc.activo = 1) AS total_casos,
                 (SELECT COUNT(*) FROM X_bloque_caso_respuesta bcr
@@ -111,9 +101,45 @@ export async function handleAsignaciones(request, env, session) {
          FROM bloque b
          WHERE b.proyecto_id = ? AND b.activo = 1
          ORDER BY b.orden, b.titulo`,
-        [session.userId, session.userId, session.userId, usuario.proyecto_id], 'all');
+        [userId, userId, userId, proyectoId], 'all');
+}
 
-    return ok({ proyecto: { id: usuario.proyecto_id, nombre: usuario.proyecto_nombre }, bloques });
+export async function handleAsignaciones(request, env, session) {
+    if (request.method !== 'GET') return err('Method Not Allowed', 405);
+    if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+
+    const usuario = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
+        .columnas('u.proyecto_id', 'r.requiere_proyecto')
+        .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
+        .condicion('u.id = ?', session.userId).obtenerUno();
+
+    // El rol decide el alcance: si no requiere proyecto, se ven todos los
+    // proyectos activos; si lo requiere (o el usuario no tiene rol), solo el
+    // proyecto asignado al usuario.
+    let proyectos;
+    if (usuario?.requiere_proyecto === 0) {
+        proyectos = await new ConsultaSQL(env.DB, 'proyecto')
+            .columnas('id', 'nombre')
+            .condicion('activo = 1')
+            .ordenarPor('nombre')
+            .obtenerTodos();
+    } else if (usuario?.proyecto_id) {
+        proyectos = await new ConsultaSQL(env.DB, 'proyecto')
+            .columnas('id', 'nombre')
+            .condicion('id = ?', usuario.proyecto_id)
+            .condicion('activo = 1')
+            .obtenerTodos();
+    } else {
+        proyectos = [];
+    }
+
+    const resultado = [];
+    for (const p of proyectos) {
+        const bloques = await obtenerBloquesDeProyecto(env, session.userId, p.id);
+        resultado.push({ proyecto: { id: p.id, nombre: p.nombre }, bloques });
+    }
+
+    return ok({ proyectos: resultado });
 }
 
 export async function handleAsignacionDetalle(request, env, session, bloqueId) {

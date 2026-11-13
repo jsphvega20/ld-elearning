@@ -39,22 +39,30 @@ async function cargar() {
   const contenedor = document.getElementById('proyectos-contenedor');
   try {
     const d = await apiCall('GET', '/api/asignaciones');
-    const bloques = d.bloques ?? [];
+    const proyectos = d.proyectos ?? [];
     contenedor.innerHTML = '';
 
-    if (!d.proyecto || bloques.length === 0) {
+    if (!proyectos.length) {
       contenedor.innerHTML = '<div class="card" style="text-align:center;color:var(--fg-muted);padding:40px">No tienes bloques asignados.</div>';
       return;
     }
 
-    const seccion = document.createElement('div');
-    seccion.className = 'proyecto-seccion';
-    seccion.innerHTML = `<h2 class="proyecto-titulo">${esc(d.proyecto.nombre)}</h2>`;
-    const grid = document.createElement('div');
-    grid.className = 'bloques-grid';
-    bloques.forEach(b => grid.appendChild(crearTarjetaBloque(b)));
-    seccion.appendChild(grid);
-    contenedor.appendChild(seccion);
+    proyectos.forEach(({ proyecto, bloques }) => {
+      const seccion = document.createElement('div');
+      seccion.className = 'proyecto-seccion';
+      seccion.innerHTML = `<h2 class="proyecto-titulo">${esc(proyecto.nombre)}</h2>`;
+
+      if (!bloques.length) {
+        seccion.innerHTML += '<div class="card" style="text-align:center;color:var(--fg-muted);padding:40px">Por el momento no hay bloques disponibles.</div>';
+      } else {
+        const grid = document.createElement('div');
+        grid.className = 'bloques-grid';
+        bloques.forEach(b => grid.appendChild(crearTarjetaBloque(b)));
+        seccion.appendChild(grid);
+      }
+
+      contenedor.appendChild(seccion);
+    });
   } catch (e) {
     contenedor.innerHTML = `<div class="card" style="text-align:center;color:var(--danger);padding:40px">${esc(e.message)}</div>`;
   }
