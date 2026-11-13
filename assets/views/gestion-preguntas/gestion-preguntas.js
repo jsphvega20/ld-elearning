@@ -12,6 +12,14 @@ let misAcciones = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
 function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
 
+// Abre el modal con más aire del que necesita su contenido: se mide el alto
+// natural ya visible y se fija como mínimo ese alto * factor.
+function abrirModalConAltoExtra(modal, factor) {
+  modal.style.minHeight = '';
+  const alturaNatural = modal.getBoundingClientRect().height;
+  modal.style.minHeight = `${Math.round(alturaNatural * factor)}px`;
+}
+
 let preguntas = [], bloques = [], bloquesCargados = false, proyectos = [], proyectosCargados = false;
 let bloquePorIdActual = {};
 let preguntaSeleccionadaId = null;
@@ -245,6 +253,7 @@ document.getElementById('btn-nueva-pregunta').addEventListener('click', async ()
   poblarBloquesModal(proy.id);
   document.getElementById('modal-pregunta-titulo').textContent = 'Nueva pregunta';
   document.getElementById('modal-pregunta').classList.remove('hidden');
+  abrirModalConAltoExtra(document.querySelector('#modal-pregunta .modal'), 1.2);
   setTimeout(() => document.getElementById('p-texto').focus(), 50);
 });
 document.getElementById('btn-cerrar-pregunta').addEventListener('click', () => document.getElementById('modal-pregunta').classList.add('hidden'));
@@ -337,6 +346,7 @@ async function editarPregunta(id) {
     }
     document.getElementById('modal-pregunta-titulo').textContent = 'Editar pregunta';
     document.getElementById('modal-pregunta').classList.remove('hidden');
+    abrirModalConAltoExtra(document.querySelector('#modal-pregunta .modal'), 1.2);
     setTimeout(() => document.getElementById('p-texto').focus(), 50);
   } catch (err) { showToast(err.message, 'error'); }
 }

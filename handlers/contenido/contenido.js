@@ -283,7 +283,7 @@ export async function handleCasos(request, env, session) {
         const { bloque_id, titulo, subtitulo = '', contexto = '', detalle, tiempo, reflexion, orden = 0, activo = 1 } = body;
         if (!bloque_id) return err('El bloque es requerido');
         if (esVacio(titulo)) return err('El título es requerido');
-        if (esVacio(tiempo)) return err('El tiempo estimado es obligatorio');
+        if (esVacio(tiempo)) return err('El tiempo es obligatorio');
         if (esVacio(detalle)) return err('El detalle es obligatorio');
         if (esVacio(reflexion)) return err('La pregunta final es obligatoria');
         const errorValidacion = [
@@ -291,8 +291,8 @@ export async function handleCasos(request, env, session) {
             validarTexto(subtitulo, 200, 'El subtítulo'),
             validarEntero(orden, 'El orden'),
             validarOrdenNoNegativo(orden, 'El orden'),
-            validarEntero(tiempo, 'El tiempo estimado'),
-            validarOrdenNoNegativo(tiempo, 'El tiempo estimado'),
+            validarEntero(tiempo, 'El tiempo'),
+            validarOrdenNoNegativo(tiempo, 'El tiempo'),
             validarTexto(contexto, 300, 'El contexto'),
             validarTexto(detalle, 20000, 'El detalle'),
             validarTexto(reflexion, 2000, 'La reflexión'),
@@ -327,7 +327,7 @@ export async function handleCasosMasivo(request, env, session) {
         const { bloque_id, titulo, subtitulo = '', contexto = '', detalle, tiempo, reflexion, orden = 0, activo = 1 } = filas[i] ?? {};
         if (!bloque_id) return err(`Fila ${n}: el bloque_id debe ser un número entero positivo`);
         if (esVacio(titulo)) return err(`Fila ${n}: el título es requerido`);
-        if (esVacio(tiempo)) return err(`Fila ${n}: el tiempo estimado es obligatorio`);
+        if (esVacio(tiempo)) return err(`Fila ${n}: el tiempo es obligatorio`);
         if (esVacio(detalle)) return err(`Fila ${n}: el detalle es obligatorio`);
         if (esVacio(reflexion)) return err(`Fila ${n}: la pregunta final es obligatoria`);
         const errorValidacion = [
@@ -335,8 +335,8 @@ export async function handleCasosMasivo(request, env, session) {
             validarTexto(subtitulo, 200, 'el subtítulo'),
             validarEntero(orden, 'el orden'),
             validarOrdenNoNegativo(orden, 'el orden'),
-            validarEntero(tiempo, 'el tiempo estimado'),
-            validarOrdenNoNegativo(tiempo, 'el tiempo estimado'),
+            validarEntero(tiempo, 'el tiempo'),
+            validarOrdenNoNegativo(tiempo, 'el tiempo'),
             validarTexto(contexto, 300, 'el contexto'),
             validarTexto(detalle, 20000, 'el detalle'),
             validarTexto(reflexion, 2000, 'la reflexión'),
@@ -365,7 +365,7 @@ export async function handleCaso(request, env, session, id) {
         const { bloque_id, titulo, subtitulo, contexto, detalle, tiempo, reflexion, orden, activo } = body;
         if (bloque_id !== undefined && !bloque_id) return err('El bloque es requerido');
         if (titulo !== undefined && esVacio(titulo)) return err('El título es requerido');
-        if (tiempo !== undefined && esVacio(tiempo)) return err('El tiempo estimado es obligatorio');
+        if (tiempo !== undefined && esVacio(tiempo)) return err('El tiempo es obligatorio');
         if (detalle !== undefined && esVacio(detalle)) return err('El detalle es obligatorio');
         if (reflexion !== undefined && esVacio(reflexion)) return err('La pregunta final es obligatoria');
         const errorValidacion = [
@@ -373,8 +373,8 @@ export async function handleCaso(request, env, session, id) {
             validarTexto(subtitulo, 200, 'El subtítulo'),
             validarEntero(orden, 'El orden'),
             validarOrdenNoNegativo(orden, 'El orden'),
-            validarEntero(tiempo, 'El tiempo estimado'),
-            validarOrdenNoNegativo(tiempo, 'El tiempo estimado'),
+            validarEntero(tiempo, 'El tiempo'),
+            validarOrdenNoNegativo(tiempo, 'El tiempo'),
             validarTexto(contexto, 300, 'El contexto'),
             validarTexto(detalle, 20000, 'El detalle'),
             validarTexto(reflexion, 2000, 'La reflexión'),

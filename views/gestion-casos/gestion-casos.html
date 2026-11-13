@@ -174,6 +174,16 @@
             <label>Subtítulo</label>
             <input type="text" id="c-subtitulo" placeholder="Opcional">
           </div>
+          <div class="form-group flex gap-12">
+            <div class="flex-1">
+              <label>Orden</label>
+              <input type="number" id="c-orden" value="0" min="0">
+            </div>
+            <div class="flex-1">
+              <label>Tiempo (minutos) <span class="text-danger">*</span></label>
+              <input type="number" id="c-tiempo-min" value="0" min="0">
+            </div>
+          </div>
           <div class="form-group">
             <label>Estado</label>
             <label class="status-toggle"><input type="checkbox" id="c-activo" checked><span class="toggle-track"></span><span id="c-activo-texto">Activo</span></label>
@@ -187,16 +197,6 @@
           <div class="form-group-grow">
             <label>Pregunta final <span class="text-danger">*</span></label>
             <textarea id="c-pregunta-final" placeholder="Pregunta abierta al finalizar el caso..."></textarea>
-          </div>
-          <div class="form-group flex gap-12">
-            <div class="flex-1">
-              <label>Orden</label>
-              <input type="number" id="c-orden" value="0" min="0">
-            </div>
-            <div class="flex-1">
-              <label>Tiempo estimado (minutos) <span class="text-danger">*</span></label>
-              <input type="number" id="c-tiempo-min" value="0" min="0">
-            </div>
           </div>
         </div>
         <div class="form-col">

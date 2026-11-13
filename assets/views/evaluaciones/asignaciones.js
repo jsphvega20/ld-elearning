@@ -9,6 +9,8 @@ setNombreUsuario();
 
 function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
+const CHEVRON_SVG = '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>';
+
 function calcularPorcentaje(b) {
   const total = (b.total_casos || 0) + (b.total_preguntas || 0);
   if (total === 0) return 0;
@@ -52,23 +54,33 @@ async function cargar() {
     }
 
     proyectos.forEach(({ proyecto, bloques }) => {
-      const seccion = document.createElement('div');
-      seccion.className = 'proyecto-seccion';
-      seccion.innerHTML = `<h2 class="proyecto-titulo" title="${esc(proyecto.nombre)}">${esc(proyecto.nombre)}</h2>`;
-      seccion.querySelector('.proyecto-titulo').addEventListener('click', (e) => {
-        e.currentTarget.classList.toggle('expandido');
+      const sinBloques = !bloques.length;
+      const cuadro = document.createElement('div');
+      cuadro.className = 'card parametro-cuadro';
+      cuadro.innerHTML = `
+        <div class="parametro-cuadro-titulo${sinBloques ? ' colapsado' : ''}">
+          <h3 class="wizard-paso-titulo proyecto-cuadro-titulo-texto" title="${esc(proyecto.nombre)}">${esc(proyecto.nombre)}</h3>
+          ${CHEVRON_SVG}
+        </div>
+        <div class="parametro-cuadro-body-libre${sinBloques ? ' hidden' : ''}"></div>`;
+
+      const titulo = cuadro.querySelector('.parametro-cuadro-titulo');
+      const body = cuadro.querySelector('.parametro-cuadro-body-libre');
+      titulo.addEventListener('click', () => {
+        titulo.classList.toggle('colapsado');
+        body.classList.toggle('hidden');
       });
 
-      if (!bloques.length) {
-        seccion.innerHTML += '<div class="card" style="text-align:center;color:var(--fg-muted);padding:40px">Por el momento no hay bloques disponibles.</div>';
+      if (sinBloques) {
+        body.innerHTML = '<div style="text-align:center;color:var(--fg-muted);padding:40px">Por el momento no hay bloques disponibles.</div>';
       } else {
         const grid = document.createElement('div');
         grid.className = 'bloques-grid';
         bloques.forEach(b => grid.appendChild(crearTarjetaBloque(b)));
-        seccion.appendChild(grid);
+        body.appendChild(grid);
       }
 
-      contenedor.appendChild(seccion);
+      contenedor.appendChild(cuadro);
     });
   } catch (e) {
     contenedor.innerHTML = `<div class="card" style="text-align:center;color:var(--danger);padding:40px">${esc(e.message)}</div>`;

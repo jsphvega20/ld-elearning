@@ -12,6 +12,14 @@ let misAcciones = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
 function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
 
+// Abre el modal con más aire del que necesita su contenido: se mide el alto
+// natural ya visible y se fija como mínimo ese alto * factor.
+function abrirModalConAltoExtra(modal, factor) {
+  modal.style.minHeight = '';
+  const alturaNatural = modal.getBoundingClientRect().height;
+  modal.style.minHeight = `${Math.round(alturaNatural * factor)}px`;
+}
+
 let casos = [], bloques = [], proyectos = [], bloquesCargados = false;
 let bloquePorIdActual = {};
 let casoSeleccionadoId = null;
@@ -156,6 +164,7 @@ document.getElementById('btn-nuevo-caso').addEventListener('click', async () => 
   document.getElementById('modal-caso-titulo').textContent = 'Nuevo caso';
   poblarBloquesModal(proy.id);
   document.getElementById('modal-caso').classList.remove('hidden');
+  abrirModalConAltoExtra(document.querySelector('#modal-caso .modal'), 1.3);
   setTimeout(() => document.getElementById('c-titulo').focus(), 50);
 });
 document.getElementById('btn-cerrar-caso').addEventListener('click', () => document.getElementById('modal-caso').classList.add('hidden'));
@@ -182,7 +191,7 @@ document.getElementById('form-caso').addEventListener('submit', async e => {
     showToast('El título es requerido.', 'warn'); return;
   }
   if (!document.getElementById('c-tiempo-min').value.trim()) {
-    showToast('El tiempo estimado es obligatorio.', 'warn'); return;
+    showToast('El tiempo es obligatorio.', 'warn'); return;
   }
   const contenidoEditor = document.getElementById('c-contenido-editor');
   if (contenidoEditor.editor.getDocument().isEmpty()) {
@@ -238,6 +247,7 @@ async function editarCaso(id) {
     document.getElementById('c-activo-texto').textContent = c.activo ? 'Activo' : 'Inactivo';
     document.getElementById('modal-caso-titulo').textContent = 'Editar caso';
     document.getElementById('modal-caso').classList.remove('hidden');
+    abrirModalConAltoExtra(document.querySelector('#modal-caso .modal'), 1.3);
     setTimeout(() => document.getElementById('c-titulo').focus(), 50);
   } catch (err) { showToast(err.message, 'error'); }
 }
