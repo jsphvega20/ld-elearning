@@ -280,21 +280,27 @@ export async function handleCasos(request, env, session) {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         if (!await tieneAccion(env, session.rolId, ACCION_ID.CASOS_CREAR, ACCION_ID.CASOS_CARGA_MASIVA)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
-        const { bloque_id, titulo, subtitulo = '', contexto = '', detalle = '', tiempo = 0, reflexion = '', orden = 0, activo = 1 } = body;
+        const { bloque_id, titulo, subtitulo = '', contexto = '', detalle, tiempo, reflexion, orden = 0, activo = 1 } = body;
+        if (!bloque_id) return err('El bloque es requerido');
         if (esVacio(titulo)) return err('El título es requerido');
+        if (esVacio(tiempo)) return err('El tiempo estimado es obligatorio');
+        if (esVacio(detalle)) return err('El detalle es obligatorio');
+        if (esVacio(reflexion)) return err('La pregunta final es obligatoria');
         const errorValidacion = [
             validarTexto(titulo, 150, 'El título'),
             validarTexto(subtitulo, 200, 'El subtítulo'),
-            validarTexto(contexto, 2000, 'El contexto'),
+            validarEntero(orden, 'El orden'),
+            validarOrdenNoNegativo(orden, 'El orden'),
+            validarEntero(tiempo, 'El tiempo estimado'),
+            validarOrdenNoNegativo(tiempo, 'El tiempo estimado'),
+            validarTexto(contexto, 300, 'El contexto'),
             validarTexto(detalle, 20000, 'El detalle'),
             validarTexto(reflexion, 2000, 'La reflexión'),
-            validarEntero(orden, 'El orden'),
-            validarEntero(tiempo, 'El tiempo estimado'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
         const login = session.login || '';
         const result = await insertar(env.DB, 'bloque_caso', {
-            bloque_id: bloque_id ? Number(bloque_id) : null, titulo, subtitulo, contexto, detalle,
+            bloque_id: Number(bloque_id), titulo, subtitulo, contexto, detalle,
             tiempo, reflexion, orden, activo: activo ? 1 : 0,
             creado_en: expresion(AHORA_CR), creado_por: login,
             actualizado_por: login, actualizado_en: expresion(AHORA_CR),
@@ -318,18 +324,22 @@ export async function handleCasosMasivo(request, env, session) {
     const statements = [];
     for (let i = 0; i < filas.length; i++) {
         const n = i + 2;
-        const { bloque_id, titulo, subtitulo = '', contexto = '', detalle = '', tiempo = 0, reflexion = '', orden = 0, activo = 1 } = filas[i] ?? {};
+        const { bloque_id, titulo, subtitulo = '', contexto = '', detalle, tiempo, reflexion, orden = 0, activo = 1 } = filas[i] ?? {};
         if (!bloque_id) return err(`Fila ${n}: el bloque_id debe ser un número entero positivo`);
         if (esVacio(titulo)) return err(`Fila ${n}: el título es requerido`);
+        if (esVacio(tiempo)) return err(`Fila ${n}: el tiempo estimado es obligatorio`);
         if (esVacio(detalle)) return err(`Fila ${n}: el detalle es obligatorio`);
+        if (esVacio(reflexion)) return err(`Fila ${n}: la pregunta final es obligatoria`);
         const errorValidacion = [
             validarTexto(titulo, 150, 'el título'),
             validarTexto(subtitulo, 200, 'el subtítulo'),
-            validarTexto(contexto, 2000, 'el contexto'),
+            validarEntero(orden, 'el orden'),
+            validarOrdenNoNegativo(orden, 'el orden'),
+            validarEntero(tiempo, 'el tiempo estimado'),
+            validarOrdenNoNegativo(tiempo, 'el tiempo estimado'),
+            validarTexto(contexto, 300, 'el contexto'),
             validarTexto(detalle, 20000, 'el detalle'),
             validarTexto(reflexion, 2000, 'la reflexión'),
-            validarEntero(orden, 'el orden'),
-            validarEntero(tiempo, 'el tiempo estimado'),
         ].find(Boolean);
         if (errorValidacion) return err(`Fila ${n}: ${errorValidacion}`);
         const bloqueExiste = await new ConsultaSQL(env.DB, 'bloque').columnas('id').condicion('id = ?', Number(bloque_id)).obtenerUno();
@@ -353,15 +363,21 @@ export async function handleCaso(request, env, session, id) {
         if (!await tieneAccion(env, session.rolId, ACCION_ID.CASOS_EDITAR)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
         const { bloque_id, titulo, subtitulo, contexto, detalle, tiempo, reflexion, orden, activo } = body;
+        if (bloque_id !== undefined && !bloque_id) return err('El bloque es requerido');
         if (titulo !== undefined && esVacio(titulo)) return err('El título es requerido');
+        if (tiempo !== undefined && esVacio(tiempo)) return err('El tiempo estimado es obligatorio');
+        if (detalle !== undefined && esVacio(detalle)) return err('El detalle es obligatorio');
+        if (reflexion !== undefined && esVacio(reflexion)) return err('La pregunta final es obligatoria');
         const errorValidacion = [
             validarTexto(titulo, 150, 'El título'),
             validarTexto(subtitulo, 200, 'El subtítulo'),
-            validarTexto(contexto, 2000, 'El contexto'),
+            validarEntero(orden, 'El orden'),
+            validarOrdenNoNegativo(orden, 'El orden'),
+            validarEntero(tiempo, 'El tiempo estimado'),
+            validarOrdenNoNegativo(tiempo, 'El tiempo estimado'),
+            validarTexto(contexto, 300, 'El contexto'),
             validarTexto(detalle, 20000, 'El detalle'),
             validarTexto(reflexion, 2000, 'La reflexión'),
-            validarEntero(orden, 'El orden'),
-            validarEntero(tiempo, 'El tiempo estimado'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
         const datos = {};

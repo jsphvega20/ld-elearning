@@ -175,9 +175,21 @@ document.getElementById('btn-eliminar-caso').addEventListener('click', () => {
 document.getElementById('form-caso').addEventListener('submit', async e => {
   e.preventDefault();
   const id = document.getElementById('caso-id').value;
+  if (!document.getElementById('c-bloque').value) {
+    showToast('El bloque es requerido.', 'warn'); return;
+  }
+  if (!document.getElementById('c-titulo').value.trim()) {
+    showToast('El título es requerido.', 'warn'); return;
+  }
+  if (!document.getElementById('c-tiempo-min').value.trim()) {
+    showToast('El tiempo estimado es obligatorio.', 'warn'); return;
+  }
   const contenidoEditor = document.getElementById('c-contenido-editor');
   if (contenidoEditor.editor.getDocument().isEmpty()) {
     showToast('El contenido es obligatorio.', 'warn'); return;
+  }
+  if (!document.getElementById('c-pregunta-final').value.trim()) {
+    showToast('La pregunta final es obligatoria.', 'warn'); return;
   }
   const payload = {
     bloque_id: Number(document.getElementById('c-bloque').value) || undefined,

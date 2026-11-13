@@ -124,7 +124,7 @@ async function cargarProyectos() {
 function actualizarFiltroBloque(proyectoId) {
   const selF = document.getElementById('filtro-bloque');
   const del = proyectoId
-    ? bloques.filter(b => String(b.proyecto_id) === String(proyectoId))
+    ? bloques.filter(b => b.activo && String(b.proyecto_id) === String(proyectoId))
     : [];
   selF.innerHTML = '<option value="">Todos</option>';
   del.forEach(b => { selF.innerHTML += `<option value="${b.id}">${esc(b.titulo)}</option>`; });
@@ -243,7 +243,7 @@ document.getElementById('btn-nueva-pregunta').addEventListener('click', async ()
   respuestaCorrectaIdx = null;
   renderOpciones();
   poblarBloquesModal(proy.id);
-  document.getElementById('modal-pregunta-titulo').textContent = `Nueva pregunta - ${proy.nombre}`;
+  document.getElementById('modal-pregunta-titulo').textContent = 'Nueva pregunta';
   document.getElementById('modal-pregunta').classList.remove('hidden');
   setTimeout(() => document.getElementById('p-texto').focus(), 50);
 });
@@ -263,7 +263,13 @@ document.getElementById('btn-eliminar-pregunta').addEventListener('click', () =>
 
 document.getElementById('form-pregunta').addEventListener('submit', async e => {
   e.preventDefault();
+  if (!document.getElementById('p-bloque').value) {
+    showToast('El bloque es requerido.', 'warn'); return;
+  }
   const tipo = document.getElementById('p-tipo').value;
+  if (!document.getElementById('p-texto').value.trim()) {
+    showToast('La pregunta es requerida.', 'warn'); return;
+  }
   let opciones, respuesta;
   if (tipo === 'verdadero_falso') {
     opciones = ['verdadero', 'falso'];

@@ -136,7 +136,8 @@ h1,h2,h3,h4 { font-family: 'Poppins', sans-serif; }
 .topbar-back { display: none; align-items: center; gap: 8px; cursor: pointer; background: none; border: none; color: var(--fg-muted); font-size: .85rem; padding: 6px 10px; border-radius: 6px; transition: background .15s, color .15s; }
 .topbar-back:hover { background: var(--surface-hover); color: var(--fg); }
 .proyecto-seccion { margin-bottom: 32px; }
-.proyecto-titulo { font-size: 1.1rem; font-weight: 700; margin-bottom: 16px; color: var(--fg); }
+.proyecto-titulo { font-size: 1.1rem; font-weight: 700; margin-bottom: 16px; color: var(--fg); cursor: pointer; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.proyecto-titulo.expandido { white-space: normal; overflow-wrap: break-word; }
 .bloques-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 @media (max-width: 1100px) { .bloques-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 600px) { .bloques-grid { grid-template-columns: 1fr; } }
@@ -146,7 +147,6 @@ h1,h2,h3,h4 { font-family: 'Poppins', sans-serif; }
 .bloque-titulo { cursor: pointer; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .bloque-titulo.expandido { -webkit-line-clamp: unset; overflow: visible; }
 .bloque-card p { font-size: .82rem; color: var(--fg-muted); margin-bottom: 14px; min-height: 36px; overflow-wrap: break-word; }
-.bloque-sin-evaluaciones { font-size: .82rem; font-style: italic; color: var(--fg-muted); margin: auto 0 0; }
 .progreso-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-top: auto; margin-bottom: 10px; }
 .progreso-fill { height: 100%; background: var(--primary); border-radius: 3px; transition: width .3s; }
 .bloque-stats { display: flex; gap: 12px; font-size: .78rem; color: var(--fg-muted); }
@@ -166,6 +166,10 @@ h1,h2,h3,h4 { font-family: 'Poppins', sans-serif; }
 .caso-header h4 { margin-bottom: 0; }
 .caso-tiempo { font-size: .78rem; color: var(--fg-muted); display: flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0; }
 .caso-contenido { font-size: .875rem; line-height: 1.65; color: var(--fg); white-space: pre-wrap; margin-bottom: 16px; }
+.caso-contenido ul, .caso-contenido ol { padding-left: 1.5em; margin-bottom: 8px; }
+.caso-contenido ul { list-style-type: disc; }
+.caso-contenido ol { list-style-type: decimal; }
+.caso-contenido li { margin-bottom: 4px; }
 .caso-pregunta { background: var(--surface-hover, rgba(0,0,0,.04)); border-left: 3px solid var(--primary); border-radius: 0 6px 6px 0; padding: 14px 16px; margin-bottom: 14px; }
 .caso-pregunta p { font-size: .875rem; font-weight: 500; margin-bottom: 10px; }
 .caso-pregunta textarea { width: 100%; resize: vertical; min-height: 80px; }
@@ -287,6 +291,7 @@ input, select, textarea {
   font-size: .875rem; font-family: inherit; color: var(--fg);
   background: var(--surface); transition: border-color .15s;
 }
+textarea { resize: vertical; }
 input:focus, select:focus, textarea:focus {
   outline: none; border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(0,111,149,.12);
@@ -308,7 +313,6 @@ trix-toolbar [data-trix-action="link"],
 trix-toolbar [data-trix-attribute="heading1"],
 trix-toolbar [data-trix-attribute="quote"],
 trix-toolbar [data-trix-attribute="code"],
-trix-toolbar [data-trix-attribute="number"],
 trix-toolbar [data-trix-action="decreaseNestingLevel"],
 trix-toolbar [data-trix-action="increaseNestingLevel"] { display: none !important; }
 trix-editor {
@@ -319,6 +323,10 @@ trix-editor {
   resize: vertical; overflow: auto;
 }
 trix-editor:empty:not(:focus)::before { content: attr(placeholder); color: var(--fg-muted); }
+trix-editor ul, trix-editor ol { padding-left: 1.5em; margin-bottom: 8px; }
+trix-editor ul { list-style-type: disc; }
+trix-editor ol { list-style-type: decimal; }
+trix-editor li { margin-bottom: 4px; }
 
 /* Modal */
 .modal-overlay {
@@ -548,6 +556,11 @@ input[type=checkbox]:checked + .toggle-track::after { left: 21px; }
 .modal-w-560 { max-width: 660px; }
 .modal-w-580 { max-width: 660px; }
 .modal-w-900 { max-width: 990px; width: 95vw; }
+.modal-w-820 { max-width: 924px; width: 95vw; }
+.form-cols-2 { display: flex; gap: 24px; }
+.form-col { flex: 1; min-width: 0; }
+.form-hint { display: block; font-size: .72rem; color: var(--fg-muted); margin-top: 4px; }
+@media (max-width: 700px) { .form-cols-2 { flex-direction: column; gap: 0; } }
 
 /* Tabla de referencia de campos (modales de carga masiva) */
 .tabla-referencia { width: 100%; font-size: .8rem; border-collapse: collapse; margin-bottom: 14px; }

@@ -49,10 +49,6 @@
           <option value="">Todos</option>
         </select>
       </div>
-      <div class="filter-group flex-1">
-        <label>Buscar</label>
-        <input type="search" id="busqueda-preguntas" placeholder="Buscar por texto...">
-      </div>
       <div class="filter-group">
         <label>Tipo</label>
         <select class="filter" id="filtro-tipo">
@@ -61,6 +57,10 @@
           <option value="verdadero_falso">Verdadero / Falso</option>
           <option value="estrella">Calificación (estrellas)</option>
         </select>
+      </div>
+      <div class="filter-group flex-1">
+        <label>Buscar</label>
+        <input type="search" id="busqueda-preguntas" placeholder="Buscar por texto...">
       </div>
     </div>
     <div class="toolbar-acciones">
@@ -153,6 +153,7 @@
       <div class="form-group">
         <label>Bloque <span class="text-danger">*</span></label>
         <select id="p-bloque" required><option value="">Seleccione...</option></select>
+        <small class="form-hint">Bloque al que pertenece esta pregunta.</small>
       </div>
       <div class="form-group">
         <label>Tipo <span class="text-danger">*</span></label>
@@ -161,41 +162,52 @@
           <option value="verdadero_falso">Verdadero / Falso</option>
           <option value="estrella">Calificación (1 a 5 estrellas)</option>
         </select>
+        <small class="form-hint">Define cómo responderá el estudiante.</small>
       </div>
       <div class="form-group">
         <label>Pregunta <span class="text-danger">*</span></label>
         <textarea id="p-texto" rows="3" required></textarea>
+        <small class="form-hint">Texto de la pregunta que verá el estudiante.</small>
       </div>
       <div id="seccion-opciones" class="form-group">
         <label>Opciones <span class="text-danger">*</span></label>
         <div class="opciones-list" id="opciones-list"></div>
         <button type="button" class="btn-add-opcion" id="btn-add-opcion">+ Agregar opción</button>
+        <small class="form-hint">Mínimo 2 y máximo 4 opciones.</small>
       </div>
       <div id="seccion-respuesta-vf" class="form-group">
         <label>Respuesta correcta <span class="text-danger">*</span></label>
         <label class="status-toggle"><input type="checkbox" id="p-respuesta-vf" checked><span class="toggle-track"></span><span id="p-respuesta-vf-texto">Verdadero</span></label>
+        <small class="form-hint">Selecciona cuál de las dos opciones es la correcta.</small>
       </div>
       <div id="seccion-estrella" class="form-group flex gap-12">
         <div class="flex-1">
           <label>Etiqueta para 1 estrella <span class="text-danger">*</span></label>
           <input type="text" id="p-etiqueta-min" placeholder="Ej. Muy insatisfecho">
+          <small class="form-hint">Texto que se muestra junto a la calificación más baja.</small>
         </div>
         <div class="flex-1">
           <label>Etiqueta para 5 estrellas <span class="text-danger">*</span></label>
           <input type="text" id="p-etiqueta-max" placeholder="Ej. Muy satisfecho">
+          <small class="form-hint">Texto que se muestra junto a la calificación más alta.</small>
         </div>
       </div>
       <div id="seccion-explicacion" class="form-group">
         <label>Explicación de la respuesta</label>
         <textarea id="p-explicacion" rows="2" placeholder="¿Por qué esta es la respuesta correcta?"></textarea>
+        <small class="form-hint">Opcional. Se muestra al estudiante después de responder.</small>
       </div>
-      <div class="form-group">
-        <label>Orden</label>
-        <input type="number" id="p-orden" value="0" min="0" class="max-w-160">
-      </div>
-      <div class="form-group">
-        <label>Estado</label>
-        <label class="status-toggle"><input type="checkbox" id="p-activo" checked><span class="toggle-track"></span><span id="p-activo-texto">Activo</span></label>
+      <div class="form-group flex gap-12">
+        <div class="flex-1">
+          <label>Orden</label>
+          <input type="number" id="p-orden" value="0" min="0">
+          <small class="form-hint">Posición de la pregunta dentro del bloque.</small>
+        </div>
+        <div class="flex-1">
+          <label>Estado</label>
+          <label class="status-toggle"><input type="checkbox" id="p-activo" checked><span class="toggle-track"></span><span id="p-activo-texto">Activo</span></label>
+          <small class="form-hint">Si está inactiva, no se muestra a los estudiantes.</small>
+        </div>
       </div>
     </form>
   </div>

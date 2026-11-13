@@ -147,7 +147,7 @@ function render(d) {
   }
 
   if (d.casos.length === 0 && d.preguntas.length === 0) {
-    contenedor.innerHTML = '<div class="card" style="text-align:center;color:var(--fg-muted);padding:40px">Este bloque no tiene casos ni preguntas.</div>';
+    contenedor.innerHTML = '<div class="card" style="text-align:center;color:var(--fg-muted);padding:40px">No existen evaluaciones asignadas.</div>';
   }
 
   const btnAceptar = document.getElementById('btn-aceptar-evaluacion');
