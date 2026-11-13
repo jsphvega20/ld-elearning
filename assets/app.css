@@ -117,7 +117,7 @@ h1,h2,h3,h4 { font-family: 'Poppins', sans-serif; }
 }
 .topbar h1 { font-size: 1rem; font-weight: 700; flex: 1; }
 .topbar-title { font-size: .95rem; font-weight: 600; flex: 1; color: var(--fg); }
-.content { flex: 1; min-width: 0; padding: 24px; }
+.content { flex: 1; min-width: 0; padding: 24px; max-width: 1600px; width: 100%; margin: 0 auto; }
 
 @keyframes spin { to { transform: rotate(360deg); } }
 

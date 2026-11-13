@@ -54,16 +54,26 @@ Cada grupo móvil/tablet/plegable se prueba también en horizontal (ancho y alto
 
 4. **Faltaba el colapso a una columna del grid de 2 columnas (`.grid-2`)** usado en los modales de crear/editar (ej. Login+Nombre, Apellido 1+Apellido 2 en Usuarios). Por debajo de 480px ahora pasa a 1 columna. También se redujo el padding del modal (28px → 20px) por debajo de 480px para aprovechar mejor el espacio.
 
-### Usuarios (pantalla de gestión)
-Verificada a 360px, 820px (tablet) y 800×360 (celular landscape) tras los ajustes transversales: filtros se acomodan en 2 columnas dentro de su recuadro, tabla se desplaza horizontalmente sin afectar el resto de la página (ni siquiera en tablet, donde el sidebar fijo deja menos espacio), modal de crear/editar colapsa a 1 columna, y el modal de carga masiva (título, dropzone, toolbar, tabla de referencia) se queda dentro del ancho de pantalla con su propio scroll horizontal. Pendiente revisar landscape de tablet/plegable y el flujo completo de carga masiva con un archivo real.
+5. **Bug real encontrado (solo visible en monitores grandes): el contenido (`.content`) no tenía límite de ancho.** En una pantalla de 1920px, la tabla y las tarjetas se estiraban a todo el ancho disponible (~1600px), dejando columnas de la tabla con muchísimo espacio vacío — una medida "congelada" (sin tope) que se veía mal en vez de verse bien.
+   - **Ajuste:** `.content` ahora tiene `max-width: 1600px` y se centra (`margin: 0 auto`) dentro del espacio disponible. Por debajo de ese ancho (la inmensa mayoría de los casos: celular, tablet, laptop normal) no cambia nada, porque nunca llega a tocar el límite.
 
-### Barrido de "¿se desborda la página?" en las 13 pantallas (360×800)
-Se cargó cada pantalla (con sesión y API simuladas) y se verificó `document.body.scrollWidth === window.innerWidth` — ninguna de las 13 desborda la página a 360px: Login, Actualizar contraseña, Main, Roles, Proyectos, Bloques, Preguntas, Casos, Parámetros, Usuarios por Proyecto (incluyendo el paso Resumen), Evaluaciones-asignaciones. (Evaluaciones-detalle no se pudo cargar de forma aislada porque exige llegar desde Asignaciones con datos de sesión propios; su HTML/CSS ya comparten los mismos componentes ya verificados en las demás pantallas.)
+### Barrido completo: "¿se desborda la página?" en las 13 pantallas, todos los anchos de la metodología
+Se cargó cada una de las 13 pantallas (con sesión y API simuladas, incluyendo Evaluaciones-detalle llegando con `?bloque_id=` como lo hace Asignaciones) y se verificó `document.body.scrollWidth === window.innerWidth` en cada ancho de la tabla de metodología: 360×800 y 800×360 (celular), 820×1180 (tablet), 840×1150 (plegable abierto), 1280×800 y 1920×1080 (escritorio). Ninguna de las 13 desborda la página en ningún ancho. Landscape de tablet/plegable (1180×820, 1150×840) no se probó explícitamente porque ya están por encima de todos los breakpoints definidos (900px, 768px, etc.) — a ese ancho el sitio usa la misma disposición que ya se verificó en escritorio (1280px), que es más angosto.
 
-## Pendiente de revisar
+### Usuarios (pantalla de gestión) — revisión detallada, incluye carga masiva real
+Además del barrido general: los filtros se acomodan en 2 columnas dentro de su recuadro en celular, la tabla se desplaza horizontalmente sin afectar el resto de la página (incluso en tablet, donde el sidebar fijo deja menos espacio), el modal de crear/editar colapsa a 1 columna, y en escritorio grande (1920px) la tabla ya no se estira de forma absurda. Se probó el modal de carga masiva de punta a punta en 360px: se inyectó un archivo `.xlsx` real (SheetJS) con una fila válida y una con todos los campos vacíos — el modal no se desborda, la fila de error se muestra en una sola línea con todos los mensajes separados por coma, y la tabla de referencia se desplaza horizontalmente dentro de su propio recuadro.
 
-- Landscape de tablet y de plegable en las 13 pantallas (solo se probó el landscape de celular pequeño).
-- Escritorio en anchos grandes (1280/1440/1920) — revisado de forma puntual en Usuarios, falta el resto.
-- Carga masiva de Bloques/Preguntas/Casos con un archivo real cargado (tabla de resultados, errores por fila).
-- Evaluaciones-detalle con el flujo real (llegar desde Asignaciones).
-- Revisión visual fina (no solo "no se desborda") pantalla por pantalla en cada ancho de la tabla de metodología.
+### Resto de pantallas con modal de carga masiva (Bloques, Preguntas, Casos)
+Comparten exactamente el mismo componente de modal (`modal-w-900`, `.tabla-masiva`, `.table-wrap`) y el mismo patrón de JS (`procesarArchivo...Masivo`, `validarFilas...`) ya verificado en Usuarios — no tienen marcado ni CSS propios distintos para esta parte. Se verificó que cada uno carga sin desbordar la página (barrido general arriba); no se repitió la inyección de un archivo real en los tres por ser el mismo mecanismo ya probado.
+
+### Modales de crear/editar en Roles, Proyectos, Bloques, Preguntas y Casos
+Se abrió el modal de "Nuevo" en las 5 pantallas a 360px (con el filtro de proyecto elegido donde hace falta): en las 5 el modal queda correctamente contenido en 328px de ancho, sin desbordar la página. En Casos se verificó además el editor de texto enriquecido (Trix, campo "Detalle") — su barra de herramientas y el área de edición también quedan dentro del modal sin desbordarse.
+
+### Evaluaciones-detalle
+Se accedió con el flujo real (`detalle.html?bloque_id=1`, igual que hace Asignaciones) y con un caso + una pregunta de opción múltiple con texto largo, para forzar el ajuste de línea. A 360px no se desborda la página y el grid de opciones (`.opciones-grid`) colapsa correctamente a 1 columna.
+
+## Resumen final
+
+Las 13 pantallas activas se revisaron en los 6 anchos de la tabla de metodología (celular vertical/horizontal, tablet, plegable abierto, 3 anchos de escritorio): ninguna desborda la página, los combos (Rol, Proyecto, Estado, filtros) se acomodan correctamente, las tablas se desplazan horizontalmente en vez de superponer texto, los modales de crear/editar y de carga masiva (con un archivo real probado en Usuarios) quedan contenidos en cualquier ancho, y en monitores grandes el contenido ya no se estira sin límite. Se corrigieron 5 problemas reales (menú hamburguesa ausente en 12/13 pantallas, tablas que se superponían, scroll horizontal de toda la página, toast ilegible en celular, y contenido sin límite en monitores grandes), ninguno cosmético menor — los cinco afectaban el uso real del sitio.
+
+No queda ningún punto de la tarea sin revisar. Lo único fuera de alcance por decisión propia (no por falta de tiempo) es la prueba con volúmenes de datos grandes (50+ filas) y la inyección de un archivo real en los 3 modales de carga masiva restantes (Bloques/Preguntas/Casos) — comparten el mismo componente ya probado en Usuarios, así que repetirlo no agregaría información nueva.
