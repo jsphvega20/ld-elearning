@@ -320,8 +320,18 @@ dropZonaCasos.addEventListener('dragleave', () => { dropZonaCasos.style.borderCo
 dropZonaCasos.addEventListener('drop', e => { e.preventDefault(); dropZonaCasos.style.borderColor = ''; dropZonaCasos.style.background = ''; procesarArchivoCasosMasivo(e.dataTransfer.files[0]); });
 document.getElementById('archivo-casos-masivo').addEventListener('change', e => procesarArchivoCasosMasivo(e.target.files[0]));
 
+const EXTENSIONES_MASIVA_VALIDAS = ['.xlsx', '.xls', '.csv'];
+function tieneExtensionValida(archivo) {
+  const nombre = archivo.name.toLowerCase();
+  return EXTENSIONES_MASIVA_VALIDAS.some(ext => nombre.endsWith(ext));
+}
+
 async function procesarArchivoCasosMasivo(archivo) {
   if (!archivo) return;
+  if (!tieneExtensionValida(archivo)) {
+    showToast('No se puede leer el archivo: debe ser .xls, .xlsx o .csv', 'error');
+    return;
+  }
   try {
     await cargarXLSX_casos();
     const buffer = await archivo.arrayBuffer();

@@ -278,7 +278,17 @@ document.getElementById('input-file-contenido').addEventListener('change', e => 
   if (e.target.files[0]) procesarArchivoContenidoMasivo(e.target.files[0]);
 });
 
+const EXTENSIONES_MASIVA_VALIDAS = ['.xlsx', '.xls', '.csv'];
+function tieneExtensionValida(archivo) {
+  const nombre = archivo.name.toLowerCase();
+  return EXTENSIONES_MASIVA_VALIDAS.some(ext => nombre.endsWith(ext));
+}
+
 async function procesarArchivoContenidoMasivo(archivo) {
+  if (!tieneExtensionValida(archivo)) {
+    showToast('No se puede leer el archivo: debe ser .xls, .xlsx o .csv', 'error');
+    return;
+  }
   archivoMasivoContenido = archivo;
   document.getElementById('nombre-archivo-masiva-contenido').textContent = archivo.name;
   try {

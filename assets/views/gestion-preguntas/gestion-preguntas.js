@@ -509,8 +509,18 @@ dropZonaPreg.addEventListener('dragleave', () => { dropZonaPreg.style.borderColo
 dropZonaPreg.addEventListener('drop', e => { e.preventDefault(); dropZonaPreg.style.borderColor = ''; dropZonaPreg.style.background = ''; procesarArchivoPregMasivo(e.dataTransfer.files[0]); });
 document.getElementById('archivo-preguntas-masivo').addEventListener('change', e => procesarArchivoPregMasivo(e.target.files[0]));
 
+const EXTENSIONES_MASIVA_VALIDAS = ['.xlsx', '.xls', '.csv'];
+function tieneExtensionValida(archivo) {
+  const nombre = archivo.name.toLowerCase();
+  return EXTENSIONES_MASIVA_VALIDAS.some(ext => nombre.endsWith(ext));
+}
+
 async function procesarArchivoPregMasivo(archivo) {
   if (!archivo) return;
+  if (!tieneExtensionValida(archivo)) {
+    showToast('No se puede leer el archivo: debe ser .xls, .xlsx o .csv', 'error');
+    return;
+  }
   try {
     await cargarXLSX_preg();
     const buffer = await archivo.arrayBuffer();
