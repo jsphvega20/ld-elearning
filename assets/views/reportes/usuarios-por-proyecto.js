@@ -21,7 +21,8 @@ const wizard = initWizard({
   btnGenerar: document.getElementById('btn-generar-reporte'),
   labelPaso: document.getElementById('wizard-paso-label'),
   onCambiarPaso: (i) => {
-    document.getElementById('seccion-resultado').classList.add('hidden');
+    const esResultado = i === pasos.length;
+    document.getElementById('seccion-resultado').classList.toggle('hidden', !esResultado);
     if (i === pasos.length - 1) renderResumen();
   },
   onGenerar: generarReporte,
@@ -80,20 +81,16 @@ async function generarReporte() {
     const d = await apiCall('GET', `/api/reportes/usuarios-por-proyecto${qs}`);
     resultado = d.usuarios ?? [];
     paginaActual = 1;
-    pasos[wizard.actual()].classList.add('hidden');
-    document.getElementById('seccion-resultado').classList.remove('hidden');
     renderTablaResultado();
-    // Ya se generó el reporte: oculta "Generar" y deja "Siguiente" visible pero
-    // bloqueado, para que no se pueda volver a generar desde el mismo paso.
-    document.getElementById('btn-generar-reporte').classList.add('hidden');
-    const btnSiguiente = document.getElementById('btn-paso-siguiente');
-    btnSiguiente.classList.remove('hidden');
-    btnSiguiente.disabled = true;
+    // Avanza al paso virtual "resultado" (Max + 1): oculta los pasos reales y
+    // "Generar", deja "Siguiente" visible pero bloqueado, y permite que
+    // "Anterior" regrese correctamente al resumen (y no al primer paso).
+    wizard.avanzarAResultado();
   } catch (e) { showToast(e.message, 'error'); }
 }
 
 function filaResultado(r) {
-  return `<tr>
+  return `<tr data-proyecto-id="${r.proyecto_id ?? ''}" data-rol-id="${r.rol_id ?? ''}">
         <td style="color:var(--fg-muted);font-size:.85rem">${r.proyecto_id ?? '-'}</td>
         <td>${esc(r.proyecto_nombre ?? 'Sin proyecto')}</td>
         <td style="color:var(--fg-muted);font-size:.85rem">${r.rol_id ?? '-'}</td>
@@ -109,11 +106,39 @@ function filaResultado(r) {
       </tr>`;
 }
 
+// Fusiona verticalmente (rowspan) las celdas de una columna cuando filas
+// consecutivas comparten el mismo grupo, para no repetir el mismo valor.
+function fusionarColumnas(filas, colIndices, mismoGrupo) {
+  let inicio = 0;
+  while (inicio < filas.length) {
+    let fin = inicio + 1;
+    while (fin < filas.length && mismoGrupo(filas[inicio], filas[fin])) fin++;
+    const span = fin - inicio;
+    if (span > 1) {
+      colIndices.forEach(ci => {
+        const celdas = filas.slice(inicio, fin).map(tr => tr.children[ci]);
+        celdas[0].rowSpan = span;
+        celdas[0].style.verticalAlign = 'middle';
+        for (let k = 1; k < celdas.length; k++) celdas[k].remove();
+      });
+    }
+    inicio = fin;
+  }
+}
+
+function fusionarFilasResultado(tbody) {
+  const filas = Array.from(tbody.children).filter(tr => tr.dataset.proyectoId !== undefined);
+  if (!filas.length) return;
+  fusionarColumnas(filas, [0, 1], (a, b) => a.dataset.proyectoId === b.dataset.proyectoId);
+  fusionarColumnas(filas, [2, 3], (a, b) => a.dataset.proyectoId === b.dataset.proyectoId && a.dataset.rolId === b.dataset.rolId);
+}
+
 function renderTablaResultado() {
   const tbody = document.getElementById('tabla-resultado');
   let totalPaginas = 1;
   if (resultado.length) {
     ({ totalPaginas, paginaActual } = paginarPorAltura(tbody, resultado, filaResultado, paginaActual));
+    fusionarFilasResultado(tbody);
   } else {
     tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;color:var(--fg-muted)">No se encontraron registros</td></tr>`;
   }

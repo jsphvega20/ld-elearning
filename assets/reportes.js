@@ -6,25 +6,36 @@ function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&
 
 export function initWizard({ pasos, btnAnterior, btnSiguiente, btnGenerar, labelPaso, onCambiarPaso, onGenerar }) {
   let actual = 0;
+  const maxReal = pasos.length - 1;
+  // Paso virtual "Max + 1": el resultado ya generado. No tiene elemento en
+  // `pasos` ni se refleja en el contador ("Paso X de Y"), pero sí se contabiliza
+  // en `actual` para que "Anterior" regrese al resumen (paso Max) y no se salte
+  // directo al primer paso.
+  const virtual = pasos.length;
 
   function render() {
     pasos.forEach((el, i) => el.classList.toggle('hidden', i !== actual));
     const esPrimero = actual === 0;
-    const esUltimo = actual === pasos.length - 1;
-    labelPaso.textContent = `Paso ${actual + 1} de ${pasos.length}`;
+    const esUltimoReal = actual === maxReal;
+    const esVirtual = actual === virtual;
+    labelPaso.textContent = `Paso ${Math.min(actual + 1, pasos.length)} de ${pasos.length}`;
     btnAnterior.disabled = esPrimero;
-    btnSiguiente.classList.toggle('hidden', esUltimo);
-    btnSiguiente.disabled = esUltimo;
-    btnGenerar.classList.toggle('hidden', !esUltimo);
+    btnSiguiente.classList.toggle('hidden', esUltimoReal);
+    btnSiguiente.disabled = esUltimoReal || esVirtual;
+    btnGenerar.classList.toggle('hidden', !esUltimoReal);
     if (onCambiarPaso) onCambiarPaso(actual);
   }
 
   btnAnterior.addEventListener('click', () => { if (actual > 0) { actual--; render(); } });
-  btnSiguiente.addEventListener('click', () => { if (actual < pasos.length - 1) { actual++; render(); } });
+  btnSiguiente.addEventListener('click', () => { if (actual < maxReal) { actual++; render(); } });
   btnGenerar.addEventListener('click', () => { if (onGenerar) onGenerar(); });
 
   render();
-  return { irA(i) { actual = i; render(); }, actual: () => actual };
+  return {
+    irA(i) { actual = i; render(); },
+    actual: () => actual,
+    avanzarAResultado() { actual = virtual; render(); },
+  };
 }
 
 // contenedor debe tener dentro: [data-selector-busqueda], [data-selector-disponibles] (tbody),
