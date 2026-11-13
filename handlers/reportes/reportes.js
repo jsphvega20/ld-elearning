@@ -32,10 +32,9 @@ export async function handleUsuariosPorProyecto(request, env, session) {
             const placeholders = idsReales.map(() => '?').join(',');
             consulta.condicion(`u.proyecto_id IN (${placeholders})`, idsReales);
         }
-    } else {
-        // "Todos los Proyectos": mantiene el comportamiento previo (solo usuarios con un proyecto real asignado)
-        consulta.condicion('u.proyecto_id IS NOT NULL');
     }
+    // "Todos los Proyectos" (sin filtro): no se agrega condición, así que también
+    // incluye a los usuarios sin proyecto asignado (u.proyecto_id IS NULL).
 
     const rows = await consulta.obtenerTodos();
     return ok({ usuarios: rows });

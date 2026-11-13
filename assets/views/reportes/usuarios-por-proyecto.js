@@ -136,7 +136,7 @@ document.getElementById('btn-exportar-excel').addEventListener('click', () => {
     nombreArchivo: 'usuarios-por-proyecto.xlsx',
     encabezado: [
       'Usuarios por Proyecto',
-      `Generado por: ID ${session.id} - ${session.login}`,
+      `Generado por: ${session.login} - ${session.nombre} ${session.apellido}`,
       `Fecha de generación: ${new Date().toLocaleString('es-CR')}`,
     ],
   });
