@@ -337,7 +337,7 @@ export async function handleCasosMasivo(request, env, session) {
             validarOrdenNoNegativo(orden, 'el orden'),
             validarEntero(tiempo, 'el tiempo'),
             validarOrdenNoNegativo(tiempo, 'el tiempo'),
-            validarTexto(contexto, 300, 'el contexto'),
+            validarTexto(contexto, 2000, 'el contexto'),
             validarTexto(detalle, 20000, 'el detalle'),
             validarTexto(reflexion, 2000, 'la reflexión'),
         ].find(Boolean);
