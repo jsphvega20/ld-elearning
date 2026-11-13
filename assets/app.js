@@ -132,6 +132,19 @@ const TOAST_ICONS = {
     info: '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
 };
 
+const TOAST_BASE_BOTTOM = 24;
+const TOAST_GAP = 10;
+const toastsActivos = [];
+
+function reacomodarToasts() {
+    let offset = TOAST_BASE_BOTTOM;
+    for (let i = toastsActivos.length - 1; i >= 0; i--) {
+        const el = toastsActivos[i];
+        el.style.bottom = `${offset}px`;
+        offset += el.offsetHeight + TOAST_GAP;
+    }
+}
+
 export function showToast(msg, tipo = 'ok') {
     const t = document.createElement('div');
     t.className = `toast toast-${tipo}`;
@@ -143,8 +156,18 @@ export function showToast(msg, tipo = 'ok') {
     text.textContent = msg;
     t.append(icon, text);
     document.body.appendChild(t);
+    toastsActivos.push(t);
+    reacomodarToasts();
     setTimeout(() => t.classList.add('visible'), 10);
-    setTimeout(() => { t.classList.remove('visible'); setTimeout(() => t.remove(), 300); }, 3000);
+    setTimeout(() => {
+        t.classList.remove('visible');
+        setTimeout(() => {
+            t.remove();
+            const idx = toastsActivos.indexOf(t);
+            if (idx !== -1) toastsActivos.splice(idx, 1);
+            reacomodarToasts();
+        }, 300);
+    }, 3000);
 }
 
 export function renderPaginador(contenedor, totalPaginas, paginaActual, onCambiar) {
