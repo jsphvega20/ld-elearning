@@ -17,7 +17,9 @@ export async function handleUsuariosPorProyecto(request, env, session) {
         )
         .unir('LEFT', 'proyecto p', 'p.id = u.proyecto_id')
         .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
-        .ordenarPor('p.nombre, r.nombre, u.nombre');
+        .ordenarPor('p.nombre, r.nombre, u.nombre')
+        // El rol 1 (Admin) nunca debe aparecer en este reporte, ni en pantalla ni en el Excel.
+        .condicion('(u.rol_id IS NULL OR u.rol_id != 1)');
 
     if (proyectoIdsParam) {
         const todosIds = proyectoIdsParam.split(',').map(Number).filter(Number.isFinite);

@@ -83,6 +83,12 @@ async function generarReporte() {
     pasos[wizard.actual()].classList.add('hidden');
     document.getElementById('seccion-resultado').classList.remove('hidden');
     renderTablaResultado();
+    // Ya se generó el reporte: oculta "Generar" y deja "Siguiente" visible pero
+    // bloqueado, para que no se pueda volver a generar desde el mismo paso.
+    document.getElementById('btn-generar-reporte').classList.add('hidden');
+    const btnSiguiente = document.getElementById('btn-paso-siguiente');
+    btnSiguiente.classList.remove('hidden');
+    btnSiguiente.disabled = true;
   } catch (e) { showToast(e.message, 'error'); }
 }
 
@@ -91,7 +97,7 @@ function filaResultado(r) {
         <td style="color:var(--fg-muted);font-size:.85rem">${r.proyecto_id ?? '-'}</td>
         <td>${esc(r.proyecto_nombre ?? 'Sin proyecto')}</td>
         <td style="color:var(--fg-muted);font-size:.85rem">${r.rol_id ?? '-'}</td>
-        <td>${esc(r.rol_nombre || '-')}</td>
+        <td>${esc(r.rol_nombre || 'Sin rol')}</td>
         <td style="color:var(--fg-muted);font-size:.85rem">${r.usuario_id}</td>
         <td>${esc(r.usuario_nombre)}</td>
         <td>${esc(r.usuario_apellido)}</td>
@@ -132,7 +138,7 @@ document.getElementById('btn-exportar-excel').addEventListener('click', () => {
       { titulo: 'Estado', clave: 'activo' },
       { titulo: 'Actualizado', clave: 'actualizado_en' },
     ],
-    filas: resultado.map(r => ({ ...r, activo: r.activo ? 'Activo' : 'Inactivo', proyecto_nombre: r.proyecto_nombre ?? 'Sin proyecto' })),
+    filas: resultado.map(r => ({ ...r, activo: r.activo ? 'Activo' : 'Inactivo', proyecto_nombre: r.proyecto_nombre ?? 'Sin proyecto', rol_nombre: r.rol_nombre || 'Sin rol' })),
     nombreArchivo: 'usuarios-por-proyecto.xlsx',
     encabezado: [
       'Usuarios por Proyecto',
