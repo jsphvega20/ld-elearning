@@ -1,9 +1,9 @@
 // _worker.js - Router principal. La logica de cada dominio vive en handlers/
 import { initCORS, cors, err, getSession, tokenFromRequest, tokenFromCookie } from './handlers/lib.js';
 import { handleLogin, handleLogout, handleChangePassword, handleMe } from './handlers/auth/auth.js';
-import { handleRoles, handleRol, handleUsers, handleUser, handleUserResetPassword } from './handlers/usuarios/usuarios.js';
+import { handleRoles, handleRol, handleUsers, handleUser, handleUserResetPassword, handleUsersMasivo } from './handlers/usuarios/usuarios.js';
 import { handleProjects, handleProject } from './handlers/proyectos/proyectos.js';
-import { handleBlocks, handleBlock, handleQuestions, handleQuestion, handleCasos, handleCaso } from './handlers/contenido/contenido.js';
+import { handleBlocks, handleBlock, handleQuestions, handleQuestion, handleCasos, handleCaso, handleBlocksMasivo, handleQuestionsMasivo, handleCasosMasivo } from './handlers/contenido/contenido.js';
 import { handleProgress, handleAsignaciones, handleAsignacionDetalle, handleCasoRespuesta, handleQuizSubmit } from './handlers/evaluaciones/evaluaciones.js';
 import { handleDashboard, handleReports, handleReporteProgreso, handleProgresoEstudiantes, handleUsuariosPorProyecto } from './handlers/reportes/reportes.js';
 import { handleOpciones, handleOpcion, handleOpcionesXRol, handleMisOpciones, handleAcciones, handleAccionesXRol, handleMisAcciones } from './handlers/seguridad/seguridad.js';
@@ -100,6 +100,10 @@ export default {
             if (path === '/api/mis-acciones')        return await handleMisAcciones(request, env, session);
             if (path === '/api/casos')               return await handleCasos(request, env, session);
             if (path === '/api/parametros')          return await handleParametros(request, env, session);
+            if (path === '/api/users/masivo')        return await handleUsersMasivo(request, env, session);
+            if (path === '/api/blocks/masivo')        return await handleBlocksMasivo(request, env, session);
+            if (path === '/api/questions/masivo')     return await handleQuestionsMasivo(request, env, session);
+            if (path === '/api/casos/masivo')         return await handleCasosMasivo(request, env, session);
 
             const asignacionDetalleMatch = path.match(/^\/api\/asignaciones\/(\d+)$/);
             if (asignacionDetalleMatch) return await handleAsignacionDetalle(request, env, session, Number(asignacionDetalleMatch[1]));

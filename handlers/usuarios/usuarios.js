@@ -1,6 +1,6 @@
 // handlers/usuarios.js - Roles y usuarios (CRUD)
 import { ok, err, hashPassword, validarTexto, validarCorreo, esVacio, AHORA_CR } from '../lib.js';
-import { ConsultaSQL, insertar, actualizar, transaccion, expresion, ErrorSQL } from '../db/sql.js';
+import { ConsultaSQL, insertar, actualizar, transaccion, expresion, ErrorSQL, armarInsert } from '../db/sql.js';
 import { tieneAccion, ACCION_ID } from '../seguridad/seguridad.js';
 
 export async function handleRoles(request, env, session) {
@@ -201,6 +201,75 @@ export async function handleUsers(request, env, session) {
     }
 
     return err('Method Not Allowed', 405);
+}
+
+// Carga masiva: todo o nada. Valida todas las filas antes de intentar
+// guardar nada, y mete todos los INSERT en una sola transaccion() atomica
+// (si una fila falla al guardar, el batch completo de D1 se revierte).
+export async function handleUsersMasivo(request, env, session) {
+    if (request.method !== 'POST') return err('Method Not Allowed', 405);
+    if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+    if (!await tieneAccion(env, session.rolId, ACCION_ID.USUARIOS_CARGA_MASIVA)) return err('No tienes permisos para realizar esta acción', 403);
+    const body = await request.json().catch(() => ({}));
+    const filas = Array.isArray(body.filas) ? body.filas : [];
+    if (!filas.length) return err('No hay filas para cargar');
+
+    const roles = await new ConsultaSQL(env.DB, 'seguridad_rol').columnas('id', 'requiere_proyecto').condicion('id != 1').obtenerTodos();
+    const rolesPorId = new Map(roles.map(r => [r.id, r]));
+    const proyectos = await new ConsultaSQL(env.DB, 'proyecto').columnas('id').obtenerTodos();
+    const proyectosPorId = new Map(proyectos.map(p => [p.id, p]));
+    const hash = await hashPassword('12345678');
+
+    const statements = [];
+    for (let i = 0; i < filas.length; i++) {
+        const n = i + 2;
+        const { nombre, apellido1 = '', apellido2 = '', correo, login, rol_id, proyecto_id, activo = 1 } = filas[i] ?? {};
+
+        if (esVacio(nombre)) return err(`Fila ${n}: el nombre es requerido`);
+        if (esVacio(apellido1)) return err(`Fila ${n}: el apellido 1 es requerido`);
+        if (esVacio(apellido2)) return err(`Fila ${n}: el apellido 2 es requerido`);
+        if (esVacio(correo)) return err(`Fila ${n}: el correo es requerido`);
+        if (esVacio(login)) return err(`Fila ${n}: el login es requerido`);
+        if (/\s/.test(login)) return err(`Fila ${n}: el login no puede tener espacios`);
+        const errorValidacion = [
+            validarTexto(nombre, 50, 'el nombre'),
+            validarTexto(apellido1, 50, 'el apellido 1'),
+            validarTexto(apellido2, 50, 'el apellido 2'),
+            validarTexto(login, 20, 'el login'),
+            validarCorreo(correo, 'el correo'),
+        ].find(Boolean);
+        if (errorValidacion) return err(`Fila ${n}: ${errorValidacion}`);
+
+        let finalRolId = null;
+        let rolRequiereProyecto = false;
+        if (rol_id != null && rol_id !== '') {
+            const rol = rolesPorId.get(Number(rol_id));
+            if (!rol) return err(`Fila ${n}: rol no encontrado`);
+            finalRolId = Number(rol_id);
+            rolRequiereProyecto = !!rol.requiere_proyecto;
+        }
+        let finalProyectoId = null;
+        if (proyecto_id != null && proyecto_id !== '') {
+            if (!proyectosPorId.has(Number(proyecto_id))) return err(`Fila ${n}: proyecto no encontrado`);
+            finalProyectoId = Number(proyecto_id);
+        }
+        if (rolRequiereProyecto && !finalProyectoId) return err(`Fila ${n}: el rol seleccionado requiere un proyecto`);
+
+        statements.push(armarInsert('seguridad_usuario', {
+            nombre, apellido1, apellido2, correo, login, password: hash,
+            rol_id: finalRolId, proyecto_id: finalProyectoId, activo: activo ? 1 : 0, cambiar_contrasena: 1,
+            creado_en: expresion(AHORA_CR), actualizado_en: expresion(AHORA_CR),
+            creado_por: session.login ?? '', actualizado_por: session.login ?? '',
+        }));
+    }
+
+    try {
+        await transaccion(env.DB, statements);
+    } catch (e) {
+        if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('No se guardó ningún registro: algún correo o login ya existe (duplicado dentro del archivo o ya registrado)', 409);
+        throw e;
+    }
+    return ok({ insertados: filas.length, message: `${filas.length} usuario(s) creado(s) correctamente` }, 201);
 }
 
 export async function handleUser(request, env, session, id) {

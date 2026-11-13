@@ -613,36 +613,28 @@ document.getElementById('btn-validar-cargar-preguntas').addEventListener('click'
   if (errores.length) {
     head.innerHTML = '<tr><th class="th-error">Error</th></tr>';
     body.innerHTML = '';
-    errores.forEach(e => e.errores.forEach(msg => body.appendChild(filaMasivaPreg([`Fila ${e.fila}: ${esc(msg)}`], 'fila-error'))));
+    errores.forEach(e => body.appendChild(filaMasivaPreg([`Fila ${e.fila}: ${e.errores.map(esc).join(', ')}`], 'fila-error')));
     showToast(`${errores.length} fila(s) con error. No se cargó ninguna pregunta.`, 'error');
     btn.disabled = false;
     return;
   }
 
   body.innerHTML = `<tr><td colspan="${campos.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Cargando registros...</td></tr>`;
-  let insertadas = 0;
-  const erroresInsert = [];
-  for (const [idx, fila] of archivoMasivaPreguntas.entries()) {
-    try {
-      await apiCall('POST', '/api/questions', construirPayloadPregunta(fila, tipo, idx));
-      insertadas++;
-    } catch (err) {
-      erroresInsert.push({ fila: idx + 2, msg: err.message });
-    }
-  }
+  const filasPayload = archivoMasivaPreguntas.map((fila, idx) => construirPayloadPregunta(fila, tipo, idx));
 
-  if (erroresInsert.length) {
-    head.innerHTML = '<tr><th class="th-error">Error</th></tr>';
-    body.innerHTML = '';
-    erroresInsert.forEach(e => body.appendChild(filaMasivaPreg([`Fila ${e.fila}: ${esc(e.msg)}`], 'fila-error')));
-    showToast(`${erroresInsert.length} error(es) al guardar. ${insertadas} pregunta(s) creada(s) antes del primer fallo.`, 'error');
-    btn.disabled = false;
-  } else {
+  // Todo o nada: una sola transacción en el backend; si una fila falla, no se guarda ninguna.
+  try {
+    const d = await apiCall('POST', '/api/questions/masivo', { filas: filasPayload });
     head.innerHTML = '<tr>' + campos.map(c => `<th>${c}</th>`).join('') + '</tr>';
     body.innerHTML = '';
     archivoMasivaPreguntas.forEach(fila => body.appendChild(filaMasivaPreg(campos.map(c => esc(fila[c] ?? '')))));
-    showToast(`${insertadas} pregunta(s) creada(s) correctamente`, 'ok');
+    showToast(d.message ?? `${d.insertados} pregunta(s) creada(s) correctamente`, 'ok');
     cargarPreguntas();
-    btn.disabled = false;
+  } catch (err) {
+    head.innerHTML = '<tr><th class="th-error">Error</th></tr>';
+    body.innerHTML = '';
+    body.appendChild(filaMasivaPreg([esc(err.message)], 'fila-error'));
+    showToast('No se guardó ninguna pregunta: ' + err.message, 'error');
   }
+  btn.disabled = false;
 });

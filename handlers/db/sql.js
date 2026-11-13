@@ -36,7 +36,9 @@ export async function ejecutar(db, sql, valores = [], modo = 'run') {
     }
 }
 
-export async function insertar(db, tabla, datos) {
+// Arma el {sql, valores} de un INSERT sin ejecutarlo, para meterlo en un
+// batch con transaccion() (carga masiva: todo o nada).
+export function armarInsert(tabla, datos) {
     const columnas = Object.keys(datos);
     const piezas = [];
     const valores = [];
@@ -46,6 +48,11 @@ export async function insertar(db, tabla, datos) {
         else { piezas.push('?'); valores.push(valor); }
     }
     const sql = `INSERT INTO ${tabla} (${columnas.join(', ')}) VALUES (${piezas.join(', ')})`;
+    return { sql, valores };
+}
+
+export async function insertar(db, tabla, datos) {
+    const { sql, valores } = armarInsert(tabla, datos);
     return ejecutar(db, sql, valores, 'run');
 }
 

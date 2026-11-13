@@ -377,48 +377,42 @@ document.getElementById('btn-validar-cargar-casos').addEventListener('click', as
   if (errores.length) {
     head.innerHTML = '<tr><th class="th-error">Error</th></tr>';
     body.innerHTML = '';
-    errores.forEach(e => e.errores.forEach(msg => body.appendChild(filaMasivaCaso([`Fila ${e.fila}: ${esc(msg)}`], 'fila-error'))));
+    errores.forEach(e => body.appendChild(filaMasivaCaso([`Fila ${e.fila}: ${e.errores.map(esc).join(', ')}`], 'fila-error')));
     showToast(`${errores.length} fila(s) con error. No se cargó ningún registro.`, 'error');
     btn.disabled = false;
     return;
   }
 
   body.innerHTML = `<tr><td colspan="${CAMPOS_MASIVA_CASOS.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Cargando registros...</td></tr>`;
-  let insertados = 0;
-  const erroresInsert = [];
-  for (const [idx, fila] of archivoMasivaCasos.entries()) {
-    try {
-      const activoStr = String(fila.activo ?? '1').trim();
-      await apiCall('POST', '/api/casos', {
-        bloque_id: Number(fila.bloque_id),
-        titulo: String(fila.titulo ?? '').trim(),
-        subtitulo: String(fila.subtitulo ?? '').trim(),
-        contexto: String(fila.contexto ?? '').trim(),
-        detalle: String(fila.detalle ?? '').trim(),
-        reflexion: String(fila.reflexion ?? '').trim(),
-        tiempo: Number(fila.tiempo) || 0,
-        orden: Number(fila.orden) || idx + 1,
-        activo: activoStr === '0' ? false : true,
-      });
-      insertados++;
-    } catch (err) {
-      erroresInsert.push({ fila: idx + 2, msg: err.message });
-    }
-  }
+  const filasPayload = archivoMasivaCasos.map((fila, idx) => {
+    const activoStr = String(fila.activo ?? '1').trim();
+    return {
+      bloque_id: Number(fila.bloque_id),
+      titulo: String(fila.titulo ?? '').trim(),
+      subtitulo: String(fila.subtitulo ?? '').trim(),
+      contexto: String(fila.contexto ?? '').trim(),
+      detalle: String(fila.detalle ?? '').trim(),
+      reflexion: String(fila.reflexion ?? '').trim(),
+      tiempo: Number(fila.tiempo) || 0,
+      orden: Number(fila.orden) || idx + 1,
+      activo: activoStr === '0' ? false : true,
+    };
+  });
 
-  if (erroresInsert.length) {
-    head.innerHTML = '<tr><th class="th-error">Error</th></tr>';
-    body.innerHTML = '';
-    erroresInsert.forEach(e => body.appendChild(filaMasivaCaso([`Fila ${e.fila}: ${esc(e.msg)}`], 'fila-error')));
-    showToast(`${erroresInsert.length} error(es) al guardar. ${insertados} caso(s) creado(s) antes del primer fallo.`, 'error');
-    btn.disabled = false;
-  } else {
+  // Todo o nada: una sola transacción en el backend; si una fila falla, no se guarda ninguna.
+  try {
+    const d = await apiCall('POST', '/api/casos/masivo', { filas: filasPayload });
     head.innerHTML = '<tr>' + CAMPOS_MASIVA_CASOS.map(c => `<th>${c}</th>`).join('') + '</tr>';
     body.innerHTML = '';
     archivoMasivaCasos.forEach(fila => body.appendChild(filaMasivaCaso(CAMPOS_MASIVA_CASOS.map(c => esc(fila[c] ?? '')))));
-    showToast(`${insertados} caso(s) creado(s) correctamente`, 'ok');
+    showToast(d.message ?? `${d.insertados} caso(s) creado(s) correctamente`, 'ok');
     bloquesCargados = false;
     cargarCasos();
-    btn.disabled = false;
+  } catch (err) {
+    head.innerHTML = '<tr><th class="th-error">Error</th></tr>';
+    body.innerHTML = '';
+    body.appendChild(filaMasivaCaso([esc(err.message)], 'fila-error'));
+    showToast('No se guardó ningún registro: ' + err.message, 'error');
   }
+  btn.disabled = false;
 });

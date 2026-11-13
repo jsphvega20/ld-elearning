@@ -483,50 +483,44 @@ document.getElementById('btn-validar-cargar-usuarios').addEventListener('click',
   if (errores.length) {
     head.innerHTML = '<tr><th class="th-error">Error</th></tr>';
     body.innerHTML = '';
-    errores.forEach(e => e.errores.forEach(msg => body.appendChild(filaMasiva([`Fila ${e.fila}: ${esc(msg)}`], 'fila-error'))));
+    errores.forEach(e => body.appendChild(filaMasiva([`Fila ${e.fila}: ${e.errores.map(esc).join(', ')}`], 'fila-error')));
     showToast(`${errores.length} fila(s) con error. No se cargó ningún registro.`, 'error');
     btn.disabled = false;
     return;
   }
 
   body.innerHTML = `<tr><td colspan="${CAMPOS_MASIVA_USUARIO.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Cargando registros...</td></tr>`;
-  let insertados = 0;
-  const erroresInsert = [];
-  for (const [idx, fila] of archivoMasivaData.entries()) {
-    try {
-      const rolIdStr = String(fila.rol_id ?? '').trim();
-      const proyIdStr = String(fila.proyecto_id ?? '').trim();
-      const activoStr = String(fila.activo ?? '1').trim();
-      await apiCall('POST', '/api/users', {
-        nombre: String(fila.nombre ?? '').trim(),
-        apellido1: String(fila.apellido1 ?? '').trim(),
-        apellido2: String(fila.apellido2 ?? '').trim(),
-        correo: String(fila.correo ?? '').trim(),
-        login: String(fila.login ?? '').trim(),
-        rol_id: rolIdStr !== '' ? Number(rolIdStr) : null,
-        proyecto_id: proyIdStr !== '' ? Number(proyIdStr) : null,
-        activo: activoStr === '0' ? false : true,
-      });
-      insertados++;
-    } catch (err) {
-      erroresInsert.push({ fila: idx + 2, msg: err.message });
-    }
-  }
+  const filasPayload = archivoMasivaData.map(fila => {
+    const rolIdStr = String(fila.rol_id ?? '').trim();
+    const proyIdStr = String(fila.proyecto_id ?? '').trim();
+    const activoStr = String(fila.activo ?? '1').trim();
+    return {
+      nombre: String(fila.nombre ?? '').trim(),
+      apellido1: String(fila.apellido1 ?? '').trim(),
+      apellido2: String(fila.apellido2 ?? '').trim(),
+      correo: String(fila.correo ?? '').trim(),
+      login: String(fila.login ?? '').trim(),
+      rol_id: rolIdStr !== '' ? Number(rolIdStr) : null,
+      proyecto_id: proyIdStr !== '' ? Number(proyIdStr) : null,
+      activo: activoStr === '0' ? false : true,
+    };
+  });
 
-  if (erroresInsert.length) {
-    head.innerHTML = '<tr><th class="th-error">Error</th></tr>';
-    body.innerHTML = '';
-    erroresInsert.forEach(e => body.appendChild(filaMasiva([`Fila ${e.fila}: ${esc(e.msg)}`], 'fila-error')));
-    showToast(`${erroresInsert.length} error(es) al guardar. ${insertados} usuario(s) creados antes del primer fallo.`, 'error');
-    btn.disabled = false;
-  } else {
+  // Todo o nada: una sola transacción en el backend; si una fila falla, no se guarda ninguna.
+  try {
+    const d = await apiCall('POST', '/api/users/masivo', { filas: filasPayload });
     head.innerHTML = '<tr>' + CAMPOS_MASIVA_USUARIO.map(c => `<th>${c}</th>`).join('') + '</tr>';
     body.innerHTML = '';
     archivoMasivaData.forEach(fila => body.appendChild(filaMasiva(CAMPOS_MASIVA_USUARIO.map(c => esc(fila[c] ?? '')))));
-    showToast(`${insertados} usuario(s) creado(s) correctamente`, 'ok');
+    showToast(d.message ?? `${d.insertados} usuario(s) creado(s) correctamente`, 'ok');
     cargarUsuarios();
-    btn.disabled = false;
+  } catch (err) {
+    head.innerHTML = '<tr><th class="th-error">Error</th></tr>';
+    body.innerHTML = '';
+    body.appendChild(filaMasiva([esc(err.message)], 'fila-error'));
+    showToast('No se guardó ningún registro: ' + err.message, 'error');
   }
+  btn.disabled = false;
 });
 
 misAcciones = (await cargarMisAcciones())[OPCION_ID] ?? [];

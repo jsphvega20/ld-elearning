@@ -1,6 +1,6 @@
 // handlers/contenido.js - Bloques, preguntas y casos (CRUD)
 import { ok, err, validarTexto, validarEntero, validarOpciones, esVacio, AHORA_CR } from '../lib.js';
-import { ConsultaSQL, insertar, actualizar, eliminar, transaccion, expresion } from '../db/sql.js';
+import { ConsultaSQL, insertar, actualizar, eliminar, transaccion, expresion, armarInsert } from '../db/sql.js';
 import { tieneAccion, ACCION_ID } from '../seguridad/seguridad.js';
 
 export async function handleBlocks(request, env, session) {
@@ -52,6 +52,42 @@ export async function handleBlocks(request, env, session) {
     }
 
     return err('Method Not Allowed', 405);
+}
+
+// Carga masiva: todo o nada, un solo batch atomico de D1.
+export async function handleBlocksMasivo(request, env, session) {
+    if (request.method !== 'POST') return err('Method Not Allowed', 405);
+    if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+    if (!await tieneAccion(env, session.rolId, ACCION_ID.BLOQUES_CARGA_MASIVA)) return err('No tienes permisos para realizar esta acción', 403);
+    const body = await request.json().catch(() => ({}));
+    const filas = Array.isArray(body.filas) ? body.filas : [];
+    if (!filas.length) return err('No hay filas para cargar');
+
+    const statements = [];
+    for (let i = 0; i < filas.length; i++) {
+        const n = i + 2;
+        const { titulo, descripcion = '', orden = 0, proyecto_id, activo = 1 } = filas[i] ?? {};
+        if (esVacio(titulo)) return err(`Fila ${n}: el título es requerido`);
+        const errorValidacion = [
+            validarTexto(titulo, 150, 'el título'),
+            validarTexto(descripcion, 2000, 'la descripción'),
+            validarEntero(orden, 'el orden'),
+        ].find(Boolean);
+        if (errorValidacion) return err(`Fila ${n}: ${errorValidacion}`);
+        let finalPId = null;
+        if (proyecto_id != null && proyecto_id !== '') {
+            const pCheck = await new ConsultaSQL(env.DB, 'proyecto').columnas('id').condicion('id = ?', Number(proyecto_id)).obtenerUno();
+            if (!pCheck) return err(`Fila ${n}: proyecto no encontrado`);
+            finalPId = Number(proyecto_id);
+        }
+        statements.push(armarInsert('bloque', {
+            titulo, descripcion, orden, proyecto_id: finalPId, activo: activo ? 1 : 0,
+            creado_en: expresion(AHORA_CR), creado_por: session.login ?? '',
+            actualizado_en: expresion(AHORA_CR), actualizado_por: session.login ?? '',
+        }));
+    }
+    await transaccion(env.DB, statements);
+    return ok({ insertados: filas.length, message: `${filas.length} bloque(s) creado(s) correctamente` }, 201);
 }
 
 export async function handleBlock(request, env, session, id) {
@@ -139,6 +175,41 @@ export async function handleQuestions(request, env, session) {
     return err('Method Not Allowed', 405);
 }
 
+// Carga masiva: todo o nada, un solo batch atomico de D1.
+export async function handleQuestionsMasivo(request, env, session) {
+    if (request.method !== 'POST') return err('Method Not Allowed', 405);
+    if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+    if (!await tieneAccion(env, session.rolId, ACCION_ID.PREGUNTAS_CARGA_MASIVA)) return err('No tienes permisos para realizar esta acción', 403);
+    const body = await request.json().catch(() => ({}));
+    const filas = Array.isArray(body.filas) ? body.filas : [];
+    if (!filas.length) return err('No hay filas para cargar');
+
+    const statements = [];
+    for (let i = 0; i < filas.length; i++) {
+        const n = i + 2;
+        const { bloque_id, pregunta, tipo = 'opcion_multiple', opciones = [], respuesta, detalle = '', orden = 0, activo = 1 } = filas[i] ?? {};
+        if (!bloque_id || esVacio(pregunta) || respuesta === undefined)
+            return err(`Fila ${n}: el bloque, la pregunta y la respuesta son obligatorios`);
+        const errorValidacion = [
+            validarTexto(pregunta, 2000, 'la pregunta'),
+            validarTexto(detalle, 2000, 'el detalle'),
+            validarOpciones(opciones, 20, 500, 'las opciones'),
+            validarEntero(orden, 'el orden'),
+            validarEntero(respuesta, 'la respuesta'),
+        ].find(Boolean);
+        if (errorValidacion) return err(`Fila ${n}: ${errorValidacion}`);
+        const bloqueExiste = await new ConsultaSQL(env.DB, 'bloque').columnas('id').condicion('id = ?', Number(bloque_id)).obtenerUno();
+        if (!bloqueExiste) return err(`Fila ${n}: el bloque no existe`);
+        statements.push(armarInsert('bloque_pregunta', {
+            bloque_id: Number(bloque_id), pregunta, tipo, opciones: JSON.stringify(opciones), respuesta: Number(respuesta),
+            detalle, orden, activo: activo ? 1 : 0, creado_en: expresion(AHORA_CR), creado_por: session.login ?? '',
+            actualizado_en: expresion(AHORA_CR), actualizado_por: session.login ?? '',
+        }));
+    }
+    await transaccion(env.DB, statements);
+    return ok({ insertados: filas.length, message: `${filas.length} pregunta(s) creada(s) correctamente` }, 201);
+}
+
 export async function handleQuestion(request, env, session, id) {
     if (request.method === 'PUT') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
@@ -224,6 +295,47 @@ export async function handleCasos(request, env, session) {
     }
 
     return err('Method Not Allowed', 405);
+}
+
+// Carga masiva: todo o nada, un solo batch atomico de D1. A diferencia de
+// crear un caso individual, aquí el detalle sí es obligatorio.
+export async function handleCasosMasivo(request, env, session) {
+    if (request.method !== 'POST') return err('Method Not Allowed', 405);
+    if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+    if (!await tieneAccion(env, session.rolId, ACCION_ID.CASOS_CARGA_MASIVA)) return err('No tienes permisos para realizar esta acción', 403);
+    const body = await request.json().catch(() => ({}));
+    const filas = Array.isArray(body.filas) ? body.filas : [];
+    if (!filas.length) return err('No hay filas para cargar');
+
+    const statements = [];
+    for (let i = 0; i < filas.length; i++) {
+        const n = i + 2;
+        const { bloque_id, titulo, subtitulo = '', contexto = '', detalle = '', tiempo = 0, reflexion = '', orden = 0, activo = 1 } = filas[i] ?? {};
+        if (!bloque_id) return err(`Fila ${n}: el bloque_id debe ser un número entero positivo`);
+        if (esVacio(titulo)) return err(`Fila ${n}: el título es requerido`);
+        if (esVacio(detalle)) return err(`Fila ${n}: el detalle es obligatorio`);
+        const errorValidacion = [
+            validarTexto(titulo, 150, 'el título'),
+            validarTexto(subtitulo, 200, 'el subtítulo'),
+            validarTexto(contexto, 2000, 'el contexto'),
+            validarTexto(detalle, 20000, 'el detalle'),
+            validarTexto(reflexion, 2000, 'la reflexión'),
+            validarEntero(orden, 'el orden'),
+            validarEntero(tiempo, 'el tiempo estimado'),
+        ].find(Boolean);
+        if (errorValidacion) return err(`Fila ${n}: ${errorValidacion}`);
+        const bloqueExiste = await new ConsultaSQL(env.DB, 'bloque').columnas('id').condicion('id = ?', Number(bloque_id)).obtenerUno();
+        if (!bloqueExiste) return err(`Fila ${n}: el bloque_id no existe`);
+        const login = session.login || '';
+        statements.push(armarInsert('bloque_caso', {
+            bloque_id: Number(bloque_id), titulo, subtitulo, contexto, detalle,
+            tiempo, reflexion, orden, activo: activo ? 1 : 0,
+            creado_en: expresion(AHORA_CR), creado_por: login,
+            actualizado_por: login, actualizado_en: expresion(AHORA_CR),
+        }));
+    }
+    await transaccion(env.DB, statements);
+    return ok({ insertados: filas.length, message: `${filas.length} caso(s) creado(s) correctamente` }, 201);
 }
 
 export async function handleCaso(request, env, session, id) {

@@ -328,45 +328,39 @@ document.getElementById('btn-validar-contenido').addEventListener('click', async
   if (errores.length) {
     head.innerHTML = '<tr><th class="th-error">Error</th></tr>';
     body.innerHTML = '';
-    errores.forEach(e => e.errores.forEach(msg => body.appendChild(filaMasivaContenido([`Fila ${e.fila}: ${esc(msg)}`], 'fila-error'))));
+    errores.forEach(e => body.appendChild(filaMasivaContenido([`Fila ${e.fila}: ${e.errores.map(esc).join(', ')}`], 'fila-error')));
     showToast(`${errores.length} fila(s) con error. No se cargó ningún registro.`, 'error');
     btn.disabled = false;
     return;
   }
 
   body.innerHTML = `<tr><td colspan="${CAMPOS_MASIVA_CONTENIDO.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Cargando registros...</td></tr>`;
-  let insertados = 0;
-  const erroresInsert = [];
-  for (const f of filasMasivasContenido) {
-    try {
-      const activoStr = String(f.activo ?? '1').trim();
-      await apiCall('POST', '/api/blocks', {
-        titulo: String(f.titulo || '').trim(),
-        proyecto_id: masivaProyectoId,
-        descripcion: String(f.descripcion || '').trim(),
-        orden: Number(f.orden) || 0,
-        activo: activoStr === '0' ? false : true,
-      });
-      insertados++;
-    } catch (err) {
-      erroresInsert.push({ fila: filasMasivasContenido.indexOf(f) + 2, msg: err.message });
-    }
-  }
+  const filasPayload = filasMasivasContenido.map(f => {
+    const activoStr = String(f.activo ?? '1').trim();
+    return {
+      titulo: String(f.titulo || '').trim(),
+      proyecto_id: masivaProyectoId,
+      descripcion: String(f.descripcion || '').trim(),
+      orden: Number(f.orden) || 0,
+      activo: activoStr === '0' ? false : true,
+    };
+  });
 
-  if (erroresInsert.length) {
-    head.innerHTML = '<tr><th class="th-error">Error</th></tr>';
-    body.innerHTML = '';
-    erroresInsert.forEach(e => body.appendChild(filaMasivaContenido([`Fila ${e.fila}: ${esc(e.msg)}`], 'fila-error')));
-    showToast(`${erroresInsert.length} error(es) al guardar. ${insertados} bloque(s) creado(s) antes del primer fallo.`, 'error');
-    btn.disabled = false;
-  } else {
+  // Todo o nada: una sola transacción en el backend; si una fila falla, no se guarda ninguna.
+  try {
+    const d = await apiCall('POST', '/api/blocks/masivo', { filas: filasPayload });
     head.innerHTML = '<tr>' + CAMPOS_MASIVA_CONTENIDO.map(c => `<th>${c}</th>`).join('') + '</tr>';
     body.innerHTML = '';
     filasMasivasContenido.forEach(f => body.appendChild(filaMasivaContenido(CAMPOS_MASIVA_CONTENIDO.map(c => esc(f[c] ?? '')))));
-    showToast(`${insertados} bloque(s) creado(s) correctamente`, 'ok');
+    showToast(d.message ?? `${d.insertados} bloque(s) creado(s) correctamente`, 'ok');
     cargarContenido();
-    btn.disabled = false;
+  } catch (err) {
+    head.innerHTML = '<tr><th class="th-error">Error</th></tr>';
+    body.innerHTML = '';
+    body.appendChild(filaMasivaContenido([esc(err.message)], 'fila-error'));
+    showToast('No se guardó ningún registro: ' + err.message, 'error');
   }
+  btn.disabled = false;
 });
 
 document.getElementById('btn-plantilla-contenido').addEventListener('click', async () => {

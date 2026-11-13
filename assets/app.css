@@ -564,8 +564,7 @@ input[type=checkbox]:checked + .toggle-track::after { left: 21px; }
 .tabla-masiva { table-layout: auto; }
 .tabla-masiva th { white-space: nowrap; }
 .tabla-masiva td { overflow-wrap: break-word; }
-.tabla-masiva .fila-notas td { color: var(--fg-muted); font-style: italic; }
-.tabla-masiva .fila-tamano td { color: var(--fg-muted); font-size: .78rem; }
+.tabla-masiva .fila-notas td, .tabla-masiva .fila-tamano td { color: var(--fg-muted); font-style: italic; }
 .tabla-masiva .fila-error td { color: var(--danger); }
 .tabla-masiva th.th-error { color: var(--danger); }
 
