@@ -1,6 +1,6 @@
 import { checkAuth, apiCall, logout, showToast, renderPaginador, paginarPorAltura } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
-import { initWizard, crearSelectorDual, exportarExcel } from '/assets/reportes.js';
+import { initWizard, crearSelectorDual, exportarExcel, exportarPDF } from '/assets/reportes.js';
 
 const session = checkAuth();
 if (!session) throw new Error('auth');
@@ -125,8 +125,48 @@ function fusionarColumnas(filas, colIndices, mismoGrupo) {
 function fusionarFilasResultado(tbody) {
   const filas = Array.from(tbody.children).filter(tr => tr.dataset.proyectoId !== undefined);
   if (!filas.length) return;
-  fusionarColumnas(filas, [0], (a, b) => a.dataset.proyectoId === b.dataset.proyectoId);
+  // Importante: fusionar de mayor a menor índice de columna. `fusionarColumnas`
+  // elimina celdas del DOM, así que si se fusiona primero una columna de
+  // índice menor (Proyecto=0), las filas afectadas pierden una celda y
+  // `tr.children[1]` deja de apuntar a Rol (apunta a Usuario, la siguiente
+  // celda que quedó en su lugar).
   fusionarColumnas(filas, [1], (a, b) => a.dataset.proyectoId === b.dataset.proyectoId && a.dataset.rolId === b.dataset.rolId);
+  fusionarColumnas(filas, [0], (a, b) => a.dataset.proyectoId === b.dataset.proyectoId);
+}
+
+// Arma el cuerpo para jspdf-autotable replicando la misma fusión (rowSpan)
+// de Proyecto y Rol que se ve en pantalla, pero sobre TODO el resultado
+// (no solo la página actual).
+function construirCuerpoPDF() {
+  const filas = [];
+  let i = 0;
+  while (i < resultado.length) {
+    let finProyecto = i + 1;
+    while (finProyecto < resultado.length && resultado[finProyecto].proyecto_id === resultado[i].proyecto_id) finProyecto++;
+    let j = i;
+    while (j < finProyecto) {
+      let finRol = j + 1;
+      while (finRol < finProyecto && resultado[finRol].rol_id === resultado[j].rol_id) finRol++;
+      for (let k = j; k < finRol; k++) {
+        const r = resultado[k];
+        const nombreCompleto = [r.usuario_nombre, r.usuario_apellido, r.usuario_apellido2].filter(Boolean).join(' ');
+        const fila = [];
+        if (k === i) fila.push({ content: `${r.proyecto_id ?? 0} | ${r.proyecto_nombre || 'Sin proyecto'}`, rowSpan: finProyecto - i });
+        if (k === j) fila.push({ content: `${r.rol_id ?? 0} | ${r.rol_nombre || 'Sin rol'}`, rowSpan: finRol - j });
+        fila.push(
+          `${r.usuario_id} | ${nombreCompleto}`,
+          r.login,
+          r.correo,
+          r.activo ? 'Activo' : 'Inactivo',
+          r.actualizado_en ?? '',
+        );
+        filas.push(fila);
+      }
+      j = finRol;
+    }
+    i = finProyecto;
+  }
+  return filas;
 }
 
 function renderTablaResultado() {
@@ -166,6 +206,20 @@ document.getElementById('btn-exportar-excel').addEventListener('click', () => {
       `Generado por: ${session.login} - ${session.nombre} ${session.apellido}`,
       `Fecha de generación: ${new Date().toLocaleString('es-CR')}`,
     ],
+  });
+});
+
+document.getElementById('btn-exportar-pdf').addEventListener('click', () => {
+  if (!resultado.length) { showToast('No hay datos para exportar', 'warn'); return; }
+  exportarPDF({
+    titulo: 'Usuarios por Proyecto',
+    encabezado: [
+      `Generado por: ${session.login} - ${session.nombre} ${session.apellido}`,
+      `Fecha de generación: ${new Date().toLocaleString('es-CR')}`,
+    ],
+    columnas: ['Proyecto', 'Rol', 'Usuario', 'Login', 'Correo Electrónico', 'Estado', 'Última Actualización'],
+    filas: construirCuerpoPDF(),
+    nombreArchivo: 'usuarios-por-proyecto.pdf',
   });
 });
 

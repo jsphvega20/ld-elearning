@@ -107,3 +107,30 @@ export function exportarExcel({ columnas, filas, nombreArchivo, encabezado }) {
   window.XLSX.utils.book_append_sheet(libro, hoja, 'Reporte');
   window.XLSX.writeFile(libro, nombreArchivo);
 }
+
+// columnas: array de encabezados (strings). filas: cuerpo ya armado para
+// jspdf-autotable (cada celda puede ser un string o un objeto con
+// `content`/`rowSpan` para replicar celdas combinadas, igual que en pantalla).
+export function exportarPDF({ titulo, encabezado = [], columnas, filas, nombreArchivo }) {
+  if (!window.jspdf) throw new Error('No se pudo cargar la librería de PDF');
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'landscape' });
+
+  let y = 14;
+  doc.setFontSize(14);
+  doc.text(titulo, 14, y);
+  y += 7;
+  doc.setFontSize(9);
+  encabezado.forEach(linea => { doc.text(linea, 14, y); y += 5; });
+
+  doc.autoTable({
+    startY: y + 2,
+    head: [columnas],
+    body: filas,
+    theme: 'grid',
+    styles: { fontSize: 8, cellPadding: 2, valign: 'middle' },
+    headStyles: { fillColor: [51, 65, 85] },
+  });
+
+  doc.save(nombreArchivo);
+}
