@@ -146,7 +146,7 @@
 </div>
 
 <div class="modal-overlay hidden" id="modal-caso">
-  <div class="modal modal-w-820">
+  <div class="modal modal-w-1150">
     <div class="modal-head">
       <h3 id="modal-caso-titulo">Nuevo caso</h3>
       <div class="flex gap-6">
@@ -160,57 +160,50 @@
     </div>
     <form id="form-caso" novalidate>
       <input type="hidden" id="caso-id">
-      <div class="form-cols-2">
+      <div class="form-cols-3">
         <div class="form-col">
           <div class="form-group">
             <label>Bloque <span class="text-danger">*</span></label>
             <select id="c-bloque" required><option value="">Seleccione...</option></select>
-            <small class="form-hint">Bloque al que pertenece este caso.</small>
           </div>
           <div class="form-group">
             <label>Título <span class="text-danger">*</span></label>
-            <input type="text" id="c-titulo" required>
-            <small class="form-hint">Nombre del caso que verán los estudiantes.</small>
+            <input type="text" id="c-titulo" required placeholder="Nombre del caso">
           </div>
           <div class="form-group">
             <label>Subtítulo</label>
             <input type="text" id="c-subtitulo" placeholder="Opcional">
-            <small class="form-hint">Opcional.</small>
+          </div>
+          <div class="form-group">
+            <label>Estado</label>
+            <label class="status-toggle"><input type="checkbox" id="c-activo" checked><span class="toggle-track"></span><span id="c-activo-texto">Activo</span></label>
+          </div>
+        </div>
+        <div class="form-col">
+          <div class="form-group-grow">
+            <label>Contexto</label>
+            <textarea id="c-contexto" placeholder="Opcional. Máximo 300 caracteres."></textarea>
+          </div>
+          <div class="form-group-grow">
+            <label>Pregunta final <span class="text-danger">*</span></label>
+            <textarea id="c-pregunta-final" placeholder="Pregunta abierta al finalizar el caso..."></textarea>
           </div>
           <div class="form-group flex gap-12">
             <div class="flex-1">
               <label>Orden</label>
               <input type="number" id="c-orden" value="0" min="0">
-              <small class="form-hint">Posición del caso dentro del bloque.</small>
             </div>
             <div class="flex-1">
               <label>Tiempo estimado (minutos) <span class="text-danger">*</span></label>
               <input type="number" id="c-tiempo-min" value="0" min="0">
-              <small class="form-hint">Minutos aproximados para completarlo.</small>
             </div>
-          </div>
-          <div class="form-group">
-            <label>Estado</label>
-            <label class="status-toggle"><input type="checkbox" id="c-activo" checked><span class="toggle-track"></span><span id="c-activo-texto">Activo</span></label>
-            <small class="form-hint">Si está inactivo, no se muestra a los estudiantes.</small>
           </div>
         </div>
         <div class="form-col">
-          <div class="form-group">
-            <label>Contexto</label>
-            <textarea id="c-contexto" rows="2"></textarea>
-            <small class="form-hint">Opcional. Máximo 300 caracteres.</small>
-          </div>
-          <div class="form-group">
+          <div class="form-group-content">
             <label>Contenido <span class="text-danger">*</span></label>
             <input id="c-contenido" type="hidden">
             <trix-editor input="c-contenido" id="c-contenido-editor" class="trix-caso" placeholder="Detalle del caso práctico..."></trix-editor>
-            <small class="form-hint">Detalle completo del caso práctico.</small>
-          </div>
-          <div class="form-group">
-            <label>Pregunta final <span class="text-danger">*</span></label>
-            <textarea id="c-pregunta-final" rows="3" placeholder="Pregunta abierta al finalizar el caso..."></textarea>
-            <small class="form-hint">Pregunta de reflexión que el estudiante debe responder.</small>
           </div>
         </div>
       </div>

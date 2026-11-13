@@ -557,10 +557,16 @@ input[type=checkbox]:checked + .toggle-track::after { left: 21px; }
 .modal-w-580 { max-width: 660px; }
 .modal-w-900 { max-width: 990px; width: 95vw; }
 .modal-w-820 { max-width: 924px; width: 95vw; }
-.form-cols-2 { display: flex; gap: 24px; }
-.form-col { flex: 1; min-width: 0; }
-.form-hint { display: block; font-size: .72rem; color: var(--fg-muted); margin-top: 4px; }
-@media (max-width: 700px) { .form-cols-2 { flex-direction: column; gap: 0; } }
+.modal-w-1150 { max-width: 1294px; width: 95vw; }
+.form-cols-2, .form-cols-3 { display: grid; gap: 24px; align-items: stretch; }
+.form-cols-2 { grid-template-columns: 1fr 1fr; }
+.form-cols-3 { grid-template-columns: 1fr 1fr 2fr; }
+.form-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.form-group-grow { margin-bottom: 16px; display: flex; flex-direction: column; flex: 1; }
+.form-group-grow textarea { flex: 1; min-height: 70px; resize: none; }
+.form-group-content { display: flex; flex-direction: column; flex: 1; margin-bottom: 16px; }
+.form-group-content trix-editor { flex: 1; }
+@media (max-width: 700px) { .form-cols-2, .form-cols-3 { grid-template-columns: 1fr; gap: 0; } }
 
 /* Tabla de referencia de campos (modales de carga masiva) */
 .tabla-referencia { width: 100%; font-size: .8rem; border-collapse: collapse; margin-bottom: 14px; }
