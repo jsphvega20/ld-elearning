@@ -32,6 +32,13 @@ export async function handleLogin(request, env) {
     if (!valid) return err('Credenciales incorrectas', 401);
 
     const token = await createSession(env.SESSIONS, row.id, row.rol, row.rol_id, row.proyecto_id, row.login ?? '');
+
+    // Se lee una sola vez al loguearse: un cambio posterior en Parámetros solo
+    // se toma en cuenta hasta el próximo login, no en la sesión ya iniciada.
+    const paramInactividad = await new ConsultaSQL(env.DB, 'parametro')
+        .columnas('parametro_valor').condicion('parametro_nombre = ?', 'tiempo_inactividad').obtenerUno();
+    const tiempoInactividad = Number(paramInactividad?.parametro_valor) || 0;
+
     // Cookie siempre se setea para que el page-guard funcione al activar ENFORCE_PAGE_AUTH
     return new Response(JSON.stringify({
         ok: true,
@@ -46,6 +53,7 @@ export async function handleLogin(request, env) {
             rolId: row.rol_id,
             proyecto_id: row.proyecto_id,
             cambiar_contrasena: row.cambiar_contrasena === 1,
+            tiempoInactividad,
         },
     }), {
         status: 200,

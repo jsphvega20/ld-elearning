@@ -23,9 +23,16 @@ export function checkAuth() {
     return session;
 }
 
-const INACTIVIDAD_MS = 5 * 60 * 1000;
 let temporizadorInactividad = null;
 let temporizadorIniciado = false;
+
+// Se lee de la sesión (cargada una sola vez al hacer login); 0, vacío o
+// ausente deshabilita el cierre por inactividad en todo el sitio.
+function obtenerInactividadMs() {
+    const minutos = Number(getSession()?.tiempoInactividad);
+    if (!Number.isFinite(minutos) || minutos <= 0) return null;
+    return minutos * 60 * 1000;
+}
 
 async function cerrarSesionPorInactividad() {
     try { await apiCall('POST', '/api/auth/logout'); } catch {}
@@ -52,21 +59,25 @@ function mostrarAvisoSesionExpirada() {
 let ultimoReinicioInactividad = 0;
 
 function reiniciarTemporizadorInactividad() {
+    const ms = obtenerInactividadMs();
+    if (ms == null) return;
     const ahora = Date.now();
     if (ahora - ultimoReinicioInactividad < 1000) return; // evita reiniciar en cada pixel de mousemove
     ultimoReinicioInactividad = ahora;
     clearTimeout(temporizadorInactividad);
-    temporizadorInactividad = setTimeout(cerrarSesionPorInactividad, INACTIVIDAD_MS);
+    temporizadorInactividad = setTimeout(cerrarSesionPorInactividad, ms);
 }
 
 function iniciarTemporizadorInactividad() {
     if (temporizadorIniciado) return;
     temporizadorIniciado = true;
+    const ms = obtenerInactividadMs();
+    if (ms == null) return; // deshabilitado: no se agregan listeners ni temporizador
     ['click', 'keydown', 'mousemove', 'scroll', 'touchstart'].forEach(evento => {
         document.addEventListener(evento, reiniciarTemporizadorInactividad, { passive: true });
     });
     clearTimeout(temporizadorInactividad);
-    temporizadorInactividad = setTimeout(cerrarSesionPorInactividad, INACTIVIDAD_MS);
+    temporizadorInactividad = setTimeout(cerrarSesionPorInactividad, ms);
 }
 
 export function redirigirSiSesionInvalida(status) {

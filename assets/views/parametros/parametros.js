@@ -25,7 +25,7 @@ const CUADROS = [
   {
     titulo: 'Seguridad',
     campos: [
-      { tipo: 'numero', nombre: 'tiempo_inactividad', etiqueta: 'Tiempo de inactividad' },
+      { tipo: 'numero', nombre: 'tiempo_inactividad', etiqueta: 'Tiempo de inactividad (minutos)' },
     ],
   },
   {

@@ -33,6 +33,9 @@ export async function handleParametros(request, env, session) {
                 const errorValidacion = validarEntero(valor, nombre);
                 if (errorValidacion) return err(errorValidacion);
             }
+            if (nombre === 'tiempo_inactividad' && !esVacio(valor) && Number(valor) < 0) {
+                return err('El tiempo de inactividad no puede ser negativo');
+            }
         }
 
         for (const [nombre, valor] of Object.entries(parametros)) {
