@@ -87,7 +87,7 @@ async function cargarProyectos() {
     const valorAnterior = selF.value;
 
     const d = await apiCall('GET', '/api/projects');
-    proyectos = d.proyectos.filter(p => p.activo);
+    proyectos = d.proyectos.filter(p => p.activo).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
     proyectosCargados = true;
 
     selF.innerHTML = '<option value="">Sin proyecto</option>';

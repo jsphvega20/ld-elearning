@@ -48,9 +48,9 @@ function exigirSeleccion() {
 async function cargarFiltros() {
   try {
     const dr = await apiCall('GET', '/api/roles');
-    rolesDisponibles = dr.roles ?? [];
+    rolesDisponibles = (dr.roles ?? []).sort((a, b) => displayRol(a.nombre).localeCompare(displayRol(b.nombre), 'es'));
     const selRol = document.getElementById('filtro-rol-usuario');
-    rolesDisponibles.forEach(r => {
+    rolesDisponibles.filter(r => r.activo).forEach(r => {
       const o = document.createElement('option');
       o.value = r.nombre;
       o.textContent = displayRol(r.nombre);
@@ -59,9 +59,9 @@ async function cargarFiltros() {
   } catch {}
   try {
     const dp = await apiCall('GET', '/api/projects');
-    proyectosDisponibles = dp.proyectos ?? [];
+    proyectosDisponibles = (dp.proyectos ?? []).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
     const selProy = document.getElementById('filtro-proyecto-usuario');
-    proyectosDisponibles.forEach(p => {
+    proyectosDisponibles.filter(p => p.activo).forEach(p => {
       const o = document.createElement('option');
       o.value = p.id;
       o.textContent = p.nombre;
