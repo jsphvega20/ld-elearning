@@ -3,6 +3,11 @@ import { ok, err, validarTexto, validarEntero, validarOpciones, esVacio, AHORA_C
 import { ConsultaSQL, insertar, actualizar, eliminar, transaccion, expresion, armarInsert } from '../db/sql.js';
 import { tieneAccion, ACCION_ID } from '../seguridad/seguridad.js';
 
+function validarOrdenNoNegativo(valor, nombreCampo) {
+    if (valor === undefined || valor === null || valor === '') return null;
+    return Number(valor) < 0 ? `${nombreCampo} no puede ser negativo` : null;
+}
+
 export async function handleBlocks(request, env, session) {
     if (request.method === 'GET') {
         let rows;
@@ -32,9 +37,10 @@ export async function handleBlocks(request, env, session) {
         const { titulo, descripcion = '', orden = 0, proyecto_id, activo = 1 } = body;
         if (esVacio(titulo)) return err('El título es requerido');
         const errorValidacion = [
-            validarTexto(titulo, 150, 'El título'),
-            validarTexto(descripcion, 2000, 'La descripción'),
+            validarTexto(titulo, 100, 'El título'),
+            validarTexto(descripcion, 200, 'La descripción'),
             validarEntero(orden, 'El orden'),
+            validarOrdenNoNegativo(orden, 'El orden'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
         let finalPId = null;
@@ -69,9 +75,10 @@ export async function handleBlocksMasivo(request, env, session) {
         const { titulo, descripcion = '', orden = 0, proyecto_id, activo = 1 } = filas[i] ?? {};
         if (esVacio(titulo)) return err(`Fila ${n}: el título es requerido`);
         const errorValidacion = [
-            validarTexto(titulo, 150, 'el título'),
-            validarTexto(descripcion, 2000, 'la descripción'),
+            validarTexto(titulo, 100, 'el título'),
+            validarTexto(descripcion, 200, 'la descripción'),
             validarEntero(orden, 'el orden'),
+            validarOrdenNoNegativo(orden, 'el orden'),
         ].find(Boolean);
         if (errorValidacion) return err(`Fila ${n}: ${errorValidacion}`);
         let finalPId = null;
@@ -98,9 +105,10 @@ export async function handleBlock(request, env, session, id) {
         const { titulo, descripcion, orden, activo, proyecto_id } = body;
         if (titulo !== undefined && esVacio(titulo)) return err('El título es requerido');
         const errorValidacion = [
-            validarTexto(titulo, 150, 'El título'),
-            validarTexto(descripcion, 2000, 'La descripción'),
+            validarTexto(titulo, 100, 'El título'),
+            validarTexto(descripcion, 200, 'La descripción'),
             validarEntero(orden, 'El orden'),
+            validarOrdenNoNegativo(orden, 'El orden'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
         const datos = {};

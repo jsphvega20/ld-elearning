@@ -186,18 +186,13 @@ export async function handleUsers(request, env, session) {
         if (rolRequiereProyecto && !finalProyectoId) return err('El rol seleccionado requiere un proyecto');
 
         const hash = await hashPassword('12345678');
-        try {
-            const result = await insertar(env.DB, 'seguridad_usuario', {
-                nombre, apellido1, apellido2, correo: correo ?? null, login: login ?? null, password: hash,
-                rol_id: finalRolId, proyecto_id: finalProyectoId, activo: activo ? 1 : 0, cambiar_contrasena: 1,
-                creado_en: expresion(AHORA_CR), actualizado_en: expresion(AHORA_CR),
-                creado_por: session.login ?? '', actualizado_por: session.login ?? '',
-            });
-            return ok({ id: result.meta.last_row_id, message: 'Usuario creado' }, 201);
-        } catch (e) {
-            if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('Ya existe un usuario con ese correo o login', 409);
-            throw e;
-        }
+        const result = await insertar(env.DB, 'seguridad_usuario', {
+            nombre, apellido1, apellido2, correo: correo ?? null, login: login ?? null, password: hash,
+            rol_id: finalRolId, proyecto_id: finalProyectoId, activo: activo ? 1 : 0, cambiar_contrasena: 1,
+            creado_en: expresion(AHORA_CR), actualizado_en: expresion(AHORA_CR),
+            creado_por: session.login ?? '', actualizado_por: session.login ?? '',
+        });
+        return ok({ id: result.meta.last_row_id, message: 'Usuario creado' }, 201);
     }
 
     return err('Method Not Allowed', 405);

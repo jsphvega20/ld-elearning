@@ -55,6 +55,7 @@ function filtrarYRender() {
   const proyF = document.getElementById('filtro-proyecto-contenido').value;
   const tbody = document.getElementById('tabla-contenido');
   if (!proyF) {
+    bloqueSeleccionadoId = null;
     tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--fg-muted)">Selecciona un proyecto para ver sus bloques</td></tr>';
     document.getElementById('paginador-contenido').innerHTML = '';
     actualizarToolbar();
@@ -210,7 +211,7 @@ let filasMasivasContenido = [];
 
 const CAMPOS_MASIVA_CONTENIDO = ['titulo', 'descripcion', 'orden', 'activo'];
 const NOTAS_MASIVA_CONTENIDO = ['Título del bloque', 'Descripción del bloque', 'Número de orden', '1 = Activo, 0 = Inactivo'];
-const TAMANO_MASIVA_CONTENIDO = ['Máx. 150 caracteres', 'Máx. 2000 caracteres', '-', '-'];
+const TAMANO_MASIVA_CONTENIDO = ['Máx. 100 caracteres', 'Máx. 200 caracteres', '-', '-'];
 const OBLIGATORIO_MASIVA_CONTENIDO = [true, false, false, true];
 
 function cargarXLSX_contenido() {

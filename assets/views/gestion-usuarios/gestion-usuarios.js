@@ -453,7 +453,7 @@ function validarFilasMasiva(filas) {
     const proyIdStr = String(fila.proyecto_id ?? '').trim();
     if (rolObj && rolObj.requiere_proyecto) {
       if (proyIdStr === '') {
-        errs.push(`el rol "${rolObj.nombre}" requiere un proyecto_id`);
+        errs.push(`el rol "${rolObj.nombre}" requiere un proyecto`);
       } else {
         const proyId = Number(proyIdStr);
         if (!Number.isInteger(proyId) || proyId <= 0) {
