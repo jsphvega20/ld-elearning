@@ -23,6 +23,7 @@ const wizard = initWizard({
   onCambiarPaso: (i) => {
     const esResultado = i === pasos.length;
     document.getElementById('seccion-resultado').classList.toggle('hidden', !esResultado);
+    document.getElementById('btn-exportar-excel').classList.toggle('hidden', !esResultado);
     if (i === pasos.length - 1) renderResumen();
   },
   onGenerar: generarReporte,
