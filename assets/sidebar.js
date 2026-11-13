@@ -37,6 +37,18 @@ export function initSidebar(session, logoutFn) {
     window.location.href = '/views/actualizar-contrasena/actualizar-contrasena.html';
   });
 
+  // Menú hamburguesa / overlay (vista móvil)
+  const sidebarEl = document.getElementById('sidebar');
+  const overlayEl = document.getElementById('overlay');
+  document.getElementById('btn-menu-toggle')?.addEventListener('click', () => {
+    sidebarEl.classList.toggle('open');
+    overlayEl?.classList.toggle('open');
+  });
+  overlayEl?.addEventListener('click', () => {
+    sidebarEl.classList.remove('open');
+    overlayEl.classList.remove('open');
+  });
+
   const nav = document.getElementById('sidebar-nav');
   const currentPath = window.location.pathname;
 
