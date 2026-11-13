@@ -158,6 +158,17 @@ CREATE TABLE parametro (
   actualizado_por  TEXT    NOT NULL DEFAULT 'system'
 );
 
+CREATE TABLE correo_enviado (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  destinatario   TEXT    NOT NULL,
+  asunto         TEXT    NOT NULL DEFAULT '',
+  cuerpo         TEXT    NOT NULL DEFAULT '',
+  estado         TEXT    NOT NULL DEFAULT 'pendiente',
+  error          TEXT,
+  enviado_en     TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
+  enviado_por    TEXT    NOT NULL DEFAULT ''
+);
+
 -- Pendientes de revisión propia (ver nota del encabezado):
 
 CREATE TABLE "X_bloque_caso_respuesta" (
