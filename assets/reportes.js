@@ -78,6 +78,7 @@ export function crearSelectorDual({ contenedor, datos, seleccionadosIniciales = 
 
   return {
     getSeleccionados: () => datos.filter(d => seleccionados.has(d.id)),
+    limpiarSeleccion() { seleccionados.clear(); render(); },
     setDatos(nuevos, seleccionAnterior = true) {
       datos = nuevos;
       if (!seleccionAnterior) seleccionados = new Set();
@@ -86,9 +87,10 @@ export function crearSelectorDual({ contenedor, datos, seleccionadosIniciales = 
   };
 }
 
-export function exportarExcel({ columnas, filas, nombreArchivo }) {
+export function exportarExcel({ columnas, filas, nombreArchivo, encabezado }) {
   if (!window.XLSX) throw new Error('No se pudo cargar la librería de Excel');
-  const datos = [columnas.map(c => c.titulo), ...filas.map(f => columnas.map(c => f[c.clave] ?? ''))];
+  const filasEncabezado = encabezado && encabezado.length ? [...encabezado.map(linea => [linea]), []] : [];
+  const datos = [...filasEncabezado, columnas.map(c => c.titulo), ...filas.map(f => columnas.map(c => f[c.clave] ?? ''))];
   const hoja = window.XLSX.utils.aoa_to_sheet(datos);
   const libro = window.XLSX.utils.book_new();
   window.XLSX.utils.book_append_sheet(libro, hoja, 'Reporte');

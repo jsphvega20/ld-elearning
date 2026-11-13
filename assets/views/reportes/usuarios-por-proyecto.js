@@ -20,7 +20,10 @@ const wizard = initWizard({
   btnSiguiente: document.getElementById('btn-paso-siguiente'),
   btnGenerar: document.getElementById('btn-generar-reporte'),
   labelPaso: document.getElementById('wizard-paso-label'),
-  onCambiarPaso: (i) => { if (i === pasos.length - 1) renderResumen(); },
+  onCambiarPaso: (i) => {
+    document.getElementById('seccion-resultado').classList.add('hidden');
+    if (i === pasos.length - 1) renderResumen();
+  },
   onGenerar: generarReporte,
 });
 
@@ -32,17 +35,7 @@ let selectorProyectos = null;
 toggleTodos.addEventListener('change', () => {
   toggleTodosTexto.textContent = toggleTodos.checked ? 'Sí' : 'No';
   selectorProyectosEl.classList.toggle('deshabilitado', toggleTodos.checked);
-});
-
-document.getElementById('btn-limpiar-busqueda-proyectos').addEventListener('click', () => {
-  const input = selectorProyectosEl.querySelector('[data-selector-busqueda]');
-  input.value = '';
-  input.dispatchEvent(new Event('input'));
-});
-document.getElementById('btn-limpiar-filtro-proyectos').addEventListener('click', () => {
-  const input = selectorProyectosEl.querySelector('[data-selector-filtro]');
-  input.value = '';
-  input.dispatchEvent(new Event('input'));
+  if (toggleTodos.checked && selectorProyectos) selectorProyectos.limpiarSeleccion();
 });
 
 function renderResumen() {
@@ -70,7 +63,8 @@ function renderResumen() {
 async function cargarProyectos() {
   try {
     const d = await apiCall('GET', '/api/projects');
-    proyectos = (d.proyectos ?? []).map(p => ({ id: p.id, nombre: p.nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre));
+    const reales = (d.proyectos ?? []).map(p => ({ id: p.id, nombre: p.nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre));
+    proyectos = [{ id: 0, nombre: 'Sin proyecto' }, ...reales];
     selectorProyectos = crearSelectorDual({ contenedor: selectorProyectosEl, datos: proyectos });
   } catch (e) { showToast(e.message, 'error'); }
 }
@@ -86,6 +80,7 @@ async function generarReporte() {
     const d = await apiCall('GET', `/api/reportes/usuarios-por-proyecto${qs}`);
     resultado = d.usuarios ?? [];
     paginaActual = 1;
+    pasos[wizard.actual()].classList.add('hidden');
     document.getElementById('seccion-resultado').classList.remove('hidden');
     renderTablaResultado();
   } catch (e) { showToast(e.message, 'error'); }
@@ -93,8 +88,8 @@ async function generarReporte() {
 
 function filaResultado(r) {
   return `<tr>
-        <td style="color:var(--fg-muted);font-size:.85rem">${r.proyecto_id}</td>
-        <td>${esc(r.proyecto_nombre)}</td>
+        <td style="color:var(--fg-muted);font-size:.85rem">${r.proyecto_id ?? '-'}</td>
+        <td>${esc(r.proyecto_nombre ?? 'Sin proyecto')}</td>
         <td style="color:var(--fg-muted);font-size:.85rem">${r.rol_id ?? '-'}</td>
         <td>${esc(r.rol_nombre || '-')}</td>
         <td style="color:var(--fg-muted);font-size:.85rem">${r.usuario_id}</td>
@@ -137,8 +132,13 @@ document.getElementById('btn-exportar-excel').addEventListener('click', () => {
       { titulo: 'Estado', clave: 'activo' },
       { titulo: 'Actualizado', clave: 'actualizado_en' },
     ],
-    filas: resultado.map(r => ({ ...r, activo: r.activo ? 'Activo' : 'Inactivo' })),
+    filas: resultado.map(r => ({ ...r, activo: r.activo ? 'Activo' : 'Inactivo', proyecto_nombre: r.proyecto_nombre ?? 'Sin proyecto' })),
     nombreArchivo: 'usuarios-por-proyecto.xlsx',
+    encabezado: [
+      'Usuarios por Proyecto',
+      `Generado por: ID ${session.id} - ${session.login}`,
+      `Fecha de generación: ${new Date().toLocaleString('es-CR')}`,
+    ],
   });
 });
 

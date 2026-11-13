@@ -15,16 +15,26 @@ export async function handleUsuariosPorProyecto(request, env, session) {
             'u.id AS usuario_id', 'u.nombre AS usuario_nombre', 'u.apellido1 AS usuario_apellido', 'u.apellido2 AS usuario_apellido2',
             'u.login', 'u.correo', 'u.activo', 'u.actualizado_en',
         )
-        .unir('INNER', 'proyecto p', 'p.id = u.proyecto_id')
+        .unir('LEFT', 'proyecto p', 'p.id = u.proyecto_id')
         .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
         .ordenarPor('p.nombre, r.nombre, u.nombre');
 
     if (proyectoIdsParam) {
-        const ids = proyectoIdsParam.split(',').map(Number).filter(Number.isFinite);
-        if (ids.length) {
-            const placeholders = ids.map(() => '?').join(',');
-            consulta.condicion(`u.proyecto_id IN (${placeholders})`, ids);
+        const todosIds = proyectoIdsParam.split(',').map(Number).filter(Number.isFinite);
+        const sinProyecto = todosIds.includes(0);
+        const idsReales = todosIds.filter(id => id !== 0);
+        if (sinProyecto && idsReales.length) {
+            const placeholders = idsReales.map(() => '?').join(',');
+            consulta.condicion(`(u.proyecto_id IN (${placeholders}) OR u.proyecto_id IS NULL)`, idsReales);
+        } else if (sinProyecto) {
+            consulta.condicion('u.proyecto_id IS NULL');
+        } else if (idsReales.length) {
+            const placeholders = idsReales.map(() => '?').join(',');
+            consulta.condicion(`u.proyecto_id IN (${placeholders})`, idsReales);
         }
+    } else {
+        // "Todos los Proyectos": mantiene el comportamiento previo (solo usuarios con un proyecto real asignado)
+        consulta.condicion('u.proyecto_id IS NOT NULL');
     }
 
     const rows = await consulta.obtenerTodos();
