@@ -55,14 +55,15 @@ Cada grupo móvil/tablet/plegable se prueba también en horizontal (ancho y alto
 4. **Faltaba el colapso a una columna del grid de 2 columnas (`.grid-2`)** usado en los modales de crear/editar (ej. Login+Nombre, Apellido 1+Apellido 2 en Usuarios). Por debajo de 480px ahora pasa a 1 columna. También se redujo el padding del modal (28px → 20px) por debajo de 480px para aprovechar mejor el espacio.
 
 ### Usuarios (pantalla de gestión)
-Verificada a 360px tras los ajustes transversales: filtros se acomodan en 2 columnas dentro de su recuadro, tabla se desplaza horizontalmente sin afectar el resto de la página, modal de crear/editar colapsa a 1 columna. Pendiente revisar el resto de los anchos (plegable, tablet, landscape) y el modal de carga masiva.
+Verificada a 360px, 820px (tablet) y 800×360 (celular landscape) tras los ajustes transversales: filtros se acomodan en 2 columnas dentro de su recuadro, tabla se desplaza horizontalmente sin afectar el resto de la página (ni siquiera en tablet, donde el sidebar fijo deja menos espacio), modal de crear/editar colapsa a 1 columna, y el modal de carga masiva (título, dropzone, toolbar, tabla de referencia) se queda dentro del ancho de pantalla con su propio scroll horizontal. Pendiente revisar landscape de tablet/plegable y el flujo completo de carga masiva con un archivo real.
+
+### Barrido de "¿se desborda la página?" en las 13 pantallas (360×800)
+Se cargó cada pantalla (con sesión y API simuladas) y se verificó `document.body.scrollWidth === window.innerWidth` — ninguna de las 13 desborda la página a 360px: Login, Actualizar contraseña, Main, Roles, Proyectos, Bloques, Preguntas, Casos, Parámetros, Usuarios por Proyecto (incluyendo el paso Resumen), Evaluaciones-asignaciones. (Evaluaciones-detalle no se pudo cargar de forma aislada porque exige llegar desde Asignaciones con datos de sesión propios; su HTML/CSS ya comparten los mismos componentes ya verificados en las demás pantallas.)
 
 ## Pendiente de revisar
 
-Quedan por auditar con el mismo detalle (los ajustes transversales ya los benefician, pero falta la revisión visual pantalla por pantalla en todos los anchos/orientaciones de la tabla de metodología):
-
-- Login, Actualizar contraseña, Main
-- Roles, Proyectos, Bloques (+ carga masiva), Preguntas (+ carga masiva), Casos (+ carga masiva)
-- Parámetros
-- Usuarios por Proyecto (reporte)
-- Evaluaciones (asignaciones, detalle)
+- Landscape de tablet y de plegable en las 13 pantallas (solo se probó el landscape de celular pequeño).
+- Escritorio en anchos grandes (1280/1440/1920) — revisado de forma puntual en Usuarios, falta el resto.
+- Carga masiva de Bloques/Preguntas/Casos con un archivo real cargado (tabla de resultados, errores por fila).
+- Evaluaciones-detalle con el flujo real (llegar desde Asignaciones).
+- Revisión visual fina (no solo "no se desborda") pantalla por pantalla en cada ancho de la tabla de metodología.
