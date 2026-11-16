@@ -98,6 +98,41 @@ export function crearSelectorDual({ contenedor, datos, seleccionadosIniciales = 
   };
 }
 
+// columnas: array de encabezados (strings). filas: cuerpo ya armado para
+// jspdf-autotable (cada celda puede ser un string o un objeto con
+// `content`/`rowSpan` para replicar celdas combinadas, igual que en pantalla).
+// Las columnas se ajustan al ancho de su contenido en cada generación
+// (cellWidth 'auto' de autoTable) en vez de usar anchos fijos: así una
+// palabra corta como "Activo" nunca se corta a mitad de línea, aunque otra
+// columna de la misma tabla tenga ese día un dato más largo. Si el contenido
+// real no cabe en una página horizontal, `horizontalPageBreak` continúa la
+// tabla en páginas adicionales en vez de forzar columnas más angostas.
+export function exportarPDF({ titulo, encabezado = [], columnas, filas, nombreArchivo }) {
+  if (!window.jspdf) throw new Error('No se pudo cargar la librería de PDF');
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'landscape' });
+
+  let y = 14;
+  doc.setFontSize(14);
+  doc.text(titulo, 14, y);
+  y += 7;
+  doc.setFontSize(9);
+  encabezado.forEach(linea => { doc.text(linea, 14, y); y += 5; });
+
+  doc.autoTable({
+    startY: y + 2,
+    head: [columnas],
+    body: filas,
+    theme: 'grid',
+    styles: { fontSize: 8, cellPadding: 2, valign: 'middle', overflow: 'linebreak' },
+    headStyles: { fillColor: [51, 65, 85] },
+    horizontalPageBreak: true,
+    margin: { left: 10, right: 10 },
+  });
+
+  doc.save(nombreArchivo);
+}
+
 export function exportarExcel({ columnas, filas, nombreArchivo, encabezado }) {
   if (!window.XLSX) throw new Error('No se pudo cargar la librería de Excel');
   const filasEncabezado = encabezado && encabezado.length ? [...encabezado.map(linea => [linea]), []] : [];
