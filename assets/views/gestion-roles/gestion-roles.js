@@ -45,7 +45,7 @@ function filaRol(r) {
       <td style="color:var(--fg-muted);font-size:.85rem">${r.id}</td>
       <td><strong>${esc(r.nombre)}</strong></td>
       <td>${r.requiere_proyecto ? 'Si' : 'No'}</td>
-      <td>${r.activo ? 'Activo' : 'Inactivo'}</td>
+      <td><span class="estado-pill ${r.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${r.activo ? 'Activo' : 'Inactivo'}</span></td>
     </tr>`;
 }
 
@@ -119,7 +119,7 @@ document.getElementById('btn-eliminar-rol').addEventListener('click', () => {
 document.getElementById('btn-opciones-rol').addEventListener('click', () => {
   if (!tienePermiso(ACCION.OPCIONES_MENU)) { avisarSinPermiso(); return; }
   const r = exigirSeleccion();
-  if (r) abrirOpciones(r.id, r.nombre);
+  if (r) abrirOpciones(r.id);
 });
 
 document.getElementById('form-rol').addEventListener('submit', async e => {
@@ -198,13 +198,13 @@ document.getElementById('btn-guardar-opciones').addEventListener('click', async 
   finally { btn.disabled = false; }
 });
 
-window.abrirOpciones = async (rolId, rolNombre) => {
+window.abrirOpciones = async (rolId) => {
   rolOpcionesActivo = rolId;
   originalAsig = new Set();
   currentAsig = new Set();
   originalAcciones = new Set();
   currentAcciones = new Set();
-  document.getElementById('modal-opciones-titulo').textContent = `Opciones: ${rolNombre}`;
+  document.getElementById('modal-opciones-titulo').textContent = 'Asignar opciones';
   document.getElementById('lista-opciones').innerHTML = '<div style="text-align:center;padding:24px;color:var(--fg-muted);font-size:.875rem">Cargando...</div>';
   document.getElementById('modal-opciones').classList.remove('hidden');
 
@@ -248,19 +248,37 @@ window.abrirOpciones = async (rolId, rolNombre) => {
       const bloque = document.createElement('div');
       bloque.style.cssText = 'margin-bottom:10px;border:1px solid var(--border);border-radius:8px;overflow:hidden';
 
-      const header = document.createElement('label');
-      header.className = 'parent-check-label';
+      const header = document.createElement('div');
+      header.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:var(--bg)';
+
+      const checkLbl = document.createElement('label');
+      checkLbl.className = 'parent-check-label';
+      checkLbl.style.cssText = 'flex:1;min-width:0';
       const pCb = document.createElement('input');
       pCb.type = 'checkbox';
       pCb.style.cssText = 'width:16px;height:16px;flex-shrink:0';
-      header.appendChild(pCb);
+      checkLbl.appendChild(pCb);
       const span = document.createElement('span');
       span.textContent = g.nombre;
-      header.appendChild(span);
+      checkLbl.appendChild(span);
+      header.appendChild(checkLbl);
+
+      const btnColapsar = document.createElement('button');
+      btnColapsar.type = 'button';
+      btnColapsar.className = 'btn-icon';
+      btnColapsar.title = 'Colapsar/expandir';
+      btnColapsar.innerHTML = '<svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>';
+      header.appendChild(btnColapsar);
+
       bloque.appendChild(header);
 
       const hijosDiv = document.createElement('div');
       hijosDiv.style.cssText = 'padding:6px 10px';
+      btnColapsar.addEventListener('click', () => {
+        const colapsado = hijosDiv.style.display === 'none';
+        hijosDiv.style.display = colapsado ? '' : 'none';
+        btnColapsar.style.transform = colapsado ? '' : 'rotate(-90deg)';
+      });
       hijos.forEach(h => {
         const filaHijo = document.createElement('div');
 
@@ -282,7 +300,7 @@ window.abrirOpciones = async (rolId, rolNombre) => {
         const accionesDeH = accionesPorOpcion[h.id];
         if (accionesDeH?.length) {
           const accionesDiv = document.createElement('div');
-          accionesDiv.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px 16px;padding:0 10px 8px 36px';
+          accionesDiv.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;padding:0 10px 8px 36px';
           accionesDeH.forEach(accion => {
             const accLbl = document.createElement('label');
             accLbl.style.cssText = 'display:flex;align-items:center;gap:6px;cursor:pointer;font-size:.78rem;color:var(--fg-muted)';

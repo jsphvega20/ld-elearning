@@ -61,7 +61,7 @@ function filaPregunta(p) {
       <td style="max-width:320px;white-space:normal">${esc(p.pregunta)}</td>
       <td>${esc(tipoLabel(p.tipo))}</td>
       <td>${p.orden}</td>
-      <td>${p.activo ? 'Activo' : 'Inactivo'}</td>
+      <td><span class="estado-pill ${p.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${p.activo ? 'Activo' : 'Inactivo'}</span></td>
     </tr>`;
 }
 
@@ -186,7 +186,7 @@ function renderOpciones() {
   opcionesActuales.forEach((op, i) => {
     const row = document.createElement('div');
     row.className = 'opcion-row';
-    row.innerHTML = `<input type="text" value="${esc(op)}" maxlength="500" placeholder="Opción ${i+1}" data-idx="${i}">
+    row.innerHTML = `<input type="text" value="${esc(op)}" maxlength="500" placeholder="Opción ${i+1} — Máx. 500 caracteres" data-idx="${i}">
       <button type="button" data-idx="${i}" class="btn-marcar-correcta${i === respuestaCorrectaIdx ? ' activa' : ''}" title="Marcar como correcta">✓</button>
       <button type="button" data-idx="${i}" class="btn-quitar-op" title="Quitar opción">x</button>`;
     list.appendChild(row);
@@ -440,8 +440,8 @@ function renderTablaReferenciaPreg() {
   body.appendChild(filaMasivaPreg(defs.map(([, nota]) => nota), 'fila-notas'));
   body.appendChild(filaMasivaPreg(defs.map(([, , , tamano]) => tamano), 'fila-tamano'));
   body.appendChild(filaMasivaPreg(defs.map(([, , obl]) => obl === '*'
-    ? '<span class="badge badge-danger">Obligatorio</span>'
-    : '<span class="badge badge-neutral">Opcional</span>'), 'fila-obligatorio'));
+    ? '<span class="badge badge-obligatorio">Obligatorio</span>'
+    : '<span class="badge badge-opcional">Opcional</span>'), 'fila-obligatorio'));
 }
 
 function actualizarFilasDesdeTipoPreg() {

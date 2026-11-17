@@ -86,7 +86,7 @@ function filaCaso(c) {
       <td style="color:var(--fg-muted)">${esc(c.contexto || '-')}</td>
       <td>${c.tiempo ?? 0} min</td>
       <td>${c.orden}</td>
-      <td>${c.activo ? 'Activo' : 'Inactivo'}</td>
+      <td><span class="estado-pill ${c.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${c.activo ? 'Activo' : 'Inactivo'}</span></td>
     </tr>`;
 }
 
@@ -305,8 +305,8 @@ function estadoInicialMasivaCaso() {
   body.appendChild(filaMasivaCaso(NOTAS_MASIVA_CASOS, 'fila-notas'));
   body.appendChild(filaMasivaCaso(TAMANO_MASIVA_CASOS, 'fila-tamano'));
   body.appendChild(filaMasivaCaso(OBLIGATORIO_MASIVA_CASOS.map(o => o
-    ? '<span class="badge badge-danger">Obligatorio</span>'
-    : '<span class="badge badge-neutral">Opcional</span>'), 'fila-obligatorio'));
+    ? '<span class="badge badge-obligatorio">Obligatorio</span>'
+    : '<span class="badge badge-opcional">Opcional</span>'), 'fila-obligatorio'));
   archivoMasivaCasos = null;
   document.getElementById('nombre-archivo-casos-masiva').textContent = 'Ninguno seleccionado';
   document.getElementById('btn-validar-cargar-casos').disabled = true;
@@ -372,8 +372,8 @@ async function procesarArchivoCasosMasivo(archivo) {
     body.innerHTML = '';
     body.appendChild(filaMasivaCaso(NOTAS_MASIVA_CASOS, 'fila-notas'));
     body.appendChild(filaMasivaCaso(OBLIGATORIO_MASIVA_CASOS.map(o => o
-      ? '<span class="badge badge-danger">Obligatorio</span>'
-      : '<span class="badge badge-neutral">Opcional</span>'), 'fila-obligatorio'));
+      ? '<span class="badge badge-obligatorio">Obligatorio</span>'
+      : '<span class="badge badge-opcional">Opcional</span>'), 'fila-obligatorio'));
   } catch (err) { showToast('Error al leer el archivo: ' + err.message, 'error'); }
 }
 

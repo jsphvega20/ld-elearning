@@ -69,7 +69,7 @@
       <button class="btn-icon btn-icon-lg" id="btn-carga-masiva-usuario" title="Carga masiva de usuarios desde Excel">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
       </button>
-      <button class="btn-icon btn-icon-lg" id="btn-nuevo-usuario" title="Nuevo usuario">
+      <button class="btn-icon btn-icon-lg btn-icon-nuevo" id="btn-nuevo-usuario" title="Nuevo usuario">
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </button>
       <button class="btn-icon btn-icon-lg inactivo" id="btn-editar-usuario" title="Editar">
@@ -94,26 +94,26 @@
   <div class="modal modal-w-900">
     <div class="modal-head">
       <h3>Carga masiva de usuarios</h3>
-      <button class="btn-icon" id="btn-cerrar-carga-masiva" title="Cerrar">
-        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
+      <div class="flex gap-6">
+        <button class="btn-icon btn-icon-lg" id="btn-descargar-plantilla-usuario" title="Descargar plantilla">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+        <button class="btn-icon btn-icon-lg" id="btn-refrescar-masiva-usuario" title="Refrescar">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        </button>
+        <button class="btn-icon btn-icon-lg btn-icon-primary" id="btn-validar-cargar-usuarios" title="Validar y cargar" disabled>
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </button>
+        <button class="btn-icon btn-icon-lg" id="btn-cerrar-carga-masiva" title="Cerrar">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
     </div>
     <div id="drop-zone-usuarios" class="dropzone">
       <svg width="26" height="26" fill="none" stroke="var(--fg-muted)" stroke-width="1.5" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
       <p>Arrastra el archivo aquí o haz clic para seleccionar</p>
       <p id="nombre-archivo-masiva">Ninguno seleccionado</p>
       <input type="file" id="archivo-usuarios-masivo" accept=".xlsx,.xls,.csv" class="hidden">
-    </div>
-    <div class="toolbar-carga">
-      <button class="btn-icon btn-icon-lg" id="btn-descargar-plantilla-usuario" title="Descargar plantilla">
-        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-      </button>
-      <button class="btn-icon btn-icon-lg" id="btn-refrescar-masiva-usuario" title="Refrescar">
-        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-      </button>
-      <button class="btn-icon btn-icon-lg btn-icon-primary" id="btn-validar-cargar-usuarios" title="Validar y cargar" disabled>
-        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-      </button>
     </div>
     <div class="table-wrap">
       <table class="tabla-masiva" id="tabla-masiva-usuarios">
@@ -149,7 +149,7 @@
 
 <!-- Modal crear/editar usuario -->
 <div class="modal-overlay hidden" id="modal-usuario">
-  <div class="modal">
+  <div class="modal modal-w-900">
     <div class="modal-head">
       <h3 id="modal-usuario-titulo">Nuevo usuario</h3>
       <div class="flex gap-6">
@@ -166,27 +166,27 @@
       <div class="grid-2 gap-12">
         <div class="form-group">
           <label>Login <span class="text-danger">*</span></label>
-          <input type="text" id="u-login" required autocomplete="off">
+          <input type="text" id="u-login" required autocomplete="off" maxlength="20" placeholder="Ej. jperez — Máx. 20 caracteres">
           <div id="u-login-error" class="form-error hidden"></div>
         </div>
         <div class="form-group">
           <label>Nombre <span class="text-danger">*</span></label>
-          <input type="text" id="u-nombre" required>
+          <input type="text" id="u-nombre" required maxlength="50" placeholder="Ej. Juan — Máx. 50 caracteres">
         </div>
       </div>
       <div class="grid-2 gap-12">
         <div class="form-group">
           <label>Apellido 1 <span class="text-danger">*</span></label>
-          <input type="text" id="u-apellido1" required>
+          <input type="text" id="u-apellido1" required maxlength="50" placeholder="Ej. Pérez — Máx. 50 caracteres">
         </div>
         <div class="form-group">
           <label>Apellido 2 <span class="text-danger">*</span></label>
-          <input type="text" id="u-apellido2" required>
+          <input type="text" id="u-apellido2" required maxlength="50" placeholder="Ej. Rojas — Máx. 50 caracteres">
         </div>
       </div>
       <div class="form-group">
         <label>Correo <span class="text-danger">*</span></label>
-        <input type="email" id="u-correo" required>
+        <input type="email" id="u-correo" required placeholder="Ej. jperez@ld.co.cr">
         <div id="u-correo-error" class="form-error hidden"></div>
       </div>
       <div class="form-group">

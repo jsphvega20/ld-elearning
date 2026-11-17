@@ -112,7 +112,7 @@ function filaUsuario(u) {
       <td>${esc(u.correo ?? '-')}</td>
       <td>${esc(displayRol(u.rol))}</td>
       <td>${esc(u.proyecto_nombre || '-')}</td>
-      <td>${u.activo ? 'Activo' : 'Inactivo'}</td>
+      <td><span class="estado-pill ${u.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${u.activo ? 'Activo' : 'Inactivo'}</span></td>
     </tr>`;
 }
 
@@ -330,8 +330,8 @@ function estadoInicialMasivaUsuario() {
   body.appendChild(filaMasiva(NOTAS_MASIVA_USUARIO, 'fila-notas'));
   body.appendChild(filaMasiva(TAMANO_MASIVA_USUARIO, 'fila-tamano'));
   body.appendChild(filaMasiva(OBLIGATORIO_MASIVA_USUARIO.map(o => o
-    ? '<span class="badge badge-danger">Obligatorio</span>'
-    : '<span class="badge badge-neutral">Opcional</span>'), 'fila-obligatorio'));
+    ? '<span class="badge badge-obligatorio">Obligatorio</span>'
+    : '<span class="badge badge-opcional">Opcional</span>'), 'fila-obligatorio'));
   archivoMasivaData = null;
   document.getElementById('nombre-archivo-masiva').textContent = 'Ninguno seleccionado';
   document.getElementById('btn-validar-cargar-usuarios').disabled = true;
@@ -399,8 +399,8 @@ async function procesarArchivoMasivo(archivo) {
     body.appendChild(filaMasiva(NOTAS_MASIVA_USUARIO, 'fila-notas'));
     body.appendChild(filaMasiva(TAMANO_MASIVA_USUARIO, 'fila-tamano'));
     body.appendChild(filaMasiva(OBLIGATORIO_MASIVA_USUARIO.map(o => o
-      ? '<span class="badge badge-danger">Obligatorio</span>'
-      : '<span class="badge badge-neutral">Opcional</span>'), 'fila-obligatorio'));
+      ? '<span class="badge badge-obligatorio">Obligatorio</span>'
+      : '<span class="badge badge-opcional">Opcional</span>'), 'fila-obligatorio'));
   } catch (err) {
     showToast('Error al leer el archivo: ' + err.message, 'error');
   }
@@ -413,9 +413,15 @@ function validarFilasMasiva(filas) {
   filas.forEach((fila, idx) => {
     const n = idx + 2;
     const errs = [];
-    if (!String(fila.nombre ?? '').trim()) errs.push('nombre requerido');
-    if (!String(fila.apellido1 ?? '').trim()) errs.push('apellido1 requerido');
-    if (!String(fila.apellido2 ?? '').trim()) errs.push('apellido2 requerido');
+    const nombre = String(fila.nombre ?? '').trim();
+    if (!nombre) errs.push('nombre requerido');
+    else if (nombre.length > 50) errs.push('nombre no debe superar los 50 caracteres');
+    const apellido1 = String(fila.apellido1 ?? '').trim();
+    if (!apellido1) errs.push('apellido1 requerido');
+    else if (apellido1.length > 50) errs.push('apellido1 no debe superar los 50 caracteres');
+    const apellido2 = String(fila.apellido2 ?? '').trim();
+    if (!apellido2) errs.push('apellido2 requerido');
+    else if (apellido2.length > 50) errs.push('apellido2 no debe superar los 50 caracteres');
     const correo = String(fila.correo ?? '').trim().toLowerCase();
     if (!correo) {
       errs.push('correo requerido');
@@ -432,6 +438,8 @@ function validarFilasMasiva(filas) {
       errs.push('login requerido');
     } else if (/\s/.test(login)) {
       errs.push('login no puede tener espacios');
+    } else if (login.length > 20) {
+      errs.push('login no debe superar los 20 caracteres');
     } else if (loginsVistos.has(login)) {
       errs.push('login duplicado en el archivo');
     } else if (usuarios.some(u => (u.login ?? '').toLowerCase() === login)) {

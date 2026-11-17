@@ -1,8 +1,10 @@
 import { checkAuth, saveSession, clearSession, redirigirSiSesionInvalida } from '/assets/app.js';
-import { precargarIconos, iconSvgSync } from '/assets/sidebar.js';
+import { precargarIconos, renderNavMenu, injectarBotonSugerencias } from '/assets/sidebar.js';
 
 const session = checkAuth();
 if (!session) throw new Error('auth');
+
+injectarBotonSugerencias(session);
 
 function initUser(u) {
   const initials = [u.nombre, u.apellido].filter(Boolean).map(w => w[0]).join('').toUpperCase() || '?';
@@ -16,65 +18,7 @@ function initUser(u) {
 async function buildMenu(opciones) {
   await precargarIconos(opciones.map(o => o.icono));
   const nav = document.getElementById('sidebar-nav');
-  nav.innerHTML = '';
-
-  const inicioEl = document.createElement('a');
-  inicioEl.className = 'nav-item active';
-  inicioEl.href = '/views/main/main.html';
-  inicioEl.innerHTML = '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Inicio</span>';
-  nav.appendChild(inicioEl);
-
-  if (!opciones.length) {
-    return;
-  }
-
-  const n1 = opciones.filter(o => !o.padre_id);
-  const n2 = opciones.filter(o => o.padre_id);
-  const n2ByPadre = {};
-  n2.forEach(o => { (n2ByPadre[o.padre_id] ??= []).push(o); });
-
-  if (!n1.length) {
-    n2.forEach(o => nav.appendChild(makeNavItem(o)));
-    return;
-  }
-
-  n1.forEach(grupo => {
-    const hijos = n2ByPadre[grupo.id] ?? [];
-    if (!hijos.length) return;
-
-    const groupEl = document.createElement('div');
-
-    const titleEl = document.createElement('div');
-    titleEl.className = 'nav-group-title';
-    titleEl.innerHTML = `<span>${grupo.nombre}</span>
-      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-        <polyline points="6 9 12 15 18 9"/>
-      </svg>`;
-
-    const itemsEl = document.createElement('div');
-    itemsEl.className = 'nav-group-items';
-    let totalH = 0;
-    hijos.forEach(o => { itemsEl.appendChild(makeNavItem(o)); totalH += 38; });
-    itemsEl.style.maxHeight = totalH + 'px';
-
-    titleEl.addEventListener('click', () => {
-      const collapsed = titleEl.classList.toggle('collapsed');
-      itemsEl.classList.toggle('hidden', collapsed);
-    });
-
-    groupEl.appendChild(titleEl);
-    groupEl.appendChild(itemsEl);
-    nav.appendChild(groupEl);
-  });
-}
-
-function makeNavItem(o) {
-  const el = document.createElement('a');
-  el.className = 'nav-item';
-  el.href = o.ruta || '#';
-  el.dataset.ruta = o.ruta ?? '';
-  el.innerHTML = `${iconSvgSync(o.icono)}<span>${o.nombre}</span>`;
-  return el;
+  renderNavMenu(nav, opciones, window.location.pathname);
 }
 
 function closeSidebar() {

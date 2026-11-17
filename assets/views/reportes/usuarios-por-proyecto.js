@@ -99,7 +99,7 @@ function filaResultado(r) {
         <td>${r.usuario_id} | ${esc(nombreCompleto)}</td>
         <td>${esc(r.login)}</td>
         <td>${esc(r.correo)}</td>
-        <td>${r.activo ? 'Activo' : 'Inactivo'}</td>
+        <td><span class="estado-pill ${r.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${r.activo ? 'Activo' : 'Inactivo'}</span></td>
         <td>${esc(r.actualizado_en)}</td>
       </tr>`;
 }

@@ -24,14 +24,100 @@ export function iconSvgSync(ruta) {
   return iconCache.get(ruta || DEFAULT_ICON) ?? '';
 }
 
-function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+// Menú del sidebar: las opciones hijas de cada grupo (ej. Catálogo) no se
+// expanden hacia abajo, se muestran en un panel flotante a la derecha del
+// grupo. El panel es un único elemento compartido (#flyout-menu) que se
+// reposiciona y rellena según el grupo que se haya hecho clic.
+let flyoutEl = null;
+function getFlyout() {
+  if (flyoutEl) return flyoutEl;
+  flyoutEl = document.createElement('div');
+  flyoutEl.id = 'flyout-menu';
+  document.body.appendChild(flyoutEl);
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#flyout-menu')) cerrarFlyout();
+  });
+  return flyoutEl;
+}
+function cerrarFlyout() {
+  flyoutEl?.classList.remove('visible');
+  document.querySelectorAll('.nav-group-wrap.activo').forEach(w => w.classList.remove('activo'));
+}
+
+function makeNavItem(o, currentPath) {
+  const el = document.createElement('a');
+  el.className = 'nav-item' + (o.ruta === currentPath ? ' active' : '');
+  el.href = o.ruta || '#';
+  el.innerHTML = `${iconSvgSync(o.icono)}<span>${o.nombre}</span>`;
+  return el;
+}
+
+// Pinta el menú completo (Inicio + grupos) dentro de `nav`, ya con las
+// opciones del rol precargadas (ver precargarIconos). Usado por initSidebar()
+// y por el Panel Principal, que arma su propio nav con el mismo comportamiento.
+export function renderNavMenu(nav, opciones, currentPath) {
+  nav.innerHTML = '';
+
+  const inicio = document.createElement('a');
+  const enInicio = currentPath === '/views/main/main.html' || currentPath === '/views/main/main';
+  inicio.className = 'nav-item' + (enInicio ? ' active' : '');
+  inicio.href = '/views/main/main.html';
+  inicio.innerHTML = '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Inicio</span>';
+  nav.appendChild(inicio);
+
+  if (!opciones.length) return;
+
+  const n1 = opciones.filter(o => !o.padre_id);
+  const n2 = opciones.filter(o => o.padre_id);
+  const byPadre = {};
+  n2.forEach(o => { (byPadre[o.padre_id] ??= []).push(o); });
+
+  if (!n1.length) {
+    n2.forEach(o => nav.appendChild(makeNavItem(o, currentPath)));
+    return;
+  }
+
+  const flyout = getFlyout();
+
+  n1.forEach(g => {
+    const hijos = byPadre[g.id] ?? [];
+    if (!hijos.length) return;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'nav-group-wrap';
+
+    const title = document.createElement('div');
+    title.className = 'nav-group-title';
+    title.innerHTML = `<span>${g.nombre}</span><svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>`;
+
+    const items = document.createElement('div');
+    items.className = 'nav-group-items';
+    hijos.forEach(o => items.appendChild(makeNavItem(o, currentPath)));
+
+    title.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const yaActivo = wrap.classList.contains('activo');
+      cerrarFlyout();
+      if (yaActivo) return;
+      wrap.classList.add('activo');
+      flyout.innerHTML = items.innerHTML;
+      const r = title.getBoundingClientRect();
+      flyout.style.top = Math.min(r.top, window.innerHeight - 160) + 'px';
+      flyout.style.left = (r.right + 4) + 'px';
+      flyout.classList.add('visible');
+    });
+
+    wrap.appendChild(title);
+    wrap.appendChild(items);
+    nav.appendChild(wrap);
+  });
+}
 
 // Botón de Sugerencias: sin seguridad, igual que Actualizar contraseña / Cerrar
 // sesión. Se inyecta por JS (en vez de duplicar el markup en cada vista) para
 // que aparezca en toda la app admin sin tocar el HTML de cada pantalla.
-function injectarBotonSugerencias(session) {
+export function injectarBotonSugerencias(session) {
   if (document.getElementById('modal-sugerencia')) return;
-  const nombreCompleto = `${session.nombre ?? ''} ${session.apellido ?? ''}`.trim();
   const wrap = document.createElement('div');
   wrap.innerHTML = `
     <div class="btn-sugerencias-wrap">
@@ -53,12 +139,8 @@ function injectarBotonSugerencias(session) {
           </div>
         </div>
         <div class="form-group">
-          <label>Usuario</label>
-          <div class="usuario-readonly">${esc(nombreCompleto)} (${esc(session.login)}) — no editable</div>
-        </div>
-        <div class="form-group">
           <label>Título <span class="text-danger">*</span></label>
-          <input type="text" id="s-titulo" maxlength="150" placeholder="Resumen breve de tu sugerencia">
+          <textarea id="s-titulo" rows="2" maxlength="150" placeholder="Ej. Agregar filtro por fecha — Máx. 150 caracteres"></textarea>
         </div>
         <div class="form-group">
           <label>Comentario <span class="text-danger">*</span></label>
@@ -117,44 +199,7 @@ export function initSidebar(session, logoutFn) {
       if (!d) return;
       const opciones = d.ok ? d.opciones : [];
       await precargarIconos(opciones.map(o => o.icono));
-      nav.innerHTML = '';
-
-      const inicio = document.createElement('a');
-      inicio.className = 'nav-item' + (currentPath === '/views/main/main.html' ? ' active' : '');
-      inicio.href = '/views/main/main.html';
-      inicio.innerHTML = '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Inicio</span>';
-      nav.appendChild(inicio);
-
-      const n1 = opciones.filter(o => !o.padre_id);
-      const n2 = opciones.filter(o => o.padre_id);
-      const byPadre = {};
-      n2.forEach(o => { (byPadre[o.padre_id] ??= []).push(o); });
-
-      n1.forEach(g => {
-        const hijos = byPadre[g.id] ?? [];
-        if (!hijos.length) return;
-        const wrap = document.createElement('div');
-        const title = document.createElement('div');
-        title.className = 'nav-group-title';
-        title.innerHTML = `<span>${g.nombre}</span><svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>`;
-        const items = document.createElement('div');
-        items.className = 'nav-group-items';
-        let h = 0;
-        hijos.forEach(o => { items.appendChild(makeItem(o, currentPath)); h += 38; });
-        items.style.maxHeight = h + 'px';
-        title.addEventListener('click', () => { const c = title.classList.toggle('collapsed'); items.classList.toggle('hidden', c); });
-        wrap.appendChild(title);
-        wrap.appendChild(items);
-        nav.appendChild(wrap);
-      });
+      renderNavMenu(nav, opciones, currentPath);
     })
     .catch(() => { nav.innerHTML = '<div style="padding:16px;color:rgba(255,255,255,.4);font-size:.8rem">Error al cargar</div>'; });
-
-  function makeItem(o, currentPath) {
-    const el = document.createElement('a');
-    el.className = 'nav-item' + (o.ruta === currentPath ? ' active' : '');
-    el.href = o.ruta || '#';
-    el.innerHTML = `${iconSvgSync(o.icono)}<span>${o.nombre}</span>`;
-    return el;
-  }
 }
