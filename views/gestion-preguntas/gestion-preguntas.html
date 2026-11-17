@@ -149,44 +149,50 @@
         </button>
       </div>
     </div>
+    <div class="tabs">
+      <button type="button" class="tab-btn activo" data-tab-target="general-pregunta">General</button>
+      <button type="button" class="tab-btn" data-tab-target="contenido-pregunta">Pregunta</button>
+    </div>
     <form id="form-pregunta" novalidate>
       <input type="hidden" id="pregunta-id">
-      <div class="form-cols-2">
-        <div class="form-col">
-          <div class="form-group">
-            <label>Bloque <span class="text-danger">*</span></label>
-            <select id="p-bloque" required><option value="">Seleccione...</option></select>
-          </div>
-          <div class="form-group">
-            <label>Tipo <span class="text-danger">*</span></label>
-            <select id="p-tipo" required>
-              <option value="opcion_multiple">Opción múltiple</option>
-              <option value="verdadero_falso">Verdadero / Falso</option>
-              <option value="estrella">Calificación (1 a 5 estrellas)</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Orden</label>
-            <input type="number" id="p-orden" value="0" min="0" class="max-w-160">
-          </div>
-          <div class="form-group">
-            <label>Estado</label>
-            <label class="status-toggle"><input type="checkbox" id="p-activo" checked><span class="toggle-track"></span><span id="p-activo-texto">Activo</span></label>
-          </div>
+      <div class="tab-content activo one-col" id="tab-general-pregunta">
+        <div class="form-group">
+          <label>Bloque <span class="text-danger">*</span></label>
+          <select id="p-bloque" required><option value="">Seleccione...</option></select>
         </div>
+        <div class="form-group">
+          <label>Tipo <span class="text-danger">*</span></label>
+          <select id="p-tipo" required>
+            <option value="opcion_multiple">Opción múltiple</option>
+            <option value="verdadero_falso">Verdadero / Falso</option>
+            <option value="estrella">Calificación (1 a 5 estrellas)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Orden</label>
+          <input type="number" id="p-orden" value="0" min="0" class="max-w-half">
+        </div>
+        <div class="form-group">
+          <label>Estado</label>
+          <label class="status-toggle"><input type="checkbox" id="p-activo" checked><span class="toggle-track"></span><span id="p-activo-texto">Activo</span></label>
+        </div>
+      </div>
+      <div class="tab-content form-cols-2" id="tab-contenido-pregunta">
         <div class="form-col">
           <div class="form-group">
             <label>Pregunta <span class="text-danger">*</span></label>
             <textarea id="p-texto" rows="3" required maxlength="2000" placeholder="Ej. ¿Cuál de las siguientes opciones corresponde al módulo de inventarios? — Máx. 2000 caracteres"></textarea>
           </div>
+          <div id="seccion-explicacion" class="form-group-grow">
+            <label>Explicación de la respuesta</label>
+            <textarea id="p-explicacion" maxlength="2000" placeholder="Ej. Es correcta porque el módulo de inventarios controla las existencias — Máx. 2000 caracteres"></textarea>
+          </div>
+        </div>
+        <div class="form-col">
           <div id="seccion-opciones" class="form-group">
             <label>Opciones <span class="text-danger">*</span></label>
             <div class="opciones-list" id="opciones-list"></div>
             <button type="button" class="btn-add-opcion" id="btn-add-opcion">+ Agregar opción</button>
-          </div>
-          <div id="seccion-explicacion" class="form-group-grow">
-            <label>Explicación de la respuesta</label>
-            <textarea id="p-explicacion" maxlength="2000" placeholder="Ej. Es correcta porque el módulo de inventarios controla las existencias — Máx. 2000 caracteres"></textarea>
           </div>
           <div id="seccion-respuesta-vf" class="form-group">
             <label>Respuesta correcta <span class="text-danger">*</span></label>

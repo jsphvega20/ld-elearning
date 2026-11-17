@@ -147,7 +147,7 @@
 </div>
 
 <div class="modal-overlay hidden" id="modal-caso">
-  <div class="modal modal-w-1150">
+  <div class="modal modal-w-820">
     <div class="modal-head">
       <h3 id="modal-caso-titulo">Nuevo caso</h3>
       <div class="flex gap-6">
@@ -159,37 +159,41 @@
         </button>
       </div>
     </div>
+    <div class="tabs">
+      <button type="button" class="tab-btn activo" data-tab-target="general-caso">General</button>
+      <button type="button" class="tab-btn" data-tab-target="contenido-caso">Casos</button>
+    </div>
     <form id="form-caso" novalidate>
       <input type="hidden" id="caso-id">
-      <div class="form-cols-3">
-        <div class="form-col">
-          <div class="form-group">
-            <label>Bloque <span class="text-danger">*</span></label>
-            <select id="c-bloque" required><option value="">Seleccione...</option></select>
+      <div class="tab-content activo one-col" id="tab-general-caso">
+        <div class="form-group">
+          <label>Bloque <span class="text-danger">*</span></label>
+          <select id="c-bloque" required><option value="">Seleccione...</option></select>
+        </div>
+        <div class="form-group">
+          <label>Título <span class="text-danger">*</span></label>
+          <input type="text" id="c-titulo" required maxlength="100" placeholder="Ej. Registro de una factura de venta — Máx. 100 caracteres">
+        </div>
+        <div class="form-group">
+          <label>Subtítulo</label>
+          <input type="text" id="c-subtitulo" maxlength="100" placeholder="Ej. Paso a paso con el cliente de contado — Máx. 100 caracteres">
+        </div>
+        <div class="form-group flex gap-12">
+          <div class="flex-1">
+            <label>Orden</label>
+            <input type="number" id="c-orden" value="0" min="0">
           </div>
-          <div class="form-group">
-            <label>Título <span class="text-danger">*</span></label>
-            <input type="text" id="c-titulo" required maxlength="100" placeholder="Ej. Registro de una factura de venta — Máx. 100 caracteres">
-          </div>
-          <div class="form-group">
-            <label>Subtítulo</label>
-            <input type="text" id="c-subtitulo" maxlength="100" placeholder="Ej. Paso a paso con el cliente de contado — Máx. 100 caracteres">
-          </div>
-          <div class="form-group flex gap-12">
-            <div class="flex-1">
-              <label>Orden</label>
-              <input type="number" id="c-orden" value="0" min="0">
-            </div>
-            <div class="flex-1">
-              <label>Tiempo (minutos) <span class="text-danger">*</span></label>
-              <input type="number" id="c-tiempo-min" value="0" min="0">
-            </div>
-          </div>
-          <div class="form-group">
-            <label>Estado</label>
-            <label class="status-toggle"><input type="checkbox" id="c-activo" checked><span class="toggle-track"></span><span id="c-activo-texto">Activo</span></label>
+          <div class="flex-1">
+            <label>Tiempo (minutos) <span class="text-danger">*</span></label>
+            <input type="number" id="c-tiempo-min" value="0" min="0">
           </div>
         </div>
+        <div class="form-group">
+          <label>Estado</label>
+          <label class="status-toggle"><input type="checkbox" id="c-activo" checked><span class="toggle-track"></span><span id="c-activo-texto">Activo</span></label>
+        </div>
+      </div>
+      <div class="tab-content form-cols-2" id="tab-contenido-caso">
         <div class="form-col">
           <div class="form-group-grow">
             <label>Contexto</label>

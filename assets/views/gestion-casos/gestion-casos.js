@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones, proyectosPermitidos } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -12,13 +12,14 @@ let misAcciones = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
 function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
 
-// Abre el modal con más aire del que necesita su contenido: se mide el alto
-// natural ya visible y se fija como mínimo ese alto * factor.
-function abrirModalConAltoExtra(modal, factor) {
-  modal.style.minHeight = '';
-  const alturaNatural = modal.getBoundingClientRect().height;
-  modal.style.minHeight = `${Math.round(alturaNatural * factor)}px`;
+function activarTabCaso(target) {
+  document.querySelectorAll('#modal-caso .tab-btn').forEach(b => b.classList.toggle('activo', b.dataset.tabTarget === target));
+  document.getElementById('tab-general-caso').classList.toggle('activo', target === 'general-caso');
+  document.getElementById('tab-contenido-caso').classList.toggle('activo', target === 'contenido-caso');
 }
+document.querySelectorAll('#modal-caso .tab-btn').forEach(b => {
+  b.addEventListener('click', () => activarTabCaso(b.dataset.tabTarget));
+});
 
 let casos = [], bloques = [], proyectos = [], bloquesCargados = false;
 let bloquePorIdActual = {};
@@ -57,7 +58,7 @@ function proyectoSeleccionado() {
 
 async function cargarProyectos() {
   const d = await apiCall('GET', '/api/projects');
-  proyectos = (d.proyectos || d.projects || []).filter(p => p.activo);
+  proyectos = proyectosPermitidos(session, (d.proyectos || d.projects || []).filter(p => p.activo));
   const sel = document.getElementById('filtro-proyecto-caso');
   sel.innerHTML = '<option value="">Todos los proyectos</option>';
   proyectos.forEach(p => { sel.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`; });
@@ -172,8 +173,8 @@ document.getElementById('btn-nuevo-caso').addEventListener('click', async () => 
   document.getElementById('c-activo-texto').textContent = 'Activo';
   document.getElementById('modal-caso-titulo').textContent = 'Nuevo caso';
   poblarBloquesModal(proy.id);
+  activarTabCaso('general-caso');
   document.getElementById('modal-caso').classList.remove('hidden');
-  abrirModalConAltoExtra(document.querySelector('#modal-caso .modal'), 1.3);
   setTimeout(() => document.getElementById('c-titulo').focus(), 50);
 });
 document.getElementById('btn-cerrar-caso').addEventListener('click', () => document.getElementById('modal-caso').classList.add('hidden'));
@@ -249,8 +250,8 @@ async function editarCaso(id) {
     document.getElementById('c-activo').checked = !!c.activo;
     document.getElementById('c-activo-texto').textContent = c.activo ? 'Activo' : 'Inactivo';
     document.getElementById('modal-caso-titulo').textContent = 'Editar caso';
+    activarTabCaso('general-caso');
     document.getElementById('modal-caso').classList.remove('hidden');
-    abrirModalConAltoExtra(document.querySelector('#modal-caso .modal'), 1.3);
     setTimeout(() => document.getElementById('c-titulo').focus(), 50);
   } catch (err) { showToast(err.message, 'error'); }
 }

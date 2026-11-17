@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones, proyectosPermitidos } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -12,19 +12,20 @@ let misAcciones = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
 function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
 
-// Abre el modal con más aire del que necesita su contenido: se mide el alto
-// natural ya visible y se fija como mínimo ese alto * factor.
-function abrirModalConAltoExtra(modal, factor) {
-  modal.style.minHeight = '';
-  const alturaNatural = modal.getBoundingClientRect().height;
-  modal.style.minHeight = `${Math.round(alturaNatural * factor)}px`;
-}
-
 let preguntas = [], bloques = [], bloquesCargados = false, proyectos = [], proyectosCargados = false;
 let bloquePorIdActual = {};
 let preguntaSeleccionadaId = null;
 let paginaActual = 1;
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function activarTabPregunta(target) {
+  document.querySelectorAll('#modal-pregunta .tab-btn').forEach(b => b.classList.toggle('activo', b.dataset.tabTarget === target));
+  document.getElementById('tab-general-pregunta').classList.toggle('activo', target === 'general-pregunta');
+  document.getElementById('tab-contenido-pregunta').classList.toggle('activo', target === 'contenido-pregunta');
+}
+document.querySelectorAll('#modal-pregunta .tab-btn').forEach(b => {
+  b.addEventListener('click', () => activarTabPregunta(b.dataset.tabTarget));
+});
 
 function tipoLabel(t) {
   if (t === 'verdadero_falso') return 'Verdadero / Falso';
@@ -116,15 +117,13 @@ async function cargarProyectos() {
     const d = await apiCall('GET', '/api/projects');
     proyectos = d.proyectos;
     proyectosCargados = true;
-    const activos = proyectos.filter(p => p.activo);
+    const activos = proyectosPermitidos(session, proyectos.filter(p => p.activo));
     selF.innerHTML = '<option value="">Seleccione...</option>';
     activos.forEach(p => {
       selF.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`;
     });
     if (valorAnterior && activos.some(p => String(p.id) === valorAnterior)) {
       selF.value = valorAnterior;
-    } else if (activos.length === 1) {
-      selF.value = String(activos[0].id);
     }
   }
 }
@@ -252,8 +251,8 @@ document.getElementById('btn-nueva-pregunta').addEventListener('click', async ()
   renderOpciones();
   poblarBloquesModal(proy.id);
   document.getElementById('modal-pregunta-titulo').textContent = 'Nueva pregunta';
+  activarTabPregunta('general-pregunta');
   document.getElementById('modal-pregunta').classList.remove('hidden');
-  abrirModalConAltoExtra(document.querySelector('#modal-pregunta .modal'), 1.2);
   setTimeout(() => document.getElementById('p-texto').focus(), 50);
 });
 document.getElementById('btn-cerrar-pregunta').addEventListener('click', () => document.getElementById('modal-pregunta').classList.add('hidden'));
@@ -345,8 +344,8 @@ async function editarPregunta(id) {
       document.getElementById('p-etiqueta-max').value = p.opciones?.[1] ?? '';
     }
     document.getElementById('modal-pregunta-titulo').textContent = 'Editar pregunta';
+    activarTabPregunta('general-pregunta');
     document.getElementById('modal-pregunta').classList.remove('hidden');
-    abrirModalConAltoExtra(document.querySelector('#modal-pregunta .modal'), 1.2);
     setTimeout(() => document.getElementById('p-texto').focus(), 50);
   } catch (err) { showToast(err.message, 'error'); }
 }

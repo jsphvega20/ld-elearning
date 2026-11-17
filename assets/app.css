@@ -185,8 +185,7 @@ h1,h2,h3,h4 { font-family: 'Poppins', sans-serif; }
 .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
 .tab-btn { padding: 10px 20px; background: none; border: none; border-bottom: 2px solid transparent; font-size: .875rem; color: var(--fg-muted); cursor: pointer; transition: color .15s; margin-bottom: -1px; }
 .tab-btn.activo { color: var(--primary-text); border-bottom-color: var(--primary); font-weight: 500; }
-.tab-content { display: none; }
-.tab-content.activo { display: block; }
+.tab-content:not(.activo) { display: none; }
 .caso-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 14px; }
 .caso-card h4 { font-size: .95rem; font-weight: 600; margin-bottom: 4px; }
 .caso-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
@@ -616,6 +615,7 @@ input[type=checkbox]:checked + .toggle-track::after { left: 21px; }
 .max-w-160 { max-width: 160px; }
 .max-w-half { max-width: 50%; }
 .max-w-quarter { max-width: 25%; }
+.one-col { max-width: 660px; }
 .min-w-160 { min-width: 160px; }
 .min-w-180 { min-width: 180px; }
 .min-w-200 { min-width: 200px; }
