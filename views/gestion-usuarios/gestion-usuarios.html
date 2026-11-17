@@ -67,6 +67,9 @@
       <button class="btn-icon btn-icon-lg inactivo" id="btn-reset-password-usuario" title="Reiniciar contraseña">
         <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="M11 11l7-7h3v3l-7 7"/><path d="M15 9l3 3"/></svg>
       </button>
+      <button class="btn-icon btn-icon-lg inactivo" id="btn-asignar-proyectos-usuario" title="Asignar proyectos">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      </button>
       <button class="btn-icon btn-icon-lg" id="btn-carga-masiva-usuario" title="Carga masiva de usuarios desde Excel">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
       </button>
@@ -119,7 +122,7 @@
     <div class="table-wrap">
       <table class="tabla-masiva" id="tabla-masiva-usuarios">
         <thead id="masiva-usuarios-head">
-          <tr><th>nombre</th><th>apellido1</th><th>apellido2</th><th>correo</th><th>login</th><th>rol_id</th><th>proyecto_id</th><th>activo</th></tr>
+          <tr><th>nombre</th><th>apellido1</th><th>apellido2</th><th>correo</th><th>login</th><th>rol</th><th>activo</th></tr>
         </thead>
         <tbody id="masiva-usuarios-body">
           <tr class="fila-notas">
@@ -129,7 +132,6 @@
             <td>Correo electrónico único</td>
             <td>Único, sin espacios</td>
             <td>ID del rol</td>
-            <td>ID del proyecto</td>
             <td>1 = Activo, 0 = Inactivo</td>
           </tr>
           <tr class="fila-obligatorio">
@@ -138,7 +140,6 @@
             <td><span class="badge badge-danger">Obligatorio</span></td>
             <td><span class="badge badge-danger">Obligatorio</span></td>
             <td><span class="badge badge-danger">Obligatorio</span></td>
-            <td><span class="badge badge-neutral">Opcional</span></td>
             <td><span class="badge badge-neutral">Opcional</span></td>
             <td><span class="badge badge-danger">Obligatorio</span></td>
           </tr>
@@ -197,16 +198,28 @@
         </select>
       </div>
       <div class="form-group">
-        <label>Proyecto</label>
-        <select id="u-proyecto">
-          <option value="">Sin proyecto</option>
-        </select>
-      </div>
-      <div class="form-group">
         <label>Estado</label>
         <label class="status-toggle"><input type="checkbox" id="u-activo" checked><span class="toggle-track"></span><span id="u-activo-texto">Activo</span></label>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- Modal asignar proyectos -->
+<div class="modal-overlay hidden" id="modal-asignar-proyectos">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modal-asignar-proyectos-titulo">Asignar proyectos</h3>
+      <div class="flex gap-6">
+        <button type="button" class="btn-icon btn-icon-primary" id="btn-guardar-asignar-proyectos" title="Guardar">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </button>
+        <button type="button" class="btn-icon" id="btn-cerrar-asignar-proyectos" title="Cerrar">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="lista-scroll" id="lista-asignar-proyectos"></div>
   </div>
 </div>
 

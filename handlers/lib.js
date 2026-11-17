@@ -67,9 +67,9 @@ export function cors() {
 // ============================================================
 export const SESSION_TTL = 86400;
 
-export async function createSession(kv, userId, rol, rolId, proyectoId, login) {
+export async function createSession(kv, userId, rol, rolId, login) {
     const token = randomToken(32);
-    const data = { userId, rol, rolId: rolId ? Number(rolId) : null, proyectoId: proyectoId ?? null, login: login ?? '' };
+    const data = { userId, rol, rolId: rolId ? Number(rolId) : null, login: login ?? '' };
     await kv.put(`session:${token}`, JSON.stringify(data), { expirationTtl: SESSION_TTL });
     return token;
 }

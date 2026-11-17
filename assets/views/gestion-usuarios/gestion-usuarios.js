@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones, proyectosPermitidos } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -7,7 +7,7 @@ if (!session) throw new Error('auth');
 initSidebar(session, logout);
 
 const OPCION_ID = 4; // Usuarios
-const ACCION = { CREAR: 8, EDITAR: 9, ELIMINAR: 10, CARGA_MASIVA: 11, RESET_PASSWORD: 24 };
+const ACCION = { CREAR: 8, EDITAR: 9, ELIMINAR: 10, CARGA_MASIVA: 11, RESET_PASSWORD: 24, ASIGNAR_PROYECTOS: 27 };
 let misAcciones = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
 function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
@@ -22,13 +22,21 @@ let proyectosDisponibles = [];
 let usuarioSeleccionadoId = null;
 let paginaActual = 1;
 
+function rolDeUsuarioRequiereProyecto(u) {
+  const rol = rolesDisponibles.find(r => r.nombre === u?.rol);
+  return !!rol?.requiere_proyecto;
+}
+
 function actualizarToolbar() {
   const hay = usuarioSeleccionadoId != null;
+  const u = hay ? usuarios.find(x => x.id === usuarioSeleccionadoId) : null;
   document.getElementById('btn-carga-masiva-usuario').classList.toggle('inactivo', !tienePermiso(ACCION.CARGA_MASIVA));
   document.getElementById('btn-nuevo-usuario').classList.toggle('inactivo', !tienePermiso(ACCION.CREAR));
   document.getElementById('btn-editar-usuario').classList.toggle('inactivo', !tienePermiso(ACCION.EDITAR) || !hay);
   document.getElementById('btn-eliminar-usuario').classList.toggle('inactivo', !tienePermiso(ACCION.ELIMINAR) || !hay);
   document.getElementById('btn-reset-password-usuario').classList.toggle('inactivo', !tienePermiso(ACCION.RESET_PASSWORD) || !hay);
+  document.getElementById('btn-asignar-proyectos-usuario').classList.toggle('inactivo',
+    !tienePermiso(ACCION.ASIGNAR_PROYECTOS) || !hay || !rolDeUsuarioRequiereProyecto(u));
 }
 
 function seleccionarFila(id) {
@@ -61,7 +69,7 @@ async function cargarFiltros() {
     const dp = await apiCall('GET', '/api/projects');
     proyectosDisponibles = (dp.proyectos ?? []).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
     const selProy = document.getElementById('filtro-proyecto-usuario');
-    proyectosDisponibles.filter(p => p.activo).forEach(p => {
+    proyectosPermitidos(session, proyectosDisponibles.filter(p => p.activo)).forEach(p => {
       const o = document.createElement('option');
       o.value = p.id;
       o.textContent = p.nombre;
@@ -69,7 +77,6 @@ async function cargarFiltros() {
     });
   } catch {}
   poblarSelectRol();
-  poblarSelectProyecto();
 }
 
 function poblarSelectRol() {
@@ -83,26 +90,6 @@ function poblarSelectRol() {
   });
 }
 
-function poblarSelectProyecto() {
-  const sel = document.getElementById('u-proyecto');
-  sel.innerHTML = '<option value="">Sin proyecto</option>';
-  proyectosDisponibles.filter(p => p.activo).forEach(p => {
-    const o = document.createElement('option');
-    o.value = p.id;
-    o.textContent = p.nombre;
-    sel.appendChild(o);
-  });
-}
-
-function actualizarEstadoProyecto(limpiar = true) {
-  const rolNombre = document.getElementById('u-rol').value;
-  const rol = rolesDisponibles.find(r => r.nombre === rolNombre);
-  const selProy = document.getElementById('u-proyecto');
-  const deshabilitar = !rol || !rol.requiere_proyecto;
-  selProy.disabled = deshabilitar;
-  if (limpiar && deshabilitar) selProy.value = '';
-}
-
 function filaUsuario(u) {
   return `
     <tr class="fila-seleccionable${u.id === usuarioSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${u.id}" onclick="seleccionarFilaUsuario(${u.id})">
@@ -111,7 +98,7 @@ function filaUsuario(u) {
       <td><span style="font-size:.8rem;color:var(--fg-muted)">${esc(u.login ?? '-')}</span></td>
       <td>${esc(u.correo ?? '-')}</td>
       <td>${esc(displayRol(u.rol))}</td>
-      <td>${esc(u.proyecto_nombre || '-')}</td>
+      <td>${esc((u.proyectos ?? []).map(p => p.nombre).join(', ') || '-')}</td>
       <td><span class="estado-pill ${u.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${u.activo ? 'Activo' : 'Inactivo'}</span></td>
     </tr>`;
 }
@@ -125,7 +112,7 @@ function filtrarYRender() {
   const lista = usuarios.filter(u => {
     if (q && !nombreCompleto(u).toLowerCase().includes(q)) return false;
     if (rolF && u.rol !== rolF) return false;
-    if (proyF && String(u.proyecto_id) !== proyF) return false;
+    if (proyF && !(u.proyectos ?? []).some(p => String(p.id) === proyF)) return false;
     if (activoF !== '' && String(u.activo ? 1 : 0) !== activoF) return false;
     return true;
   });
@@ -155,7 +142,6 @@ document.getElementById('busqueda-usuario').addEventListener('input', () => { pa
 document.getElementById('filtro-rol-usuario').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
 document.getElementById('filtro-proyecto-usuario').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
 document.getElementById('filtro-activo-usuario').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
-document.getElementById('u-rol').addEventListener('change', () => actualizarEstadoProyecto(true));
 
 function abrirModal(modoEdicion) {
   document.getElementById('modal-usuario-titulo').textContent = modoEdicion ? 'Editar usuario' : 'Nuevo usuario';
@@ -180,8 +166,6 @@ document.getElementById('btn-nuevo-usuario').addEventListener('click', () => {
   document.getElementById('u-activo').checked = true;
   document.getElementById('u-activo-texto').textContent = 'Activo';
   poblarSelectRol();
-  poblarSelectProyecto();
-  actualizarEstadoProyecto(false);
   abrirModal(false);
 });
 
@@ -205,6 +189,17 @@ document.getElementById('btn-reset-password-usuario').addEventListener('click', 
   if (!tienePermiso(ACCION.RESET_PASSWORD)) { avisarSinPermiso(); return; }
   const u = exigirSeleccion();
   if (u) reiniciarPasswordUsuario(u.id, nombreCompleto(u));
+});
+
+document.getElementById('btn-asignar-proyectos-usuario').addEventListener('click', () => {
+  if (!tienePermiso(ACCION.ASIGNAR_PROYECTOS)) { avisarSinPermiso(); return; }
+  const u = exigirSeleccion();
+  if (!u) return;
+  if (!rolDeUsuarioRequiereProyecto(u)) {
+    showToast('El rol de este usuario no requiere proyecto', 'warn');
+    return;
+  }
+  abrirAsignarProyectos(u.id, nombreCompleto(u));
 });
 
 function reiniciarPasswordUsuario(id, nombre) {
@@ -251,7 +246,6 @@ document.getElementById('form-usuario').addEventListener('submit', async e => {
     correo,
     login,
     rol: document.getElementById('u-rol').value || null,
-    proyecto_id: document.getElementById('u-proyecto').value ? Number(document.getElementById('u-proyecto').value) : null,
     activo: document.getElementById('u-activo').checked,
   };
 
@@ -271,7 +265,6 @@ function editarUsuario(id) {
   const u = usuarios.find(x => x.id === id);
   if (!u) return;
   poblarSelectRol();
-  poblarSelectProyecto();
   document.getElementById('usu-id').value = u.id;
   document.getElementById('u-nombre').value = u.nombre ?? '';
   document.getElementById('u-apellido1').value = u.apellido1 ?? '';
@@ -279,8 +272,6 @@ function editarUsuario(id) {
   document.getElementById('u-correo').value = u.correo ?? '';
   document.getElementById('u-login').value = u.login ?? '';
   document.getElementById('u-rol').value = u.rol ?? '';
-  actualizarEstadoProyecto(false);
-  document.getElementById('u-proyecto').value = u.proyecto_id ?? '';
   document.getElementById('u-activo').checked = !!u.activo;
   document.getElementById('u-activo-texto').textContent = u.activo ? 'Activo' : 'Inactivo';
   abrirModal(true);
@@ -297,12 +288,86 @@ function eliminarUsuario(id, nombre) {
   }, 'Eliminar');
 }
 
+let usuarioProyectosActivo = null;
+let originalProy = new Set();
+let currentProy = new Set();
+
+async function abrirAsignarProyectos(usuarioId, nombre) {
+  usuarioProyectosActivo = usuarioId;
+  originalProy = new Set();
+  currentProy = new Set();
+  document.getElementById('modal-asignar-proyectos-titulo').textContent = `Asignar proyectos: ${nombre}`;
+  document.getElementById('lista-asignar-proyectos').innerHTML = '<div style="text-align:center;padding:24px;color:var(--fg-muted);font-size:.875rem">Cargando...</div>';
+  document.getElementById('modal-asignar-proyectos').classList.remove('hidden');
+
+  try {
+    const [dProy, dAsig] = await Promise.all([
+      apiCall('GET', '/api/projects'),
+      apiCall('GET', `/api/usuarios-x-proyecto?usuario_id=${usuarioId}`),
+    ]);
+    const todosProy = (dProy.proyectos ?? []).filter(p => p.activo).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+    const asignados = new Set((dAsig.asignaciones ?? []).map(a => a.proyecto_id));
+    originalProy = new Set(asignados);
+    currentProy = new Set(asignados);
+
+    const lista = document.getElementById('lista-asignar-proyectos');
+    lista.innerHTML = '';
+    if (!todosProy.length) {
+      lista.innerHTML = '<div style="text-align:center;padding:24px;color:var(--fg-muted);font-size:.875rem">No hay proyectos activos.</div>';
+      return;
+    }
+    todosProy.forEach(p => {
+      const lbl = document.createElement('label');
+      lbl.style.cssText = 'display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:6px;cursor:pointer';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.style.cssText = 'width:16px;height:16px;flex-shrink:0';
+      cb.checked = asignados.has(p.id);
+      cb.addEventListener('change', () => {
+        if (cb.checked) currentProy.add(p.id);
+        else currentProy.delete(p.id);
+      });
+      const span = document.createElement('span');
+      span.style.fontSize = '.875rem';
+      span.textContent = p.nombre;
+      lbl.appendChild(cb);
+      lbl.appendChild(span);
+      lista.appendChild(lbl);
+    });
+  } catch (err) {
+    showToast(err.message, 'error');
+    document.getElementById('modal-asignar-proyectos').classList.add('hidden');
+  }
+}
+
+document.getElementById('btn-cerrar-asignar-proyectos').addEventListener('click', () => {
+  document.getElementById('modal-asignar-proyectos').classList.add('hidden');
+});
+
+document.getElementById('btn-guardar-asignar-proyectos').addEventListener('click', async () => {
+  if (!usuarioProyectosActivo) return;
+  const btn = document.getElementById('btn-guardar-asignar-proyectos');
+  btn.disabled = true;
+  try {
+    const toAdd = [...currentProy].filter(id => !originalProy.has(id));
+    const toRemove = [...originalProy].filter(id => !currentProy.has(id));
+    await Promise.all([
+      ...toAdd.map(id => apiCall('POST', '/api/usuarios-x-proyecto', { usuario_id: usuarioProyectosActivo, proyecto_id: id })),
+      ...toRemove.map(id => apiCall('DELETE', '/api/usuarios-x-proyecto', { usuario_id: usuarioProyectosActivo, proyecto_id: id })),
+    ]);
+    showToast('Los proyectos se asignaron correctamente', 'ok');
+    document.getElementById('modal-asignar-proyectos').classList.add('hidden');
+    cargarUsuarios();
+  } catch (err) { showToast(err.message, 'warn'); }
+  finally { btn.disabled = false; }
+});
+
 let archivoMasivaData = null;
 
-const CAMPOS_MASIVA_USUARIO = ['nombre', 'apellido1', 'apellido2', 'correo', 'login', 'rol', 'proyecto', 'activo'];
-const NOTAS_MASIVA_USUARIO = ['Nombre del usuario', 'Apellido 1 del usuario', 'Apellido 2 del usuario', 'Correo único, sin espacios', 'Login único, sin espacios', 'ID del rol', 'ID del proyecto', '1 = Activo, 0 = Inactivo'];
-const TAMANO_MASIVA_USUARIO = ['Máx. 50 caracteres', 'Máx. 50 caracteres', 'Máx. 50 caracteres', '-', 'Máx. 20 caracteres', '-', '-', '-'];
-const OBLIGATORIO_MASIVA_USUARIO = [true, true, true, true, true, false, false, true];
+const CAMPOS_MASIVA_USUARIO = ['nombre', 'apellido1', 'apellido2', 'correo', 'login', 'rol', 'activo'];
+const NOTAS_MASIVA_USUARIO = ['Nombre del usuario', 'Apellido 1 del usuario', 'Apellido 2 del usuario', 'Correo único, sin espacios', 'Login único, sin espacios', 'ID del rol', '1 = Activo, 0 = Inactivo'];
+const TAMANO_MASIVA_USUARIO = ['Máx. 50 caracteres', 'Máx. 50 caracteres', 'Máx. 50 caracteres', '-', 'Máx. 20 caracteres', '-', '-'];
+const OBLIGATORIO_MASIVA_USUARIO = [true, true, true, true, true, false, true];
 
 async function cargarXLSX() {
   if (window.XLSX) return;
@@ -447,39 +512,14 @@ function validarFilasMasiva(filas) {
     }
     if (login) loginsVistos.add(login);
     const rolIdStr = String(fila.rol ?? '').trim();
-    let rolObj = null;
     if (rolIdStr !== '') {
       const rolId = Number(rolIdStr);
       if (!Number.isInteger(rolId) || rolId <= 0) {
         errs.push(`rol "${rolIdStr}" debe ser un número entero positivo`);
       } else {
-        rolObj = rolesDisponibles.find(r => Number(r.id) === rolId);
+        const rolObj = rolesDisponibles.find(r => Number(r.id) === rolId);
         if (!rolObj) errs.push(`rol ${rolId} no existe`);
         else if (!rolObj.activo) errs.push(`rol ${rolId} no está activo`);
-      }
-    }
-    const proyIdStr = String(fila.proyecto ?? '').trim();
-    if (rolObj && rolObj.requiere_proyecto) {
-      if (proyIdStr === '') {
-        errs.push(`el rol "${rolObj.nombre}" requiere un proyecto`);
-      } else {
-        const proyId = Number(proyIdStr);
-        if (!Number.isInteger(proyId) || proyId <= 0) {
-          errs.push(`proyecto "${proyIdStr}" debe ser un número entero positivo`);
-        } else {
-          const proy = proyectosDisponibles.find(p => Number(p.id) === proyId);
-          if (!proy) errs.push(`proyecto ${proyId} no existe`);
-          else if (!proy.activo) errs.push(`proyecto ${proyId} no está activo`);
-        }
-      }
-    } else if (proyIdStr !== '') {
-      const proyId = Number(proyIdStr);
-      if (!Number.isInteger(proyId) || proyId <= 0) {
-        errs.push(`proyecto "${proyIdStr}" debe ser un número entero positivo`);
-      } else {
-        const proy = proyectosDisponibles.find(p => Number(p.id) === proyId);
-        if (!proy) errs.push(`proyecto ${proyId} no existe`);
-        else if (!proy.activo) errs.push(`proyecto ${proyId} no está activo`);
       }
     }
     const activoStr = String(fila.activo ?? '').trim().toLowerCase();
@@ -510,7 +550,6 @@ document.getElementById('btn-validar-cargar-usuarios').addEventListener('click',
   body.innerHTML = `<tr><td colspan="${CAMPOS_MASIVA_USUARIO.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Cargando registros...</td></tr>`;
   const filasPayload = archivoMasivaData.map(fila => {
     const rolIdStr = String(fila.rol ?? '').trim();
-    const proyIdStr = String(fila.proyecto ?? '').trim();
     const activoStr = String(fila.activo ?? '1').trim();
     return {
       nombre: String(fila.nombre ?? '').trim(),
@@ -519,7 +558,6 @@ document.getElementById('btn-validar-cargar-usuarios').addEventListener('click',
       correo: String(fila.correo ?? '').trim(),
       login: String(fila.login ?? '').trim(),
       rol_id: rolIdStr !== '' ? Number(rolIdStr) : null,
-      proyecto_id: proyIdStr !== '' ? Number(proyIdStr) : null,
       activo: activoStr === '0' ? false : true,
     };
   });

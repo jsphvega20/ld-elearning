@@ -8,7 +8,8 @@ export async function handleProjects(request, env, session) {
         const rows = await new ConsultaSQL(env.DB, 'proyecto p')
             .columnas('p.id', 'p.nombre', 'p.descripcion', 'p.activo', 'p.creado_en', 'p.creado_por',
                       'p.actualizado_en', 'p.actualizado_por', 'COUNT(DISTINCT u.id) AS participantes')
-            .unir('LEFT', 'seguridad_usuario u', 'u.proyecto_id = p.id AND u.activo = 1')
+            .unir('LEFT', 'seguridad_usuario_x_proyecto uxp', 'uxp.proyecto_id = p.id')
+            .unir('LEFT', 'seguridad_usuario u', 'u.id = uxp.usuario_id AND u.activo = 1')
             .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
             .agruparPor('p.id')
             .ordenarPor('p.nombre')
@@ -78,7 +79,7 @@ export async function handleProject(request, env, session, id) {
         if (!await tieneAccion(env, session.rolId, ACCION_ID.PROYECTOS_ELIMINAR)) return err('No tienes permisos para realizar esta acción', 403);
         const existente = await new ConsultaSQL(env.DB, 'proyecto').columnas('id').condicion('id = ?', id).obtenerUno();
         if (!existente) return err('Proyecto no encontrado', 404);
-        const usuarios = await new ConsultaSQL(env.DB, 'seguridad_usuario')
+        const usuarios = await new ConsultaSQL(env.DB, 'seguridad_usuario_x_proyecto')
             .columnas('COUNT(*) AS c').condicion('proyecto_id = ?', id).obtenerUno();
         if (usuarios?.c > 0) return err('No se puede eliminar un proyecto con usuarios asignados', 409);
         const bloques = await new ConsultaSQL(env.DB, 'bloque')

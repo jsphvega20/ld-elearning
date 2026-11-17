@@ -15,7 +15,8 @@ export async function handleUsuariosPorProyecto(request, env, session) {
             'u.id AS usuario_id', 'u.nombre AS usuario_nombre', 'u.apellido1 AS usuario_apellido', 'u.apellido2 AS usuario_apellido2',
             'u.login', 'u.correo', 'u.activo', 'u.actualizado_en',
         )
-        .unir('LEFT', 'proyecto p', 'p.id = u.proyecto_id')
+        .unir('LEFT', 'seguridad_usuario_x_proyecto uxp', 'uxp.usuario_id = u.id')
+        .unir('LEFT', 'proyecto p', 'p.id = uxp.proyecto_id')
         .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
         .ordenarPor('p.nombre, r.nombre, u.nombre, u.apellido1, u.apellido2')
         // El rol 1 (Admin) nunca debe aparecer en este reporte, ni en pantalla ni en el Excel.
@@ -27,16 +28,17 @@ export async function handleUsuariosPorProyecto(request, env, session) {
         const idsReales = todosIds.filter(id => id !== 0);
         if (sinProyecto && idsReales.length) {
             const placeholders = idsReales.map(() => '?').join(',');
-            consulta.condicion(`(u.proyecto_id IN (${placeholders}) OR u.proyecto_id IS NULL)`, idsReales);
+            consulta.condicion(`(uxp.proyecto_id IN (${placeholders}) OR uxp.proyecto_id IS NULL)`, idsReales);
         } else if (sinProyecto) {
-            consulta.condicion('u.proyecto_id IS NULL');
+            consulta.condicion('uxp.proyecto_id IS NULL');
         } else if (idsReales.length) {
             const placeholders = idsReales.map(() => '?').join(',');
-            consulta.condicion(`u.proyecto_id IN (${placeholders})`, idsReales);
+            consulta.condicion(`uxp.proyecto_id IN (${placeholders})`, idsReales);
         }
     }
     // "Todos los Proyectos" (sin filtro): no se agrega condición, así que también
-    // incluye a los usuarios sin proyecto asignado (u.proyecto_id IS NULL).
+    // incluye a los usuarios sin proyecto asignado (uxp.proyecto_id IS NULL), y a
+    // los usuarios con varios proyectos asignados les sale una fila por proyecto.
 
     const rows = await consulta.obtenerTodos();
     return ok({ usuarios: rows });
@@ -56,7 +58,8 @@ export async function handleDashboard(request, env, session) {
 
     const progresoPorProyecto = await new ConsultaSQL(env.DB, 'proyecto p')
         .columnas('p.nombre', 'ROUND(COALESCE(AVG(qi.nota) * 100, 0), 1) AS promedio')
-        .unir('LEFT', 'seguridad_usuario u', 'u.proyecto_id = p.id AND u.activo = 1')
+        .unir('LEFT', 'seguridad_usuario_x_proyecto uxp', 'uxp.proyecto_id = p.id')
+        .unir('LEFT', 'seguridad_usuario u', 'u.id = uxp.usuario_id AND u.activo = 1')
         .unir('LEFT', 'X_bloque_quiz_intento qi', 'qi.usuario_id = u.id')
         .condicion('p.activo = 1')
         .agruparPor('p.id')
@@ -64,9 +67,9 @@ export async function handleDashboard(request, env, session) {
         .obtenerTodos();
 
     const usuariosRecientes = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
-        .columnas('u.nombre', "COALESCE(p.nombre, '') AS proyecto_nombre",
+        .columnas('u.nombre',
+                  "COALESCE((SELECT GROUP_CONCAT(p.nombre, ', ') FROM seguridad_usuario_x_proyecto uxp JOIN proyecto p ON p.id = uxp.proyecto_id WHERE uxp.usuario_id = u.id), '') AS proyecto_nombre",
                   'ROUND(COALESCE(AVG(qi.nota) * 100, 0), 1) AS progreso')
-        .unir('LEFT', 'proyecto p', 'p.id = u.proyecto_id')
         .unir('LEFT', 'X_bloque_quiz_intento qi', 'qi.usuario_id = u.id')
         .condicion('u.activo = 1')
         .agruparPor('u.id')
@@ -139,7 +142,8 @@ export async function handleReports(request, env, session) {
                   )
                 END AS avance_promedio
          FROM proyecto proj
-         LEFT JOIN seguridad_usuario u ON u.proyecto_id = proj.id AND u.activo = 1
+         LEFT JOIN seguridad_usuario_x_proyecto uxp ON uxp.proyecto_id = proj.id
+         LEFT JOIN seguridad_usuario u ON u.id = uxp.usuario_id AND u.activo = 1
          LEFT JOIN seguridad_rol r ON r.id = u.rol_id AND r.id != 1
          LEFT JOIN X_bloque_progreso pr ON pr.usuario_id = u.id AND pr.correcto = 1
          WHERE proj.activo = 1
@@ -168,14 +172,16 @@ export async function handleReporteProgreso(request, env, session) {
     const activo = url.searchParams.get('activo');
 
     const consulta = new ConsultaSQL(env.DB, 'seguridad_usuario u')
-        .columnas('u.nombre', 'u.login', 'r.nombre AS rol', "COALESCE(p.nombre, '') AS proyecto_nombre",
+        .columnas('u.nombre', 'u.login', 'r.nombre AS rol',
+                  "COALESCE((SELECT GROUP_CONCAT(p.nombre, ', ') FROM seguridad_usuario_x_proyecto uxp JOIN proyecto p ON p.id = uxp.proyecto_id WHERE uxp.usuario_id = u.id), '') AS proyecto_nombre",
                   'ROUND(COALESCE(AVG(qi.nota) * 100, 0), 1) AS progreso', 'u.activo')
         .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
-        .unir('LEFT', 'proyecto p', 'p.id = u.proyecto_id')
         .unir('LEFT', 'X_bloque_quiz_intento qi', 'qi.usuario_id = u.id')
         .agruparPor('u.id')
         .ordenarPor('u.nombre');
-    if (proyectoId) consulta.condicion('u.proyecto_id = ?', Number(proyectoId));
+    if (proyectoId) {
+        consulta.unir('INNER', 'seguridad_usuario_x_proyecto uxp_f', 'uxp_f.usuario_id = u.id AND uxp_f.proyecto_id = ?', Number(proyectoId));
+    }
     if (activo !== null && activo !== '') consulta.condicion('u.activo = ?', Number(activo));
 
     const rows = await consulta.obtenerTodos();
@@ -189,28 +195,32 @@ export async function handleProgresoEstudiantes(request, env, session) {
     const proyectoId = url.searchParams.get('proyecto_id');
 
     const consulta = new ConsultaSQL(env.DB, 'seguridad_usuario u')
-        .columnas('u.id AS usuario_id', 'u.nombre', 'u.login', "COALESCE(p.nombre, '') AS proyecto_nombre",
+        .columnas('u.id AS usuario_id', 'u.nombre', 'u.login',
+                  "COALESCE((SELECT GROUP_CONCAT(p.nombre, ', ') FROM seguridad_usuario_x_proyecto uxp JOIN proyecto p ON p.id = uxp.proyecto_id WHERE uxp.usuario_id = u.id), '') AS proyecto_nombre",
                   'COUNT(DISTINCT qi.bloque_id) AS bloques_completados',
-                  '(SELECT COUNT(*) FROM bloque b WHERE b.proyecto_id = u.proyecto_id AND b.activo = 1) AS total_bloques',
+                  '(SELECT COUNT(*) FROM bloque b WHERE b.activo = 1 AND b.proyecto_id IN (SELECT proyecto_id FROM seguridad_usuario_x_proyecto WHERE usuario_id = u.id)) AS total_bloques',
                   'ROUND(COALESCE(AVG(qi.nota) * 100, 0), 1) AS promedio',
                   'COUNT(DISTINCT bcr.caso_id) AS casos_respondidos')
-        .unir('LEFT', 'proyecto p', 'p.id = u.proyecto_id')
         .unir('LEFT', 'X_bloque_quiz_intento qi', 'qi.usuario_id = u.id')
         .unir('LEFT', 'X_bloque_caso_respuesta bcr', 'bcr.usuario_id = u.id')
         .condicion('u.activo = 1')
         .agruparPor('u.id')
         .ordenarPor('u.nombre');
-    if (proyectoId) consulta.condicion('u.proyecto_id = ?', Number(proyectoId));
+    if (proyectoId) {
+        consulta.unir('INNER', 'seguridad_usuario_x_proyecto uxp_f', 'uxp_f.usuario_id = u.id AND uxp_f.proyecto_id = ?', Number(proyectoId));
+    }
 
     const estudiantes = await consulta.obtenerTodos();
 
-    // Respuestas de casos por estudiante (para descarga)
+    // Respuestas de casos por estudiante (para descarga). El proyecto es el
+    // del propio caso (via su bloque), no el del estudiante.
     const respuestas = await new ConsultaSQL(env.DB, 'X_bloque_caso_respuesta bcr')
         .columnas('bcr.usuario_id', 'u.nombre AS estudiante', 'p.nombre AS proyecto',
                   'bc.titulo AS caso_titulo', 'bcr.respuesta', 'bcr.creado_en')
         .unir('INNER', 'seguridad_usuario u', 'u.id = bcr.usuario_id')
-        .unir('LEFT', 'proyecto p', 'p.id = u.proyecto_id')
         .unir('INNER', 'bloque_caso bc', 'bc.id = bcr.caso_id')
+        .unir('INNER', 'bloque b', 'b.id = bc.bloque_id')
+        .unir('LEFT', 'proyecto p', 'p.id = b.proyecto_id')
         .ordenarPor('u.nombre, bc.titulo')
         .obtenerTodos();
 

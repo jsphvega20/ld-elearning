@@ -113,6 +113,15 @@ export async function cargarMisAcciones() {
     } catch { return {}; }
 }
 
+// Si el rol de la sesión no exige proyecto, ve todos (sin restricción). Si lo
+// exige, solo ve los proyectos que tenga asignados en "Asignar proyectos"
+// (seguridad_usuario_x_proyecto); si no tiene ninguno asignado, no ve ninguno.
+export function proyectosPermitidos(session, proyectos) {
+    if (!session?.requiere_proyecto) return proyectos;
+    const permitidos = new Set((session.proyectos ?? []).map(Number));
+    return proyectos.filter(p => permitidos.has(Number(p.id)));
+}
+
 export async function logout() {
     try { await apiCall('POST', '/api/auth/logout'); } catch {}
     clearSession();
