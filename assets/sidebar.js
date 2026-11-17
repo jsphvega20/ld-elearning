@@ -1,5 +1,6 @@
 // assets/sidebar.js - Sidebar compartido por todas las vistas admin (excepto Main y Actualizar-Contraseña)
 import { redirigirSiSesionInvalida, apiCall, showToast } from '/assets/app.js';
+import { enhanceSelects } from '/assets/combo.js';
 
 const DEFAULT_ICON = '/assets/icons/book.svg';
 const iconCache = new Map();
@@ -175,6 +176,7 @@ export function injectarBotonSugerencias(session) {
 
 export function initSidebar(session, logoutFn) {
   injectarBotonSugerencias(session);
+  enhanceSelects(document);
   const initials = (session.nombre ?? '?').split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
   document.getElementById('user-avatar').textContent = initials;
   document.getElementById('user-name').textContent = session.nombre ?? '';

@@ -44,7 +44,7 @@ function filaRol(r) {
     <tr class="fila-seleccionable${r.id === rolSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${r.id}" onclick="seleccionarFilaRol(${r.id})">
       <td style="color:var(--fg-muted);font-size:.85rem">${r.id}</td>
       <td><strong>${esc(r.nombre)}</strong></td>
-      <td>${r.requiere_proyecto ? 'Si' : 'No'}</td>
+      <td><span class="estado-pill ${r.requiere_proyecto ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${r.requiere_proyecto ? 'Sí' : 'No'}</span></td>
       <td><span class="estado-pill ${r.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${r.activo ? 'Activo' : 'Inactivo'}</span></td>
     </tr>`;
 }
@@ -249,7 +249,7 @@ window.abrirOpciones = async (rolId) => {
       bloque.style.cssText = 'margin-bottom:10px;border:1px solid var(--border);border-radius:8px;overflow:hidden';
 
       const header = document.createElement('div');
-      header.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:var(--bg)';
+      header.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:rgba(0,212,255,.1)';
 
       const checkLbl = document.createElement('label');
       checkLbl.className = 'parent-check-label';
@@ -267,7 +267,7 @@ window.abrirOpciones = async (rolId) => {
       btnColapsar.type = 'button';
       btnColapsar.className = 'btn-icon';
       btnColapsar.title = 'Colapsar/expandir';
-      btnColapsar.innerHTML = '<svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>';
+      btnColapsar.innerHTML = '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>';
       header.appendChild(btnColapsar);
 
       bloque.appendChild(header);
