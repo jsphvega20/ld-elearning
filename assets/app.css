@@ -644,6 +644,14 @@ input[type=checkbox]:checked + .toggle-track::after { left: 21px; }
 .estado-pill.inactivo { color: var(--fg-muted); font-weight: 400; }
 .estado-pill.inactivo .estado-dot { background: var(--border); }
 
+/* Columnas Sí/No (ej. Requiere proyecto): ícono en vez de punto */
+.si-no-pill { display: inline-flex; align-items: center; gap: 7px; font-size: .875rem; }
+.si-no-pill svg { flex-shrink: 0; }
+.si-no-pill.si { color: var(--fg); }
+.si-no-pill.si svg { color: var(--primary); }
+.si-no-pill.no { color: var(--fg-muted); }
+.si-no-pill.no svg { color: var(--border); }
+
 /* Botón global de Sugerencias (sin seguridad, inyectado por sidebar.js en toda la app admin) */
 .btn-sugerencias-wrap { position: fixed; top: 11px; right: max(24px, env(safe-area-inset-right, 0px)); z-index: 200; }
 
