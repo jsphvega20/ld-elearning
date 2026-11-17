@@ -35,6 +35,30 @@ function actualizarDisplay(wrap) {
   display.classList.toggle('combo-disabled', select.disabled);
 }
 
+let medidorCtx = null;
+// El <select> nativo se dibuja siempre al ancho de su opción más ancha (sin
+// importar cuál esté elegida); nuestro botón, al mostrar solo el texto
+// actual, se angostaba y "saltaba" de tamaño al elegir una opción larga.
+// Se mide el texto de todas las opciones con canvas (barato, sin reflow) y
+// se fija ese ancho como mínimo del botón.
+function ajustarAncho(wrap) {
+  const select = wrap.querySelector('select');
+  const display = wrap.querySelector('.combo-display');
+  if (!select.options.length) return;
+  if (!medidorCtx) medidorCtx = document.createElement('canvas').getContext('2d');
+  const cs = getComputedStyle(display);
+  medidorCtx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  let max = 0;
+  for (const op of select.options) {
+    const w = medidorCtx.measureText(op.textContent).width;
+    if (w > max) max = w;
+  }
+  const paddingX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+  const svg = display.querySelector('svg');
+  const extra = (svg ? svg.getBoundingClientRect().width : 13) + 8 /* gap */ + 2 /* holgura */;
+  display.style.minWidth = Math.ceil(max + paddingX + extra) + 'px';
+}
+
 function abrirMenu(wrap) {
   const select = wrap.querySelector('select');
   const display = wrap.querySelector('.combo-display');
@@ -108,5 +132,10 @@ export function enhanceSelects(root = document) {
 
     select.addEventListener('change', () => actualizarDisplay(wrap));
     actualizarDisplay(wrap);
+    ajustarAncho(wrap);
+
+    // Las opciones de muchos de estos selects se llenan después (fetch al
+    // backend), así que hay que re-medir el ancho cada vez que cambian.
+    new MutationObserver(() => ajustarAncho(wrap)).observe(select, { childList: true });
   });
 }

@@ -615,6 +615,7 @@ input[type=checkbox]:checked + .toggle-track::after { left: 21px; }
 .max-w-110 { max-width: 110px; }
 .max-w-160 { max-width: 160px; }
 .max-w-half { max-width: 50%; }
+.max-w-quarter { max-width: 25%; }
 .min-w-160 { min-width: 160px; }
 .min-w-180 { min-width: 180px; }
 .min-w-200 { min-width: 200px; }
