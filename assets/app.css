@@ -639,7 +639,7 @@ input[type=checkbox]:checked + .toggle-track::after { left: 21px; }
    llamativo para Activo y uno gris neutro para Inactivo */
 .estado-pill { display: inline-flex; align-items: center; gap: 7px; font-size: .875rem; }
 .estado-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
-.estado-pill.activo { color: var(--fg); font-weight: 600; }
+.estado-pill.activo { color: var(--fg); font-weight: 400; }
 .estado-pill.activo .estado-dot { background: var(--cyan); box-shadow: 0 0 6px rgba(0,212,255,.6); }
 .estado-pill.inactivo { color: var(--fg-muted); font-weight: 400; }
 .estado-pill.inactivo .estado-dot { background: var(--border); }
