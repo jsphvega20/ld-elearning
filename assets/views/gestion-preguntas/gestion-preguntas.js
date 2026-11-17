@@ -186,7 +186,7 @@ function renderOpciones() {
   opcionesActuales.forEach((op, i) => {
     const row = document.createElement('div');
     row.className = 'opcion-row';
-    row.innerHTML = `<input type="text" value="${esc(op)}" placeholder="Opción ${i+1}" data-idx="${i}">
+    row.innerHTML = `<input type="text" value="${esc(op)}" maxlength="500" placeholder="Opción ${i+1}" data-idx="${i}">
       <button type="button" data-idx="${i}" class="btn-marcar-correcta${i === respuestaCorrectaIdx ? ' activa' : ''}" title="Marcar como correcta">✓</button>
       <button type="button" data-idx="${i}" class="btn-quitar-op" title="Quitar opción">x</button>`;
     list.appendChild(row);
@@ -564,6 +564,9 @@ function validarFilasPreguntasMasivo(filas, tipo) {
       else if (proyF && String(bloqueExiste.proyecto_id) !== proyF) errs.push(`bloque ${bloqueId} no pertenece al proyecto seleccionado`);
     }
     if (!texto) errs.push('pregunta es requerida');
+    else if (texto.length > 2000) errs.push('pregunta no debe superar los 2000 caracteres');
+    const detalle = String(fila.detalle ?? '').trim();
+    if (detalle.length > 2000) errs.push('detalle no debe superar los 2000 caracteres');
     const activoStr = String(fila.activo ?? '').trim();
     if (activoStr && !['0', '1'].includes(activoStr)) errs.push('activo debe ser 0 o 1');
 
@@ -576,6 +579,7 @@ function validarFilasPreguntasMasivo(filas, tipo) {
         const op3 = String(fila.opcion3 ?? '').trim();
         const op4 = String(fila.opcion4 ?? '').trim();
         const opciones = [op1, op2, op3, op4].filter(Boolean);
+        if (opciones.some(o => o.length > 500)) errs.push('cada opción no debe superar los 500 caracteres');
         const respNum = Number(fila.respuesta);
         if (!Number.isInteger(respNum) || respNum < 1 || respNum > opciones.length) {
           errs.push(`respuesta debe ser un número del 1 al ${opciones.length}`);
@@ -588,6 +592,7 @@ function validarFilasPreguntasMasivo(filas, tipo) {
       const etiquetaMin = String(fila.etiqueta_min ?? '').trim();
       const etiquetaMax = String(fila.etiqueta_max ?? '').trim();
       if (!etiquetaMin || !etiquetaMax) errs.push('etiqueta_min y etiqueta_max son obligatorias');
+      else if (etiquetaMin.length > 500 || etiquetaMax.length > 500) errs.push('etiqueta_min y etiqueta_max no deben superar los 500 caracteres');
     }
     if (errs.length) errores.push({ fila: n, errores: errs });
   });

@@ -158,6 +158,16 @@ CREATE TABLE parametro (
   actualizado_por  TEXT    NOT NULL DEFAULT 'system'
 );
 
+-- Sugerencias enviadas desde el botón global (sin seguridad), revisadas en el Monitor de Sugerencias.
+CREATE TABLE sugerencia (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  login      TEXT    NOT NULL,
+  titulo     TEXT    NOT NULL,
+  comentario TEXT    NOT NULL,
+  atendido   INTEGER NOT NULL DEFAULT 0,
+  creado_en  TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours'))
+);
+
 -- Pendientes de revisión propia (ver nota del encabezado):
 
 CREATE TABLE "X_bloque_caso_respuesta" (

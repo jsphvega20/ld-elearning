@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monitor de Sugerencias - Logical Data</title>
+<link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo"><div class="sidebar-logo-row"><a href="/views/main/main.html"><img src="/assets/img/ld-icon.png" alt="Logical Data"></a><div class="sidebar-logo-text"><h2>Logical Data</h2><span>E-Learning</span></div></div></div>
+  <nav class="sidebar-nav" id="sidebar-nav">
+    <div class="sidebar-loading"><div class="spinner"></div></div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-chip">
+      <div class="user-avatar" id="user-avatar">?</div>
+      <div class="user-info">
+        <div class="user-name" id="user-name">Cargando...</div>
+        <div class="user-apellido" id="user-apellido"></div>
+        <div class="user-rol" id="user-rol"></div>
+      </div>
+    </div>
+    <button class="btn-logout-side" id="btn-actualizar-contrasena">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="M11 11l7-7h3v3l-7 7"/><path d="M15 9l3 3"/></svg>
+      Actualizar contraseña
+    </button>
+    <button class="btn-logout-side" id="btn-logout">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Cerrar sesión
+    </button>
+  </div>
+</aside>
+
+<div class="main-wrap">
+  <header class="topbar"><h1>Monitor de Sugerencias</h1></header>
+  <div class="content">
+
+    <div class="filtros-box">
+      <div class="filter-group flex-1">
+        <label>Buscar por título</label>
+        <input type="search" id="busqueda-sugerencia" placeholder="Buscar por título">
+      </div>
+      <div class="filter-group">
+        <label>Estado</label>
+        <select class="filter" id="filtro-estado-sugerencia">
+          <option value="">Todos</option>
+          <option value="0">Sin atender</option>
+          <option value="1">Atendida</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap"><table>
+        <thead><tr>
+          <th style="width:20%">Usuario</th>
+          <th style="width:32%">Título</th>
+          <th style="width:18%">Fecha y hora</th>
+          <th style="width:18%">Atendido</th>
+          <th style="width:12%">Detalle</th>
+        </tr></thead>
+        <tbody id="tabla-sugerencias"></tbody>
+      </table></div>
+    </div>
+    <div class="paginador" id="paginador-sugerencias"></div>
+
+  </div>
+</div>
+
+<!-- Detalle de la sugerencia -->
+<div class="modal-overlay hidden" id="modal-detalle-sugerencia">
+  <div class="modal modal-w-520">
+    <div class="modal-head">
+      <h3 id="detalle-sugerencia-titulo">Título</h3>
+      <button class="btn-icon" id="btn-cerrar-detalle-sugerencia" title="Cerrar">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="detalle-sugerencia-meta" id="detalle-sugerencia-meta" style="color:var(--fg-muted);font-size:.8rem;margin-bottom:14px"></div>
+    <div id="detalle-sugerencia-comentario" style="white-space:pre-wrap;line-height:1.6;font-size:.9rem;background:var(--bg);border-radius:7px;padding:14px 16px;border:1px solid var(--border)"></div>
+  </div>
+</div>
+
+<script type="module" src="/assets/views/sugerencias/monitor-sugerencias.js"></script>
+</body>
+</html>

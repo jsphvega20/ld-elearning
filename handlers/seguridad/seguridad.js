@@ -15,6 +15,7 @@ export const ACCION_ID = {
     CASOS_CREAR: 20, CASOS_EDITAR: 21, CASOS_ELIMINAR: 22, CASOS_CARGA_MASIVA: 23,
     USUARIOS_RESET_PASSWORD: 24,
     PARAMETROS_EDITAR: 25,
+    SUGERENCIAS_ATENDER: 26,
 };
 
 export async function handleOpciones(request, env, session) {

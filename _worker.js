@@ -8,6 +8,7 @@ import { handleProgress, handleAsignaciones, handleAsignacionDetalle, handleCaso
 import { handleDashboard, handleReports, handleReporteProgreso, handleProgresoEstudiantes, handleUsuariosPorProyecto } from './handlers/reportes/reportes.js';
 import { handleOpciones, handleOpcion, handleOpcionesXRol, handleMisOpciones, handleAcciones, handleAccionesXRol, handleMisAcciones } from './handlers/seguridad/seguridad.js';
 import { handleParametros } from './handlers/parametros/parametros.js';
+import { handleSugerencias, handleSugerencia } from './handlers/sugerencias/sugerencias.js';
 
 // ============================================================
 // ROUTER
@@ -100,6 +101,7 @@ export default {
             if (path === '/api/mis-acciones')        return await handleMisAcciones(request, env, session);
             if (path === '/api/casos')               return await handleCasos(request, env, session);
             if (path === '/api/parametros')          return await handleParametros(request, env, session);
+            if (path === '/api/sugerencias')          return await handleSugerencias(request, env, session);
             if (path === '/api/users/masivo')        return await handleUsersMasivo(request, env, session);
             if (path === '/api/blocks/masivo')        return await handleBlocksMasivo(request, env, session);
             if (path === '/api/questions/masivo')     return await handleQuestionsMasivo(request, env, session);
@@ -131,6 +133,9 @@ export default {
 
             const casoMatch = path.match(/^\/api\/casos\/(\d+)$/);
             if (casoMatch) return await handleCaso(request, env, session, Number(casoMatch[1]));
+
+            const sugerenciaMatch = path.match(/^\/api\/sugerencias\/(\d+)$/);
+            if (sugerenciaMatch) return await handleSugerencia(request, env, session, Number(sugerenciaMatch[1]));
 
             return err('Not Found', 404);
         } catch (e) {

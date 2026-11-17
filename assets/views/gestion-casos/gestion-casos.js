@@ -82,7 +82,7 @@ function filaCaso(c) {
   return `
     <tr class="fila-seleccionable${c.id === casoSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${c.id}" onclick="seleccionarFilaCaso(${c.id})">
       <td>${esc(bloquePorIdActual[c.bloque_id] || '-')}</td>
-      <td><strong>${esc(c.titulo)}</strong></td>
+      <td>${esc(c.titulo)}</td>
       <td style="color:var(--fg-muted)">${esc(c.contexto || '-')}</td>
       <td>${c.tiempo ?? 0} min</td>
       <td>${c.orden}</td>
@@ -129,6 +129,15 @@ async function cargarBloques() {
 async function cargarCasos() {
   try {
     await Promise.all([cargarProyectos(), cargarBloques()]);
+    await refrescarTablaCasos();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// Solo refresca los casos (la tabla), sin tocar los filtros de Proyecto/Bloque
+// ya seleccionados: crear, editar o cargar casos de forma masiva no cambia
+// los proyectos ni los bloques existentes.
+async function refrescarTablaCasos() {
+  try {
     const d = await apiCall('GET', '/api/casos');
     casos = (d.casos ?? []).sort((a, b) => a.titulo.localeCompare(b.titulo) || a.id - b.id);
     filtrarYRender();
@@ -217,13 +226,7 @@ document.getElementById('form-caso').addEventListener('submit', async e => {
     document.getElementById('modal-caso').classList.add('hidden');
     document.getElementById('c-contenido-editor').editor.loadHTML('');
     showToast(id ? 'El caso se actualizó correctamente' : 'El caso se creó correctamente', 'ok');
-    bloquesCargados = false;
-    (async () => {
-  await cargarProyectos();
-  await cargarBloques();
-  actualizarFiltroBloque(null);
-  await cargarCasos();
-})();
+    await refrescarTablaCasos();
   } catch (err) { showToast(err.message, 'warn'); }
 });
 
@@ -258,7 +261,7 @@ function eliminarCaso(id, titulo) {
       await apiCall('DELETE', `/api/casos/${id}`);
       showToast('El caso se eliminó correctamente', 'ok');
       casoSeleccionadoId = null;
-      cargarCasos();
+      await refrescarTablaCasos();
     } catch (err) { showToast(err.message, 'error'); }
   }, 'Eliminar');
 }
@@ -273,7 +276,7 @@ let archivoMasivaCasos = null;
 
 const CAMPOS_MASIVA_CASOS = ['bloque_id', 'titulo', 'subtitulo', 'contexto', 'detalle', 'reflexion', 'tiempo', 'orden', 'activo'];
 const NOTAS_MASIVA_CASOS = ['ID del bloque', 'Título del caso', 'Subtítulo del caso', 'Contexto del caso', 'Detalle del caso', 'Pregunta final al estudiante', 'Minutos estimados', 'Orden del caso', '1 = Activo, 0 = Inactivo'];
-const TAMANO_MASIVA_CASOS = ['-', 'Máx. 150 caracteres', 'Máx. 200 caracteres', 'Máx. 2000 caracteres', 'Máx. 20000 caracteres', 'Máx. 2000 caracteres', '-', '-', '-'];
+const TAMANO_MASIVA_CASOS = ['-', 'Máx. 100 caracteres', 'Máx. 100 caracteres', 'Máx. 200 caracteres', 'Máx. 20000 caracteres', 'Máx. 200 caracteres', '-', '-', '-'];
 const OBLIGATORIO_MASIVA_CASOS = [true, true, false, false, true, false, false, false, true];
 
 async function cargarXLSX_casos() {
@@ -389,7 +392,14 @@ function validarFilasCasosMasivo(filas) {
       errs.push(`bloque_id ${bloqueId} no existe`);
     }
     if (!titulo) errs.push('titulo es requerido');
+    else if (titulo.length > 100) errs.push('titulo no debe superar los 100 caracteres');
+    const subtitulo = String(fila.subtitulo ?? '').trim();
+    if (subtitulo.length > 100) errs.push('subtitulo no debe superar los 100 caracteres');
+    const contexto = String(fila.contexto ?? '').trim();
+    if (contexto.length > 200) errs.push('contexto no debe superar los 200 caracteres');
     if (!String(fila.detalle ?? '').trim()) errs.push('detalle es obligatorio');
+    const reflexion = String(fila.reflexion ?? '').trim();
+    if (reflexion.length > 200) errs.push('reflexion no debe superar los 200 caracteres');
     const activoStr = String(fila.activo ?? '').trim();
     if (activoStr && !['0', '1'].includes(activoStr)) errs.push('activo debe ser 0 o 1');
     if (errs.length) errores.push({ fila: n, errores: errs });
@@ -438,8 +448,7 @@ document.getElementById('btn-validar-cargar-casos').addEventListener('click', as
     body.innerHTML = '';
     archivoMasivaCasos.forEach(fila => body.appendChild(filaMasivaCaso(CAMPOS_MASIVA_CASOS.map(c => esc(fila[c] ?? '')))));
     showToast(d.message ?? `${d.insertados} caso(s) creado(s) correctamente`, 'ok');
-    bloquesCargados = false;
-    cargarCasos();
+    await refrescarTablaCasos();
   } catch (err) {
     head.innerHTML = '<tr><th class="th-error">Error</th></tr>';
     body.innerHTML = '';

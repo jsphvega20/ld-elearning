@@ -1,5 +1,5 @@
 // assets/sidebar.js - Sidebar compartido por todas las vistas admin (excepto Main y Actualizar-Contraseña)
-import { redirigirSiSesionInvalida } from '/assets/app.js';
+import { redirigirSiSesionInvalida, apiCall, showToast } from '/assets/app.js';
 
 const DEFAULT_ICON = '/assets/icons/book.svg';
 const iconCache = new Map();
@@ -24,7 +24,75 @@ export function iconSvgSync(ruta) {
   return iconCache.get(ruta || DEFAULT_ICON) ?? '';
 }
 
+function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+// Botón de Sugerencias: sin seguridad, igual que Actualizar contraseña / Cerrar
+// sesión. Se inyecta por JS (en vez de duplicar el markup en cada vista) para
+// que aparezca en toda la app admin sin tocar el HTML de cada pantalla.
+function injectarBotonSugerencias(session) {
+  if (document.getElementById('modal-sugerencia')) return;
+  const nombreCompleto = `${session.nombre ?? ''} ${session.apellido ?? ''}`.trim();
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+    <div class="btn-sugerencias-wrap">
+      <button class="btn-icon btn-icon-lg" id="btn-sugerencias" title="Enviar sugerencia">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.75V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.25A7 7 0 0 0 12 2Z"/></svg>
+      </button>
+    </div>
+    <div class="modal-overlay hidden" id="modal-sugerencia">
+      <div class="modal">
+        <div class="modal-head">
+          <h3>Enviar sugerencia</h3>
+          <div class="flex gap-6">
+            <button class="btn-icon btn-icon-primary" id="btn-guardar-sugerencia" title="Guardar">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            </button>
+            <button class="btn-icon" id="btn-cerrar-sugerencia" title="Cerrar">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Usuario</label>
+          <div class="usuario-readonly">${esc(nombreCompleto)} (${esc(session.login)}) — no editable</div>
+        </div>
+        <div class="form-group">
+          <label>Título <span class="text-danger">*</span></label>
+          <input type="text" id="s-titulo" maxlength="150" placeholder="Resumen breve de tu sugerencia">
+        </div>
+        <div class="form-group">
+          <label>Comentario <span class="text-danger">*</span></label>
+          <textarea id="s-comentario" rows="5" maxlength="2000" placeholder="Contanos con el mayor detalle posible..."></textarea>
+        </div>
+      </div>
+    </div>`;
+  document.body.append(...wrap.children);
+
+  const modal = document.getElementById('modal-sugerencia');
+  const tituloEl = document.getElementById('s-titulo');
+  const comentarioEl = document.getElementById('s-comentario');
+
+  document.getElementById('btn-sugerencias').addEventListener('click', () => {
+    tituloEl.value = '';
+    comentarioEl.value = '';
+    modal.classList.remove('hidden');
+  });
+  document.getElementById('btn-cerrar-sugerencia').addEventListener('click', () => modal.classList.add('hidden'));
+  document.getElementById('btn-guardar-sugerencia').addEventListener('click', async () => {
+    const titulo = tituloEl.value.trim();
+    const comentario = comentarioEl.value.trim();
+    if (!titulo) { showToast('El título es requerido', 'warn'); return; }
+    if (!comentario) { showToast('El comentario es requerido', 'warn'); return; }
+    try {
+      await apiCall('POST', '/api/sugerencias', { titulo, comentario });
+      modal.classList.add('hidden');
+      showToast('Sugerencia enviada, ¡gracias!', 'ok');
+    } catch (e) { showToast(e.message, 'error'); }
+  });
+}
+
 export function initSidebar(session, logoutFn) {
+  injectarBotonSugerencias(session);
   const initials = (session.nombre ?? '?').split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
   document.getElementById('user-avatar').textContent = initials;
   document.getElementById('user-name').textContent = session.nombre ?? '';

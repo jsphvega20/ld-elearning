@@ -549,6 +549,10 @@ input[type=checkbox]:checked + .toggle-track::after { left: 21px; }
 .btn-icon:disabled:hover { background: var(--surface); color: var(--fg-muted); border-color: var(--border); }
 .btn-icon-primary:disabled:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
 
+/* Botón global de Sugerencias (sin seguridad, inyectado por sidebar.js en toda la app admin) */
+.btn-sugerencias-wrap { position: fixed; top: 11px; right: max(16px, env(safe-area-inset-right, 0px)); z-index: 200; }
+.usuario-readonly { display: flex; align-items: center; gap: 8px; background: var(--bg); border: 1px dashed var(--border); border-radius: 7px; padding: 9px 12px; color: var(--fg-muted); font-size: .875rem; }
+
 /* Encabezado de modal con botón de cerrar */
 .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
 .modal-head h3 { margin: 0; }
