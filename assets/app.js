@@ -176,7 +176,7 @@ export function showToast(msg, tipo = 'ok') {
             if (idx !== -1) toastsActivos.splice(idx, 1);
             reacomodarToasts();
         }, 300);
-    }, 3000);
+    }, 6000);
 }
 
 export function renderPaginador(contenedor, totalPaginas, paginaActual, onCambiar) {
