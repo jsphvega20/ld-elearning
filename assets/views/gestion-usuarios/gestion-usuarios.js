@@ -299,7 +299,7 @@ function eliminarUsuario(id, nombre) {
 
 let archivoMasivaData = null;
 
-const CAMPOS_MASIVA_USUARIO = ['nombre', 'apellido1', 'apellido2', 'correo', 'login', 'rol_id', 'proyecto_id', 'activo'];
+const CAMPOS_MASIVA_USUARIO = ['nombre', 'apellido1', 'apellido2', 'correo', 'login', 'rol', 'proyecto', 'activo'];
 const NOTAS_MASIVA_USUARIO = ['Nombre del usuario', 'Apellido 1 del usuario', 'Apellido 2 del usuario', 'Correo único, sin espacios', 'Login único, sin espacios', 'ID del rol', 'ID del proyecto', '1 = Activo, 0 = Inactivo'];
 const TAMANO_MASIVA_USUARIO = ['Máx. 50 caracteres', 'Máx. 50 caracteres', 'Máx. 50 caracteres', '-', 'Máx. 20 caracteres', '-', '-', '-'];
 const OBLIGATORIO_MASIVA_USUARIO = [true, true, true, true, true, false, false, true];
@@ -446,40 +446,40 @@ function validarFilasMasiva(filas) {
       errs.push('login ya registrado en el sistema');
     }
     if (login) loginsVistos.add(login);
-    const rolIdStr = String(fila.rol_id ?? '').trim();
+    const rolIdStr = String(fila.rol ?? '').trim();
     let rolObj = null;
     if (rolIdStr !== '') {
       const rolId = Number(rolIdStr);
       if (!Number.isInteger(rolId) || rolId <= 0) {
-        errs.push(`rol_id "${rolIdStr}" debe ser un número entero positivo`);
+        errs.push(`rol "${rolIdStr}" debe ser un número entero positivo`);
       } else {
         rolObj = rolesDisponibles.find(r => Number(r.id) === rolId);
-        if (!rolObj) errs.push(`rol_id ${rolId} no existe`);
-        else if (!rolObj.activo) errs.push(`rol_id ${rolId} no está activo`);
+        if (!rolObj) errs.push(`rol ${rolId} no existe`);
+        else if (!rolObj.activo) errs.push(`rol ${rolId} no está activo`);
       }
     }
-    const proyIdStr = String(fila.proyecto_id ?? '').trim();
+    const proyIdStr = String(fila.proyecto ?? '').trim();
     if (rolObj && rolObj.requiere_proyecto) {
       if (proyIdStr === '') {
         errs.push(`el rol "${rolObj.nombre}" requiere un proyecto`);
       } else {
         const proyId = Number(proyIdStr);
         if (!Number.isInteger(proyId) || proyId <= 0) {
-          errs.push(`proyecto_id "${proyIdStr}" debe ser un número entero positivo`);
+          errs.push(`proyecto "${proyIdStr}" debe ser un número entero positivo`);
         } else {
           const proy = proyectosDisponibles.find(p => Number(p.id) === proyId);
-          if (!proy) errs.push(`proyecto_id ${proyId} no existe`);
-          else if (!proy.activo) errs.push(`proyecto_id ${proyId} no está activo`);
+          if (!proy) errs.push(`proyecto ${proyId} no existe`);
+          else if (!proy.activo) errs.push(`proyecto ${proyId} no está activo`);
         }
       }
     } else if (proyIdStr !== '') {
       const proyId = Number(proyIdStr);
       if (!Number.isInteger(proyId) || proyId <= 0) {
-        errs.push(`proyecto_id "${proyIdStr}" debe ser un número entero positivo`);
+        errs.push(`proyecto "${proyIdStr}" debe ser un número entero positivo`);
       } else {
         const proy = proyectosDisponibles.find(p => Number(p.id) === proyId);
-        if (!proy) errs.push(`proyecto_id ${proyId} no existe`);
-        else if (!proy.activo) errs.push(`proyecto_id ${proyId} no está activo`);
+        if (!proy) errs.push(`proyecto ${proyId} no existe`);
+        else if (!proy.activo) errs.push(`proyecto ${proyId} no está activo`);
       }
     }
     const activoStr = String(fila.activo ?? '').trim().toLowerCase();
@@ -509,8 +509,8 @@ document.getElementById('btn-validar-cargar-usuarios').addEventListener('click',
 
   body.innerHTML = `<tr><td colspan="${CAMPOS_MASIVA_USUARIO.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Cargando registros...</td></tr>`;
   const filasPayload = archivoMasivaData.map(fila => {
-    const rolIdStr = String(fila.rol_id ?? '').trim();
-    const proyIdStr = String(fila.proyecto_id ?? '').trim();
+    const rolIdStr = String(fila.rol ?? '').trim();
+    const proyIdStr = String(fila.proyecto ?? '').trim();
     const activoStr = String(fila.activo ?? '1').trim();
     return {
       nombre: String(fila.nombre ?? '').trim(),
