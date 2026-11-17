@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones, proyectosPermitidos } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones, proyectosPermitidos, marcarSinProyectosAsignados } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 import { crearSelectorDual } from '/assets/reportes.js';
 
@@ -70,12 +70,15 @@ async function cargarFiltros() {
     const dp = await apiCall('GET', '/api/projects');
     proyectosDisponibles = (dp.proyectos ?? []).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
     const selProy = document.getElementById('filtro-proyecto-usuario');
-    proyectosPermitidos(session, proyectosDisponibles.filter(p => p.activo)).forEach(p => {
-      const o = document.createElement('option');
-      o.value = p.id;
-      o.textContent = p.nombre;
-      selProy.appendChild(o);
-    });
+    const permitidos = proyectosPermitidos(session, proyectosDisponibles.filter(p => p.activo));
+    if (!marcarSinProyectosAsignados(selProy, session, permitidos)) {
+      permitidos.forEach(p => {
+        const o = document.createElement('option');
+        o.value = p.id;
+        o.textContent = p.nombre;
+        selProy.appendChild(o);
+      });
+    }
   } catch {}
   poblarSelectRol();
 }

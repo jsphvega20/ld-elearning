@@ -1,7 +1,7 @@
 // handlers/contenido.js - Bloques, preguntas y casos (CRUD)
 import { ok, err, validarTexto, validarEntero, validarOpciones, esVacio, AHORA_CR } from '../lib.js';
 import { ConsultaSQL, insertar, actualizar, eliminar, transaccion, expresion, armarInsert } from '../db/sql.js';
-import { tieneAccion, ACCION_ID } from '../seguridad/seguridad.js';
+import { tieneAccion, ACCION_ID, proyectosDeSesion } from '../seguridad/seguridad.js';
 
 function validarOrdenNoNegativo(valor, nombreCampo) {
     if (valor === undefined || valor === null || valor === '') return null;
@@ -10,15 +10,22 @@ function validarOrdenNoNegativo(valor, nombreCampo) {
 
 export async function handleBlocks(request, env, session) {
     if (request.method === 'GET') {
+        const misProyectos = await proyectosDeSesion(env, session);
+        if (misProyectos !== null && !misProyectos.length) return ok({ bloques: [] });
+
         let rows;
         try {
-            rows = await new ConsultaSQL(env.DB, 'bloque b')
+            const consulta = new ConsultaSQL(env.DB, 'bloque b')
                 .columnas('b.id', 'b.titulo', 'b.descripcion', 'b.orden', 'b.activo', 'b.proyecto_id',
                           'pr.nombre AS proyecto_nombre', 'b.creado_en', 'b.actualizado_en',
                           'b.creado_por AS creado_por_nombre', 'b.actualizado_por AS actualizado_por_nombre')
                 .unir('LEFT', 'proyecto pr', 'pr.id = b.proyecto_id')
-                .ordenarPor('b.orden, b.titulo')
-                .obtenerTodos();
+                .ordenarPor('b.orden, b.titulo');
+            if (misProyectos !== null) {
+                const placeholders = misProyectos.map(() => '?').join(',');
+                consulta.condicion(`b.proyecto_id IN (${placeholders})`, misProyectos);
+            }
+            rows = await consulta.obtenerTodos();
         } catch (_) {
             rows = await new ConsultaSQL(env.DB, 'bloque')
                 .columnas('id', 'titulo', 'descripcion', 'orden', 'activo',
@@ -146,12 +153,19 @@ export async function handleBlock(request, env, session, id) {
 
 export async function handleQuestions(request, env, session) {
     if (request.method === 'GET') {
+        const misProyectos = await proyectosDeSesion(env, session);
+        if (misProyectos !== null && !misProyectos.length) return ok({ preguntas: [] });
+
         const url = new URL(request.url);
         const bloqueId = url.searchParams.get('bloque_id');
         const consulta = new ConsultaSQL(env.DB, 'bloque_pregunta')
             .columnas('id', 'bloque_id', 'pregunta', 'tipo', 'opciones', 'respuesta', 'detalle', 'orden', 'activo')
             .ordenarPor('orden, id');
         if (bloqueId) consulta.condicion('bloque_id = ?', Number(bloqueId));
+        if (misProyectos !== null) {
+            const placeholders = misProyectos.map(() => '?').join(',');
+            consulta.condicion(`bloque_id IN (SELECT id FROM bloque WHERE proyecto_id IN (${placeholders}))`, misProyectos);
+        }
         const rows = await consulta.obtenerTodos();
         const preguntas = rows.map(r => ({ ...r, opciones: JSON.parse(r.opciones || '[]') }));
         return ok({ preguntas });
@@ -264,6 +278,9 @@ export async function handleQuestion(request, env, session, id) {
 export async function handleCasos(request, env, session) {
     if (request.method === 'GET') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+        const misProyectos = await proyectosDeSesion(env, session);
+        if (misProyectos !== null && !misProyectos.length) return ok({ casos: [] });
+
         const url = new URL(request.url);
         const bloqueId = url.searchParams.get('bloque_id');
         const consulta = new ConsultaSQL(env.DB, 'bloque_caso c')
@@ -272,6 +289,10 @@ export async function handleCasos(request, env, session) {
             .unir('LEFT', 'bloque b', 'b.id = c.bloque_id')
             .ordenarPor('c.orden, c.titulo');
         if (bloqueId) consulta.condicion('c.bloque_id = ?', Number(bloqueId));
+        if (misProyectos !== null) {
+            const placeholders = misProyectos.map(() => '?').join(',');
+            consulta.condicion(`c.bloque_id IN (SELECT id FROM bloque WHERE proyecto_id IN (${placeholders}))`, misProyectos);
+        }
         const rows = await consulta.obtenerTodos();
         return ok({ casos: rows });
     }

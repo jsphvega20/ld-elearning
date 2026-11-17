@@ -122,6 +122,16 @@ export function proyectosPermitidos(session, proyectos) {
     return proyectos.filter(p => permitidos.has(Number(p.id)));
 }
 
+// Para un <select> de filtro por proyecto: si el rol de la sesión exige
+// proyecto y no tiene ninguno asignado, lo deja deshabilitado con un aviso
+// en vez de una lista vacía sin explicación. Devuelve true si aplicó el aviso.
+export function marcarSinProyectosAsignados(selectEl, session, permitidos) {
+    if (!session?.requiere_proyecto || permitidos.length) return false;
+    selectEl.innerHTML = '<option value="">Sin proyectos asignados</option>';
+    selectEl.disabled = true;
+    return true;
+}
+
 export async function logout() {
     try { await apiCall('POST', '/api/auth/logout'); } catch {}
     clearSession();

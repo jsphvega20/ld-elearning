@@ -1,7 +1,7 @@
 // handlers/usuarios.js - Roles y usuarios (CRUD)
 import { ok, err, hashPassword, validarTexto, validarCorreo, esVacio, AHORA_CR } from '../lib.js';
 import { ConsultaSQL, insertar, actualizar, transaccion, expresion, ErrorSQL, armarInsert } from '../db/sql.js';
-import { tieneAccion, ACCION_ID } from '../seguridad/seguridad.js';
+import { tieneAccion, ACCION_ID, proyectosDeSesion } from '../seguridad/seguridad.js';
 
 export async function handleRoles(request, env, session) {
     if (request.method === 'GET') {
@@ -118,6 +118,14 @@ export async function handleUsers(request, env, session) {
             consulta.unir('INNER', 'seguridad_usuario_x_proyecto uxp_f', 'uxp_f.usuario_id = u.id AND uxp_f.proyecto_id = ?', Number(proyecto));
         }
         if (rolFilter) consulta.condicion('r.nombre = ?', rolFilter);
+
+        const misProyectos = await proyectosDeSesion(env, session);
+        if (misProyectos !== null) {
+            if (!misProyectos.length) return ok({ usuarios: [] });
+            const placeholders = misProyectos.map(() => '?').join(',');
+            consulta.condicion(`u.id IN (SELECT usuario_id FROM seguridad_usuario_x_proyecto WHERE proyecto_id IN (${placeholders}))`, misProyectos);
+        }
+
         const usuarios = await consulta.obtenerTodos();
 
         if (usuarios.length > 0) {

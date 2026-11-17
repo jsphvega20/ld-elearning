@@ -70,38 +70,37 @@
         </div>
 
         <div class="selector-dual" id="selector-proyectos">
-          <div class="selector-dual-panel">
-            <label>Resultado de Búsqueda</label>
-            <div class="selector-dual-busqueda">
-              <input type="search" data-selector-busqueda placeholder="Buscar por id o nombre...">
-            </div>
-            <div class="selector-dual-acciones">
-              <button type="button" class="btn-icon btn-icon-primary" data-selector-agregar-todos title="Agregar todos los resultados">
-                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
-              </button>
-            </div>
-            <div class="selector-dual-tabla">
-              <table>
-                <thead><tr><th class="w-48">Id</th><th>Nombre</th></tr></thead>
-                <tbody data-selector-disponibles></tbody>
-              </table>
-            </div>
+          <div class="selector-dual-busqueda">
+            <input type="search" data-selector-busqueda placeholder="Buscar por id o nombre...">
           </div>
-          <div class="selector-dual-panel">
-            <label>Proyectos Agregados</label>
-            <div class="selector-dual-busqueda">
-              <input type="search" data-selector-filtro placeholder="Filtrar en tabla...">
+          <div class="selector-dual-paneles">
+            <div class="selector-dual-panel">
+              <label>Resultado de Búsqueda</label>
+              <div class="selector-dual-acciones">
+                <button type="button" class="btn-icon btn-icon-primary" data-selector-agregar-todos title="Agregar todos los resultados">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+              </div>
+              <div class="selector-dual-tabla">
+                <table>
+                  <thead><tr><th class="w-48">Id</th><th>Nombre</th></tr></thead>
+                  <tbody data-selector-disponibles></tbody>
+                </table>
+              </div>
             </div>
-            <div class="selector-dual-acciones">
-              <button type="button" class="btn-icon danger" data-selector-quitar-todos title="Quitar todos">
-                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
-              </button>
-            </div>
-            <div class="selector-dual-tabla">
-              <table>
-                <thead><tr><th class="w-48">Id</th><th>Nombre</th></tr></thead>
-                <tbody data-selector-agregados></tbody>
-              </table>
+            <div class="selector-dual-panel">
+              <label>Proyectos Agregados</label>
+              <div class="selector-dual-acciones">
+                <button type="button" class="btn-icon danger" data-selector-quitar-todos title="Quitar todos">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                </button>
+              </div>
+              <div class="selector-dual-tabla">
+                <table>
+                  <thead><tr><th class="w-48">Id</th><th>Nombre</th></tr></thead>
+                  <tbody data-selector-agregados></tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>

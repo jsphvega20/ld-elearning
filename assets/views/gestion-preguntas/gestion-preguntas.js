@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones, proyectosPermitidos } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones, proyectosPermitidos, marcarSinProyectosAsignados } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -67,10 +67,12 @@ function filaPregunta(p) {
 }
 
 function filtrarYRender() {
-  const proyF = document.getElementById('filtro-proyecto-preguntas').value;
+  const selFProy = document.getElementById('filtro-proyecto-preguntas');
+  const proyF = selFProy.value;
   const tbody = document.getElementById('tabla-preguntas');
   if (!proyF) {
-    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--fg-muted)">Selecciona un proyecto para ver sus preguntas</td></tr>';
+    const mensaje = selFProy.disabled ? 'Sin proyectos asignados' : 'Selecciona un proyecto para ver sus preguntas';
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--fg-muted)">${mensaje}</td></tr>`;
     document.getElementById('paginador-preguntas').innerHTML = '';
     actualizarToolbar();
     return;
@@ -118,12 +120,14 @@ async function cargarProyectos() {
     proyectos = d.proyectos;
     proyectosCargados = true;
     const activos = proyectosPermitidos(session, proyectos.filter(p => p.activo));
-    selF.innerHTML = '<option value="">Seleccione...</option>';
-    activos.forEach(p => {
-      selF.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`;
-    });
-    if (valorAnterior && activos.some(p => String(p.id) === valorAnterior)) {
-      selF.value = valorAnterior;
+    if (!marcarSinProyectosAsignados(selF, session, activos)) {
+      selF.innerHTML = '<option value="">Seleccione...</option>';
+      activos.forEach(p => {
+        selF.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`;
+      });
+      if (valorAnterior && activos.some(p => String(p.id) === valorAnterior)) {
+        selF.value = valorAnterior;
+      }
     }
   }
 }

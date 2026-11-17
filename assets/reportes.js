@@ -39,13 +39,11 @@ export function initWizard({ pasos, btnAnterior, btnSiguiente, btnGenerar, label
 }
 
 // contenedor debe tener dentro: [data-selector-busqueda], [data-selector-disponibles] (tbody),
-// [data-selector-filtro], [data-selector-agregados] (tbody),
-// [data-selector-agregar-todos], [data-selector-quitar-todos]
+// [data-selector-agregados] (tbody), [data-selector-agregar-todos], [data-selector-quitar-todos]
 export function crearSelectorDual({ contenedor, datos, seleccionadosIniciales = [] }) {
   const disponiblesBox = contenedor.querySelector('[data-selector-disponibles]');
   const agregadosBox = contenedor.querySelector('[data-selector-agregados]');
   const inputBusqueda = contenedor.querySelector('[data-selector-busqueda]');
-  const inputFiltro = contenedor.querySelector('[data-selector-filtro]');
   const btnAgregarTodos = contenedor.querySelector('[data-selector-agregar-todos]');
   const btnQuitarTodos = contenedor.querySelector('[data-selector-quitar-todos]');
 
@@ -59,13 +57,13 @@ export function crearSelectorDual({ contenedor, datos, seleccionadosIniciales = 
 
   function coincide(d, q) { return !q || d.nombre.toLowerCase().includes(q) || String(d.id).includes(q); }
 
+  // El mismo buscador filtra ambas tablas a la vez (disponibles y agregados).
   function render() {
     const q = (inputBusqueda.value || '').trim().toLowerCase();
     const disponibles = datos.filter(d => !seleccionados.has(d.id) && coincide(d, q));
     disponiblesBox.innerHTML = disponibles.length ? disponibles.map(filaHtml).join('') : filaVacia();
 
-    const qf = (inputFiltro.value || '').trim().toLowerCase();
-    const agregados = datos.filter(d => seleccionados.has(d.id) && coincide(d, qf));
+    const agregados = datos.filter(d => seleccionados.has(d.id) && coincide(d, q));
     agregadosBox.innerHTML = agregados.length ? agregados.map(filaHtml).join('') : filaVacia();
 
     disponiblesBox.querySelectorAll('tr[data-id]').forEach(tr => {
@@ -77,7 +75,6 @@ export function crearSelectorDual({ contenedor, datos, seleccionadosIniciales = 
   }
 
   inputBusqueda.addEventListener('input', render);
-  inputFiltro.addEventListener('input', render);
   btnAgregarTodos.addEventListener('click', () => {
     const q = (inputBusqueda.value || '').trim().toLowerCase();
     datos.filter(d => !seleccionados.has(d.id) && coincide(d, q)).forEach(d => seleccionados.add(d.id));

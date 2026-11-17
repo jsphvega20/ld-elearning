@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones, proyectosPermitidos } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones, proyectosPermitidos, marcarSinProyectosAsignados } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -60,8 +60,10 @@ async function cargarProyectos() {
   const d = await apiCall('GET', '/api/projects');
   proyectos = proyectosPermitidos(session, (d.proyectos || d.projects || []).filter(p => p.activo));
   const sel = document.getElementById('filtro-proyecto-caso');
-  sel.innerHTML = '<option value="">Todos los proyectos</option>';
-  proyectos.forEach(p => { sel.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`; });
+  if (!marcarSinProyectosAsignados(sel, session, proyectos)) {
+    sel.innerHTML = '<option value="">Todos los proyectos</option>';
+    proyectos.forEach(p => { sel.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`; });
+  }
 }
 
 function actualizarFiltroBloque(proyectoId) {
@@ -96,7 +98,9 @@ function filtrarYRender() {
   const q = document.getElementById('busqueda-casos').value.toLowerCase();
   const bloqueF = document.getElementById('filtro-bloque-caso').value;
   if (!proy) {
-    document.getElementById('tabla-casos').innerHTML = '<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--fg-muted)">Selecciona un proyecto para ver los casos.</td></tr>';
+    const selFProy = document.getElementById('filtro-proyecto-caso');
+    const mensaje = selFProy.disabled ? 'Sin proyectos asignados' : 'Selecciona un proyecto para ver los casos.';
+    document.getElementById('tabla-casos').innerHTML = `<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--fg-muted)">${mensaje}</td></tr>`;
     document.getElementById('paginador-casos').innerHTML = '';
     actualizarToolbar();
     return;

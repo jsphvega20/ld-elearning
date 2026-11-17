@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, renderPaginador, paginarPorAltura } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, renderPaginador, paginarPorAltura, proyectosPermitidos } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 import { initWizard, crearSelectorDual, exportarExcel, exportarPDF } from '/assets/reportes.js';
 
@@ -66,16 +66,29 @@ function renderResumen() {
 async function cargarProyectos() {
   try {
     const d = await apiCall('GET', '/api/projects');
-    const reales = (d.proyectos ?? []).map(p => ({ id: p.id, nombre: p.nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre));
-    proyectos = [{ id: 0, nombre: 'Sin proyecto' }, ...reales];
+    const todos = (d.proyectos ?? []).map(p => ({ id: p.id, nombre: p.nombre }));
+    const permitidos = proyectosPermitidos(session, todos).sort((a, b) => a.nombre.localeCompare(b.nombre));
+
+    // Un rol restringido a proyecto no ve "Sin proyecto" (usuarios sin ningún
+    // proyecto están fuera de su alcance) ni, si no tiene ninguno asignado, la
+    // opción "Todos los Proyectos".
+    if (session?.requiere_proyecto && !permitidos.length) {
+      toggleTodos.disabled = true;
+      selectorProyectosEl.classList.add('deshabilitado');
+      selectorProyectosEl.innerHTML = '<div class="selector-dual-vacio" style="padding:24px;text-align:center;color:var(--fg-muted)">Sin proyectos asignados</div>';
+      proyectos = [];
+      return;
+    }
+
+    proyectos = session?.requiere_proyecto ? permitidos : [{ id: 0, nombre: 'Sin proyecto' }, ...permitidos];
     selectorProyectos = crearSelectorDual({ contenedor: selectorProyectosEl, datos: proyectos });
   } catch (e) { showToast(e.message, 'error'); }
 }
 
 async function generarReporte() {
-  const seleccionados = toggleTodos.checked ? [] : selectorProyectos.getSeleccionados();
+  const seleccionados = toggleTodos.checked ? [] : (selectorProyectos ? selectorProyectos.getSeleccionados() : []);
   if (!toggleTodos.checked && !seleccionados.length) {
-    showToast('Selecciona al menos un proyecto, o activa "Todos los Proyectos"', 'warn');
+    showToast(selectorProyectos ? 'Selecciona al menos un proyecto, o activa "Todos los Proyectos"' : 'Sin proyectos asignados', 'warn');
     return;
   }
   try {

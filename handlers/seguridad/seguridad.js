@@ -162,6 +162,18 @@ export async function tieneAccion(env, rolId, ...accionIds) {
     return !!row;
 }
 
+// Alcance de proyecto de la sesión: null = sin restricción (su rol no exige
+// proyecto, ve todo); array (puede ser vacío) = restringido a esos proyecto_id
+// (vacío = no debe ver ningún proyecto). Nunca se confía en lo que mande el
+// cliente: se recalcula siempre desde la BD con el rolId/userId de la sesión.
+export async function proyectosDeSesion(env, session) {
+    if (!session?.rolId) return null;
+    const rol = await new ConsultaSQL(env.DB, 'seguridad_rol').columnas('requiere_proyecto').condicion('id = ?', session.rolId).obtenerUno();
+    if (!rol?.requiere_proyecto) return null;
+    const asignaciones = await new ConsultaSQL(env.DB, 'seguridad_usuario_x_proyecto').columnas('proyecto_id').condicion('usuario_id = ?', session.userId).obtenerTodos();
+    return asignaciones.map(a => a.proyecto_id);
+}
+
 export async function handleOpcionesXRol(request, env, session) {
     if (request.method === 'GET') {
         const url = new URL(request.url);
