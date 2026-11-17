@@ -1,5 +1,5 @@
 // handlers/seguridad.js - Opciones de menú y permisos por rol
-import { ok, err, AHORA_CR } from '../lib.js';
+import { ok, err, esVacio, AHORA_CR } from '../lib.js';
 import { ConsultaSQL, insertar, actualizar, eliminarDonde, transaccion, expresion, ErrorSQL } from '../db/sql.js';
 
 // id de cada opción de menú (seguridad_menu) que corresponde a una de las 6 ventanas de gestión.
@@ -247,6 +247,41 @@ export async function handleUsuariosXProyecto(request, env, session) {
     }
 
     return err('Method Not Allowed', 405);
+}
+
+export async function handleUsuariosXProyectoMasivo(request, env, session) {
+    if (request.method !== 'POST') return err('Method Not Allowed', 405);
+    if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+    if (!await tieneAccion(env, session.rolId, ACCION_ID.USUARIOS_CARGA_MASIVA)) return err('No tienes permisos para realizar esta acción', 403);
+    const body = await request.json().catch(() => ({}));
+    const filas = Array.isArray(body.filas) ? body.filas : [];
+    if (!filas.length) return err('No hay filas para cargar');
+
+    const usuariosDB = await new ConsultaSQL(env.DB, 'seguridad_usuario').columnas('id', 'login').obtenerTodos();
+    const usuarioIdPorLogin = new Map(usuariosDB.map(u => [String(u.login ?? '').trim().toLowerCase(), u.id]));
+    const proyectosDB = await new ConsultaSQL(env.DB, 'proyecto').columnas('id', 'activo').obtenerTodos();
+    const proyectoPorId = new Map(proyectosDB.map(p => [p.id, p]));
+
+    const statements = [];
+    for (let i = 0; i < filas.length; i++) {
+        const n = i + 2;
+        const { login, proyecto_id } = filas[i] ?? {};
+        if (esVacio(login)) return err(`Fila ${n}: el login es requerido`);
+        const usuarioId = usuarioIdPorLogin.get(String(login).trim().toLowerCase());
+        if (!usuarioId) return err(`Fila ${n}: el login "${login}" no existe`);
+        if (!proyecto_id) return err(`Fila ${n}: el proyecto es requerido`);
+        const proy = proyectoPorId.get(Number(proyecto_id));
+        if (!proy) return err(`Fila ${n}: el proyecto ${proyecto_id} no existe`);
+        if (!proy.activo) return err(`Fila ${n}: el proyecto ${proyecto_id} no está activo`);
+
+        statements.push({
+            sql: `INSERT OR IGNORE INTO seguridad_usuario_x_proyecto (usuario_id, proyecto_id, creado_en, creado_por) VALUES (?, ?, ${AHORA_CR}, ?)`,
+            valores: [usuarioId, Number(proyecto_id), session.login ?? ''],
+        });
+    }
+
+    await transaccion(env.DB, statements);
+    return ok({ insertados: filas.length, message: `${filas.length} asignación(es) de proyecto creada(s) correctamente` }, 201);
 }
 
 export async function handleMisOpciones(request, env, session) {

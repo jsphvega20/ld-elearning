@@ -1,5 +1,6 @@
 import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones, proyectosPermitidos } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
+import { crearSelectorDual } from '/assets/reportes.js';
 
 const session = checkAuth();
 if (!session) throw new Error('auth');
@@ -98,7 +99,6 @@ function filaUsuario(u) {
       <td><span style="font-size:.8rem;color:var(--fg-muted)">${esc(u.login ?? '-')}</span></td>
       <td>${esc(u.correo ?? '-')}</td>
       <td>${esc(displayRol(u.rol))}</td>
-      <td>${esc((u.proyectos ?? []).map(p => p.nombre).join(', ') || '-')}</td>
       <td><span class="estado-pill ${u.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${u.activo ? 'Activo' : 'Inactivo'}</span></td>
     </tr>`;
 }
@@ -199,7 +199,7 @@ document.getElementById('btn-asignar-proyectos-usuario').addEventListener('click
     showToast('El rol de este usuario no requiere proyecto', 'warn');
     return;
   }
-  abrirAsignarProyectos(u.id, nombreCompleto(u));
+  abrirAsignarProyectos(u.id);
 });
 
 function reiniciarPasswordUsuario(id, nombre) {
@@ -290,14 +290,12 @@ function eliminarUsuario(id, nombre) {
 
 let usuarioProyectosActivo = null;
 let originalProy = new Set();
-let currentProy = new Set();
+let selectorAsignarProyectos = null;
 
-async function abrirAsignarProyectos(usuarioId, nombre) {
+async function abrirAsignarProyectos(usuarioId) {
   usuarioProyectosActivo = usuarioId;
   originalProy = new Set();
-  currentProy = new Set();
-  document.getElementById('modal-asignar-proyectos-titulo').textContent = `Asignar proyectos: ${nombre}`;
-  document.getElementById('lista-asignar-proyectos').innerHTML = '<div style="text-align:center;padding:24px;color:var(--fg-muted);font-size:.875rem">Cargando...</div>';
+  document.getElementById('modal-asignar-proyectos-titulo').textContent = 'Asignar proyectos';
   document.getElementById('modal-asignar-proyectos').classList.remove('hidden');
 
   try {
@@ -306,33 +304,13 @@ async function abrirAsignarProyectos(usuarioId, nombre) {
       apiCall('GET', `/api/usuarios-x-proyecto?usuario_id=${usuarioId}`),
     ]);
     const todosProy = (dProy.proyectos ?? []).filter(p => p.activo).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-    const asignados = new Set((dAsig.asignaciones ?? []).map(a => a.proyecto_id));
+    const asignados = (dAsig.asignaciones ?? []).map(a => a.proyecto_id);
     originalProy = new Set(asignados);
-    currentProy = new Set(asignados);
 
-    const lista = document.getElementById('lista-asignar-proyectos');
-    lista.innerHTML = '';
-    if (!todosProy.length) {
-      lista.innerHTML = '<div style="text-align:center;padding:24px;color:var(--fg-muted);font-size:.875rem">No hay proyectos activos.</div>';
-      return;
-    }
-    todosProy.forEach(p => {
-      const lbl = document.createElement('label');
-      lbl.style.cssText = 'display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:6px;cursor:pointer';
-      const cb = document.createElement('input');
-      cb.type = 'checkbox';
-      cb.style.cssText = 'width:16px;height:16px;flex-shrink:0';
-      cb.checked = asignados.has(p.id);
-      cb.addEventListener('change', () => {
-        if (cb.checked) currentProy.add(p.id);
-        else currentProy.delete(p.id);
-      });
-      const span = document.createElement('span');
-      span.style.fontSize = '.875rem';
-      span.textContent = p.nombre;
-      lbl.appendChild(cb);
-      lbl.appendChild(span);
-      lista.appendChild(lbl);
+    selectorAsignarProyectos = crearSelectorDual({
+      contenedor: document.getElementById('selector-asignar-proyectos'),
+      datos: todosProy,
+      seleccionadosIniciales: asignados,
     });
   } catch (err) {
     showToast(err.message, 'error');
@@ -345,10 +323,11 @@ document.getElementById('btn-cerrar-asignar-proyectos').addEventListener('click'
 });
 
 document.getElementById('btn-guardar-asignar-proyectos').addEventListener('click', async () => {
-  if (!usuarioProyectosActivo) return;
+  if (!usuarioProyectosActivo || !selectorAsignarProyectos) return;
   const btn = document.getElementById('btn-guardar-asignar-proyectos');
   btn.disabled = true;
   try {
+    const currentProy = new Set(selectorAsignarProyectos.getSeleccionados().map(p => p.id));
     const toAdd = [...currentProy].filter(id => !originalProy.has(id));
     const toRemove = [...originalProy].filter(id => !currentProy.has(id));
     await Promise.all([
@@ -362,12 +341,27 @@ document.getElementById('btn-guardar-asignar-proyectos').addEventListener('click
   finally { btn.disabled = false; }
 });
 
+function activarTabMasivaUsuario(target) {
+  document.querySelectorAll('#modal-carga-masiva-usuario .tab-btn').forEach(b => b.classList.toggle('activo', b.dataset.tabTarget === target));
+  document.getElementById('tab-masiva-usuarios').classList.toggle('activo', target === 'masiva-usuarios');
+  document.getElementById('tab-masiva-proyectos').classList.toggle('activo', target === 'masiva-proyectos');
+}
+document.querySelectorAll('#modal-carga-masiva-usuario .tab-btn').forEach(b => {
+  b.addEventListener('click', () => activarTabMasivaUsuario(b.dataset.tabTarget));
+});
+
 let archivoMasivaData = null;
+let archivoMasivaProyectos = null;
 
 const CAMPOS_MASIVA_USUARIO = ['nombre', 'apellido1', 'apellido2', 'correo', 'login', 'rol', 'activo'];
 const NOTAS_MASIVA_USUARIO = ['Nombre del usuario', 'Apellido 1 del usuario', 'Apellido 2 del usuario', 'Correo único, sin espacios', 'Login único, sin espacios', 'ID del rol', '1 = Activo, 0 = Inactivo'];
 const TAMANO_MASIVA_USUARIO = ['Máx. 50 caracteres', 'Máx. 50 caracteres', 'Máx. 50 caracteres', '-', 'Máx. 20 caracteres', '-', '-'];
 const OBLIGATORIO_MASIVA_USUARIO = [true, true, true, true, true, false, true];
+
+const CAMPOS_MASIVA_PROYECTO = ['login', 'proyecto'];
+const NOTAS_MASIVA_PROYECTO = ['Login ya existente, o de un usuario incluido en la pestaña Usuarios', 'ID del proyecto'];
+const TAMANO_MASIVA_PROYECTO = ['Máx. 20 caracteres', '-'];
+const OBLIGATORIO_MASIVA_PROYECTO = [true, true];
 
 async function cargarXLSX() {
   if (window.XLSX) return;
@@ -387,20 +381,27 @@ function filaMasiva(celdas, claseFila) {
   return tr;
 }
 
-function estadoInicialMasivaUsuario() {
-  const head = document.getElementById('masiva-usuarios-head');
-  const body = document.getElementById('masiva-usuarios-body');
-  head.innerHTML = '<tr>' + CAMPOS_MASIVA_USUARIO.map(c => `<th>${c}</th>`).join('') + '</tr>';
+function estadoInicialTablaMasiva(headId, bodyId, campos, notas, tamanos, obligatorios) {
+  const head = document.getElementById(headId);
+  const body = document.getElementById(bodyId);
+  head.innerHTML = '<tr>' + campos.map(c => `<th>${c}</th>`).join('') + '</tr>';
   body.innerHTML = '';
-  body.appendChild(filaMasiva(NOTAS_MASIVA_USUARIO, 'fila-notas'));
-  body.appendChild(filaMasiva(TAMANO_MASIVA_USUARIO, 'fila-tamano'));
-  body.appendChild(filaMasiva(OBLIGATORIO_MASIVA_USUARIO.map(o => o
+  body.appendChild(filaMasiva(notas, 'fila-notas'));
+  body.appendChild(filaMasiva(tamanos, 'fila-tamano'));
+  body.appendChild(filaMasiva(obligatorios.map(o => o
     ? '<span class="badge badge-obligatorio">Obligatorio</span>'
     : '<span class="badge badge-opcional">Opcional</span>'), 'fila-obligatorio'));
+}
+
+function estadoInicialMasivaUsuario() {
+  estadoInicialTablaMasiva('masiva-usuarios-head', 'masiva-usuarios-body', CAMPOS_MASIVA_USUARIO, NOTAS_MASIVA_USUARIO, TAMANO_MASIVA_USUARIO, OBLIGATORIO_MASIVA_USUARIO);
+  estadoInicialTablaMasiva('masiva-proyectos-head', 'masiva-proyectos-body', CAMPOS_MASIVA_PROYECTO, NOTAS_MASIVA_PROYECTO, TAMANO_MASIVA_PROYECTO, OBLIGATORIO_MASIVA_PROYECTO);
   archivoMasivaData = null;
+  archivoMasivaProyectos = null;
   document.getElementById('nombre-archivo-masiva').textContent = 'Ninguno seleccionado';
   document.getElementById('btn-validar-cargar-usuarios').disabled = true;
   document.getElementById('archivo-usuarios-masivo').value = '';
+  activarTabMasivaUsuario('masiva-usuarios');
 }
 
 document.getElementById('btn-carga-masiva-usuario').addEventListener('click', async () => {
@@ -420,8 +421,10 @@ document.getElementById('btn-descargar-plantilla-usuario').addEventListener('cli
   try {
     await cargarXLSX();
     const wb = XLSX.utils.book_new();
-    const ws = XLSX.utils.aoa_to_sheet([CAMPOS_MASIVA_USUARIO]);
-    XLSX.utils.book_append_sheet(wb, ws, 'Usuarios');
+    const wsUsuarios = XLSX.utils.aoa_to_sheet([CAMPOS_MASIVA_USUARIO]);
+    XLSX.utils.book_append_sheet(wb, wsUsuarios, 'Usuarios');
+    const wsProyectos = XLSX.utils.aoa_to_sheet([CAMPOS_MASIVA_PROYECTO]);
+    XLSX.utils.book_append_sheet(wb, wsProyectos, 'Proyectos');
     XLSX.writeFile(wb, 'plantilla_usuarios.xlsx');
     showToast('Plantilla descargada', 'ok');
   } catch (err) {
@@ -452,20 +455,16 @@ async function procesarArchivoMasivo(archivo) {
     await cargarXLSX();
     const buffer = await archivo.arrayBuffer();
     const wb = XLSX.read(buffer, { type: 'array' });
-    const ws = wb.Sheets[wb.SheetNames[0]];
-    const filas = XLSX.utils.sheet_to_json(ws, { defval: '' });
+    const wsUsuarios = wb.Sheets['Usuarios'] ?? wb.Sheets[wb.SheetNames[0]];
+    const wsProyectos = wb.Sheets['Proyectos'];
+    const filas = wsUsuarios ? XLSX.utils.sheet_to_json(wsUsuarios, { defval: '' }) : [];
+    const filasProyectos = wsProyectos ? XLSX.utils.sheet_to_json(wsProyectos, { defval: '' }) : [];
     archivoMasivaData = filas;
-    document.getElementById('nombre-archivo-masiva').textContent = `${archivo.name} - ${filas.length} fila(s)`;
-    document.getElementById('btn-validar-cargar-usuarios').disabled = filas.length === 0;
-    const head = document.getElementById('masiva-usuarios-head');
-    const body = document.getElementById('masiva-usuarios-body');
-    head.innerHTML = '<tr>' + CAMPOS_MASIVA_USUARIO.map(c => `<th>${c}</th>`).join('') + '</tr>';
-    body.innerHTML = '';
-    body.appendChild(filaMasiva(NOTAS_MASIVA_USUARIO, 'fila-notas'));
-    body.appendChild(filaMasiva(TAMANO_MASIVA_USUARIO, 'fila-tamano'));
-    body.appendChild(filaMasiva(OBLIGATORIO_MASIVA_USUARIO.map(o => o
-      ? '<span class="badge badge-obligatorio">Obligatorio</span>'
-      : '<span class="badge badge-opcional">Opcional</span>'), 'fila-obligatorio'));
+    archivoMasivaProyectos = filasProyectos;
+    document.getElementById('nombre-archivo-masiva').textContent = `${archivo.name} - ${filas.length} usuario(s), ${filasProyectos.length} asignación(es) de proyecto`;
+    document.getElementById('btn-validar-cargar-usuarios').disabled = filas.length === 0 && filasProyectos.length === 0;
+    estadoInicialTablaMasiva('masiva-usuarios-head', 'masiva-usuarios-body', CAMPOS_MASIVA_USUARIO, NOTAS_MASIVA_USUARIO, TAMANO_MASIVA_USUARIO, OBLIGATORIO_MASIVA_USUARIO);
+    estadoInicialTablaMasiva('masiva-proyectos-head', 'masiva-proyectos-body', CAMPOS_MASIVA_PROYECTO, NOTAS_MASIVA_PROYECTO, TAMANO_MASIVA_PROYECTO, OBLIGATORIO_MASIVA_PROYECTO);
   } catch (err) {
     showToast('Error al leer el archivo: ' + err.message, 'error');
   }
@@ -529,53 +528,135 @@ function validarFilasMasiva(filas) {
   return errores;
 }
 
+// Un login es válido si ya existe en el sistema, o si viene incluido en la
+// pestaña Usuarios del mismo archivo (se va a crear en la misma operación).
+function validarFilasMasivaProyecto(filas, filasUsuarios) {
+  const errores = [];
+  const loginsPorCrear = new Set((filasUsuarios ?? []).map(f => String(f.login ?? '').trim().toLowerCase()).filter(Boolean));
+  const vistos = new Set();
+  filas.forEach((fila, idx) => {
+    const n = idx + 2;
+    const errs = [];
+    const login = String(fila.login ?? '').trim().toLowerCase();
+    if (!login) {
+      errs.push('login requerido');
+    } else if (!usuarios.some(u => (u.login ?? '').toLowerCase() === login) && !loginsPorCrear.has(login)) {
+      errs.push(`el login "${login}" no existe`);
+    }
+    const proyIdStr = String(fila.proyecto ?? '').trim();
+    if (!proyIdStr) {
+      errs.push('proyecto requerido');
+    } else {
+      const proyId = Number(proyIdStr);
+      if (!Number.isInteger(proyId) || proyId <= 0) {
+        errs.push(`proyecto "${proyIdStr}" debe ser un número entero positivo`);
+      } else {
+        const proy = proyectosDisponibles.find(p => Number(p.id) === proyId);
+        if (!proy) errs.push(`proyecto ${proyId} no existe`);
+        else if (!proy.activo) errs.push(`proyecto ${proyId} no está activo`);
+      }
+    }
+    if (login && proyIdStr) {
+      const clave = `${login}|${proyIdStr}`;
+      if (vistos.has(clave)) errs.push('login y proyecto duplicados en el archivo');
+      else vistos.add(clave);
+    }
+    if (errs.length) errores.push({ fila: n, errores: errs });
+  });
+  return errores;
+}
+
 document.getElementById('btn-validar-cargar-usuarios').addEventListener('click', async () => {
-  if (!archivoMasivaData?.length) return;
-  const head = document.getElementById('masiva-usuarios-head');
-  const body = document.getElementById('masiva-usuarios-body');
+  const filasUsuarios = archivoMasivaData ?? [];
+  const filasProyectos = archivoMasivaProyectos ?? [];
+  if (!filasUsuarios.length && !filasProyectos.length) return;
+
+  const headU = document.getElementById('masiva-usuarios-head');
+  const bodyU = document.getElementById('masiva-usuarios-body');
+  const headP = document.getElementById('masiva-proyectos-head');
+  const bodyP = document.getElementById('masiva-proyectos-body');
   const btn = document.getElementById('btn-validar-cargar-usuarios');
   btn.disabled = true;
-  body.innerHTML = `<tr><td colspan="${CAMPOS_MASIVA_USUARIO.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Validando...</td></tr>`;
+  if (filasUsuarios.length) bodyU.innerHTML = `<tr><td colspan="${CAMPOS_MASIVA_USUARIO.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Validando...</td></tr>`;
+  if (filasProyectos.length) bodyP.innerHTML = `<tr><td colspan="${CAMPOS_MASIVA_PROYECTO.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Validando...</td></tr>`;
 
-  const errores = validarFilasMasiva(archivoMasivaData);
-  if (errores.length) {
-    head.innerHTML = '<tr><th class="th-error">Error</th></tr>';
-    body.innerHTML = '';
-    errores.forEach(e => body.appendChild(filaMasiva([`Fila ${e.fila}: ${e.errores.map(esc).join(', ')}`], 'fila-error')));
-    showToast(`${errores.length} fila(s) con error. No se cargó ningún registro.`, 'error');
-    btn.disabled = false;
-    return;
+  const mensajes = [];
+  let huboError = false;
+
+  // Usuarios: carga independiente de Proyectos.
+  if (filasUsuarios.length) {
+    const errores = validarFilasMasiva(filasUsuarios);
+    if (errores.length) {
+      huboError = true;
+      headU.innerHTML = '<tr><th class="th-error">Error</th></tr>';
+      bodyU.innerHTML = '';
+      errores.forEach(e => bodyU.appendChild(filaMasiva([`Fila ${e.fila}: ${e.errores.map(esc).join(', ')}`], 'fila-error')));
+      mensajes.push(`Usuarios: ${errores.length} fila(s) con error, no se cargó ningún usuario.`);
+    } else {
+      bodyU.innerHTML = `<tr><td colspan="${CAMPOS_MASIVA_USUARIO.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Cargando registros...</td></tr>`;
+      const filasPayload = filasUsuarios.map(fila => {
+        const rolIdStr = String(fila.rol ?? '').trim();
+        const activoStr = String(fila.activo ?? '1').trim();
+        return {
+          nombre: String(fila.nombre ?? '').trim(),
+          apellido1: String(fila.apellido1 ?? '').trim(),
+          apellido2: String(fila.apellido2 ?? '').trim(),
+          correo: String(fila.correo ?? '').trim(),
+          login: String(fila.login ?? '').trim(),
+          rol_id: rolIdStr !== '' ? Number(rolIdStr) : null,
+          activo: activoStr === '0' ? false : true,
+        };
+      });
+      try {
+        const d = await apiCall('POST', '/api/users/masivo', { filas: filasPayload });
+        headU.innerHTML = '<tr>' + CAMPOS_MASIVA_USUARIO.map(c => `<th>${c}</th>`).join('') + '</tr>';
+        bodyU.innerHTML = '';
+        filasUsuarios.forEach(fila => bodyU.appendChild(filaMasiva(CAMPOS_MASIVA_USUARIO.map(c => esc(fila[c] ?? '')))));
+        mensajes.push(d.message ?? `${d.insertados} usuario(s) creado(s) correctamente`);
+        await cargarUsuarios();
+      } catch (err) {
+        huboError = true;
+        headU.innerHTML = '<tr><th class="th-error">Error</th></tr>';
+        bodyU.innerHTML = '';
+        bodyU.appendChild(filaMasiva([esc(err.message)], 'fila-error'));
+        mensajes.push('Usuarios: no se guardó ningún registro: ' + err.message);
+      }
+    }
   }
 
-  body.innerHTML = `<tr><td colspan="${CAMPOS_MASIVA_USUARIO.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Cargando registros...</td></tr>`;
-  const filasPayload = archivoMasivaData.map(fila => {
-    const rolIdStr = String(fila.rol ?? '').trim();
-    const activoStr = String(fila.activo ?? '1').trim();
-    return {
-      nombre: String(fila.nombre ?? '').trim(),
-      apellido1: String(fila.apellido1 ?? '').trim(),
-      apellido2: String(fila.apellido2 ?? '').trim(),
-      correo: String(fila.correo ?? '').trim(),
-      login: String(fila.login ?? '').trim(),
-      rol_id: rolIdStr !== '' ? Number(rolIdStr) : null,
-      activo: activoStr === '0' ? false : true,
-    };
-  });
-
-  // Todo o nada: una sola transacción en el backend; si una fila falla, no se guarda ninguna.
-  try {
-    const d = await apiCall('POST', '/api/users/masivo', { filas: filasPayload });
-    head.innerHTML = '<tr>' + CAMPOS_MASIVA_USUARIO.map(c => `<th>${c}</th>`).join('') + '</tr>';
-    body.innerHTML = '';
-    archivoMasivaData.forEach(fila => body.appendChild(filaMasiva(CAMPOS_MASIVA_USUARIO.map(c => esc(fila[c] ?? '')))));
-    showToast(d.message ?? `${d.insertados} usuario(s) creado(s) correctamente`, 'ok');
-    cargarUsuarios();
-  } catch (err) {
-    head.innerHTML = '<tr><th class="th-error">Error</th></tr>';
-    body.innerHTML = '';
-    body.appendChild(filaMasiva([esc(err.message)], 'fila-error'));
-    showToast('No se guardó ningún registro: ' + err.message, 'error');
+  // Proyectos: valida login contra BD + usuarios por crear de la pestaña Usuarios.
+  if (filasProyectos.length) {
+    const errores = validarFilasMasivaProyecto(filasProyectos, filasUsuarios);
+    if (errores.length) {
+      huboError = true;
+      headP.innerHTML = '<tr><th class="th-error">Error</th></tr>';
+      bodyP.innerHTML = '';
+      errores.forEach(e => bodyP.appendChild(filaMasiva([`Fila ${e.fila}: ${e.errores.map(esc).join(', ')}`], 'fila-error')));
+      mensajes.push(`Proyectos: ${errores.length} fila(s) con error, no se cargó ninguna asignación.`);
+    } else {
+      bodyP.innerHTML = `<tr><td colspan="${CAMPOS_MASIVA_PROYECTO.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Cargando registros...</td></tr>`;
+      const filasPayload = filasProyectos.map(fila => ({
+        login: String(fila.login ?? '').trim(),
+        proyecto_id: Number(String(fila.proyecto ?? '').trim()),
+      }));
+      try {
+        const d = await apiCall('POST', '/api/usuarios-x-proyecto/masivo', { filas: filasPayload });
+        headP.innerHTML = '<tr>' + CAMPOS_MASIVA_PROYECTO.map(c => `<th>${c}</th>`).join('') + '</tr>';
+        bodyP.innerHTML = '';
+        filasProyectos.forEach(fila => bodyP.appendChild(filaMasiva(CAMPOS_MASIVA_PROYECTO.map(c => esc(fila[c] ?? '')))));
+        mensajes.push(d.message ?? `${d.insertados} asignación(es) de proyecto creada(s) correctamente`);
+        await cargarUsuarios();
+      } catch (err) {
+        huboError = true;
+        headP.innerHTML = '<tr><th class="th-error">Error</th></tr>';
+        bodyP.innerHTML = '';
+        bodyP.appendChild(filaMasiva([esc(err.message)], 'fila-error'));
+        mensajes.push('Proyectos: no se guardó ningún registro: ' + err.message);
+      }
+    }
   }
+
+  showToast(mensajes.join(' '), huboError ? 'error' : 'ok');
   btn.disabled = false;
 });
 

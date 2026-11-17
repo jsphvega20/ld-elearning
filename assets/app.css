@@ -715,6 +715,7 @@ input[type=checkbox]:checked + .toggle-track::after { left: 21px; }
 
 /* Lista con scroll propio (modal opciones por rol) */
 .lista-scroll { max-height: 400px; overflow-y: auto; margin-bottom: 14px; padding-right: 8px; }
+.lista-scroll input[type=checkbox] { accent-color: #7fe9ff; }
 
 /* Placeholder de carga del menú lateral */
 .sidebar-loading { display: flex; justify-content: center; align-items: center; height: 80px; }
