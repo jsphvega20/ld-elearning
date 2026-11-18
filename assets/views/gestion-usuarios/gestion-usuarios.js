@@ -313,7 +313,8 @@ async function abrirAsignarProyectos(usuarioId) {
       apiCall('GET', '/api/projects'),
       apiCall('GET', `/api/usuarios-x-proyecto?usuario_id=${usuarioId}`),
     ]);
-    const todosProy = (dProy.proyectos ?? []).filter(p => p.activo).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+    const todosProy = proyectosPermitidos(session, (dProy.proyectos ?? []).filter(p => p.activo))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
     const asignados = (dAsig.asignaciones ?? []).map(a => a.proyecto_id);
     originalProy = new Set(asignados);
 
