@@ -179,13 +179,17 @@ document.getElementById('btn-cerrar-usuario').addEventListener('click', () => {
 document.getElementById('btn-editar-usuario').addEventListener('click', () => {
   if (!tienePermiso(ACCION.EDITAR)) { avisarSinPermiso(); return; }
   const u = exigirSeleccion();
-  if (u) editarUsuario(u.id);
+  if (!u) return;
+  if (u.id === session.id) { showToast('No puedes editar tu propio usuario', 'warn'); return; }
+  editarUsuario(u.id);
 });
 
 document.getElementById('btn-eliminar-usuario').addEventListener('click', () => {
   if (!tienePermiso(ACCION.ELIMINAR)) { avisarSinPermiso(); return; }
   const u = exigirSeleccion();
-  if (u) eliminarUsuario(u.id, nombreCompleto(u));
+  if (!u) return;
+  if (u.id === session.id) { showToast('No puedes eliminar tu propio usuario', 'warn'); return; }
+  eliminarUsuario(u.id, nombreCompleto(u));
 });
 
 document.getElementById('btn-reset-password-usuario').addEventListener('click', () => {

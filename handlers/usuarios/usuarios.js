@@ -364,6 +364,7 @@ export async function handleUser(request, env, session, id) {
     if (request.method === 'PUT') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         if (!await tieneAccion(env, session.rolId, ACCION_ID.USUARIOS_EDITAR)) return err('No tienes permisos para realizar esta acción', 403);
+        if (Number(id) === session.userId) return err('No puedes editar tu propio usuario', 403);
         const body = await request.json().catch(() => ({}));
         const { nombre, apellido1, apellido2, correo, login, rol, activo } = body;
         if (nombre !== undefined && esVacio(nombre)) return err('El nombre es requerido');
@@ -422,6 +423,7 @@ export async function handleUser(request, env, session, id) {
     if (request.method === 'DELETE') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         if (!await tieneAccion(env, session.rolId, ACCION_ID.USUARIOS_ELIMINAR)) return err('No tienes permisos para realizar esta acción', 403);
+        if (Number(id) === session.userId) return err('No puedes eliminar tu propio usuario', 403);
         const row = await new ConsultaSQL(env.DB, 'seguridad_usuario')
             .columnas('id', 'rol_id').condicion('id = ?', id).obtenerUno();
         if (!row) return err('Usuario no encontrado', 404);
