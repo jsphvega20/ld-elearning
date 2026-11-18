@@ -483,6 +483,8 @@ trix-editor li { margin-bottom: 4px; }
 }
 input[type=checkbox]:checked + .toggle-track { background: var(--primary); }
 input[type=checkbox]:checked + .toggle-track::after { left: 21px; }
+input[type=checkbox]:disabled + .toggle-track { opacity: .45; filter: grayscale(.6); }
+.status-toggle:has(input[type=checkbox]:disabled) { cursor: not-allowed; }
 
 /* Login (tratamiento "hero" oscuro, igual al site institucional) */
 .login-page {
