@@ -39,11 +39,23 @@ function exigirSeleccion() {
   return roles.find(r => r.id === rolSeleccionadoId) ?? null;
 }
 
+// Resuelve el nombre del rol padre: si no está en `roles` (ya restringido a
+// mi alcance) puede ser porque el padre es mi propio rol de sesión, que
+// /api/roles nunca devuelve para mí mismo (ej. Administrador).
+function nombreDeRol(id) {
+  if (id == null) return '-';
+  const r = roles.find(x => x.id === id);
+  if (r) return r.nombre;
+  if (id === session.rolId) return session.rol;
+  return `Rol #${id}`;
+}
+
 function filaRol(r) {
   return `
     <tr class="fila-seleccionable${r.id === rolSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${r.id}" onclick="seleccionarFilaRol(${r.id})">
       <td style="color:var(--fg-muted);font-size:.85rem">${r.id}</td>
       <td><strong>${esc(r.nombre)}</strong></td>
+      <td>${esc(nombreDeRol(r.padre_id))}</td>
       <td><span class="si-no-pill ${r.requiere_proyecto ? 'si' : 'no'}">${r.requiere_proyecto
         ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>'
         : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
