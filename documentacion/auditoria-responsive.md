@@ -2,6 +2,14 @@
 
 Documento vivo. Se actualiza a medida que se revisa y ajusta cada pantalla en la rama `Responsive`. No refleja el estado de `main` hasta que este trabajo se mezcle.
 
+## Historial de versiones
+
+| Versión | Fecha | Autor | Cambio |
+|---|---|---|---|
+| 1.0 | 2026-11-13 | jvega@ld.co.cr | Auditoría original: metodología, barrido de las 13 pantallas activas, 5 problemas encontrados y corregidos. |
+| 1.1 | 2026-11-18 | jvega@ld.co.cr | Segunda revisión tras mezclar `main` a `Responsive`: barrido de 15 pantallas (13 + Dashboard + Monitor de Sugerencias), 3 problemas nuevos encontrados y corregidos. |
+| 1.2 | 2026-11-18 | jvega@ld.co.cr | Se agrega este historial de versiones y se renombra el archivo a `auditoria-responsive.md`. |
+
 ## Alcance
 
 13 pantallas activas (enrutadas en `_worker.js`):
