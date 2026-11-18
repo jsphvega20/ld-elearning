@@ -103,8 +103,12 @@ export function renderNavMenu(nav, opciones, currentPath) {
       wrap.classList.add('activo');
       flyout.innerHTML = items.innerHTML;
       const r = title.getBoundingClientRect();
+      const ANCHO_FLYOUT = 200; // debe coincidir con el width fijo de #flyout-menu en app.css
       flyout.style.top = Math.min(r.top, window.innerHeight - 160) + 'px';
-      flyout.style.left = (r.right + 4) + 'px';
+      // En pantallas angostas (sidebar abierto en móvil) el flyout no cabe a
+      // la derecha del grupo: se recorre hacia la izquierda lo necesario
+      // para quedar siempre dentro del viewport, nunca fuera de pantalla.
+      flyout.style.left = Math.max(8, Math.min(r.right + 4, window.innerWidth - ANCHO_FLYOUT - 8)) + 'px';
       flyout.classList.add('visible');
     });
 

@@ -56,7 +56,14 @@ function ajustarAncho(wrap) {
   const paddingX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
   const svg = display.querySelector('svg');
   const extra = (svg ? svg.getBoundingClientRect().width : 13) + 8 /* gap */ + 2 /* holgura */;
-  display.style.minWidth = Math.ceil(max + paddingX + extra) + 'px';
+  const deseado = Math.ceil(max + paddingX + extra);
+  // Nunca más ancho que el espacio real que ya tiene disponible (el modal,
+  // el filtro, lo que sea) ni que la pantalla: si el texto de la opción más
+  // larga no cabe, se trunca con ellipsis (ya soportado por .combo-display
+  // span) en vez de ensanchar el contenedor o la página entera.
+  const anchoContenedor = wrap.parentElement?.getBoundingClientRect().width;
+  const tope = anchoContenedor > 0 ? anchoContenedor : window.innerWidth - 32;
+  display.style.minWidth = Math.min(deseado, tope, window.innerWidth - 32) + 'px';
 }
 
 function abrirMenu(wrap) {
