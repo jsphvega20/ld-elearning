@@ -116,7 +116,11 @@ function poblarSelectPadre(excluir = new Set(), valorActual = null, nombreActual
     opciones = [{ id: valorActual, nombre: nombreActual || 'Rol actual (sin cambios)' }, ...opciones];
   }
   opciones.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-  sel.innerHTML = opciones.map(r => `<option value="${r.id}">${esc(r.nombre)}</option>`).join('');
+  // Sin esto, el <select> queda con su primera opción real pre-seleccionada
+  // por defecto (comportamiento normal del navegador) y se puede guardar sin
+  // que el usuario haya elegido nada a propósito.
+  const placeholder = faltaValorActual ? '' : '<option value="">Seleccione un rol padre...</option>';
+  sel.innerHTML = placeholder + opciones.map(r => `<option value="${r.id}">${esc(r.nombre)}</option>`).join('');
   sel.disabled = faltaValorActual;
 }
 
@@ -169,9 +173,11 @@ document.getElementById('btn-opciones-rol').addEventListener('click', () => {
 document.getElementById('form-rol').addEventListener('submit', async e => {
   e.preventDefault();
   const id = document.getElementById('rol-id').value;
+  const padreValor = document.getElementById('r-padre').value;
+  if (!padreValor) { showToast('El rol padre es requerido', 'warn'); return; }
   const payload = {
     nombre: document.getElementById('r-nombre').value.trim(),
-    padre_id: Number(document.getElementById('r-padre').value),
+    padre_id: Number(padreValor),
     activo: document.getElementById('r-activo').checked,
     requiere_proyecto: document.getElementById('r-req-proyecto').checked,
   };
