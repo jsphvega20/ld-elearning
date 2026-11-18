@@ -1,14 +1,19 @@
 // handlers/usuarios.js - Roles y usuarios (CRUD)
 import { ok, err, hashPassword, validarTexto, validarCorreo, esVacio, AHORA_CR } from '../lib.js';
-import { ConsultaSQL, insertar, actualizar, transaccion, expresion, ErrorSQL, armarInsert } from '../db/sql.js';
-import { tieneAccion, ACCION_ID } from '../seguridad/seguridad.js';
+import { ConsultaSQL, insertar, actualizar, transaccion, expresion, ErrorSQL, armarInsert, ejecutar } from '../db/sql.js';
+import { tieneAccion, ACCION_ID, proyectosDeSesion, rolesEnMiAlcance, alcanceDeRol } from '../seguridad/seguridad.js';
 
 export async function handleRoles(request, env, session) {
     if (request.method === 'GET') {
-        const rows = await new ConsultaSQL(env.DB, 'seguridad_rol')
-            .columnas('id', 'nombre', 'activo', 'requiere_proyecto')
-            .condicion('id != 1')
-            .ordenarPor('id')
+        const alcance = await rolesEnMiAlcance(env, session);
+        if (!alcance.length) return ok({ roles: [] });
+        const placeholders = alcance.map(() => '?').join(',');
+        const rows = await new ConsultaSQL(env.DB, 'seguridad_rol r')
+            .columnas('r.id', 'r.nombre', 'r.activo', 'r.requiere_proyecto', 'r.padre_id', 'p.nombre AS padre_nombre')
+            .unir('LEFT', 'seguridad_rol p', 'p.id = r.padre_id')
+            .condicion('r.id != 1')
+            .condicion(`r.id IN (${placeholders})`, alcance)
+            .ordenarPor('r.id')
             .obtenerTodos();
         return ok({ roles: rows });
     }
@@ -16,16 +21,49 @@ export async function handleRoles(request, env, session) {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         if (!await tieneAccion(env, session.rolId, ACCION_ID.ROLES_CREAR)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
-        const { nombre, activo = 1, requiere_proyecto = 1 } = body;
+        const { nombre, activo = 1, requiere_proyecto = 1, padre_id } = body;
         if (esVacio(nombre)) return err('El nombre es requerido');
         const errorValidacion = validarTexto(nombre, 50, 'El nombre');
         if (errorValidacion) return err(errorValidacion);
+        if (esVacio(padre_id)) return err('El rol padre es requerido');
+        const alcance = await rolesEnMiAlcance(env, session);
+        if (!alcance.includes(Number(padre_id))) return err('Rol padre no válido');
+
+        // Si el rol padre exige proyecto, el hijo nace exigiéndolo también
+        // (bloqueado, no se puede elegir lo contrario); si no lo exige, se
+        // respeta lo que haya elegido el usuario en el formulario.
+        const padreRol = await new ConsultaSQL(env.DB, 'seguridad_rol')
+            .columnas('requiere_proyecto').condicion('id = ?', Number(padre_id)).obtenerUno();
+        const requiereProyectoFinal = padreRol?.requiere_proyecto ? 1 : (requiere_proyecto ? 1 : 0);
         try {
             const r = await insertar(env.DB, 'seguridad_rol', {
-                nombre: nombre.trim(), activo: activo ? 1 : 0, requiere_proyecto: requiere_proyecto ? 1 : 0,
+                nombre: nombre.trim(), activo: activo ? 1 : 0, requiere_proyecto: requiereProyectoFinal,
+                padre_id: Number(padre_id),
                 creado_por: session.login ?? '', actualizado_por: session.login ?? '',
             });
-            return ok({ id: r.meta.last_row_id, message: 'Rol creado' }, 201);
+            const nuevoRolId = r.meta.last_row_id;
+
+            // Herencia única al crear: copia las opciones de menú y acciones
+            // que el rol padre tiene EN ESE MOMENTO. Es solo la semilla inicial
+            // (el admin la ajusta manualmente después); no se vuelve a repetir
+            // ni se re-valida al editar.
+            const opcionesPadre = await new ConsultaSQL(env.DB, 'seguridad_menu_x_rol')
+                .columnas('opcion_id').condicion('rol_id = ?', Number(padre_id)).obtenerTodos();
+            const accionesPadre = await new ConsultaSQL(env.DB, 'seguridad_menu_accion_x_rol')
+                .columnas('opcion_id', 'accion_id').condicion('rol_id = ?', Number(padre_id)).obtenerTodos();
+            const statements = [
+                ...opcionesPadre.map(o => armarInsert('seguridad_menu_x_rol', {
+                    rol_id: nuevoRolId, opcion_id: o.opcion_id,
+                    creado_en: expresion(AHORA_CR), creado_por: session.login ?? '',
+                })),
+                ...accionesPadre.map(a => armarInsert('seguridad_menu_accion_x_rol', {
+                    rol_id: nuevoRolId, opcion_id: a.opcion_id, accion_id: a.accion_id,
+                    creado_en: expresion(AHORA_CR), creado_por: session.login ?? '',
+                })),
+            ];
+            if (statements.length) await transaccion(env.DB, statements);
+
+            return ok({ id: nuevoRolId, message: 'Rol creado' }, 201);
         } catch (e) {
             if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('Ya existe un rol con ese nombre', 409);
             throw e;
@@ -36,10 +74,14 @@ export async function handleRoles(request, env, session) {
 
 export async function handleRol(request, env, session, id) {
     if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+    const alcance = await rolesEnMiAlcance(env, session);
+    if (!alcance.includes(Number(id))) return err('Rol no encontrado', 404);
+
     if (request.method === 'GET') {
-        const row = await new ConsultaSQL(env.DB, 'seguridad_rol')
-            .columnas('id', 'nombre', 'activo', 'requiere_proyecto')
-            .condicion('id = ?', id)
+        const row = await new ConsultaSQL(env.DB, 'seguridad_rol r')
+            .columnas('r.id', 'r.nombre', 'r.activo', 'r.requiere_proyecto', 'r.padre_id', 'p.nombre AS padre_nombre')
+            .unir('LEFT', 'seguridad_rol p', 'p.id = r.padre_id')
+            .condicion('r.id = ?', id)
             .obtenerUno();
         if (!row) return err('Rol no encontrado', 404);
         return ok({ rol: row });
@@ -47,20 +89,57 @@ export async function handleRol(request, env, session, id) {
     if (request.method === 'PUT') {
         if (!await tieneAccion(env, session.rolId, ACCION_ID.ROLES_EDITAR)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
-        const { nombre, activo, requiere_proyecto } = body;
+        const { nombre, activo, requiere_proyecto, padre_id } = body;
         if (nombre !== undefined && esVacio(nombre)) return err('El nombre es requerido');
         const errorValidacion = validarTexto(nombre, 50, 'El nombre');
         if (errorValidacion) return err(errorValidacion);
-        const existente = await new ConsultaSQL(env.DB, 'seguridad_rol').columnas('id').condicion('id = ?', id).obtenerUno();
+        const existente = await new ConsultaSQL(env.DB, 'seguridad_rol').columnas('id', 'padre_id', 'requiere_proyecto').condicion('id = ?', id).obtenerUno();
         if (!existente) return err('Rol no encontrado', 404);
         const datos = {};
         if (nombre !== undefined) datos.nombre = nombre.trim();
         if (activo !== undefined) datos.activo = activo ? 1 : 0;
-        if (requiere_proyecto !== undefined) datos.requiere_proyecto = requiere_proyecto ? 1 : 0;
+        let padreFinalId = existente.padre_id;
+        if (padre_id !== undefined) {
+            if (esVacio(padre_id)) return err('El rol padre es requerido');
+            // Dejarlo sin cambios siempre se permite, aunque el padre real
+            // quede fuera de mi propio alcance (ej. el padre del rol raíz de
+            // mi rama). Solo se valida contra mi alcance cuando sí cambia.
+            if (Number(padre_id) !== existente.padre_id) {
+                if (!alcance.includes(Number(padre_id))) return err('Rol padre no válido');
+                const propioSubarbol = await alcanceDeRol(env, id);
+                if (propioSubarbol.includes(Number(padre_id))) return err('El rol padre no puede ser el mismo rol ni uno de sus descendientes');
+                datos.padre_id = Number(padre_id);
+                padreFinalId = Number(padre_id);
+            }
+        }
+
+        // "Requiere Proyecto" se hereda del padre: si el padre (el actual, o
+        // el nuevo si se está reasignando) lo exige, este rol queda forzado
+        // en "sí" sin importar lo que haya mandado el formulario (en la UI el
+        // campo aparece bloqueado). Si el padre no lo exige, se respeta el
+        // valor elegido. Si al quedar en "sí" cambia respecto al valor que
+        // tenía, se propaga en cadena a todos sus descendientes.
+        const padreRol = padreFinalId
+            ? await new ConsultaSQL(env.DB, 'seguridad_rol').columnas('requiere_proyecto').condicion('id = ?', padreFinalId).obtenerUno()
+            : null;
+        let requiereProyectoFinal = requiere_proyecto !== undefined ? (requiere_proyecto ? 1 : 0) : existente.requiere_proyecto;
+        if (padreRol?.requiere_proyecto) requiereProyectoFinal = 1;
+        if (requiereProyectoFinal !== existente.requiere_proyecto) datos.requiere_proyecto = requiereProyectoFinal;
+
         if (!Object.keys(datos).length) return err('Nada que actualizar');
         datos.actualizado_por = session.login ?? '';
         try {
             await actualizar(env.DB, 'seguridad_rol', id, datos);
+            if (datos.requiere_proyecto === 1) {
+                const subarbol = await alcanceDeRol(env, id);
+                const descendientes = subarbol.filter(rid => rid !== id);
+                if (descendientes.length) {
+                    const placeholders = descendientes.map(() => '?').join(',');
+                    await ejecutar(env.DB,
+                        `UPDATE seguridad_rol SET requiere_proyecto = 1, actualizado_en = ${AHORA_CR}, actualizado_por = ? WHERE id IN (${placeholders})`,
+                        [session.login ?? '', ...descendientes], 'run');
+                }
+            }
             return ok({ message: 'Rol actualizado' });
         } catch (e) {
             if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('Ya existe un rol con ese nombre', 409);
@@ -75,6 +154,9 @@ export async function handleRol(request, env, session, id) {
         const count = await new ConsultaSQL(env.DB, 'seguridad_usuario')
             .columnas('COUNT(*) AS c').condicion('rol_id = ?', id).obtenerUno();
         if ((count?.c ?? 0) > 0) return err('No se puede eliminar un rol con usuarios asignados', 409);
+        const hijos = await new ConsultaSQL(env.DB, 'seguridad_rol')
+            .columnas('COUNT(*) AS c').condicion('padre_id = ?', id).obtenerUno();
+        if ((hijos?.c ?? 0) > 0) return err('No se puede eliminar un rol con roles hijos', 409);
         await transaccion(env.DB, [
             { sql: 'DELETE FROM seguridad_menu_x_rol WHERE rol_id = ?', valores: [id] },
             { sql: 'DELETE FROM seguridad_menu_accion_x_rol WHERE rol_id = ?', valores: [id] },
@@ -95,6 +177,11 @@ export async function handleUserResetPassword(request, env, session, id) {
         .condicion('u.id = ?', id)
         .obtenerUno();
     if (!row) return err('Usuario no encontrado', 404);
+    if (session.rolId !== 1) {
+        const alcanceVer = await rolesEnMiAlcance(env, session);
+        const visible = row.rol_id != null && alcanceVer.includes(row.rol_id);
+        if (!visible) return err('Usuario no encontrado', 404);
+    }
     const hash = await hashPassword('12345678');
     await actualizar(env.DB, 'seguridad_usuario', id, {
         password: hash, cambiar_contrasena: 1,
@@ -110,14 +197,43 @@ export async function handleUsers(request, env, session) {
         const rolFilter = url.searchParams.get('rol');
         const consulta = new ConsultaSQL(env.DB, 'seguridad_usuario u')
             .columnas('u.id', 'u.nombre', 'u.apellido1', 'u.apellido2', 'u.correo', 'u.login', 'r.nombre AS rol',
-                      'u.proyecto_id', 'u.activo', 'u.cambiar_contrasena', 'p.nombre AS proyecto_nombre')
-            .unir('LEFT', 'proyecto p', 'p.id = u.proyecto_id')
+                      'u.activo', 'u.cambiar_contrasena')
             .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
             .condicion('(r.id IS NULL OR r.id != 1)')
             .ordenarPor('u.nombre');
-        if (proyecto) consulta.condicion('u.proyecto_id = ?', Number(proyecto));
+        if (proyecto) {
+            consulta.unir('INNER', 'seguridad_usuario_x_proyecto uxp_f', 'uxp_f.usuario_id = u.id AND uxp_f.proyecto_id = ?', Number(proyecto));
+        }
         if (rolFilter) consulta.condicion('r.nombre = ?', rolFilter);
+
+        const misProyectos = await proyectosDeSesion(env, session);
+        if (misProyectos !== null) {
+            if (!misProyectos.length) return ok({ usuarios: [] });
+            const placeholders = misProyectos.map(() => '?').join(',');
+            consulta.condicion(`u.id IN (SELECT usuario_id FROM seguridad_usuario_x_proyecto WHERE proyecto_id IN (${placeholders}))`, misProyectos);
+        }
+
+        // Igual que con proyectos: un rol restringido (todos menos Administrador)
+        // solo ve usuarios cuyo rol esté dentro de su propia rama — nunca a
+        // usuarios de otra rama, ni a los que no tengan ningún rol asignado.
+        if (session.rolId !== 1) {
+            const rolAlcance = await rolesEnMiAlcance(env, session);
+            if (!rolAlcance.length) return ok({ usuarios: [] });
+            const placeholdersRol = rolAlcance.map(() => '?').join(',');
+            consulta.condicion(`u.rol_id IN (${placeholdersRol})`, rolAlcance);
+        }
+
         const usuarios = await consulta.obtenerTodos();
+
+        if (usuarios.length > 0) {
+            const asignaciones = await new ConsultaSQL(env.DB, 'seguridad_usuario_x_proyecto uxp')
+                .columnas('uxp.usuario_id', 'uxp.proyecto_id', 'p.nombre AS proyecto_nombre')
+                .unir('INNER', 'proyecto p', 'p.id = uxp.proyecto_id')
+                .obtenerTodos();
+            const proyectosPorUsuario = {};
+            asignaciones.forEach(a => { (proyectosPorUsuario[a.usuario_id] ??= []).push({ id: a.proyecto_id, nombre: a.proyecto_nombre }); });
+            usuarios.forEach(u => { u.proyectos = proyectosPorUsuario[u.id] ?? []; });
+        }
 
         const progresoMap = {};
         if (usuarios.length > 0) {
@@ -142,7 +258,7 @@ export async function handleUsers(request, env, session) {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         if (!await tieneAccion(env, session.rolId, ACCION_ID.USUARIOS_CREAR, ACCION_ID.USUARIOS_CARGA_MASIVA)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
-        const { nombre, apellido1 = '', apellido2 = '', correo, login, rol: newRol, rol_id: newRolId, proyecto_id, activo = 1 } = body;
+        const { nombre, apellido1 = '', apellido2 = '', correo, login, rol: newRol, rol_id: newRolId, activo = 1 } = body;
 
         if (esVacio(nombre)) return err('El nombre es requerido');
         if (esVacio(apellido1)) return err('El apellido 1 es requerido');
@@ -159,36 +275,26 @@ export async function handleUsers(request, env, session) {
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
 
+        if (esVacio(newRolId) && esVacio(newRol)) return err('El rol es requerido');
         let finalRolId = null;
-        let rolRequiereProyecto = false;
-        if (newRolId != null && newRolId !== '') {
+        if (!esVacio(newRolId)) {
             const check = await new ConsultaSQL(env.DB, 'seguridad_rol')
-                .columnas('id', 'requiere_proyecto').condicion('id = ?', Number(newRolId)).condicion('id != 1').obtenerUno();
+                .columnas('id').condicion('id = ?', Number(newRolId)).condicion('id != 1').obtenerUno();
             if (!check) return err('Rol no encontrado');
             finalRolId = Number(newRolId);
-            rolRequiereProyecto = !!check.requiere_proyecto;
-        } else if (newRol) {
+        } else {
             const rolRow = await new ConsultaSQL(env.DB, 'seguridad_rol')
-                .columnas('id', 'requiere_proyecto').condicion('nombre = ?', newRol).condicion('id != 1').obtenerUno();
+                .columnas('id').condicion('nombre = ?', newRol).condicion('id != 1').obtenerUno();
             if (!rolRow) return err('Rol no encontrado');
             finalRolId = rolRow.id;
-            rolRequiereProyecto = !!rolRow.requiere_proyecto;
         }
-
-        let finalProyectoId = null;
-        if (proyecto_id != null && proyecto_id !== '') {
-            const pCheck = await new ConsultaSQL(env.DB, 'proyecto')
-                .columnas('id').condicion('id = ?', Number(proyecto_id)).obtenerUno();
-            if (!pCheck) return err('Proyecto no encontrado');
-            finalProyectoId = Number(proyecto_id);
-        }
-
-        if (rolRequiereProyecto && !finalProyectoId) return err('El rol seleccionado requiere un proyecto');
+        const alcance = await rolesEnMiAlcance(env, session);
+        if (!alcance.includes(finalRolId)) return err('No tienes permisos para asignar ese rol', 403);
 
         const hash = await hashPassword('12345678');
         const result = await insertar(env.DB, 'seguridad_usuario', {
             nombre, apellido1, apellido2, correo: correo ?? null, login: login ?? null, password: hash,
-            rol_id: finalRolId, proyecto_id: finalProyectoId, activo: activo ? 1 : 0, cambiar_contrasena: 1,
+            rol_id: finalRolId, activo: activo ? 1 : 0, cambiar_contrasena: 1,
             creado_en: expresion(AHORA_CR), actualizado_en: expresion(AHORA_CR),
             creado_por: session.login ?? '', actualizado_por: session.login ?? '',
         });
@@ -209,16 +315,14 @@ export async function handleUsersMasivo(request, env, session) {
     const filas = Array.isArray(body.filas) ? body.filas : [];
     if (!filas.length) return err('No hay filas para cargar');
 
-    const roles = await new ConsultaSQL(env.DB, 'seguridad_rol').columnas('id', 'requiere_proyecto').condicion('id != 1').obtenerTodos();
-    const rolesPorId = new Map(roles.map(r => [r.id, r]));
-    const proyectos = await new ConsultaSQL(env.DB, 'proyecto').columnas('id').obtenerTodos();
-    const proyectosPorId = new Map(proyectos.map(p => [p.id, p]));
+    const alcanceRoles = await rolesEnMiAlcance(env, session);
+    const rolesPorId = new Set(alcanceRoles.filter(id => id !== 1));
     const hash = await hashPassword('12345678');
 
     const statements = [];
     for (let i = 0; i < filas.length; i++) {
         const n = i + 2;
-        const { nombre, apellido1 = '', apellido2 = '', correo, login, rol_id, proyecto_id, activo = 1 } = filas[i] ?? {};
+        const { nombre, apellido1 = '', apellido2 = '', correo, login, rol_id, activo = 1 } = filas[i] ?? {};
 
         if (esVacio(nombre)) return err(`Fila ${n}: el nombre es requerido`);
         if (esVacio(apellido1)) return err(`Fila ${n}: el apellido 1 es requerido`);
@@ -235,24 +339,13 @@ export async function handleUsersMasivo(request, env, session) {
         ].find(Boolean);
         if (errorValidacion) return err(`Fila ${n}: ${errorValidacion}`);
 
-        let finalRolId = null;
-        let rolRequiereProyecto = false;
-        if (rol_id != null && rol_id !== '') {
-            const rol = rolesPorId.get(Number(rol_id));
-            if (!rol) return err(`Fila ${n}: rol no encontrado`);
-            finalRolId = Number(rol_id);
-            rolRequiereProyecto = !!rol.requiere_proyecto;
-        }
-        let finalProyectoId = null;
-        if (proyecto_id != null && proyecto_id !== '') {
-            if (!proyectosPorId.has(Number(proyecto_id))) return err(`Fila ${n}: proyecto no encontrado`);
-            finalProyectoId = Number(proyecto_id);
-        }
-        if (rolRequiereProyecto && !finalProyectoId) return err(`Fila ${n}: el rol seleccionado requiere un proyecto`);
+        if (esVacio(rol_id)) return err(`Fila ${n}: el rol es requerido`);
+        if (!rolesPorId.has(Number(rol_id))) return err(`Fila ${n}: rol no encontrado o no tienes permisos para asignarlo`);
+        const finalRolId = Number(rol_id);
 
         statements.push(armarInsert('seguridad_usuario', {
             nombre, apellido1, apellido2, correo, login, password: hash,
-            rol_id: finalRolId, proyecto_id: finalProyectoId, activo: activo ? 1 : 0, cambiar_contrasena: 1,
+            rol_id: finalRolId, activo: activo ? 1 : 0, cambiar_contrasena: 1,
             creado_en: expresion(AHORA_CR), actualizado_en: expresion(AHORA_CR),
             creado_por: session.login ?? '', actualizado_por: session.login ?? '',
         }));
@@ -271,8 +364,9 @@ export async function handleUser(request, env, session, id) {
     if (request.method === 'PUT') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         if (!await tieneAccion(env, session.rolId, ACCION_ID.USUARIOS_EDITAR)) return err('No tienes permisos para realizar esta acción', 403);
+        if (Number(id) === session.userId) return err('No puedes editar tu propio usuario', 403);
         const body = await request.json().catch(() => ({}));
-        const { nombre, apellido1, apellido2, correo, login, rol, proyecto_id, activo } = body;
+        const { nombre, apellido1, apellido2, correo, login, rol, activo } = body;
         if (nombre !== undefined && esVacio(nombre)) return err('El nombre es requerido');
         if (apellido1 !== undefined && esVacio(apellido1)) return err('El apellido 1 es requerido');
         if (apellido2 !== undefined && esVacio(apellido2)) return err('El apellido 2 es requerido');
@@ -289,11 +383,16 @@ export async function handleUser(request, env, session, id) {
         if (errorValidacion) return err(errorValidacion);
 
         const existing = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
-            .columnas('u.id', 'u.proyecto_id', 'r.nombre AS rol', 'r.id AS rol_id', 'r.requiere_proyecto')
+            .columnas('u.id', 'r.nombre AS rol', 'r.id AS rol_id')
             .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
             .condicion('u.id = ?', id)
             .obtenerUno();
         if (!existing) return err('Usuario no encontrado', 404);
+        if (session.rolId !== 1) {
+            const alcanceVer = await rolesEnMiAlcance(env, session);
+            const visible = existing.rol_id != null && alcanceVer.includes(existing.rol_id);
+            if (!visible) return err('Usuario no encontrado', 404);
+        }
 
         const datos = {};
         if (nombre !== undefined) datos.nombre = nombre;
@@ -302,34 +401,15 @@ export async function handleUser(request, env, session, id) {
         if (correo !== undefined) datos.correo = correo;
         if (login !== undefined) datos.login = login || null;
 
-        let requiereProyectoFinal = !!existing.requiere_proyecto;
         if (rol !== undefined) {
-            if (rol) {
-                const rolRow = await new ConsultaSQL(env.DB, 'seguridad_rol')
-                    .columnas('id', 'requiere_proyecto').condicion('nombre = ?', rol).condicion('id != 1').obtenerUno();
-                if (!rolRow) return err('Rol no encontrado');
-                datos.rol_id = rolRow.id;
-                requiereProyectoFinal = !!rolRow.requiere_proyecto;
-            } else {
-                datos.rol_id = null;
-                requiereProyectoFinal = false;
-            }
+            if (esVacio(rol)) return err('El rol es requerido');
+            const rolRow = await new ConsultaSQL(env.DB, 'seguridad_rol')
+                .columnas('id').condicion('nombre = ?', rol).condicion('id != 1').obtenerUno();
+            if (!rolRow) return err('Rol no encontrado');
+            const alcance = await rolesEnMiAlcance(env, session);
+            if (!alcance.includes(rolRow.id)) return err('No tienes permisos para asignar ese rol', 403);
+            datos.rol_id = rolRow.id;
         }
-
-        let proyectoIdFinal = existing.proyecto_id;
-        if (proyecto_id !== undefined) {
-            if (proyecto_id != null && proyecto_id !== '') {
-                const pCheck = await new ConsultaSQL(env.DB, 'proyecto')
-                    .columnas('id').condicion('id = ?', Number(proyecto_id)).obtenerUno();
-                if (!pCheck) return err('Proyecto no encontrado');
-                datos.proyecto_id = Number(proyecto_id);
-                proyectoIdFinal = Number(proyecto_id);
-            } else {
-                datos.proyecto_id = null;
-                proyectoIdFinal = null;
-            }
-        }
-        if (requiereProyectoFinal && !proyectoIdFinal) return err('El rol seleccionado requiere un proyecto');
 
         if (activo !== undefined) datos.activo = activo ? 1 : 0;
         if (!Object.keys(datos).length) return err('Nada que actualizar');
@@ -343,12 +423,19 @@ export async function handleUser(request, env, session, id) {
     if (request.method === 'DELETE') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         if (!await tieneAccion(env, session.rolId, ACCION_ID.USUARIOS_ELIMINAR)) return err('No tienes permisos para realizar esta acción', 403);
+        if (Number(id) === session.userId) return err('No puedes eliminar tu propio usuario', 403);
         const row = await new ConsultaSQL(env.DB, 'seguridad_usuario')
-            .columnas('id').condicion('id = ?', id).obtenerUno();
+            .columnas('id', 'rol_id').condicion('id = ?', id).obtenerUno();
         if (!row) return err('Usuario no encontrado', 404);
+        if (session.rolId !== 1) {
+            const alcanceVer = await rolesEnMiAlcance(env, session);
+            const visible = row.rol_id != null && alcanceVer.includes(row.rol_id);
+            if (!visible) return err('Usuario no encontrado', 404);
+        }
 
         await transaccion(env.DB, [
             { sql: 'DELETE FROM X_bloque_progreso WHERE usuario_id = ?', valores: [id] },
+            { sql: 'DELETE FROM seguridad_usuario_x_proyecto WHERE usuario_id = ?', valores: [id] },
             { sql: 'DELETE FROM seguridad_usuario WHERE id = ?', valores: [id] },
         ]);
         return ok({ message: 'Usuario eliminado' });

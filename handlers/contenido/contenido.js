@@ -1,7 +1,7 @@
 // handlers/contenido.js - Bloques, preguntas y casos (CRUD)
 import { ok, err, validarTexto, validarEntero, validarOpciones, esVacio, AHORA_CR } from '../lib.js';
 import { ConsultaSQL, insertar, actualizar, eliminar, transaccion, expresion, armarInsert } from '../db/sql.js';
-import { tieneAccion, ACCION_ID } from '../seguridad/seguridad.js';
+import { tieneAccion, ACCION_ID, proyectosDeSesion } from '../seguridad/seguridad.js';
 
 function validarOrdenNoNegativo(valor, nombreCampo) {
     if (valor === undefined || valor === null || valor === '') return null;
@@ -10,15 +10,22 @@ function validarOrdenNoNegativo(valor, nombreCampo) {
 
 export async function handleBlocks(request, env, session) {
     if (request.method === 'GET') {
+        const misProyectos = await proyectosDeSesion(env, session);
+        if (misProyectos !== null && !misProyectos.length) return ok({ bloques: [] });
+
         let rows;
         try {
-            rows = await new ConsultaSQL(env.DB, 'bloque b')
+            const consulta = new ConsultaSQL(env.DB, 'bloque b')
                 .columnas('b.id', 'b.titulo', 'b.descripcion', 'b.orden', 'b.activo', 'b.proyecto_id',
                           'pr.nombre AS proyecto_nombre', 'b.creado_en', 'b.actualizado_en',
                           'b.creado_por AS creado_por_nombre', 'b.actualizado_por AS actualizado_por_nombre')
                 .unir('LEFT', 'proyecto pr', 'pr.id = b.proyecto_id')
-                .ordenarPor('b.orden, b.titulo')
-                .obtenerTodos();
+                .ordenarPor('b.orden, b.titulo');
+            if (misProyectos !== null) {
+                const placeholders = misProyectos.map(() => '?').join(',');
+                consulta.condicion(`b.proyecto_id IN (${placeholders})`, misProyectos);
+            }
+            rows = await consulta.obtenerTodos();
         } catch (_) {
             rows = await new ConsultaSQL(env.DB, 'bloque')
                 .columnas('id', 'titulo', 'descripcion', 'orden', 'activo',
@@ -146,12 +153,19 @@ export async function handleBlock(request, env, session, id) {
 
 export async function handleQuestions(request, env, session) {
     if (request.method === 'GET') {
+        const misProyectos = await proyectosDeSesion(env, session);
+        if (misProyectos !== null && !misProyectos.length) return ok({ preguntas: [] });
+
         const url = new URL(request.url);
         const bloqueId = url.searchParams.get('bloque_id');
         const consulta = new ConsultaSQL(env.DB, 'bloque_pregunta')
             .columnas('id', 'bloque_id', 'pregunta', 'tipo', 'opciones', 'respuesta', 'detalle', 'orden', 'activo')
             .ordenarPor('orden, id');
         if (bloqueId) consulta.condicion('bloque_id = ?', Number(bloqueId));
+        if (misProyectos !== null) {
+            const placeholders = misProyectos.map(() => '?').join(',');
+            consulta.condicion(`bloque_id IN (SELECT id FROM bloque WHERE proyecto_id IN (${placeholders}))`, misProyectos);
+        }
         const rows = await consulta.obtenerTodos();
         const preguntas = rows.map(r => ({ ...r, opciones: JSON.parse(r.opciones || '[]') }));
         return ok({ preguntas });
@@ -264,6 +278,9 @@ export async function handleQuestion(request, env, session, id) {
 export async function handleCasos(request, env, session) {
     if (request.method === 'GET') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+        const misProyectos = await proyectosDeSesion(env, session);
+        if (misProyectos !== null && !misProyectos.length) return ok({ casos: [] });
+
         const url = new URL(request.url);
         const bloqueId = url.searchParams.get('bloque_id');
         const consulta = new ConsultaSQL(env.DB, 'bloque_caso c')
@@ -272,6 +289,10 @@ export async function handleCasos(request, env, session) {
             .unir('LEFT', 'bloque b', 'b.id = c.bloque_id')
             .ordenarPor('c.orden, c.titulo');
         if (bloqueId) consulta.condicion('c.bloque_id = ?', Number(bloqueId));
+        if (misProyectos !== null) {
+            const placeholders = misProyectos.map(() => '?').join(',');
+            consulta.condicion(`c.bloque_id IN (SELECT id FROM bloque WHERE proyecto_id IN (${placeholders}))`, misProyectos);
+        }
         const rows = await consulta.obtenerTodos();
         return ok({ casos: rows });
     }
@@ -280,21 +301,27 @@ export async function handleCasos(request, env, session) {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         if (!await tieneAccion(env, session.rolId, ACCION_ID.CASOS_CREAR, ACCION_ID.CASOS_CARGA_MASIVA)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
-        const { bloque_id, titulo, subtitulo = '', contexto = '', detalle = '', tiempo = 0, reflexion = '', orden = 0, activo = 1 } = body;
+        const { bloque_id, titulo, subtitulo = '', contexto = '', detalle, tiempo, reflexion, orden = 0, activo = 1 } = body;
+        if (!bloque_id) return err('El bloque es requerido');
         if (esVacio(titulo)) return err('El título es requerido');
+        if (esVacio(tiempo)) return err('El tiempo es obligatorio');
+        if (esVacio(detalle)) return err('El detalle es obligatorio');
+        if (esVacio(reflexion)) return err('La pregunta final es obligatoria');
         const errorValidacion = [
-            validarTexto(titulo, 150, 'El título'),
-            validarTexto(subtitulo, 200, 'El subtítulo'),
-            validarTexto(contexto, 2000, 'El contexto'),
-            validarTexto(detalle, 20000, 'El detalle'),
-            validarTexto(reflexion, 2000, 'La reflexión'),
+            validarTexto(titulo, 100, 'El título'),
+            validarTexto(subtitulo, 100, 'El subtítulo'),
             validarEntero(orden, 'El orden'),
-            validarEntero(tiempo, 'El tiempo estimado'),
+            validarOrdenNoNegativo(orden, 'El orden'),
+            validarEntero(tiempo, 'El tiempo'),
+            validarOrdenNoNegativo(tiempo, 'El tiempo'),
+            validarTexto(contexto, 200, 'El contexto'),
+            validarTexto(detalle, 20000, 'El detalle'),
+            validarTexto(reflexion, 200, 'La reflexión'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
         const login = session.login || '';
         const result = await insertar(env.DB, 'bloque_caso', {
-            bloque_id: bloque_id ? Number(bloque_id) : null, titulo, subtitulo, contexto, detalle,
+            bloque_id: Number(bloque_id), titulo, subtitulo, contexto, detalle,
             tiempo, reflexion, orden, activo: activo ? 1 : 0,
             creado_en: expresion(AHORA_CR), creado_por: login,
             actualizado_por: login, actualizado_en: expresion(AHORA_CR),
@@ -318,18 +345,22 @@ export async function handleCasosMasivo(request, env, session) {
     const statements = [];
     for (let i = 0; i < filas.length; i++) {
         const n = i + 2;
-        const { bloque_id, titulo, subtitulo = '', contexto = '', detalle = '', tiempo = 0, reflexion = '', orden = 0, activo = 1 } = filas[i] ?? {};
+        const { bloque_id, titulo, subtitulo = '', contexto = '', detalle, tiempo, reflexion, orden = 0, activo = 1 } = filas[i] ?? {};
         if (!bloque_id) return err(`Fila ${n}: el bloque_id debe ser un número entero positivo`);
         if (esVacio(titulo)) return err(`Fila ${n}: el título es requerido`);
+        if (esVacio(tiempo)) return err(`Fila ${n}: el tiempo es obligatorio`);
         if (esVacio(detalle)) return err(`Fila ${n}: el detalle es obligatorio`);
+        if (esVacio(reflexion)) return err(`Fila ${n}: la pregunta final es obligatoria`);
         const errorValidacion = [
-            validarTexto(titulo, 150, 'el título'),
-            validarTexto(subtitulo, 200, 'el subtítulo'),
-            validarTexto(contexto, 2000, 'el contexto'),
-            validarTexto(detalle, 20000, 'el detalle'),
-            validarTexto(reflexion, 2000, 'la reflexión'),
+            validarTexto(titulo, 100, 'el título'),
+            validarTexto(subtitulo, 100, 'el subtítulo'),
             validarEntero(orden, 'el orden'),
-            validarEntero(tiempo, 'el tiempo estimado'),
+            validarOrdenNoNegativo(orden, 'el orden'),
+            validarEntero(tiempo, 'el tiempo'),
+            validarOrdenNoNegativo(tiempo, 'el tiempo'),
+            validarTexto(contexto, 200, 'el contexto'),
+            validarTexto(detalle, 20000, 'el detalle'),
+            validarTexto(reflexion, 200, 'la reflexión'),
         ].find(Boolean);
         if (errorValidacion) return err(`Fila ${n}: ${errorValidacion}`);
         const bloqueExiste = await new ConsultaSQL(env.DB, 'bloque').columnas('id').condicion('id = ?', Number(bloque_id)).obtenerUno();
@@ -353,15 +384,21 @@ export async function handleCaso(request, env, session, id) {
         if (!await tieneAccion(env, session.rolId, ACCION_ID.CASOS_EDITAR)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
         const { bloque_id, titulo, subtitulo, contexto, detalle, tiempo, reflexion, orden, activo } = body;
+        if (bloque_id !== undefined && !bloque_id) return err('El bloque es requerido');
         if (titulo !== undefined && esVacio(titulo)) return err('El título es requerido');
+        if (tiempo !== undefined && esVacio(tiempo)) return err('El tiempo es obligatorio');
+        if (detalle !== undefined && esVacio(detalle)) return err('El detalle es obligatorio');
+        if (reflexion !== undefined && esVacio(reflexion)) return err('La pregunta final es obligatoria');
         const errorValidacion = [
-            validarTexto(titulo, 150, 'El título'),
-            validarTexto(subtitulo, 200, 'El subtítulo'),
-            validarTexto(contexto, 2000, 'El contexto'),
-            validarTexto(detalle, 20000, 'El detalle'),
-            validarTexto(reflexion, 2000, 'La reflexión'),
+            validarTexto(titulo, 100, 'El título'),
+            validarTexto(subtitulo, 100, 'El subtítulo'),
             validarEntero(orden, 'El orden'),
-            validarEntero(tiempo, 'El tiempo estimado'),
+            validarOrdenNoNegativo(orden, 'El orden'),
+            validarEntero(tiempo, 'El tiempo'),
+            validarOrdenNoNegativo(tiempo, 'El tiempo'),
+            validarTexto(contexto, 200, 'El contexto'),
+            validarTexto(detalle, 20000, 'El detalle'),
+            validarTexto(reflexion, 200, 'La reflexión'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
         const datos = {};

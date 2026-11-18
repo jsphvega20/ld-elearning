@@ -16,14 +16,6 @@
     <div class="sidebar-loading"><div class="spinner"></div></div>
   </nav>
   <div class="sidebar-footer">
-    <div class="user-chip">
-      <div class="user-avatar" id="user-avatar">?</div>
-      <div class="user-info">
-        <div class="user-name" id="user-name">Cargando...</div>
-        <div class="user-apellido" id="user-apellido"></div>
-        <div class="user-rol" id="user-rol"></div>
-      </div>
-    </div>
     <button class="btn-logout-side" id="btn-actualizar-contrasena">
       <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="M11 11l7-7h3v3l-7 7"/><path d="M15 9l3 3"/></svg>
       Actualizar contraseña
@@ -32,6 +24,15 @@
       <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
       Cerrar sesión
     </button>
+    <div class="sidebar-footer-divider"></div>
+    <div class="user-chip">
+      <div class="user-avatar" id="user-avatar">?</div>
+      <div class="user-info">
+        <div class="user-name" id="user-name">Cargando...</div>
+        <div class="user-apellido" id="user-apellido"></div>
+        <div class="user-rol" id="user-rol"></div>
+      </div>
+    </div>
   </div>
 </aside>
 
@@ -60,7 +61,7 @@
       <button class="btn-icon btn-icon-lg inactivo" id="btn-opciones-rol" title="Opciones de menú">
         <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
       </button>
-      <button class="btn-icon btn-icon-lg" id="btn-nuevo-rol" title="Nuevo rol">
+      <button class="btn-icon btn-icon-lg btn-icon-nuevo" id="btn-nuevo-rol" title="Nuevo rol">
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </button>
       <button class="btn-icon btn-icon-lg inactivo" id="btn-editar-rol" title="Editar">
@@ -72,7 +73,7 @@
     </div>
     <div class="card">
       <div class="table-wrap"><table>
-        <thead><tr><th style="width:6%">ID</th><th style="width:44%">Nombre</th><th style="width:30%">Requiere Proyecto</th><th style="width:20%">Estado</th></tr></thead>
+        <thead><tr><th style="width:6%">ID</th><th style="width:28%">Nombre</th><th style="width:24%">Rol padre</th><th style="width:22%">Requiere Proyecto</th><th style="width:20%">Estado</th></tr></thead>
         <tbody id="tabla-roles"></tbody>
       </table></div>
     </div>
@@ -98,7 +99,11 @@
       <input type="hidden" id="rol-id">
       <div class="form-group">
         <label>Nombre <span class="text-danger">*</span></label>
-        <input type="text" id="r-nombre" required>
+        <input type="text" id="r-nombre" required maxlength="50" placeholder="Ej. Coordinador — Máx. 50 caracteres">
+      </div>
+      <div class="form-group">
+        <label>Rol padre <span class="text-danger">*</span></label>
+        <select id="r-padre" required></select>
       </div>
       <div class="form-group flex gap-12">
         <div class="flex-1">
@@ -116,7 +121,7 @@
 
 <!-- Modal opciones x rol -->
 <div class="modal-overlay hidden" id="modal-opciones">
-  <div class="modal modal-w-520">
+  <div class="modal">
     <div class="modal-head">
       <h3 id="modal-opciones-titulo">Opciones de menú</h3>
       <div class="flex gap-6">

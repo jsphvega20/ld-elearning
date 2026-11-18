@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -47,16 +47,18 @@ function filaBloque(b) {
       <td>${esc(b.proyecto_nombre || '-')}</td>
       <td style="color:var(--fg-muted)">${esc(b.descripcion || '-')}</td>
       <td style="text-align:center;color:var(--fg-muted)">${b.orden ?? 0}</td>
-      <td>${b.activo ? 'Activo' : 'Inactivo'}</td>
+      <td><span class="estado-pill ${b.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${b.activo ? 'Activo' : 'Inactivo'}</span></td>
     </tr>`;
 }
 
 function filtrarYRender() {
-  const proyF = document.getElementById('filtro-proyecto-contenido').value;
+  const selF = document.getElementById('filtro-proyecto-contenido');
+  const proyF = selF.value;
   const tbody = document.getElementById('tabla-contenido');
   if (!proyF) {
     bloqueSeleccionadoId = null;
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--fg-muted)">Selecciona un proyecto para ver sus bloques</td></tr>';
+    const mensaje = selF.disabled ? 'Sin proyectos asignados' : 'Selecciona un proyecto para ver sus bloques';
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--fg-muted)">${mensaje}</td></tr>`;
     document.getElementById('paginador-contenido').innerHTML = '';
     actualizarToolbar();
     return;
@@ -87,14 +89,16 @@ async function cargarProyectos() {
     const valorAnterior = selF.value;
 
     const d = await apiCall('GET', '/api/projects');
-    proyectos = d.proyectos.filter(p => p.activo).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+    proyectos = proyectosPermitidos(session, d.proyectos.filter(p => p.activo)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
     proyectosCargados = true;
 
-    selF.innerHTML = '<option value="">Sin proyecto</option>';
-    proyectos.forEach(p => {
-      selF.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`;
-    });
-    if (valorAnterior) selF.value = valorAnterior;
+    if (!marcarSinProyectosAsignados(selF, session, proyectos)) {
+      selF.innerHTML = '<option value="">Sin proyecto</option>';
+      proyectos.forEach(p => {
+        selF.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`;
+      });
+      if (valorAnterior) selF.value = valorAnterior;
+    }
   }
 }
 
@@ -201,6 +205,7 @@ function eliminarBloque(id, titulo) {
 }
 
 (async () => {
+  await refrescarSesion(session);
   misAcciones = (await cargarMisAcciones())[OPCION_ID] ?? [];
   actualizarToolbar();
   cargarContenido();
@@ -239,8 +244,8 @@ function estadoInicialMasivaContenido() {
   body.appendChild(filaMasivaContenido(NOTAS_MASIVA_CONTENIDO, 'fila-notas'));
   body.appendChild(filaMasivaContenido(TAMANO_MASIVA_CONTENIDO, 'fila-tamano'));
   body.appendChild(filaMasivaContenido(OBLIGATORIO_MASIVA_CONTENIDO.map(o => o
-    ? '<span class="badge badge-danger">Obligatorio</span>'
-    : '<span class="badge badge-neutral">Opcional</span>'), 'fila-obligatorio'));
+    ? '<span class="badge badge-obligatorio">Obligatorio</span>'
+    : '<span class="badge badge-opcional">Opcional</span>'), 'fila-obligatorio'));
   archivoMasivoContenido = null;
   filasMasivasContenido = [];
   document.getElementById('input-file-contenido').value = '';
@@ -307,8 +312,8 @@ async function procesarArchivoContenidoMasivo(archivo) {
     body.appendChild(filaMasivaContenido(NOTAS_MASIVA_CONTENIDO, 'fila-notas'));
     body.appendChild(filaMasivaContenido(TAMANO_MASIVA_CONTENIDO, 'fila-tamano'));
     body.appendChild(filaMasivaContenido(OBLIGATORIO_MASIVA_CONTENIDO.map(o => o
-      ? '<span class="badge badge-danger">Obligatorio</span>'
-      : '<span class="badge badge-neutral">Opcional</span>'), 'fila-obligatorio'));
+      ? '<span class="badge badge-obligatorio">Obligatorio</span>'
+      : '<span class="badge badge-opcional">Opcional</span>'), 'fila-obligatorio'));
   } catch (err) {
     showToast('Error al leer el archivo: ' + err.message, 'error');
   }
@@ -318,7 +323,11 @@ function validarFilasContenidoMasivo(filas) {
   const errores = [];
   filas.forEach((f, i) => {
     const errs = [];
-    if (!String(f.titulo || '').trim()) errs.push('titulo es requerido');
+    const titulo = String(f.titulo || '').trim();
+    if (!titulo) errs.push('titulo es requerido');
+    else if (titulo.length > 100) errs.push('titulo no debe superar los 100 caracteres');
+    const descripcion = String(f.descripcion ?? '').trim();
+    if (descripcion.length > 200) errs.push('descripcion no debe superar los 200 caracteres');
     const activoStr = String(f.activo ?? '').trim();
     if (activoStr && !['0', '1'].includes(activoStr)) errs.push('activo debe ser 0 o 1');
     if (errs.length) errores.push({ fila: i + 2, errores: errs });

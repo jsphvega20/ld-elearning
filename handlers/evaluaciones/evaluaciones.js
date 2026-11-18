@@ -3,35 +3,50 @@ import { ok, err, AHORA_CR } from '../lib.js';
 import { ConsultaSQL, insertar, transaccion, expresion, ejecutar } from '../db/sql.js';
 
 export async function handleProgress(request, env, session) {
-    const { userId, rol, proyectoId } = session;
+    const { userId, rol, rolId } = session;
+
+    // El rol decide el alcance: si no exige proyecto, ve todo (vista global);
+    // si lo exige, solo su(s) proyecto(s) asignados en Asignar proyectos
+    // (ninguno si no tiene ninguno asignado).
+    const rolRow = rolId ? await new ConsultaSQL(env.DB, 'seguridad_rol').columnas('requiere_proyecto').condicion('id = ?', rolId).obtenerUno() : null;
+    const requiereProyecto = !!rolRow?.requiere_proyecto;
+    let misProyectos = [];
+    if (requiereProyecto) {
+        const asign = await new ConsultaSQL(env.DB, 'seguridad_usuario_x_proyecto').columnas('proyecto_id').condicion('usuario_id = ?', userId).obtenerTodos();
+        misProyectos = asign.map(a => a.proyecto_id);
+    }
 
     if (request.method === 'GET') {
-        if (!proyectoId) {
+        if (!requiereProyecto) {
             const url = new URL(request.url);
             const proyectoFilter = url.searchParams.get('proyecto_id');
             const consulta = new ConsultaSQL(env.DB, 'seguridad_usuario u')
-                .columnas('u.id', 'u.nombre', 'u.correo', 'u.proyecto_id', 'p.nombre AS proyecto_nombre',
-                          'COUNT(DISTINCT CASE WHEN pr.correcto = 1 THEN pr.pregunta_id END) AS correctas',
-                          '(SELECT COUNT(*) FROM bloque_pregunta WHERE activo = 1) AS total')
-                .unir('LEFT', 'proyecto p', 'p.id = u.proyecto_id')
-                .unir('LEFT', 'X_bloque_progreso pr', 'pr.usuario_id = u.id')
-                .unir('INNER', 'seguridad_rol r', 'r.id = u.rol_id')
-                .condicion('r.id != 1')
-                .agruparPor('u.id')
-                .ordenarPor('u.nombre');
-            if (proyectoFilter) consulta.condicion('u.proyecto_id = ?', Number(proyectoFilter));
-            const rows = await consulta.obtenerTodos();
-            return ok({ progreso_global: rows });
-        }
-
-        if (proyectoId) {
-            const rows = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
                 .columnas('u.id', 'u.nombre', 'u.correo',
                           'COUNT(DISTINCT CASE WHEN pr.correcto = 1 THEN pr.pregunta_id END) AS correctas',
                           '(SELECT COUNT(*) FROM bloque_pregunta WHERE activo = 1) AS total')
                 .unir('LEFT', 'X_bloque_progreso pr', 'pr.usuario_id = u.id')
                 .unir('INNER', 'seguridad_rol r', 'r.id = u.rol_id')
-                .condicion('u.proyecto_id = ?', proyectoId)
+                .condicion('r.id != 1')
+                .agruparPor('u.id')
+                .ordenarPor('u.nombre');
+            if (proyectoFilter) {
+                consulta.unir('INNER', 'seguridad_usuario_x_proyecto uxp_f', 'uxp_f.usuario_id = u.id AND uxp_f.proyecto_id = ?', Number(proyectoFilter));
+            }
+            const rows = await consulta.obtenerTodos();
+            return ok({ progreso_global: rows });
+        }
+
+        if (!misProyectos.length) return ok({ progreso_equipo: [] });
+        {
+            const placeholders = misProyectos.map(() => '?').join(',');
+            const rows = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
+                .columnas('u.id', 'u.nombre', 'u.correo',
+                          'COUNT(DISTINCT CASE WHEN pr.correcto = 1 THEN pr.pregunta_id END) AS correctas',
+                          '(SELECT COUNT(*) FROM bloque_pregunta WHERE activo = 1) AS total')
+                .unir('INNER', 'seguridad_usuario_x_proyecto uxp', 'uxp.usuario_id = u.id')
+                .unir('LEFT', 'X_bloque_progreso pr', 'pr.usuario_id = u.id')
+                .unir('INNER', 'seguridad_rol r', 'r.id = u.rol_id')
+                .condicion(`uxp.proyecto_id IN (${placeholders})`, misProyectos)
                 .condicion('r.id != 1')
                 .condicion('u.activo = 1')
                 .agruparPor('u.id')
@@ -88,18 +103,8 @@ export async function handleProgress(request, env, session) {
     return err('Method Not Allowed', 405);
 }
 
-export async function handleAsignaciones(request, env, session) {
-    if (request.method !== 'GET') return err('Method Not Allowed', 405);
-    if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
-
-    const usuario = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
-        .columnas('u.proyecto_id', 'p.nombre AS proyecto_nombre')
-        .unir('LEFT', 'proyecto p', 'p.id = u.proyecto_id')
-        .condicion('u.id = ?', session.userId).obtenerUno();
-
-    if (!usuario?.proyecto_id) return ok({ proyecto: null, bloques: [] });
-
-    const bloques = await ejecutar(env.DB,
+async function obtenerBloquesDeProyecto(env, userId, proyectoId) {
+    return ejecutar(env.DB,
         `SELECT b.id, b.titulo, b.descripcion, b.orden,
                 (SELECT COUNT(*) FROM bloque_caso bc WHERE bc.bloque_id = b.id AND bc.activo = 1) AS total_casos,
                 (SELECT COUNT(*) FROM X_bloque_caso_respuesta bcr
@@ -111,9 +116,46 @@ export async function handleAsignaciones(request, env, session) {
          FROM bloque b
          WHERE b.proyecto_id = ? AND b.activo = 1
          ORDER BY b.orden, b.titulo`,
-        [session.userId, session.userId, session.userId, usuario.proyecto_id], 'all');
+        [userId, userId, userId, proyectoId], 'all');
+}
 
-    return ok({ proyecto: { id: usuario.proyecto_id, nombre: usuario.proyecto_nombre }, bloques });
+export async function handleAsignaciones(request, env, session) {
+    if (request.method !== 'GET') return err('Method Not Allowed', 405);
+    if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+
+    const usuario = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
+        .columnas('r.requiere_proyecto')
+        .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
+        .condicion('u.id = ?', session.userId).obtenerUno();
+
+    // El rol decide el alcance: si no requiere proyecto, se ven todos los
+    // proyectos activos; si lo requiere (o el usuario no tiene rol), solo los
+    // proyectos que tenga asignados en Asignar proyectos (ninguno si no
+    // tiene ninguno asignado).
+    let proyectos;
+    if (usuario?.requiere_proyecto === 0) {
+        proyectos = await new ConsultaSQL(env.DB, 'proyecto')
+            .columnas('id', 'nombre')
+            .condicion('activo = 1')
+            .ordenarPor('nombre')
+            .obtenerTodos();
+    } else {
+        proyectos = await new ConsultaSQL(env.DB, 'proyecto p')
+            .columnas('p.id', 'p.nombre')
+            .unir('INNER', 'seguridad_usuario_x_proyecto uxp', 'uxp.proyecto_id = p.id')
+            .condicion('uxp.usuario_id = ?', session.userId)
+            .condicion('p.activo = 1')
+            .ordenarPor('p.nombre')
+            .obtenerTodos();
+    }
+
+    const resultado = [];
+    for (const p of proyectos) {
+        const bloques = await obtenerBloquesDeProyecto(env, session.userId, p.id);
+        resultado.push({ proyecto: { id: p.id, nombre: p.nombre }, bloques });
+    }
+
+    return ok({ proyectos: resultado });
 }
 
 export async function handleAsignacionDetalle(request, env, session, bloqueId) {

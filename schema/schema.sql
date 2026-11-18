@@ -25,6 +25,7 @@ CREATE TABLE "seguridad_rol" (
   nombre            TEXT    NOT NULL UNIQUE,
   activo            INTEGER NOT NULL DEFAULT 1,
   requiere_proyecto INTEGER NOT NULL DEFAULT 1,
+  padre_id          INTEGER REFERENCES seguridad_rol(id),
   creado_en         TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
   creado_por        TEXT    NOT NULL DEFAULT 'system',
   actualizado_en    TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
@@ -32,6 +33,7 @@ CREATE TABLE "seguridad_rol" (
 );
 
 CREATE UNIQUE INDEX idx_rol_nombre_nocase ON seguridad_rol(nombre COLLATE NOCASE);
+CREATE INDEX idx_seguridad_rol_padre_id ON seguridad_rol(padre_id);
 
 CREATE TABLE "seguridad_usuario" (
   id                  INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -41,7 +43,6 @@ CREATE TABLE "seguridad_usuario" (
   login               TEXT    UNIQUE,
   correo              TEXT    UNIQUE,
   password            TEXT    NOT NULL,
-  proyecto_id         INTEGER REFERENCES proyecto(id),
   rol_id              INTEGER REFERENCES seguridad_rol(id),
   activo              INTEGER NOT NULL DEFAULT 1,
   cambiar_contrasena  INTEGER NOT NULL DEFAULT 1,
@@ -51,8 +52,18 @@ CREATE TABLE "seguridad_usuario" (
   actualizado_por     TEXT    NOT NULL DEFAULT 'system'
 );
 
-CREATE INDEX idx_seguridad_usuario_proyecto_id ON seguridad_usuario(proyecto_id);
 CREATE INDEX idx_seguridad_usuario_rol_id ON seguridad_usuario(rol_id);
+
+-- Un usuario puede tener varios proyectos asignados (reemplaza el antiguo
+-- seguridad_usuario.proyecto_id, ya eliminado). "Asignar proyectos" en Usuarios.
+CREATE TABLE seguridad_usuario_x_proyecto (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    usuario_id  INTEGER NOT NULL REFERENCES seguridad_usuario(id),
+    proyecto_id INTEGER NOT NULL REFERENCES proyecto(id),
+    creado_en   TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
+    creado_por  TEXT    NOT NULL DEFAULT 'system',
+    UNIQUE(usuario_id, proyecto_id)
+);
 
 CREATE TABLE bloque (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -158,15 +169,14 @@ CREATE TABLE parametro (
   actualizado_por  TEXT    NOT NULL DEFAULT 'system'
 );
 
-CREATE TABLE correo_enviado (
-  id             INTEGER PRIMARY KEY AUTOINCREMENT,
-  destinatario   TEXT    NOT NULL,
-  asunto         TEXT    NOT NULL DEFAULT '',
-  cuerpo         TEXT    NOT NULL DEFAULT '',
-  estado         TEXT    NOT NULL DEFAULT 'pendiente',
-  error          TEXT,
-  enviado_en     TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
-  enviado_por    TEXT    NOT NULL DEFAULT ''
+-- Sugerencias enviadas desde el botón global (sin seguridad), revisadas en el Monitor de Sugerencias.
+CREATE TABLE sugerencia (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  login      TEXT    NOT NULL,
+  titulo     TEXT    NOT NULL,
+  comentario TEXT    NOT NULL,
+  atendido   INTEGER NOT NULL DEFAULT 0,
+  creado_en  TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours'))
 );
 
 -- Pendientes de revisión propia (ver nota del encabezado):

@@ -44,7 +44,7 @@ function filaProyecto(p) {
       <td style="color:var(--fg-muted);font-size:.85rem">${p.id}</td>
       <td><strong>${esc(p.nombre)}</strong></td>
       <td style="color:var(--fg-muted)">${esc(p.descripcion || '-')}</td>
-      <td>${p.activo ? 'Activo' : 'Inactivo'}</td>
+      <td><span class="estado-pill ${p.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${p.activo ? 'Activo' : 'Inactivo'}</span></td>
     </tr>`;
 }
 

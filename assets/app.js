@@ -113,6 +113,42 @@ export async function cargarMisAcciones() {
     } catch { return {}; }
 }
 
+// El rol, requiere_proyecto y proyectos asignados de la sesión se cargan una
+// sola vez al hacer login y quedan en localStorage; si un administrador
+// reasigna el rol o los proyectos del usuario mientras tiene la sesión
+// abierta, esos datos quedan desactualizados hasta que se refresquen. Las
+// pantallas que filtran por proyecto según el rol llaman esto al iniciar
+// para traer el dato vigente desde el servidor (muta el mismo objeto
+// `session` que ya está en uso, así que los usos posteriores lo ven al día).
+export async function refrescarSesion(session) {
+    try {
+        const d = await apiCall('GET', '/api/me');
+        if (d.ok) {
+            Object.assign(session, d.usuario);
+            saveSession(session);
+        }
+    } catch {}
+}
+
+// Si el rol de la sesión no exige proyecto, ve todos (sin restricción). Si lo
+// exige, solo ve los proyectos que tenga asignados en "Asignar proyectos"
+// (seguridad_usuario_x_proyecto); si no tiene ninguno asignado, no ve ninguno.
+export function proyectosPermitidos(session, proyectos) {
+    if (!session?.requiere_proyecto) return proyectos;
+    const permitidos = new Set((session.proyectos ?? []).map(Number));
+    return proyectos.filter(p => permitidos.has(Number(p.id)));
+}
+
+// Para un <select> de filtro por proyecto: si el rol de la sesión exige
+// proyecto y no tiene ninguno asignado, lo deja deshabilitado con un aviso
+// en vez de una lista vacía sin explicación. Devuelve true si aplicó el aviso.
+export function marcarSinProyectosAsignados(selectEl, session, permitidos) {
+    if (!session?.requiere_proyecto || permitidos.length) return false;
+    selectEl.innerHTML = '<option value="">Sin proyectos asignados</option>';
+    selectEl.disabled = true;
+    return true;
+}
+
 export async function logout() {
     try { await apiCall('POST', '/api/auth/logout'); } catch {}
     clearSession();
@@ -167,7 +203,7 @@ export function showToast(msg, tipo = 'ok') {
             if (idx !== -1) toastsActivos.splice(idx, 1);
             reacomodarToasts();
         }, 300);
-    }, 3000);
+    }, 6000);
 }
 
 export function renderPaginador(contenedor, totalPaginas, paginaActual, onCambiar) {

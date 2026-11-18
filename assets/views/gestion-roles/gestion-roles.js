@@ -44,8 +44,12 @@ function filaRol(r) {
     <tr class="fila-seleccionable${r.id === rolSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${r.id}" onclick="seleccionarFilaRol(${r.id})">
       <td style="color:var(--fg-muted);font-size:.85rem">${r.id}</td>
       <td><strong>${esc(r.nombre)}</strong></td>
-      <td>${r.requiere_proyecto ? 'Si' : 'No'}</td>
-      <td>${r.activo ? 'Activo' : 'Inactivo'}</td>
+      <td>${esc(r.padre_nombre ?? '-')}</td>
+      <td><span class="si-no-pill ${r.requiere_proyecto ? 'si' : 'no'}">${r.requiere_proyecto
+        ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>'
+        : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
+      }${r.requiere_proyecto ? 'Sí' : 'No'}</span></td>
+      <td><span class="estado-pill ${r.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${r.activo ? 'Activo' : 'Inactivo'}</span></td>
     </tr>`;
 }
 
@@ -79,6 +83,47 @@ async function cargarRoles() {
   } catch (e) { showToast(e.message, 'error'); }
 }
 
+// El propio rol + todos sus descendientes, buscando dentro de `roles` (que ya
+// viene restringido al alcance de la sesión). Sirve para excluir la rama
+// propia del combo "Rol padre" al editar (evita que un rol termine siendo
+// ancestro de su propio ancestro).
+function descendientesDeRol(rolId) {
+  const resultado = new Set([rolId]);
+  let agregado = true;
+  while (agregado) {
+    agregado = false;
+    roles.forEach(r => {
+      if (resultado.has(r.padre_id) && !resultado.has(r.id)) { resultado.add(r.id); agregado = true; }
+    });
+  }
+  return resultado;
+}
+
+// Opciones válidas de "Rol padre": mi alcance (roles, ya restringido), más mi
+// propio rol si no viene incluido (pasa solo con Administrador, que /api/roles
+// nunca devuelve), menos los ids a excluir (la rama propia al editar).
+// valorActual/nombreActual: si se está editando un rol cuyo padre real queda
+// fuera de lo que esta sesión puede ver (ej. el padre del rol raíz de mi
+// rama), se agrega igual como única opción (con su nombre real, que el
+// backend ya manda) y el combo se bloquea — ya no se puede cambiar, pero se
+// deja ver cuál es, para no impedir guardar el resto del formulario.
+function poblarSelectPadre(excluir = new Set(), valorActual = null, nombreActual = null) {
+  const sel = document.getElementById('r-padre');
+  const base = roles.some(r => r.id === session.rolId) ? roles : [{ id: session.rolId, nombre: session.rol }, ...roles];
+  let opciones = base.filter(r => !excluir.has(r.id));
+  const faltaValorActual = valorActual != null && !opciones.some(r => r.id === valorActual);
+  if (faltaValorActual) {
+    opciones = [{ id: valorActual, nombre: nombreActual || 'Rol actual (sin cambios)' }, ...opciones];
+  }
+  opciones.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  // Sin esto, el <select> queda con su primera opción real pre-seleccionada
+  // por defecto (comportamiento normal del navegador) y se puede guardar sin
+  // que el usuario haya elegido nada a propósito.
+  const placeholder = faltaValorActual ? '' : '<option value="">Seleccione un rol padre...</option>';
+  sel.innerHTML = placeholder + opciones.map(r => `<option value="${r.id}">${esc(r.nombre)}</option>`).join('');
+  sel.disabled = faltaValorActual;
+}
+
 document.getElementById('busqueda-rol').addEventListener('input', () => { paginaActual = 1; filtrarYRender(); });
 document.getElementById('filtro-activo-rol').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
 
@@ -89,14 +134,38 @@ document.getElementById('r-req-proyecto').addEventListener('change', e => {
   document.getElementById('r-req-proyecto-texto').textContent = e.target.checked ? 'Si requiere' : 'No requiere';
 });
 
+// "Requiere Proyecto" se hereda del rol padre elegido en el combo: si ese
+// padre lo exige, este rol queda forzado en "sí" y bloqueado (no se puede
+// elegir lo contrario); si no lo exige, el campo queda libre para elegir.
+function padreSeleccionadoRequiereProyecto() {
+  const padreId = Number(document.getElementById('r-padre').value) || null;
+  if (!padreId) return false;
+  const padre = roles.find(r => r.id === padreId);
+  return !!padre?.requiere_proyecto;
+}
+
+function aplicarBloqueoRequiereProyecto() {
+  const cb = document.getElementById('r-req-proyecto');
+  const bloqueado = padreSeleccionadoRequiereProyecto();
+  cb.disabled = bloqueado;
+  if (bloqueado) {
+    cb.checked = true;
+    document.getElementById('r-req-proyecto-texto').textContent = 'Si requiere';
+  }
+}
+
+document.getElementById('r-padre').addEventListener('change', aplicarBloqueoRequiereProyecto);
+
 document.getElementById('btn-nuevo-rol').addEventListener('click', () => {
   if (!tienePermiso(ACCION.CREAR)) { avisarSinPermiso(); return; }
   document.getElementById('rol-id').value = '';
   document.getElementById('form-rol').reset();
+  poblarSelectPadre();
   document.getElementById('r-activo').checked = true;
   document.getElementById('r-activo-texto').textContent = 'Activo';
   document.getElementById('r-req-proyecto').checked = true;
   document.getElementById('r-req-proyecto-texto').textContent = 'Si requiere';
+  aplicarBloqueoRequiereProyecto();
   document.getElementById('modal-rol-titulo').textContent = 'Nuevo rol';
   document.getElementById('modal-rol').classList.remove('hidden');
   setTimeout(() => document.getElementById('r-nombre').focus(), 50);
@@ -119,14 +188,19 @@ document.getElementById('btn-eliminar-rol').addEventListener('click', () => {
 document.getElementById('btn-opciones-rol').addEventListener('click', () => {
   if (!tienePermiso(ACCION.OPCIONES_MENU)) { avisarSinPermiso(); return; }
   const r = exigirSeleccion();
-  if (r) abrirOpciones(r.id, r.nombre);
+  if (!r) return;
+  if (r.id === session.rolId) { showToast('No puedes editar las opciones de tu propio rol', 'warn'); return; }
+  abrirOpciones(r.id);
 });
 
 document.getElementById('form-rol').addEventListener('submit', async e => {
   e.preventDefault();
   const id = document.getElementById('rol-id').value;
+  const padreValor = document.getElementById('r-padre').value;
+  if (!padreValor) { showToast('El rol padre es requerido', 'warn'); return; }
   const payload = {
     nombre: document.getElementById('r-nombre').value.trim(),
+    padre_id: Number(padreValor),
     activo: document.getElementById('r-activo').checked,
     requiere_proyecto: document.getElementById('r-req-proyecto').checked,
   };
@@ -144,10 +218,13 @@ function editarRol(id) {
   if (!r) return;
   document.getElementById('rol-id').value = r.id;
   document.getElementById('r-nombre').value = r.nombre;
+  poblarSelectPadre(descendientesDeRol(r.id), r.padre_id ?? null, r.padre_nombre ?? null);
+  document.getElementById('r-padre').value = r.padre_id ?? '';
   document.getElementById('r-activo').checked = !!r.activo;
   document.getElementById('r-activo-texto').textContent = r.activo ? 'Activo' : 'Inactivo';
   document.getElementById('r-req-proyecto').checked = !!r.requiere_proyecto;
   document.getElementById('r-req-proyecto-texto').textContent = r.requiere_proyecto ? 'Si requiere' : 'No requiere';
+  aplicarBloqueoRequiereProyecto();
   document.getElementById('modal-rol-titulo').textContent = 'Editar rol';
   document.getElementById('modal-rol').classList.remove('hidden');
   setTimeout(() => document.getElementById('r-nombre').focus(), 50);
@@ -198,23 +275,31 @@ document.getElementById('btn-guardar-opciones').addEventListener('click', async 
   finally { btn.disabled = false; }
 });
 
-window.abrirOpciones = async (rolId, rolNombre) => {
+window.abrirOpciones = async (rolId) => {
   rolOpcionesActivo = rolId;
   originalAsig = new Set();
   currentAsig = new Set();
   originalAcciones = new Set();
   currentAcciones = new Set();
-  document.getElementById('modal-opciones-titulo').textContent = `Opciones: ${rolNombre}`;
+  document.getElementById('modal-opciones-titulo').textContent = 'Asignar opciones';
   document.getElementById('lista-opciones').innerHTML = '<div style="text-align:center;padding:24px;color:var(--fg-muted);font-size:.875rem">Cargando...</div>';
   document.getElementById('modal-opciones').classList.remove('hidden');
 
   try {
-    const [dOpc, dAsig, dAcc, dAccAsig] = await Promise.all([
+    const rolActivo = roles.find(r => r.id === rolId);
+    const padreId = rolActivo?.padre_id || null;
+
+    const peticiones = [
       apiCall('GET', '/api/opciones'),
       apiCall('GET', `/api/opciones-x-rol?rol_id=${rolId}`),
       apiCall('GET', '/api/acciones'),
       apiCall('GET', `/api/acciones-x-rol?rol_id=${rolId}`),
-    ]);
+    ];
+    if (padreId) {
+      peticiones.push(apiCall('GET', `/api/opciones-x-rol?rol_id=${padreId}`));
+      peticiones.push(apiCall('GET', `/api/acciones-x-rol?rol_id=${padreId}`));
+    }
+    const [dOpc, dAsig, dAcc, dAccAsig, dAsigPadre, dAccAsigPadre] = await Promise.all(peticiones);
 
     const todasOpc = dOpc.opciones ?? [];
     const asignadas = new Set((dAsig.asignaciones ?? []).map(a => a.opcion_id));
@@ -228,8 +313,15 @@ window.abrirOpciones = async (rolId, rolNombre) => {
     const accionesPorOpcion = {};
     todasAcciones.forEach(a => { (accionesPorOpcion[a.opcion_id] ??= []).push(a); });
 
+    // Techo: un rol con padre solo puede ver/marcar lo que su padre tiene
+    // habilitado ahora mismo (nunca más que él) — por eso se OCULTA, no se
+    // muestra deshabilitado. La raíz (sin padre) no tiene techo.
+    const techoOpc = padreId ? new Set((dAsigPadre.asignaciones ?? []).map(a => a.opcion_id)) : null;
+    const techoAcc = padreId ? new Set((dAccAsigPadre.asignaciones ?? []).map(a => a.accion_id)) : null;
+
     const n1Opc = todasOpc.filter(o => !o.padre_id);
-    const n2Opc = todasOpc.filter(o => o.padre_id);
+    const n2OpcTodas = todasOpc.filter(o => o.padre_id);
+    const n2Opc = techoOpc ? n2OpcTodas.filter(o => techoOpc.has(o.id)) : n2OpcTodas;
     const byGrupo = {};
     n2Opc.forEach(o => { (byGrupo[o.padre_id] ??= []).push(o); });
 
@@ -237,7 +329,8 @@ window.abrirOpciones = async (rolId, rolNombre) => {
     lista.innerHTML = '';
 
     if (!n2Opc.length) {
-      lista.innerHTML = '<div style="text-align:center;padding:24px;color:var(--fg-muted);font-size:.875rem">No hay opciones de menú configuradas.</div>';
+      const mensaje = techoOpc ? 'El rol padre no tiene ninguna opción de menú habilitada.' : 'No hay opciones de menú configuradas.';
+      lista.innerHTML = `<div style="text-align:center;padding:24px;color:var(--fg-muted);font-size:.875rem">${mensaje}</div>`;
       return;
     }
 
@@ -248,19 +341,37 @@ window.abrirOpciones = async (rolId, rolNombre) => {
       const bloque = document.createElement('div');
       bloque.style.cssText = 'margin-bottom:10px;border:1px solid var(--border);border-radius:8px;overflow:hidden';
 
-      const header = document.createElement('label');
-      header.className = 'parent-check-label';
+      const header = document.createElement('div');
+      header.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:rgba(0,212,255,.1)';
+
+      const checkLbl = document.createElement('label');
+      checkLbl.className = 'parent-check-label';
+      checkLbl.style.cssText = 'flex:1;min-width:0';
       const pCb = document.createElement('input');
       pCb.type = 'checkbox';
       pCb.style.cssText = 'width:16px;height:16px;flex-shrink:0';
-      header.appendChild(pCb);
+      checkLbl.appendChild(pCb);
       const span = document.createElement('span');
       span.textContent = g.nombre;
-      header.appendChild(span);
+      checkLbl.appendChild(span);
+      header.appendChild(checkLbl);
+
+      const btnColapsar = document.createElement('button');
+      btnColapsar.type = 'button';
+      btnColapsar.className = 'btn-icon';
+      btnColapsar.title = 'Colapsar/expandir';
+      btnColapsar.innerHTML = '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>';
+      header.appendChild(btnColapsar);
+
       bloque.appendChild(header);
 
       const hijosDiv = document.createElement('div');
       hijosDiv.style.cssText = 'padding:6px 10px';
+      btnColapsar.addEventListener('click', () => {
+        const colapsado = hijosDiv.style.display === 'none';
+        hijosDiv.style.display = colapsado ? '' : 'none';
+        btnColapsar.style.transform = colapsado ? '' : 'rotate(-90deg)';
+      });
       hijos.forEach(h => {
         const filaHijo = document.createElement('div');
 
@@ -279,10 +390,10 @@ window.abrirOpciones = async (rolId, rolNombre) => {
         lbl.appendChild(t);
         filaHijo.appendChild(lbl);
 
-        const accionesDeH = accionesPorOpcion[h.id];
-        if (accionesDeH?.length) {
+        const accionesDeH = (accionesPorOpcion[h.id] ?? []).filter(a => !techoAcc || techoAcc.has(a.id));
+        if (accionesDeH.length) {
           const accionesDiv = document.createElement('div');
-          accionesDiv.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px 16px;padding:0 10px 8px 36px';
+          accionesDiv.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;padding:0 10px 8px 36px';
           accionesDeH.forEach(accion => {
             const accLbl = document.createElement('label');
             accLbl.style.cssText = 'display:flex;align-items:center;gap:6px;cursor:pointer;font-size:.78rem;color:var(--fg-muted)';

@@ -1,6 +1,6 @@
-import { checkAuth, apiCall, logout, showToast, renderPaginador, paginarPorAltura } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, renderPaginador, paginarPorAltura, refrescarSesion, proyectosPermitidos } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
-import { initWizard, crearSelectorDual, exportarExcel } from '/assets/reportes.js';
+import { initWizard, crearSelectorDual, exportarExcel, exportarPDF } from '/assets/widgets.js';
 
 const session = checkAuth();
 if (!session) throw new Error('auth');
@@ -21,7 +21,10 @@ const wizard = initWizard({
   btnGenerar: document.getElementById('btn-generar-reporte'),
   labelPaso: document.getElementById('wizard-paso-label'),
   onCambiarPaso: (i) => {
-    document.getElementById('seccion-resultado').classList.add('hidden');
+    const esResultado = i === pasos.length;
+    document.getElementById('seccion-resultado').classList.toggle('hidden', !esResultado);
+    document.getElementById('btn-exportar-excel').classList.toggle('hidden', !esResultado);
+    document.getElementById('btn-exportar-pdf').classList.toggle('hidden', !esResultado);
     if (i === pasos.length - 1) renderResumen();
   },
   onGenerar: generarReporte,
@@ -62,17 +65,31 @@ function renderResumen() {
 
 async function cargarProyectos() {
   try {
+    await refrescarSesion(session);
     const d = await apiCall('GET', '/api/projects');
-    const reales = (d.proyectos ?? []).map(p => ({ id: p.id, nombre: p.nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre));
-    proyectos = [{ id: 0, nombre: 'Sin proyecto' }, ...reales];
+    const todos = (d.proyectos ?? []).map(p => ({ id: p.id, nombre: p.nombre }));
+    const permitidos = proyectosPermitidos(session, todos).sort((a, b) => a.nombre.localeCompare(b.nombre));
+
+    // Un rol restringido a proyecto no ve "Sin proyecto" (usuarios sin ningún
+    // proyecto están fuera de su alcance) ni, si no tiene ninguno asignado, la
+    // opción "Todos los Proyectos".
+    if (session?.requiere_proyecto && !permitidos.length) {
+      toggleTodos.disabled = true;
+      selectorProyectosEl.classList.add('deshabilitado');
+      selectorProyectosEl.innerHTML = '<div class="selector-dual-vacio" style="padding:24px;text-align:center;color:var(--fg-muted)">Sin proyectos asignados</div>';
+      proyectos = [];
+      return;
+    }
+
+    proyectos = session?.requiere_proyecto ? permitidos : [{ id: 0, nombre: 'Sin proyecto' }, ...permitidos];
     selectorProyectos = crearSelectorDual({ contenedor: selectorProyectosEl, datos: proyectos });
   } catch (e) { showToast(e.message, 'error'); }
 }
 
 async function generarReporte() {
-  const seleccionados = toggleTodos.checked ? [] : selectorProyectos.getSeleccionados();
+  const seleccionados = toggleTodos.checked ? [] : (selectorProyectos ? selectorProyectos.getSeleccionados() : []);
   if (!toggleTodos.checked && !seleccionados.length) {
-    showToast('Selecciona al menos un proyecto, o activa "Todos los Proyectos"', 'warn');
+    showToast(selectorProyectos ? 'Selecciona al menos un proyecto, o activa "Todos los Proyectos"' : 'Sin proyectos asignados', 'warn');
     return;
   }
   try {
@@ -80,27 +97,92 @@ async function generarReporte() {
     const d = await apiCall('GET', `/api/reportes/usuarios-por-proyecto${qs}`);
     resultado = d.usuarios ?? [];
     paginaActual = 1;
-    pasos[wizard.actual()].classList.add('hidden');
-    document.getElementById('seccion-resultado').classList.remove('hidden');
     renderTablaResultado();
+    // Avanza al paso virtual "resultado" (Max + 1): oculta los pasos reales y
+    // "Generar", deja "Siguiente" visible pero bloqueado, y permite que
+    // "Anterior" regrese correctamente al resumen (y no al primer paso).
+    wizard.avanzarAResultado();
   } catch (e) { showToast(e.message, 'error'); }
 }
 
 function filaResultado(r) {
-  return `<tr>
-        <td style="color:var(--fg-muted);font-size:.85rem">${r.proyecto_id ?? '-'}</td>
-        <td>${esc(r.proyecto_nombre ?? 'Sin proyecto')}</td>
-        <td style="color:var(--fg-muted);font-size:.85rem">${r.rol_id ?? '-'}</td>
-        <td>${esc(r.rol_nombre || '-')}</td>
-        <td style="color:var(--fg-muted);font-size:.85rem">${r.usuario_id}</td>
-        <td>${esc(r.usuario_nombre)}</td>
-        <td>${esc(r.usuario_apellido)}</td>
-        <td>${esc(r.usuario_apellido2)}</td>
+  const nombreCompleto = [r.usuario_nombre, r.usuario_apellido, r.usuario_apellido2].filter(Boolean).join(' ');
+  return `<tr data-proyecto-id="${r.proyecto_id ?? ''}" data-rol-id="${r.rol_id ?? ''}">
+        <td>${r.proyecto_id ?? 0} | ${esc(r.proyecto_nombre || 'Sin proyecto')}</td>
+        <td>${r.rol_id ?? 0} | ${esc(r.rol_nombre || 'Sin rol')}</td>
+        <td>${r.usuario_id} | ${esc(nombreCompleto)}</td>
         <td>${esc(r.login)}</td>
         <td>${esc(r.correo)}</td>
-        <td>${r.activo ? 'Activo' : 'Inactivo'}</td>
+        <td><span class="estado-pill ${r.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${r.activo ? 'Activo' : 'Inactivo'}</span></td>
         <td>${esc(r.actualizado_en)}</td>
       </tr>`;
+}
+
+// Fusiona verticalmente (rowspan) las celdas de una columna cuando filas
+// consecutivas comparten el mismo grupo, para no repetir el mismo valor.
+function fusionarColumnas(filas, colIndices, mismoGrupo) {
+  let inicio = 0;
+  while (inicio < filas.length) {
+    let fin = inicio + 1;
+    while (fin < filas.length && mismoGrupo(filas[inicio], filas[fin])) fin++;
+    const span = fin - inicio;
+    if (span > 1) {
+      colIndices.forEach(ci => {
+        const celdas = filas.slice(inicio, fin).map(tr => tr.children[ci]);
+        celdas[0].rowSpan = span;
+        celdas[0].style.verticalAlign = 'middle';
+        for (let k = 1; k < celdas.length; k++) celdas[k].remove();
+      });
+    }
+    inicio = fin;
+  }
+}
+
+function fusionarFilasResultado(tbody) {
+  const filas = Array.from(tbody.children).filter(tr => tr.dataset.proyectoId !== undefined);
+  if (!filas.length) return;
+  // Importante: fusionar de mayor a menor índice de columna. `fusionarColumnas`
+  // elimina celdas del DOM, así que si se fusiona primero una columna de
+  // índice menor (Proyecto=0), las filas afectadas pierden una celda y
+  // `tr.children[1]` deja de apuntar a Rol (apunta a Usuario, la siguiente
+  // celda que quedó en su lugar).
+  fusionarColumnas(filas, [1], (a, b) => a.dataset.proyectoId === b.dataset.proyectoId && a.dataset.rolId === b.dataset.rolId);
+  fusionarColumnas(filas, [0], (a, b) => a.dataset.proyectoId === b.dataset.proyectoId);
+}
+
+// Arma el cuerpo para jspdf-autotable replicando la misma fusión (rowSpan)
+// de Proyecto y Rol que se ve en pantalla, pero sobre TODO el resultado
+// (no solo la página actual).
+function construirCuerpoPDF() {
+  const filas = [];
+  let i = 0;
+  while (i < resultado.length) {
+    let finProyecto = i + 1;
+    while (finProyecto < resultado.length && resultado[finProyecto].proyecto_id === resultado[i].proyecto_id) finProyecto++;
+    let j = i;
+    while (j < finProyecto) {
+      let finRol = j + 1;
+      while (finRol < finProyecto && resultado[finRol].rol_id === resultado[j].rol_id) finRol++;
+      for (let k = j; k < finRol; k++) {
+        const r = resultado[k];
+        const nombreCompleto = [r.usuario_nombre, r.usuario_apellido, r.usuario_apellido2].filter(Boolean).join(' ');
+        const fila = [];
+        if (k === i) fila.push({ content: `${r.proyecto_id ?? 0} | ${r.proyecto_nombre || 'Sin proyecto'}`, rowSpan: finProyecto - i });
+        if (k === j) fila.push({ content: `${r.rol_id ?? 0} | ${r.rol_nombre || 'Sin rol'}`, rowSpan: finRol - j });
+        fila.push(
+          `${r.usuario_id} | ${nombreCompleto}`,
+          r.login,
+          r.correo,
+          r.activo ? 'Activo' : 'Inactivo',
+          r.actualizado_en ?? '',
+        );
+        filas.push(fila);
+      }
+      j = finRol;
+    }
+    i = finProyecto;
+  }
+  return filas;
 }
 
 function renderTablaResultado() {
@@ -108,8 +190,9 @@ function renderTablaResultado() {
   let totalPaginas = 1;
   if (resultado.length) {
     ({ totalPaginas, paginaActual } = paginarPorAltura(tbody, resultado, filaResultado, paginaActual));
+    fusionarFilasResultado(tbody);
   } else {
-    tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;color:var(--fg-muted)">No se encontraron registros</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--fg-muted)">No se encontraron registros</td></tr>`;
   }
 
   renderPaginador(document.getElementById('paginador-resultado'), totalPaginas, paginaActual, p => { paginaActual = p; renderTablaResultado(); });
@@ -125,20 +208,34 @@ document.getElementById('btn-exportar-excel').addEventListener('click', () => {
       { titulo: 'Rol', clave: 'rol_nombre' },
       { titulo: 'ID Usuario', clave: 'usuario_id' },
       { titulo: 'Nombre', clave: 'usuario_nombre' },
-      { titulo: 'Apellido 1', clave: 'usuario_apellido' },
-      { titulo: 'Apellido 2', clave: 'usuario_apellido2' },
+      { titulo: 'Primer Apellido', clave: 'usuario_apellido' },
+      { titulo: 'Segundo Apellido', clave: 'usuario_apellido2' },
       { titulo: 'Login', clave: 'login' },
-      { titulo: 'Correo', clave: 'correo' },
+      { titulo: 'Correo Electrónico', clave: 'correo' },
       { titulo: 'Estado', clave: 'activo' },
-      { titulo: 'Actualizado', clave: 'actualizado_en' },
+      { titulo: 'Última Actualización', clave: 'actualizado_en' },
     ],
-    filas: resultado.map(r => ({ ...r, activo: r.activo ? 'Activo' : 'Inactivo', proyecto_nombre: r.proyecto_nombre ?? 'Sin proyecto' })),
+    filas: resultado.map(r => ({ ...r, activo: r.activo ? 'Activo' : 'Inactivo', proyecto_nombre: r.proyecto_nombre ?? 'Sin proyecto', rol_nombre: r.rol_nombre || 'Sin rol' })),
     nombreArchivo: 'usuarios-por-proyecto.xlsx',
     encabezado: [
       'Usuarios por Proyecto',
-      `Generado por: ID ${session.id} - ${session.login}`,
+      `Generado por: ${session.login} - ${session.nombre} ${session.apellido}`,
       `Fecha de generación: ${new Date().toLocaleString('es-CR')}`,
     ],
+  });
+});
+
+document.getElementById('btn-exportar-pdf').addEventListener('click', () => {
+  if (!resultado.length) { showToast('No hay datos para exportar', 'warn'); return; }
+  exportarPDF({
+    titulo: 'Usuarios por Proyecto',
+    encabezado: [
+      `Generado por: ${session.login} - ${session.nombre} ${session.apellido}`,
+      `Fecha de generación: ${new Date().toLocaleString('es-CR')}`,
+    ],
+    columnas: ['Proyecto', 'Rol', 'Usuario', 'Login', 'Correo Electrónico', 'Estado', 'Última Actualización'],
+    filas: construirCuerpoPDF(),
+    nombreArchivo: 'usuarios-por-proyecto.pdf',
   });
 });
 

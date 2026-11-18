@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -17,6 +17,15 @@ let bloquePorIdActual = {};
 let preguntaSeleccionadaId = null;
 let paginaActual = 1;
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function activarTabPregunta(target) {
+  document.querySelectorAll('#modal-pregunta .tab-btn').forEach(b => b.classList.toggle('activo', b.dataset.tabTarget === target));
+  document.getElementById('tab-general-pregunta').classList.toggle('activo', target === 'general-pregunta');
+  document.getElementById('tab-contenido-pregunta').classList.toggle('activo', target === 'contenido-pregunta');
+}
+document.querySelectorAll('#modal-pregunta .tab-btn').forEach(b => {
+  b.addEventListener('click', () => activarTabPregunta(b.dataset.tabTarget));
+});
 
 function tipoLabel(t) {
   if (t === 'verdadero_falso') return 'Verdadero / Falso';
@@ -53,15 +62,17 @@ function filaPregunta(p) {
       <td style="max-width:320px;white-space:normal">${esc(p.pregunta)}</td>
       <td>${esc(tipoLabel(p.tipo))}</td>
       <td>${p.orden}</td>
-      <td>${p.activo ? 'Activo' : 'Inactivo'}</td>
+      <td><span class="estado-pill ${p.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${p.activo ? 'Activo' : 'Inactivo'}</span></td>
     </tr>`;
 }
 
 function filtrarYRender() {
-  const proyF = document.getElementById('filtro-proyecto-preguntas').value;
+  const selFProy = document.getElementById('filtro-proyecto-preguntas');
+  const proyF = selFProy.value;
   const tbody = document.getElementById('tabla-preguntas');
   if (!proyF) {
-    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--fg-muted)">Selecciona un proyecto para ver sus preguntas</td></tr>';
+    const mensaje = selFProy.disabled ? 'Sin proyectos asignados' : 'Selecciona un proyecto para ver sus preguntas';
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--fg-muted)">${mensaje}</td></tr>`;
     document.getElementById('paginador-preguntas').innerHTML = '';
     actualizarToolbar();
     return;
@@ -108,15 +119,15 @@ async function cargarProyectos() {
     const d = await apiCall('GET', '/api/projects');
     proyectos = d.proyectos;
     proyectosCargados = true;
-    const activos = proyectos.filter(p => p.activo);
-    selF.innerHTML = '<option value="">Seleccione...</option>';
-    activos.forEach(p => {
-      selF.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`;
-    });
-    if (valorAnterior && activos.some(p => String(p.id) === valorAnterior)) {
-      selF.value = valorAnterior;
-    } else if (activos.length === 1) {
-      selF.value = String(activos[0].id);
+    const activos = proyectosPermitidos(session, proyectos.filter(p => p.activo));
+    if (!marcarSinProyectosAsignados(selF, session, activos)) {
+      selF.innerHTML = '<option value="">Seleccione...</option>';
+      activos.forEach(p => {
+        selF.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`;
+      });
+      if (valorAnterior && activos.some(p => String(p.id) === valorAnterior)) {
+        selF.value = valorAnterior;
+      }
     }
   }
 }
@@ -124,7 +135,7 @@ async function cargarProyectos() {
 function actualizarFiltroBloque(proyectoId) {
   const selF = document.getElementById('filtro-bloque');
   const del = proyectoId
-    ? bloques.filter(b => String(b.proyecto_id) === String(proyectoId))
+    ? bloques.filter(b => b.activo && String(b.proyecto_id) === String(proyectoId))
     : [];
   selF.innerHTML = '<option value="">Todos</option>';
   del.forEach(b => { selF.innerHTML += `<option value="${b.id}">${esc(b.titulo)}</option>`; });
@@ -178,7 +189,7 @@ function renderOpciones() {
   opcionesActuales.forEach((op, i) => {
     const row = document.createElement('div');
     row.className = 'opcion-row';
-    row.innerHTML = `<input type="text" value="${esc(op)}" placeholder="Opción ${i+1}" data-idx="${i}">
+    row.innerHTML = `<input type="text" value="${esc(op)}" maxlength="500" placeholder="Opción ${i+1} — Máx. 500 caracteres" data-idx="${i}">
       <button type="button" data-idx="${i}" class="btn-marcar-correcta${i === respuestaCorrectaIdx ? ' activa' : ''}" title="Marcar como correcta">✓</button>
       <button type="button" data-idx="${i}" class="btn-quitar-op" title="Quitar opción">x</button>`;
     list.appendChild(row);
@@ -243,7 +254,8 @@ document.getElementById('btn-nueva-pregunta').addEventListener('click', async ()
   respuestaCorrectaIdx = null;
   renderOpciones();
   poblarBloquesModal(proy.id);
-  document.getElementById('modal-pregunta-titulo').textContent = `Nueva pregunta - ${proy.nombre}`;
+  document.getElementById('modal-pregunta-titulo').textContent = 'Nueva pregunta';
+  activarTabPregunta('general-pregunta');
   document.getElementById('modal-pregunta').classList.remove('hidden');
   setTimeout(() => document.getElementById('p-texto').focus(), 50);
 });
@@ -263,7 +275,13 @@ document.getElementById('btn-eliminar-pregunta').addEventListener('click', () =>
 
 document.getElementById('form-pregunta').addEventListener('submit', async e => {
   e.preventDefault();
+  if (!document.getElementById('p-bloque').value) {
+    showToast('El bloque es requerido.', 'warn'); return;
+  }
   const tipo = document.getElementById('p-tipo').value;
+  if (!document.getElementById('p-texto').value.trim()) {
+    showToast('La pregunta es requerida.', 'warn'); return;
+  }
   let opciones, respuesta;
   if (tipo === 'verdadero_falso') {
     opciones = ['verdadero', 'falso'];
@@ -330,6 +348,7 @@ async function editarPregunta(id) {
       document.getElementById('p-etiqueta-max').value = p.opciones?.[1] ?? '';
     }
     document.getElementById('modal-pregunta-titulo').textContent = 'Editar pregunta';
+    activarTabPregunta('general-pregunta');
     document.getElementById('modal-pregunta').classList.remove('hidden');
     setTimeout(() => document.getElementById('p-texto').focus(), 50);
   } catch (err) { showToast(err.message, 'error'); }
@@ -347,6 +366,7 @@ function eliminarPregunta(id, texto) {
 }
 
 (async () => {
+  await refrescarSesion(session);
   misAcciones = (await cargarMisAcciones())[OPCION_ID] ?? [];
   actualizarToolbar();
   cargarPreguntas();
@@ -424,8 +444,8 @@ function renderTablaReferenciaPreg() {
   body.appendChild(filaMasivaPreg(defs.map(([, nota]) => nota), 'fila-notas'));
   body.appendChild(filaMasivaPreg(defs.map(([, , , tamano]) => tamano), 'fila-tamano'));
   body.appendChild(filaMasivaPreg(defs.map(([, , obl]) => obl === '*'
-    ? '<span class="badge badge-danger">Obligatorio</span>'
-    : '<span class="badge badge-neutral">Opcional</span>'), 'fila-obligatorio'));
+    ? '<span class="badge badge-obligatorio">Obligatorio</span>'
+    : '<span class="badge badge-opcional">Opcional</span>'), 'fila-obligatorio'));
 }
 
 function actualizarFilasDesdeTipoPreg() {
@@ -548,6 +568,9 @@ function validarFilasPreguntasMasivo(filas, tipo) {
       else if (proyF && String(bloqueExiste.proyecto_id) !== proyF) errs.push(`bloque ${bloqueId} no pertenece al proyecto seleccionado`);
     }
     if (!texto) errs.push('pregunta es requerida');
+    else if (texto.length > 2000) errs.push('pregunta no debe superar los 2000 caracteres');
+    const detalle = String(fila.detalle ?? '').trim();
+    if (detalle.length > 2000) errs.push('detalle no debe superar los 2000 caracteres');
     const activoStr = String(fila.activo ?? '').trim();
     if (activoStr && !['0', '1'].includes(activoStr)) errs.push('activo debe ser 0 o 1');
 
@@ -560,6 +583,7 @@ function validarFilasPreguntasMasivo(filas, tipo) {
         const op3 = String(fila.opcion3 ?? '').trim();
         const op4 = String(fila.opcion4 ?? '').trim();
         const opciones = [op1, op2, op3, op4].filter(Boolean);
+        if (opciones.some(o => o.length > 500)) errs.push('cada opción no debe superar los 500 caracteres');
         const respNum = Number(fila.respuesta);
         if (!Number.isInteger(respNum) || respNum < 1 || respNum > opciones.length) {
           errs.push(`respuesta debe ser un número del 1 al ${opciones.length}`);
@@ -572,6 +596,7 @@ function validarFilasPreguntasMasivo(filas, tipo) {
       const etiquetaMin = String(fila.etiqueta_min ?? '').trim();
       const etiquetaMax = String(fila.etiqueta_max ?? '').trim();
       if (!etiquetaMin || !etiquetaMax) errs.push('etiqueta_min y etiqueta_max son obligatorias');
+      else if (etiquetaMin.length > 500 || etiquetaMax.length > 500) errs.push('etiqueta_min y etiqueta_max no deben superar los 500 caracteres');
     }
     if (errs.length) errores.push({ fila: n, errores: errs });
   });

@@ -11,13 +11,13 @@ export async function handleLogin(request, env) {
     let row;
     if (usuario) {
         row = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
-            .columnas('u.*', 'r.nombre AS rol', 'r.id AS rol_id')
+            .columnas('u.*', 'r.nombre AS rol', 'r.id AS rol_id', 'r.requiere_proyecto')
             .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
             .condicion('u.login = ?', usuario)
             .obtenerUno();
     } else if (correo) {
         row = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
-            .columnas('u.*', 'r.nombre AS rol', 'r.id AS rol_id')
+            .columnas('u.*', 'r.nombre AS rol', 'r.id AS rol_id', 'r.requiere_proyecto')
             .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
             .condicion('u.correo = ?', correo)
             .obtenerUno();
@@ -31,7 +31,14 @@ export async function handleLogin(request, env) {
     const valid = await verifyPassword(password, row.password);
     if (!valid) return err('Credenciales incorrectas', 401);
 
-    const token = await createSession(env.SESSIONS, row.id, row.rol, row.rol_id, row.proyecto_id, row.login ?? '');
+    const token = await createSession(env.SESSIONS, row.id, row.rol, row.rol_id, row.login ?? '');
+
+    // Proyectos que puede ver/trabajar: si su rol exige proyecto, solo los
+    // que tenga asignados en seguridad_usuario_x_proyecto (puede ser ninguno,
+    // en cuyo caso no ve ningún proyecto); si el rol no exige, ve todos.
+    const asignaciones = await new ConsultaSQL(env.DB, 'seguridad_usuario_x_proyecto')
+        .columnas('proyecto_id').condicion('usuario_id = ?', row.id).obtenerTodos();
+    const proyectosAsignados = asignaciones.map(a => a.proyecto_id);
 
     // Se lee una sola vez al loguearse: un cambio posterior en Parámetros solo
     // se toma en cuenta hasta el próximo login, no en la sesión ya iniciada.
@@ -51,7 +58,8 @@ export async function handleLogin(request, env) {
             login: row.login,
             rol: row.rol,
             rolId: row.rol_id,
-            proyecto_id: row.proyecto_id,
+            requiere_proyecto: !!row.requiere_proyecto,
+            proyectos: proyectosAsignados,
             cambiar_contrasena: row.cambiar_contrasena === 1,
             tiempoInactividad,
         },
@@ -108,11 +116,14 @@ export async function handleMe(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
     const row = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
         .columnas('u.id', 'u.nombre', 'u.apellido1', 'u.apellido2', 'u.correo', 'u.login', 'r.nombre AS rol',
-                  'u.proyecto_id', 'u.activo', 'u.cambiar_contrasena')
+                  'r.requiere_proyecto', 'u.activo', 'u.cambiar_contrasena')
         .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
         .condicion('u.id = ?', session.userId)
         .obtenerUno();
     if (!row) return err('Usuario no encontrado', 404);
     row.apellido = [row.apellido1, row.apellido2].filter(Boolean).join(' ');
+    const asignaciones = await new ConsultaSQL(env.DB, 'seguridad_usuario_x_proyecto')
+        .columnas('proyecto_id').condicion('usuario_id = ?', session.userId).obtenerTodos();
+    row.proyectos = asignaciones.map(a => a.proyecto_id);
     return ok({ usuario: row });
 }

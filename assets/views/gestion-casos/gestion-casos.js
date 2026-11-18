@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -11,6 +11,15 @@ const ACCION = { CREAR: 20, EDITAR: 21, ELIMINAR: 22, CARGA_MASIVA: 23 };
 let misAcciones = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
 function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
+
+function activarTabCaso(target) {
+  document.querySelectorAll('#modal-caso .tab-btn').forEach(b => b.classList.toggle('activo', b.dataset.tabTarget === target));
+  document.getElementById('tab-general-caso').classList.toggle('activo', target === 'general-caso');
+  document.getElementById('tab-contenido-caso').classList.toggle('activo', target === 'contenido-caso');
+}
+document.querySelectorAll('#modal-caso .tab-btn').forEach(b => {
+  b.addEventListener('click', () => activarTabCaso(b.dataset.tabTarget));
+});
 
 let casos = [], bloques = [], proyectos = [], bloquesCargados = false;
 let bloquePorIdActual = {};
@@ -49,10 +58,12 @@ function proyectoSeleccionado() {
 
 async function cargarProyectos() {
   const d = await apiCall('GET', '/api/projects');
-  proyectos = (d.proyectos || d.projects || []).filter(p => p.activo);
+  proyectos = proyectosPermitidos(session, (d.proyectos || d.projects || []).filter(p => p.activo));
   const sel = document.getElementById('filtro-proyecto-caso');
-  sel.innerHTML = '<option value="">Todos los proyectos</option>';
-  proyectos.forEach(p => { sel.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`; });
+  if (!marcarSinProyectosAsignados(sel, session, proyectos)) {
+    sel.innerHTML = '<option value="">Todos los proyectos</option>';
+    proyectos.forEach(p => { sel.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`; });
+  }
 }
 
 function actualizarFiltroBloque(proyectoId) {
@@ -74,11 +85,11 @@ function filaCaso(c) {
   return `
     <tr class="fila-seleccionable${c.id === casoSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${c.id}" onclick="seleccionarFilaCaso(${c.id})">
       <td>${esc(bloquePorIdActual[c.bloque_id] || '-')}</td>
-      <td><strong>${esc(c.titulo)}</strong></td>
+      <td>${esc(c.titulo)}</td>
       <td style="color:var(--fg-muted)">${esc(c.contexto || '-')}</td>
       <td>${c.tiempo ?? 0} min</td>
       <td>${c.orden}</td>
-      <td>${c.activo ? 'Activo' : 'Inactivo'}</td>
+      <td><span class="estado-pill ${c.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${c.activo ? 'Activo' : 'Inactivo'}</span></td>
     </tr>`;
 }
 
@@ -87,7 +98,9 @@ function filtrarYRender() {
   const q = document.getElementById('busqueda-casos').value.toLowerCase();
   const bloqueF = document.getElementById('filtro-bloque-caso').value;
   if (!proy) {
-    document.getElementById('tabla-casos').innerHTML = '<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--fg-muted)">Selecciona un proyecto para ver los casos.</td></tr>';
+    const selFProy = document.getElementById('filtro-proyecto-caso');
+    const mensaje = selFProy.disabled ? 'Sin proyectos asignados' : 'Selecciona un proyecto para ver los casos.';
+    document.getElementById('tabla-casos').innerHTML = `<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--fg-muted)">${mensaje}</td></tr>`;
     document.getElementById('paginador-casos').innerHTML = '';
     actualizarToolbar();
     return;
@@ -121,6 +134,15 @@ async function cargarBloques() {
 async function cargarCasos() {
   try {
     await Promise.all([cargarProyectos(), cargarBloques()]);
+    await refrescarTablaCasos();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// Solo refresca los casos (la tabla), sin tocar los filtros de Proyecto/Bloque
+// ya seleccionados: crear, editar o cargar casos de forma masiva no cambia
+// los proyectos ni los bloques existentes.
+async function refrescarTablaCasos() {
+  try {
     const d = await apiCall('GET', '/api/casos');
     casos = (d.casos ?? []).sort((a, b) => a.titulo.localeCompare(b.titulo) || a.id - b.id);
     filtrarYRender();
@@ -155,6 +177,7 @@ document.getElementById('btn-nuevo-caso').addEventListener('click', async () => 
   document.getElementById('c-activo-texto').textContent = 'Activo';
   document.getElementById('modal-caso-titulo').textContent = 'Nuevo caso';
   poblarBloquesModal(proy.id);
+  activarTabCaso('general-caso');
   document.getElementById('modal-caso').classList.remove('hidden');
   setTimeout(() => document.getElementById('c-titulo').focus(), 50);
 });
@@ -175,9 +198,21 @@ document.getElementById('btn-eliminar-caso').addEventListener('click', () => {
 document.getElementById('form-caso').addEventListener('submit', async e => {
   e.preventDefault();
   const id = document.getElementById('caso-id').value;
+  if (!document.getElementById('c-bloque').value) {
+    showToast('El bloque es requerido.', 'warn'); return;
+  }
+  if (!document.getElementById('c-titulo').value.trim()) {
+    showToast('El título es requerido.', 'warn'); return;
+  }
+  if (!document.getElementById('c-tiempo-min').value.trim()) {
+    showToast('El tiempo es obligatorio.', 'warn'); return;
+  }
   const contenidoEditor = document.getElementById('c-contenido-editor');
   if (contenidoEditor.editor.getDocument().isEmpty()) {
     showToast('El contenido es obligatorio.', 'warn'); return;
+  }
+  if (!document.getElementById('c-pregunta-final').value.trim()) {
+    showToast('La pregunta final es obligatoria.', 'warn'); return;
   }
   const payload = {
     bloque_id: Number(document.getElementById('c-bloque').value) || undefined,
@@ -196,13 +231,7 @@ document.getElementById('form-caso').addEventListener('submit', async e => {
     document.getElementById('modal-caso').classList.add('hidden');
     document.getElementById('c-contenido-editor').editor.loadHTML('');
     showToast(id ? 'El caso se actualizó correctamente' : 'El caso se creó correctamente', 'ok');
-    bloquesCargados = false;
-    (async () => {
-  await cargarProyectos();
-  await cargarBloques();
-  actualizarFiltroBloque(null);
-  await cargarCasos();
-})();
+    await refrescarTablaCasos();
   } catch (err) { showToast(err.message, 'warn'); }
 });
 
@@ -225,6 +254,7 @@ async function editarCaso(id) {
     document.getElementById('c-activo').checked = !!c.activo;
     document.getElementById('c-activo-texto').textContent = c.activo ? 'Activo' : 'Inactivo';
     document.getElementById('modal-caso-titulo').textContent = 'Editar caso';
+    activarTabCaso('general-caso');
     document.getElementById('modal-caso').classList.remove('hidden');
     setTimeout(() => document.getElementById('c-titulo').focus(), 50);
   } catch (err) { showToast(err.message, 'error'); }
@@ -236,12 +266,13 @@ function eliminarCaso(id, titulo) {
       await apiCall('DELETE', `/api/casos/${id}`);
       showToast('El caso se eliminó correctamente', 'ok');
       casoSeleccionadoId = null;
-      cargarCasos();
+      await refrescarTablaCasos();
     } catch (err) { showToast(err.message, 'error'); }
   }, 'Eliminar');
 }
 
 (async () => {
+  await refrescarSesion(session);
   misAcciones = (await cargarMisAcciones())[OPCION_ID] ?? [];
   actualizarToolbar();
   cargarCasos();
@@ -251,7 +282,7 @@ let archivoMasivaCasos = null;
 
 const CAMPOS_MASIVA_CASOS = ['bloque_id', 'titulo', 'subtitulo', 'contexto', 'detalle', 'reflexion', 'tiempo', 'orden', 'activo'];
 const NOTAS_MASIVA_CASOS = ['ID del bloque', 'Título del caso', 'Subtítulo del caso', 'Contexto del caso', 'Detalle del caso', 'Pregunta final al estudiante', 'Minutos estimados', 'Orden del caso', '1 = Activo, 0 = Inactivo'];
-const TAMANO_MASIVA_CASOS = ['-', 'Máx. 150 caracteres', 'Máx. 200 caracteres', 'Máx. 2000 caracteres', 'Máx. 20000 caracteres', 'Máx. 2000 caracteres', '-', '-', '-'];
+const TAMANO_MASIVA_CASOS = ['-', 'Máx. 100 caracteres', 'Máx. 100 caracteres', 'Máx. 200 caracteres', 'Máx. 20000 caracteres', 'Máx. 200 caracteres', '-', '-', '-'];
 const OBLIGATORIO_MASIVA_CASOS = [true, true, false, false, true, false, false, false, true];
 
 async function cargarXLSX_casos() {
@@ -280,8 +311,8 @@ function estadoInicialMasivaCaso() {
   body.appendChild(filaMasivaCaso(NOTAS_MASIVA_CASOS, 'fila-notas'));
   body.appendChild(filaMasivaCaso(TAMANO_MASIVA_CASOS, 'fila-tamano'));
   body.appendChild(filaMasivaCaso(OBLIGATORIO_MASIVA_CASOS.map(o => o
-    ? '<span class="badge badge-danger">Obligatorio</span>'
-    : '<span class="badge badge-neutral">Opcional</span>'), 'fila-obligatorio'));
+    ? '<span class="badge badge-obligatorio">Obligatorio</span>'
+    : '<span class="badge badge-opcional">Opcional</span>'), 'fila-obligatorio'));
   archivoMasivaCasos = null;
   document.getElementById('nombre-archivo-casos-masiva').textContent = 'Ninguno seleccionado';
   document.getElementById('btn-validar-cargar-casos').disabled = true;
@@ -347,8 +378,8 @@ async function procesarArchivoCasosMasivo(archivo) {
     body.innerHTML = '';
     body.appendChild(filaMasivaCaso(NOTAS_MASIVA_CASOS, 'fila-notas'));
     body.appendChild(filaMasivaCaso(OBLIGATORIO_MASIVA_CASOS.map(o => o
-      ? '<span class="badge badge-danger">Obligatorio</span>'
-      : '<span class="badge badge-neutral">Opcional</span>'), 'fila-obligatorio'));
+      ? '<span class="badge badge-obligatorio">Obligatorio</span>'
+      : '<span class="badge badge-opcional">Opcional</span>'), 'fila-obligatorio'));
   } catch (err) { showToast('Error al leer el archivo: ' + err.message, 'error'); }
 }
 
@@ -367,7 +398,14 @@ function validarFilasCasosMasivo(filas) {
       errs.push(`bloque_id ${bloqueId} no existe`);
     }
     if (!titulo) errs.push('titulo es requerido');
+    else if (titulo.length > 100) errs.push('titulo no debe superar los 100 caracteres');
+    const subtitulo = String(fila.subtitulo ?? '').trim();
+    if (subtitulo.length > 100) errs.push('subtitulo no debe superar los 100 caracteres');
+    const contexto = String(fila.contexto ?? '').trim();
+    if (contexto.length > 200) errs.push('contexto no debe superar los 200 caracteres');
     if (!String(fila.detalle ?? '').trim()) errs.push('detalle es obligatorio');
+    const reflexion = String(fila.reflexion ?? '').trim();
+    if (reflexion.length > 200) errs.push('reflexion no debe superar los 200 caracteres');
     const activoStr = String(fila.activo ?? '').trim();
     if (activoStr && !['0', '1'].includes(activoStr)) errs.push('activo debe ser 0 o 1');
     if (errs.length) errores.push({ fila: n, errores: errs });
@@ -416,8 +454,7 @@ document.getElementById('btn-validar-cargar-casos').addEventListener('click', as
     body.innerHTML = '';
     archivoMasivaCasos.forEach(fila => body.appendChild(filaMasivaCaso(CAMPOS_MASIVA_CASOS.map(c => esc(fila[c] ?? '')))));
     showToast(d.message ?? `${d.insertados} caso(s) creado(s) correctamente`, 'ok');
-    bloquesCargados = false;
-    cargarCasos();
+    await refrescarTablaCasos();
   } catch (err) {
     head.innerHTML = '<tr><th class="th-error">Error</th></tr>';
     body.innerHTML = '';
