@@ -82,6 +82,41 @@ async function cargarRoles() {
   } catch (e) { showToast(e.message, 'error'); }
 }
 
+// El propio rol + todos sus descendientes, buscando dentro de `roles` (que ya
+// viene restringido al alcance de la sesión). Sirve para excluir la rama
+// propia del combo "Rol padre" al editar (evita que un rol termine siendo
+// ancestro de su propio ancestro).
+function descendientesDeRol(rolId) {
+  const resultado = new Set([rolId]);
+  let agregado = true;
+  while (agregado) {
+    agregado = false;
+    roles.forEach(r => {
+      if (resultado.has(r.padre_id) && !resultado.has(r.id)) { resultado.add(r.id); agregado = true; }
+    });
+  }
+  return resultado;
+}
+
+// Opciones válidas de "Rol padre": mi alcance (roles, ya restringido), más mi
+// propio rol si no viene incluido (pasa solo con Administrador, que /api/roles
+// nunca devuelve), menos los ids a excluir (la rama propia al editar).
+// valorActual: si se está editando un rol cuyo padre real queda fuera de lo
+// que esta sesión puede ver (ej. el propio padre del rol raíz de mi rama, que
+// no es parte de mi alcance), igual se agrega como opción para que el valor
+// actual se pueda guardar sin cambios — nunca se agrega ningún otro valor
+// fuera de alcance, solo este, que ya era el que tenía el rol.
+function poblarSelectPadre(excluir = new Set(), valorActual = null) {
+  const sel = document.getElementById('r-padre');
+  const base = roles.some(r => r.id === session.rolId) ? roles : [{ id: session.rolId, nombre: session.rol }, ...roles];
+  let opciones = base.filter(r => !excluir.has(r.id));
+  if (valorActual != null && !opciones.some(r => r.id === valorActual)) {
+    opciones = [{ id: valorActual, nombre: `Rol actual (sin cambios)` }, ...opciones];
+  }
+  opciones.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  sel.innerHTML = opciones.map(r => `<option value="${r.id}">${esc(r.nombre)}</option>`).join('');
+}
+
 document.getElementById('busqueda-rol').addEventListener('input', () => { paginaActual = 1; filtrarYRender(); });
 document.getElementById('filtro-activo-rol').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
 
@@ -96,6 +131,7 @@ document.getElementById('btn-nuevo-rol').addEventListener('click', () => {
   if (!tienePermiso(ACCION.CREAR)) { avisarSinPermiso(); return; }
   document.getElementById('rol-id').value = '';
   document.getElementById('form-rol').reset();
+  poblarSelectPadre();
   document.getElementById('r-activo').checked = true;
   document.getElementById('r-activo-texto').textContent = 'Activo';
   document.getElementById('r-req-proyecto').checked = true;
@@ -130,6 +166,7 @@ document.getElementById('form-rol').addEventListener('submit', async e => {
   const id = document.getElementById('rol-id').value;
   const payload = {
     nombre: document.getElementById('r-nombre').value.trim(),
+    padre_id: Number(document.getElementById('r-padre').value),
     activo: document.getElementById('r-activo').checked,
     requiere_proyecto: document.getElementById('r-req-proyecto').checked,
   };
@@ -147,6 +184,8 @@ function editarRol(id) {
   if (!r) return;
   document.getElementById('rol-id').value = r.id;
   document.getElementById('r-nombre').value = r.nombre;
+  poblarSelectPadre(descendientesDeRol(r.id), r.padre_id ?? null);
+  document.getElementById('r-padre').value = r.padre_id ?? '';
   document.getElementById('r-activo').checked = !!r.activo;
   document.getElementById('r-activo-texto').textContent = r.activo ? 'Activo' : 'Inactivo';
   document.getElementById('r-req-proyecto').checked = !!r.requiere_proyecto;
@@ -212,12 +251,20 @@ window.abrirOpciones = async (rolId) => {
   document.getElementById('modal-opciones').classList.remove('hidden');
 
   try {
-    const [dOpc, dAsig, dAcc, dAccAsig] = await Promise.all([
+    const rolActivo = roles.find(r => r.id === rolId);
+    const padreId = rolActivo?.padre_id || null;
+
+    const peticiones = [
       apiCall('GET', '/api/opciones'),
       apiCall('GET', `/api/opciones-x-rol?rol_id=${rolId}`),
       apiCall('GET', '/api/acciones'),
       apiCall('GET', `/api/acciones-x-rol?rol_id=${rolId}`),
-    ]);
+    ];
+    if (padreId) {
+      peticiones.push(apiCall('GET', `/api/opciones-x-rol?rol_id=${padreId}`));
+      peticiones.push(apiCall('GET', `/api/acciones-x-rol?rol_id=${padreId}`));
+    }
+    const [dOpc, dAsig, dAcc, dAccAsig, dAsigPadre, dAccAsigPadre] = await Promise.all(peticiones);
 
     const todasOpc = dOpc.opciones ?? [];
     const asignadas = new Set((dAsig.asignaciones ?? []).map(a => a.opcion_id));
@@ -231,8 +278,15 @@ window.abrirOpciones = async (rolId) => {
     const accionesPorOpcion = {};
     todasAcciones.forEach(a => { (accionesPorOpcion[a.opcion_id] ??= []).push(a); });
 
+    // Techo: un rol con padre solo puede ver/marcar lo que su padre tiene
+    // habilitado ahora mismo (nunca más que él) — por eso se OCULTA, no se
+    // muestra deshabilitado. La raíz (sin padre) no tiene techo.
+    const techoOpc = padreId ? new Set((dAsigPadre.asignaciones ?? []).map(a => a.opcion_id)) : null;
+    const techoAcc = padreId ? new Set((dAccAsigPadre.asignaciones ?? []).map(a => a.accion_id)) : null;
+
     const n1Opc = todasOpc.filter(o => !o.padre_id);
-    const n2Opc = todasOpc.filter(o => o.padre_id);
+    const n2OpcTodas = todasOpc.filter(o => o.padre_id);
+    const n2Opc = techoOpc ? n2OpcTodas.filter(o => techoOpc.has(o.id)) : n2OpcTodas;
     const byGrupo = {};
     n2Opc.forEach(o => { (byGrupo[o.padre_id] ??= []).push(o); });
 
@@ -240,7 +294,8 @@ window.abrirOpciones = async (rolId) => {
     lista.innerHTML = '';
 
     if (!n2Opc.length) {
-      lista.innerHTML = '<div style="text-align:center;padding:24px;color:var(--fg-muted);font-size:.875rem">No hay opciones de menú configuradas.</div>';
+      const mensaje = techoOpc ? 'El rol padre no tiene ninguna opción de menú habilitada.' : 'No hay opciones de menú configuradas.';
+      lista.innerHTML = `<div style="text-align:center;padding:24px;color:var(--fg-muted);font-size:.875rem">${mensaje}</div>`;
       return;
     }
 
@@ -300,8 +355,8 @@ window.abrirOpciones = async (rolId) => {
         lbl.appendChild(t);
         filaHijo.appendChild(lbl);
 
-        const accionesDeH = accionesPorOpcion[h.id];
-        if (accionesDeH?.length) {
+        const accionesDeH = (accionesPorOpcion[h.id] ?? []).filter(a => !techoAcc || techoAcc.has(a.id));
+        if (accionesDeH.length) {
           const accionesDiv = document.createElement('div');
           accionesDiv.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;padding:0 10px 8px 36px';
           accionesDeH.forEach(accion => {

@@ -25,6 +25,7 @@ CREATE TABLE "seguridad_rol" (
   nombre            TEXT    NOT NULL UNIQUE,
   activo            INTEGER NOT NULL DEFAULT 1,
   requiere_proyecto INTEGER NOT NULL DEFAULT 1,
+  padre_id          INTEGER REFERENCES seguridad_rol(id),
   creado_en         TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
   creado_por        TEXT    NOT NULL DEFAULT 'system',
   actualizado_en    TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
@@ -32,6 +33,7 @@ CREATE TABLE "seguridad_rol" (
 );
 
 CREATE UNIQUE INDEX idx_rol_nombre_nocase ON seguridad_rol(nombre COLLATE NOCASE);
+CREATE INDEX idx_seguridad_rol_padre_id ON seguridad_rol(padre_id);
 
 CREATE TABLE "seguridad_usuario" (
   id                  INTEGER PRIMARY KEY AUTOINCREMENT,

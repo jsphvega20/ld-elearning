@@ -1,6 +1,6 @@
 // handlers/seguridad.js - Opciones de menú y permisos por rol
 import { ok, err, esVacio, AHORA_CR } from '../lib.js';
-import { ConsultaSQL, insertar, actualizar, eliminarDonde, transaccion, expresion, ErrorSQL } from '../db/sql.js';
+import { ConsultaSQL, insertar, actualizar, eliminarDonde, transaccion, expresion, ErrorSQL, ejecutar } from '../db/sql.js';
 
 // id de cada opción de menú (seguridad_menu) que corresponde a una de las 6 ventanas de gestión.
 export const OPCION_ID = { PROYECTOS: 6, ROLES: 5, USUARIOS: 4, BLOQUES: 7, PREGUNTAS: 10, CASOS: 11 };
@@ -95,12 +95,15 @@ export async function handleAccionesXRol(request, env, session) {
     if (request.method === 'GET') {
         const url = new URL(request.url);
         const rolId = url.searchParams.get('rol_id');
-        const consulta = new ConsultaSQL(env.DB, 'seguridad_menu_accion_x_rol axr')
+        if (!rolId) return err('El rol es requerido');
+        const alcance = await rolesEnMiAlcance(env, session);
+        if (!alcance.includes(Number(rolId))) return err('Rol no encontrado', 404);
+        const rows = await new ConsultaSQL(env.DB, 'seguridad_menu_accion_x_rol axr')
             .columnas('axr.id', 'axr.rol_id', 'axr.opcion_id', 'axr.accion_id', 'a.nombre AS accion_nombre')
             .unir('INNER', 'seguridad_menu_accion a', 'a.id = axr.accion_id')
-            .ordenarPor('axr.opcion_id, axr.accion_id');
-        if (rolId) consulta.condicion('axr.rol_id = ?', Number(rolId));
-        const rows = await consulta.obtenerTodos();
+            .condicion('axr.rol_id = ?', Number(rolId))
+            .ordenarPor('axr.opcion_id, axr.accion_id')
+            .obtenerTodos();
         return ok({ asignaciones: rows });
     }
 
@@ -109,9 +112,24 @@ export async function handleAccionesXRol(request, env, session) {
         const body = await request.json().catch(() => ({}));
         const { rol_id, accion_id } = body;
         if (!rol_id || !accion_id) return err('El rol y la acción son obligatorios');
+        // El rol de destino debe estar dentro de mi propia rama (nunca puedo
+        // tocar los permisos de un rol fuera de mi alcance, aunque tenga el
+        // permiso general de ROLES_OPCIONES_MENU).
+        const alcance = await rolesEnMiAlcance(env, session);
+        if (!alcance.includes(Number(rol_id))) return err('Rol no encontrado', 404);
         const accion = await new ConsultaSQL(env.DB, 'seguridad_menu_accion')
             .columnas('opcion_id').condicion('id = ?', Number(accion_id)).obtenerUno();
         if (!accion) return err('Acción no encontrada', 404);
+        // Un rol nunca puede tener una acción que su propio rol padre no tenga
+        // habilitada en este momento (evita escalar más allá de lo que ya
+        // puede hacer quien lo creó). La raíz (sin padre_id) no tiene techo.
+        const rol = await new ConsultaSQL(env.DB, 'seguridad_rol').columnas('padre_id').condicion('id = ?', Number(rol_id)).obtenerUno();
+        if (!rol) return err('Rol no encontrado', 404);
+        if (rol.padre_id) {
+            const tienePadre = await new ConsultaSQL(env.DB, 'seguridad_menu_accion_x_rol')
+                .columnas('id').condicion('rol_id = ?', rol.padre_id).condicion('accion_id = ?', Number(accion_id)).obtenerUno();
+            if (!tienePadre) return err('El rol padre no tiene esa acción habilitada', 403);
+        }
         try {
             const result = await insertar(env.DB, 'seguridad_menu_accion_x_rol', {
                 rol_id: Number(rol_id), opcion_id: accion.opcion_id, accion_id: Number(accion_id),
@@ -129,6 +147,8 @@ export async function handleAccionesXRol(request, env, session) {
         const body = await request.json().catch(() => ({}));
         const { rol_id, accion_id } = body;
         if (!rol_id || !accion_id) return err('El rol y la acción son obligatorios');
+        const alcance = await rolesEnMiAlcance(env, session);
+        if (!alcance.includes(Number(rol_id))) return err('Rol no encontrado', 404);
         await eliminarDonde(env.DB, 'seguridad_menu_accion_x_rol', 'rol_id = ? AND accion_id = ?', [Number(rol_id), Number(accion_id)]);
         return ok({ message: 'Asignación eliminada' });
     }
@@ -174,18 +194,45 @@ export async function proyectosDeSesion(env, session) {
     return asignaciones.map(a => a.proyecto_id);
 }
 
+// Alcance de un rol: su propio id + todos sus descendientes (recursivo por
+// padre_id). Administrador (id 1, sin padre_id) es la raíz: su alcance
+// termina incluyendo a todos los roles. Un rol sin hijos solo se ve a sí
+// mismo. Nunca puede dar vacío (al menos trae el propio id).
+export async function alcanceDeRol(env, rolId) {
+    if (!rolId) return [];
+    const rows = await ejecutar(env.DB,
+        `WITH RECURSIVE alcance(id) AS (
+            SELECT ?
+            UNION ALL
+            SELECT r.id FROM seguridad_rol r JOIN alcance a ON r.padre_id = a.id
+         )
+         SELECT id FROM alcance`,
+        [rolId], 'all');
+    return rows.map(r => r.id);
+}
+
+// Alcance de la sesión: su propio rol + todos sus descendientes. Se usa para
+// restringir qué roles puede ver/asignar/usar como padre, siempre recalculado
+// en el backend (nunca se confía en lo que mande el cliente).
+export async function rolesEnMiAlcance(env, session) {
+    return alcanceDeRol(env, session?.rolId);
+}
+
 export async function handleOpcionesXRol(request, env, session) {
     if (request.method === 'GET') {
         const url = new URL(request.url);
         const rolId = url.searchParams.get('rol_id');
-        const consulta = new ConsultaSQL(env.DB, 'seguridad_menu_x_rol oxr')
+        if (!rolId) return err('El rol es requerido');
+        const alcanceGet = await rolesEnMiAlcance(env, session);
+        if (!alcanceGet.includes(Number(rolId))) return err('Rol no encontrado', 404);
+        const rows = await new ConsultaSQL(env.DB, 'seguridad_menu_x_rol oxr')
             .columnas('oxr.id', 'oxr.rol_id', 'oxr.opcion_id', 'r.nombre AS rol_nombre',
                       'o.nombre AS opcion_nombre', 'o.padre_id')
             .unir('INNER', 'seguridad_rol r', 'r.id = oxr.rol_id')
             .unir('INNER', 'seguridad_menu o', 'o.id = oxr.opcion_id')
-            .ordenarPor('r.nombre, o.orden');
-        if (rolId) consulta.condicion('oxr.rol_id = ?', Number(rolId));
-        const rows = await consulta.obtenerTodos();
+            .condicion('oxr.rol_id = ?', Number(rolId))
+            .ordenarPor('r.nombre, o.orden')
+            .obtenerTodos();
         return ok({ asignaciones: rows });
     }
 
@@ -194,6 +241,18 @@ export async function handleOpcionesXRol(request, env, session) {
         const body = await request.json().catch(() => ({}));
         const { rol_id, opcion_id } = body;
         if (!rol_id || !opcion_id) return err('El rol y la opción son obligatorios');
+        // El rol de destino debe estar dentro de mi propia rama.
+        const alcance = await rolesEnMiAlcance(env, session);
+        if (!alcance.includes(Number(rol_id))) return err('Rol no encontrado', 404);
+        // Mismo techo que en acciones: nunca más opciones de menú que las que
+        // tenga habilitadas el rol padre en este momento.
+        const rol = await new ConsultaSQL(env.DB, 'seguridad_rol').columnas('padre_id').condicion('id = ?', Number(rol_id)).obtenerUno();
+        if (!rol) return err('Rol no encontrado', 404);
+        if (rol.padre_id) {
+            const tienePadre = await new ConsultaSQL(env.DB, 'seguridad_menu_x_rol')
+                .columnas('id').condicion('rol_id = ?', rol.padre_id).condicion('opcion_id = ?', Number(opcion_id)).obtenerUno();
+            if (!tienePadre) return err('El rol padre no tiene esa opción habilitada', 403);
+        }
         try {
             const result = await insertar(env.DB, 'seguridad_menu_x_rol', {
                 rol_id: Number(rol_id), opcion_id: Number(opcion_id),
@@ -211,6 +270,8 @@ export async function handleOpcionesXRol(request, env, session) {
         const body = await request.json().catch(() => ({}));
         const { rol_id, opcion_id } = body;
         if (!rol_id || !opcion_id) return err('El rol y la opción son obligatorios');
+        const alcance = await rolesEnMiAlcance(env, session);
+        if (!alcance.includes(Number(rol_id))) return err('Rol no encontrado', 404);
         await eliminarDonde(env.DB, 'seguridad_menu_x_rol', 'rol_id = ? AND opcion_id = ?', [Number(rol_id), Number(opcion_id)]);
         return ok({ message: 'Asignación eliminada' });
     }
