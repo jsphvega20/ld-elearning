@@ -135,7 +135,10 @@ export function enhanceSelects(root = document) {
     ajustarAncho(wrap);
 
     // Las opciones de muchos de estos selects se llenan después (fetch al
-    // backend), así que hay que re-medir el ancho cada vez que cambian.
-    new MutationObserver(() => ajustarAncho(wrap)).observe(select, { childList: true });
+    // backend) reemplazando directamente el innerHTML, lo cual no pasa por
+    // los setters de value/selectedIndex interceptados arriba: sin esto, el
+    // texto mostrado se queda con el de la primera carga (vacío) hasta que
+    // algún código vuelva a hacer select.value = x explícitamente.
+    new MutationObserver(() => { ajustarAncho(wrap); actualizarDisplay(wrap); }).observe(select, { childList: true });
   });
 }
