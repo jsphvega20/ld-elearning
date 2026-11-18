@@ -1,6 +1,7 @@
-// assets/reportes.js - Utilidades genéricas para pantallas de reporte tipo wizard:
-// barra de pasos (anterior/siguiente/generar), selector de doble lista y export a Excel.
-// Pensado para que cada reporte nuevo reutilice esto y solo defina sus propios pasos/columnas.
+// assets/widgets.js - Utilidades genéricas de UI reutilizadas por varias pantallas:
+// barra de pasos tipo wizard (anterior/siguiente/generar), selector de doble lista
+// (disponibles/asignados) y export a Excel/PDF. No es exclusivo de pantallas de reporte
+// (lo usa también "Asignar proyectos" en Usuarios).
 
 function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 

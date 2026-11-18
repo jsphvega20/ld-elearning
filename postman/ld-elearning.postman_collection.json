@@ -17,7 +17,9 @@
     { "key": "questionId", "value": "1" },
     { "key": "casoId", "value": "1" },
     { "key": "opcionId", "value": "1" },
-    { "key": "accionId", "value": "1" }
+    { "key": "accionId", "value": "1" },
+    { "key": "rolPadreId", "value": "1" },
+    { "key": "sugerenciaId", "value": "1" }
   ],
   "item": [
     {
@@ -164,8 +166,9 @@
               { "key": "Content-Type", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{token}}" }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Rol de prueba\",\n  \"activo\": true,\n  \"requiere_proyecto\": true\n}" },
-            "url": { "raw": "{{baseUrl}}/api/roles", "host": ["{{baseUrl}}"], "path": ["api", "roles"] }
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Rol de prueba\",\n  \"padre_id\": {{rolPadreId}},\n  \"activo\": true,\n  \"requiere_proyecto\": true\n}" },
+            "url": { "raw": "{{baseUrl}}/api/roles", "host": ["{{baseUrl}}"], "path": ["api", "roles"] },
+            "description": "padre_id es obligatorio (salvo para el rol raíz Administrador): el rol creado hereda al momento de crearse las opciones/acciones que tenga ese rol padre. Debe estar dentro del alcance (rol propio + descendientes) de quien hace la petición."
           }
         },
         {
@@ -282,8 +285,9 @@
               { "key": "Content-Type", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{token}}" }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Ana\",\n  \"apellido\": \"Prueba\",\n  \"correo\": \"ana.prueba@correo.com\",\n  \"login\": \"anaprueba\",\n  \"rol_id\": null,\n  \"proyecto_id\": null,\n  \"activo\": true\n}" },
-            "url": { "raw": "{{baseUrl}}/api/users", "host": ["{{baseUrl}}"], "path": ["api", "users"] }
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Ana\",\n  \"apellido1\": \"Prueba\",\n  \"apellido2\": \"Prueba\",\n  \"correo\": \"ana.prueba@correo.com\",\n  \"login\": \"anaprueba\",\n  \"rol_id\": null,\n  \"activo\": true\n}" },
+            "url": { "raw": "{{baseUrl}}/api/users", "host": ["{{baseUrl}}"], "path": ["api", "users"] },
+            "description": "El proyecto ya no se asigna aquí: ahora un usuario puede tener varios proyectos, vía 'Asignar proyectos' (ver carpeta Usuarios x Proyecto)."
           }
         },
         {
@@ -314,6 +318,73 @@
             "url": { "raw": "{{baseUrl}}/api/users/{{userId}}/reset-password", "host": ["{{baseUrl}}"], "path": ["api", "users", "{{userId}}", "reset-password"] },
             "description": "Existe en el backend pero no hay boton en la UI que lo use."
           }
+        },
+        {
+          "name": "Carga masiva de usuarios (permiso: carga_masiva)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"filas\": [\n    {\n      \"nombre\": \"Carlos\",\n      \"apellido1\": \"Soto\",\n      \"apellido2\": \"Mora\",\n      \"correo\": \"csoto@correo.com\",\n      \"login\": \"csoto\",\n      \"rol_id\": {{rolId}},\n      \"activo\": 1\n    }\n  ]\n}" },
+            "url": { "raw": "{{baseUrl}}/api/users/masivo", "host": ["{{baseUrl}}"], "path": ["api", "users", "masivo"] },
+            "description": "Todo o nada: si una fila falla, no se guarda ninguna."
+          }
+        },
+        {
+          "name": "Usuarios x Proyecto",
+          "item": [
+            {
+              "name": "Proyectos asignados a un usuario",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": {
+                  "raw": "{{baseUrl}}/api/usuarios-x-proyecto?usuario_id={{userId}}",
+                  "host": ["{{baseUrl}}"], "path": ["api", "usuarios-x-proyecto"],
+                  "query": [{ "key": "usuario_id", "value": "{{userId}}" }]
+                }
+              }
+            },
+            {
+              "name": "Asignar proyecto a un usuario (permiso: asignar_proyectos)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": { "mode": "raw", "raw": "{\n  \"usuario_id\": {{userId}},\n  \"proyecto_id\": {{projectId}}\n}" },
+                "url": { "raw": "{{baseUrl}}/api/usuarios-x-proyecto", "host": ["{{baseUrl}}"], "path": ["api", "usuarios-x-proyecto"] }
+              }
+            },
+            {
+              "name": "Quitar proyecto a un usuario (permiso: asignar_proyectos)",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": { "mode": "raw", "raw": "{\n  \"usuario_id\": {{userId}},\n  \"proyecto_id\": {{projectId}}\n}" },
+                "url": { "raw": "{{baseUrl}}/api/usuarios-x-proyecto", "host": ["{{baseUrl}}"], "path": ["api", "usuarios-x-proyecto"] }
+              }
+            },
+            {
+              "name": "Carga masiva de proyectos por usuario (permiso: carga_masiva)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": { "mode": "raw", "raw": "{\n  \"filas\": [\n    {\n      \"login\": \"csoto\",\n      \"proyecto_id\": {{projectId}}\n    }\n  ]\n}" },
+                "url": { "raw": "{{baseUrl}}/api/usuarios-x-proyecto/masivo", "host": ["{{baseUrl}}"], "path": ["api", "usuarios-x-proyecto", "masivo"] },
+                "description": "El login debe existir ya en el sistema, o venir incluido en la misma carga masiva de Usuarios (pestaña Usuarios del mismo archivo)."
+              }
+            }
+          ]
         }
       ]
     },
@@ -358,6 +429,19 @@
             "method": "DELETE",
             "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
             "url": { "raw": "{{baseUrl}}/api/blocks/{{blockId}}", "host": ["{{baseUrl}}"], "path": ["api", "blocks", "{{blockId}}"] }
+          }
+        },
+        {
+          "name": "Carga masiva de bloques (permiso: carga_masiva)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"filas\": [\n    {\n      \"titulo\": \"Bloque de prueba\",\n      \"descripcion\": \"\",\n      \"orden\": 0,\n      \"proyecto_id\": {{projectId}},\n      \"activo\": 1\n    }\n  ]\n}" },
+            "url": { "raw": "{{baseUrl}}/api/blocks/masivo", "host": ["{{baseUrl}}"], "path": ["api", "blocks", "masivo"] },
+            "description": "Todo o nada: si una fila falla, no se guarda ninguna."
           }
         }
       ]
@@ -408,6 +492,19 @@
             "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
             "url": { "raw": "{{baseUrl}}/api/questions/{{questionId}}", "host": ["{{baseUrl}}"], "path": ["api", "questions", "{{questionId}}"] }
           }
+        },
+        {
+          "name": "Carga masiva de preguntas (permiso: carga_masiva)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"filas\": [\n    {\n      \"bloque_id\": {{blockId}},\n      \"pregunta\": \"Pregunta de prueba\",\n      \"tipo\": \"opcion_multiple\",\n      \"opciones\": [\"Opción 1\", \"Opción 2\"],\n      \"respuesta\": 1,\n      \"detalle\": \"\",\n      \"orden\": 0,\n      \"activo\": 1\n    }\n  ]\n}" },
+            "url": { "raw": "{{baseUrl}}/api/questions/masivo", "host": ["{{baseUrl}}"], "path": ["api", "questions", "masivo"] },
+            "description": "Todo o nada: si una fila falla, no se guarda ninguna."
+          }
         }
       ]
     },
@@ -457,11 +554,24 @@
             "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
             "url": { "raw": "{{baseUrl}}/api/casos/{{casoId}}", "host": ["{{baseUrl}}"], "path": ["api", "casos", "{{casoId}}"] }
           }
+        },
+        {
+          "name": "Carga masiva de casos (permiso: carga_masiva)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"filas\": [\n    {\n      \"bloque_id\": {{blockId}},\n      \"titulo\": \"Caso de prueba\",\n      \"subtitulo\": \"\",\n      \"contexto\": \"\",\n      \"detalle\": \"<p>Contenido</p>\",\n      \"tiempo\": 5,\n      \"reflexion\": \"¿Qué harías distinto?\",\n      \"orden\": 0,\n      \"activo\": 1\n    }\n  ]\n}" },
+            "url": { "raw": "{{baseUrl}}/api/casos/masivo", "host": ["{{baseUrl}}"], "path": ["api", "casos", "masivo"] },
+            "description": "Todo o nada: si una fila falla, no se guarda ninguna."
+          }
         }
       ]
     },
     {
-      "name": "Permisos (lectura)",
+      "name": "Permisos",
       "item": [
         {
           "name": "Opciones de menú (catálogo completo)",
@@ -469,6 +579,40 @@
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
             "url": { "raw": "{{baseUrl}}/api/opciones", "host": ["{{baseUrl}}"], "path": ["api", "opciones"] }
+          }
+        },
+        {
+          "name": "Crear opción de menú",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"padre_id\": null,\n  \"nombre\": \"Opción de prueba\",\n  \"icono\": \"/assets/icons/file.svg\",\n  \"ruta\": \"\",\n  \"orden\": 0\n}" },
+            "url": { "raw": "{{baseUrl}}/api/opciones", "host": ["{{baseUrl}}"], "path": ["api", "opciones"] },
+            "description": "padre_id null crea un grupo de nivel 1 (sin ruta propia); con un id de otra opción, crea una opción hija (ventana real, con ruta)."
+          }
+        },
+        {
+          "name": "Editar opción de menú",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Opción editada\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/opciones/{{opcionId}}", "host": ["{{baseUrl}}"], "path": ["api", "opciones", "{{opcionId}}"] }
+          }
+        },
+        {
+          "name": "Eliminar opción de menú",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/opciones/{{opcionId}}", "host": ["{{baseUrl}}"], "path": ["api", "opciones", "{{opcionId}}"] },
+            "description": "Falla si tiene opciones hijas (hay que eliminarlas primero)."
           }
         },
         {
@@ -493,6 +637,219 @@
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
             "url": { "raw": "{{baseUrl}}/api/mis-acciones", "host": ["{{baseUrl}}"], "path": ["api", "mis-acciones"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reportes",
+      "item": [
+        {
+          "name": "Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/dashboard", "host": ["{{baseUrl}}"], "path": ["api", "dashboard"] }
+          }
+        },
+        {
+          "name": "Reportes (resumen general)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/reports", "host": ["{{baseUrl}}"], "path": ["api", "reports"] }
+          }
+        },
+        {
+          "name": "Reporte de progreso",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/reporte-progreso?proyecto_id={{projectId}}&activo=1",
+              "host": ["{{baseUrl}}"], "path": ["api", "reporte-progreso"],
+              "query": [{ "key": "proyecto_id", "value": "{{projectId}}" }, { "key": "activo", "value": "1" }]
+            }
+          }
+        },
+        {
+          "name": "Progreso de estudiantes",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/progreso-estudiantes?proyecto_id={{projectId}}",
+              "host": ["{{baseUrl}}"], "path": ["api", "progreso-estudiantes"],
+              "query": [{ "key": "proyecto_id", "value": "{{projectId}}" }]
+            }
+          }
+        },
+        {
+          "name": "Usuarios por proyecto",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/reportes/usuarios-por-proyecto?proyecto_id={{projectId}}",
+              "host": ["{{baseUrl}}"], "path": ["api", "reportes", "usuarios-por-proyecto"],
+              "query": [{ "key": "proyecto_id", "value": "{{projectId}}" }]
+            },
+            "description": "proyecto_id acepta varios ids separados por coma; 0 significa 'sin proyecto'. Sin este parámetro trae todos (según el alcance de proyecto de la sesión)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Evaluaciones (estudiante)",
+      "item": [
+        {
+          "name": "Progreso (propio, de equipo o global según el rol)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/progress", "host": ["{{baseUrl}}"], "path": ["api", "progress"] }
+          }
+        },
+        {
+          "name": "Responder pregunta de quiz suelta",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"pregunta_id\": {{questionId}},\n  \"respuesta\": 1\n}" },
+            "url": { "raw": "{{baseUrl}}/api/progress", "host": ["{{baseUrl}}"], "path": ["api", "progress"] }
+          }
+        },
+        {
+          "name": "Mis proyectos y bloques asignados",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/asignaciones", "host": ["{{baseUrl}}"], "path": ["api", "asignaciones"] }
+          }
+        },
+        {
+          "name": "Detalle de un bloque asignado",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/asignaciones/{{blockId}}", "host": ["{{baseUrl}}"], "path": ["api", "asignaciones", "{{blockId}}"] }
+          }
+        },
+        {
+          "name": "Ver mi respuesta a un caso",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/caso-respuesta?caso_id={{casoId}}",
+              "host": ["{{baseUrl}}"], "path": ["api", "caso-respuesta"],
+              "query": [{ "key": "caso_id", "value": "{{casoId}}" }]
+            }
+          }
+        },
+        {
+          "name": "Responder un caso",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"caso_id\": {{casoId}},\n  \"respuesta\": \"Mi respuesta de prueba\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/caso-respuesta", "host": ["{{baseUrl}}"], "path": ["api", "caso-respuesta"] },
+            "description": "Solo se puede responder una vez por caso (409 si ya existe)."
+          }
+        },
+        {
+          "name": "Ver mi intento de quiz de un bloque",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/quiz-submit?bloque_id={{blockId}}",
+              "host": ["{{baseUrl}}"], "path": ["api", "quiz-submit"],
+              "query": [{ "key": "bloque_id", "value": "{{blockId}}" }]
+            }
+          }
+        },
+        {
+          "name": "Enviar quiz de un bloque",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"bloque_id\": {{blockId}},\n  \"respuestas\": [\n    { \"pregunta_id\": {{questionId}}, \"respuesta_dada\": 1 }\n  ]\n}" },
+            "url": { "raw": "{{baseUrl}}/api/quiz-submit", "host": ["{{baseUrl}}"], "path": ["api", "quiz-submit"] },
+            "description": "Solo se puede enviar una vez por bloque (409 si ya existe)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Parámetros",
+      "item": [
+        {
+          "name": "Listar parámetros",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/parametros", "host": ["{{baseUrl}}"], "path": ["api", "parametros"] }
+          }
+        },
+        {
+          "name": "Guardar parámetros (permiso: editar)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"parametros\": {\n    \"tiempo_inactividad\": \"30\"\n  }\n}" },
+            "url": { "raw": "{{baseUrl}}/api/parametros", "host": ["{{baseUrl}}"], "path": ["api", "parametros"] },
+            "description": "Es un upsert por cada clave del objeto 'parametros'. Un campo oculto (ej. smtp_password) vacío significa 'no cambiar'."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sugerencias",
+      "item": [
+        {
+          "name": "Listar sugerencias (Monitor de Sugerencias)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/sugerencias", "host": ["{{baseUrl}}"], "path": ["api", "sugerencias"] }
+          }
+        },
+        {
+          "name": "Enviar sugerencia",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"titulo\": \"Sugerencia de prueba\",\n  \"comentario\": \"Comentario de prueba\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/sugerencias", "host": ["{{baseUrl}}"], "path": ["api", "sugerencias"] },
+            "description": "Disponible para cualquier usuario logueado, sin permiso especial."
+          }
+        },
+        {
+          "name": "Marcar sugerencia como atendida (permiso: atender)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"atendido\": true\n}" },
+            "url": { "raw": "{{baseUrl}}/api/sugerencias/{{sugerenciaId}}", "host": ["{{baseUrl}}"], "path": ["api", "sugerencias", "{{sugerenciaId}}"] }
           }
         }
       ]

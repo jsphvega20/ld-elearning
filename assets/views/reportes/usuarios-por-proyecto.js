@@ -1,6 +1,6 @@
 import { checkAuth, apiCall, logout, showToast, renderPaginador, paginarPorAltura, proyectosPermitidos } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
-import { initWizard, crearSelectorDual, exportarExcel, exportarPDF } from '/assets/reportes.js';
+import { initWizard, crearSelectorDual, exportarExcel, exportarPDF } from '/assets/widgets.js';
 
 const session = checkAuth();
 if (!session) throw new Error('auth');

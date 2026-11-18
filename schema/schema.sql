@@ -43,7 +43,6 @@ CREATE TABLE "seguridad_usuario" (
   login               TEXT    UNIQUE,
   correo              TEXT    UNIQUE,
   password            TEXT    NOT NULL,
-  proyecto_id         INTEGER REFERENCES proyecto(id),
   rol_id              INTEGER REFERENCES seguridad_rol(id),
   activo              INTEGER NOT NULL DEFAULT 1,
   cambiar_contrasena  INTEGER NOT NULL DEFAULT 1,
@@ -53,8 +52,18 @@ CREATE TABLE "seguridad_usuario" (
   actualizado_por     TEXT    NOT NULL DEFAULT 'system'
 );
 
-CREATE INDEX idx_seguridad_usuario_proyecto_id ON seguridad_usuario(proyecto_id);
 CREATE INDEX idx_seguridad_usuario_rol_id ON seguridad_usuario(rol_id);
+
+-- Un usuario puede tener varios proyectos asignados (reemplaza el antiguo
+-- seguridad_usuario.proyecto_id, ya eliminado). "Asignar proyectos" en Usuarios.
+CREATE TABLE seguridad_usuario_x_proyecto (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    usuario_id  INTEGER NOT NULL REFERENCES seguridad_usuario(id),
+    proyecto_id INTEGER NOT NULL REFERENCES proyecto(id),
+    creado_en   TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
+    creado_por  TEXT    NOT NULL DEFAULT 'system',
+    UNIQUE(usuario_id, proyecto_id)
+);
 
 CREATE TABLE bloque (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
