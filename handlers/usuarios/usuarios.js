@@ -1,6 +1,6 @@
 // handlers/usuarios.js - Roles y usuarios (CRUD)
 import { ok, err, hashPassword, validarTexto, validarCorreo, esVacio, AHORA_CR } from '../lib.js';
-import { ConsultaSQL, insertar, actualizar, transaccion, expresion, ErrorSQL, armarInsert } from '../db/sql.js';
+import { ConsultaSQL, insertar, actualizar, transaccion, expresion, ErrorSQL, armarInsert, ejecutar } from '../db/sql.js';
 import { tieneAccion, ACCION_ID, proyectosDeSesion, rolesEnMiAlcance, alcanceDeRol } from '../seguridad/seguridad.js';
 
 export async function handleRoles(request, env, session) {
@@ -28,9 +28,16 @@ export async function handleRoles(request, env, session) {
         if (esVacio(padre_id)) return err('El rol padre es requerido');
         const alcance = await rolesEnMiAlcance(env, session);
         if (!alcance.includes(Number(padre_id))) return err('Rol padre no válido');
+
+        // Si el rol padre exige proyecto, el hijo nace exigiéndolo también
+        // (bloqueado, no se puede elegir lo contrario); si no lo exige, se
+        // respeta lo que haya elegido el usuario en el formulario.
+        const padreRol = await new ConsultaSQL(env.DB, 'seguridad_rol')
+            .columnas('requiere_proyecto').condicion('id = ?', Number(padre_id)).obtenerUno();
+        const requiereProyectoFinal = padreRol?.requiere_proyecto ? 1 : (requiere_proyecto ? 1 : 0);
         try {
             const r = await insertar(env.DB, 'seguridad_rol', {
-                nombre: nombre.trim(), activo: activo ? 1 : 0, requiere_proyecto: requiere_proyecto ? 1 : 0,
+                nombre: nombre.trim(), activo: activo ? 1 : 0, requiere_proyecto: requiereProyectoFinal,
                 padre_id: Number(padre_id),
                 creado_por: session.login ?? '', actualizado_por: session.login ?? '',
             });
@@ -86,12 +93,12 @@ export async function handleRol(request, env, session, id) {
         if (nombre !== undefined && esVacio(nombre)) return err('El nombre es requerido');
         const errorValidacion = validarTexto(nombre, 50, 'El nombre');
         if (errorValidacion) return err(errorValidacion);
-        const existente = await new ConsultaSQL(env.DB, 'seguridad_rol').columnas('id', 'padre_id').condicion('id = ?', id).obtenerUno();
+        const existente = await new ConsultaSQL(env.DB, 'seguridad_rol').columnas('id', 'padre_id', 'requiere_proyecto').condicion('id = ?', id).obtenerUno();
         if (!existente) return err('Rol no encontrado', 404);
         const datos = {};
         if (nombre !== undefined) datos.nombre = nombre.trim();
         if (activo !== undefined) datos.activo = activo ? 1 : 0;
-        if (requiere_proyecto !== undefined) datos.requiere_proyecto = requiere_proyecto ? 1 : 0;
+        let padreFinalId = existente.padre_id;
         if (padre_id !== undefined) {
             if (esVacio(padre_id)) return err('El rol padre es requerido');
             // Dejarlo sin cambios siempre se permite, aunque el padre real
@@ -102,12 +109,37 @@ export async function handleRol(request, env, session, id) {
                 const propioSubarbol = await alcanceDeRol(env, id);
                 if (propioSubarbol.includes(Number(padre_id))) return err('El rol padre no puede ser el mismo rol ni uno de sus descendientes');
                 datos.padre_id = Number(padre_id);
+                padreFinalId = Number(padre_id);
             }
         }
+
+        // "Requiere Proyecto" se hereda del padre: si el padre (el actual, o
+        // el nuevo si se está reasignando) lo exige, este rol queda forzado
+        // en "sí" sin importar lo que haya mandado el formulario (en la UI el
+        // campo aparece bloqueado). Si el padre no lo exige, se respeta el
+        // valor elegido. Si al quedar en "sí" cambia respecto al valor que
+        // tenía, se propaga en cadena a todos sus descendientes.
+        const padreRol = padreFinalId
+            ? await new ConsultaSQL(env.DB, 'seguridad_rol').columnas('requiere_proyecto').condicion('id = ?', padreFinalId).obtenerUno()
+            : null;
+        let requiereProyectoFinal = requiere_proyecto !== undefined ? (requiere_proyecto ? 1 : 0) : existente.requiere_proyecto;
+        if (padreRol?.requiere_proyecto) requiereProyectoFinal = 1;
+        if (requiereProyectoFinal !== existente.requiere_proyecto) datos.requiere_proyecto = requiereProyectoFinal;
+
         if (!Object.keys(datos).length) return err('Nada que actualizar');
         datos.actualizado_por = session.login ?? '';
         try {
             await actualizar(env.DB, 'seguridad_rol', id, datos);
+            if (datos.requiere_proyecto === 1) {
+                const subarbol = await alcanceDeRol(env, id);
+                const descendientes = subarbol.filter(rid => rid !== id);
+                if (descendientes.length) {
+                    const placeholders = descendientes.map(() => '?').join(',');
+                    await ejecutar(env.DB,
+                        `UPDATE seguridad_rol SET requiere_proyecto = 1, actualizado_en = ${AHORA_CR}, actualizado_por = ? WHERE id IN (${placeholders})`,
+                        [session.login ?? '', ...descendientes], 'run');
+                }
+            }
             return ok({ message: 'Rol actualizado' });
         } catch (e) {
             if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('Ya existe un rol con ese nombre', 409);

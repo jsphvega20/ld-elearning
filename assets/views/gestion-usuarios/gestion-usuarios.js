@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones, proyectosPermitidos, marcarSinProyectosAsignados } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 import { crearSelectorDual } from '/assets/widgets.js';
 
@@ -668,6 +668,7 @@ document.getElementById('btn-validar-cargar-usuarios').addEventListener('click',
   btn.disabled = false;
 });
 
+await refrescarSesion(session);
 misAcciones = (await cargarMisAcciones())[OPCION_ID] ?? [];
 actualizarToolbar();
 await cargarFiltros();

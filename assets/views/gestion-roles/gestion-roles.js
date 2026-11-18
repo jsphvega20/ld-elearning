@@ -134,6 +134,28 @@ document.getElementById('r-req-proyecto').addEventListener('change', e => {
   document.getElementById('r-req-proyecto-texto').textContent = e.target.checked ? 'Si requiere' : 'No requiere';
 });
 
+// "Requiere Proyecto" se hereda del rol padre elegido en el combo: si ese
+// padre lo exige, este rol queda forzado en "sí" y bloqueado (no se puede
+// elegir lo contrario); si no lo exige, el campo queda libre para elegir.
+function padreSeleccionadoRequiereProyecto() {
+  const padreId = Number(document.getElementById('r-padre').value) || null;
+  if (!padreId) return false;
+  const padre = roles.find(r => r.id === padreId);
+  return !!padre?.requiere_proyecto;
+}
+
+function aplicarBloqueoRequiereProyecto() {
+  const cb = document.getElementById('r-req-proyecto');
+  const bloqueado = padreSeleccionadoRequiereProyecto();
+  cb.disabled = bloqueado;
+  if (bloqueado) {
+    cb.checked = true;
+    document.getElementById('r-req-proyecto-texto').textContent = 'Si requiere';
+  }
+}
+
+document.getElementById('r-padre').addEventListener('change', aplicarBloqueoRequiereProyecto);
+
 document.getElementById('btn-nuevo-rol').addEventListener('click', () => {
   if (!tienePermiso(ACCION.CREAR)) { avisarSinPermiso(); return; }
   document.getElementById('rol-id').value = '';
@@ -143,6 +165,7 @@ document.getElementById('btn-nuevo-rol').addEventListener('click', () => {
   document.getElementById('r-activo-texto').textContent = 'Activo';
   document.getElementById('r-req-proyecto').checked = true;
   document.getElementById('r-req-proyecto-texto').textContent = 'Si requiere';
+  aplicarBloqueoRequiereProyecto();
   document.getElementById('modal-rol-titulo').textContent = 'Nuevo rol';
   document.getElementById('modal-rol').classList.remove('hidden');
   setTimeout(() => document.getElementById('r-nombre').focus(), 50);
@@ -201,6 +224,7 @@ function editarRol(id) {
   document.getElementById('r-activo-texto').textContent = r.activo ? 'Activo' : 'Inactivo';
   document.getElementById('r-req-proyecto').checked = !!r.requiere_proyecto;
   document.getElementById('r-req-proyecto-texto').textContent = r.requiere_proyecto ? 'Si requiere' : 'No requiere';
+  aplicarBloqueoRequiereProyecto();
   document.getElementById('modal-rol-titulo').textContent = 'Editar rol';
   document.getElementById('modal-rol').classList.remove('hidden');
   setTimeout(() => document.getElementById('r-nombre').focus(), 50);

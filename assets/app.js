@@ -113,6 +113,23 @@ export async function cargarMisAcciones() {
     } catch { return {}; }
 }
 
+// El rol, requiere_proyecto y proyectos asignados de la sesión se cargan una
+// sola vez al hacer login y quedan en localStorage; si un administrador
+// reasigna el rol o los proyectos del usuario mientras tiene la sesión
+// abierta, esos datos quedan desactualizados hasta que se refresquen. Las
+// pantallas que filtran por proyecto según el rol llaman esto al iniciar
+// para traer el dato vigente desde el servidor (muta el mismo objeto
+// `session` que ya está en uso, así que los usos posteriores lo ven al día).
+export async function refrescarSesion(session) {
+    try {
+        const d = await apiCall('GET', '/api/me');
+        if (d.ok) {
+            Object.assign(session, d.usuario);
+            saveSession(session);
+        }
+    } catch {}
+}
+
 // Si el rol de la sesión no exige proyecto, ve todos (sin restricción). Si lo
 // exige, solo ve los proyectos que tenga asignados en "Asignar proyectos"
 // (seguridad_usuario_x_proyecto); si no tiene ninguno asignado, no ve ninguno.

@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones, proyectosPermitidos, marcarSinProyectosAsignados } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -272,6 +272,7 @@ function eliminarCaso(id, titulo) {
 }
 
 (async () => {
+  await refrescarSesion(session);
   misAcciones = (await cargarMisAcciones())[OPCION_ID] ?? [];
   actualizarToolbar();
   cargarCasos();

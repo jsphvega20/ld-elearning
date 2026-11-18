@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, renderPaginador, paginarPorAltura, proyectosPermitidos } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, renderPaginador, paginarPorAltura, refrescarSesion, proyectosPermitidos } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 import { initWizard, crearSelectorDual, exportarExcel, exportarPDF } from '/assets/widgets.js';
 
@@ -65,6 +65,7 @@ function renderResumen() {
 
 async function cargarProyectos() {
   try {
+    await refrescarSesion(session);
     const d = await apiCall('GET', '/api/projects');
     const todos = (d.proyectos ?? []).map(p => ({ id: p.id, nombre: p.nombre }));
     const permitidos = proyectosPermitidos(session, todos).sort((a, b) => a.nombre.localeCompare(b.nombre));
