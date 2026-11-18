@@ -112,6 +112,7 @@ export async function handleAccionesXRol(request, env, session) {
         const body = await request.json().catch(() => ({}));
         const { rol_id, accion_id } = body;
         if (!rol_id || !accion_id) return err('El rol y la acción son obligatorios');
+        if (Number(rol_id) === session.rolId) return err('No puedes editar las opciones de tu propio rol', 403);
         // El rol de destino debe estar dentro de mi propia rama (nunca puedo
         // tocar los permisos de un rol fuera de mi alcance, aunque tenga el
         // permiso general de ROLES_OPCIONES_MENU).
@@ -147,9 +148,16 @@ export async function handleAccionesXRol(request, env, session) {
         const body = await request.json().catch(() => ({}));
         const { rol_id, accion_id } = body;
         if (!rol_id || !accion_id) return err('El rol y la acción son obligatorios');
+        if (Number(rol_id) === session.rolId) return err('No puedes editar las opciones de tu propio rol', 403);
         const alcance = await rolesEnMiAlcance(env, session);
         if (!alcance.includes(Number(rol_id))) return err('Rol no encontrado', 404);
-        await eliminarDonde(env.DB, 'seguridad_menu_accion_x_rol', 'rol_id = ? AND accion_id = ?', [Number(rol_id), Number(accion_id)]);
+        // En cadena: si se le quita la acción a este rol, se le quita también a
+        // TODOS sus descendientes que la tengan (un hijo nunca puede terminar
+        // con más de lo que le quedó a su padre), sin importar cuántos niveles
+        // de rol-hijo-de-rol-hijo haya.
+        const subarbol = await alcanceDeRol(env, Number(rol_id));
+        const placeholdersSub = subarbol.map(() => '?').join(',');
+        await eliminarDonde(env.DB, 'seguridad_menu_accion_x_rol', `accion_id = ? AND rol_id IN (${placeholdersSub})`, [Number(accion_id), ...subarbol]);
         return ok({ message: 'Asignación eliminada' });
     }
 
@@ -241,6 +249,7 @@ export async function handleOpcionesXRol(request, env, session) {
         const body = await request.json().catch(() => ({}));
         const { rol_id, opcion_id } = body;
         if (!rol_id || !opcion_id) return err('El rol y la opción son obligatorios');
+        if (Number(rol_id) === session.rolId) return err('No puedes editar las opciones de tu propio rol', 403);
         // El rol de destino debe estar dentro de mi propia rama.
         const alcance = await rolesEnMiAlcance(env, session);
         if (!alcance.includes(Number(rol_id))) return err('Rol no encontrado', 404);
@@ -270,9 +279,14 @@ export async function handleOpcionesXRol(request, env, session) {
         const body = await request.json().catch(() => ({}));
         const { rol_id, opcion_id } = body;
         if (!rol_id || !opcion_id) return err('El rol y la opción son obligatorios');
+        if (Number(rol_id) === session.rolId) return err('No puedes editar las opciones de tu propio rol', 403);
         const alcance = await rolesEnMiAlcance(env, session);
         if (!alcance.includes(Number(rol_id))) return err('Rol no encontrado', 404);
-        await eliminarDonde(env.DB, 'seguridad_menu_x_rol', 'rol_id = ? AND opcion_id = ?', [Number(rol_id), Number(opcion_id)]);
+        // En cadena: igual que con las acciones, se quita de este rol y de
+        // TODOS sus descendientes que la tengan, sin importar cuántos niveles.
+        const subarbol = await alcanceDeRol(env, Number(rol_id));
+        const placeholdersSub = subarbol.map(() => '?').join(',');
+        await eliminarDonde(env.DB, 'seguridad_menu_x_rol', `opcion_id = ? AND rol_id IN (${placeholdersSub})`, [Number(opcion_id), ...subarbol]);
         return ok({ message: 'Asignación eliminada' });
     }
 

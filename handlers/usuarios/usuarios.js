@@ -8,11 +8,12 @@ export async function handleRoles(request, env, session) {
         const alcance = await rolesEnMiAlcance(env, session);
         if (!alcance.length) return ok({ roles: [] });
         const placeholders = alcance.map(() => '?').join(',');
-        const rows = await new ConsultaSQL(env.DB, 'seguridad_rol')
-            .columnas('id', 'nombre', 'activo', 'requiere_proyecto', 'padre_id')
-            .condicion('id != 1')
-            .condicion(`id IN (${placeholders})`, alcance)
-            .ordenarPor('id')
+        const rows = await new ConsultaSQL(env.DB, 'seguridad_rol r')
+            .columnas('r.id', 'r.nombre', 'r.activo', 'r.requiere_proyecto', 'r.padre_id', 'p.nombre AS padre_nombre')
+            .unir('LEFT', 'seguridad_rol p', 'p.id = r.padre_id')
+            .condicion('r.id != 1')
+            .condicion(`r.id IN (${placeholders})`, alcance)
+            .ordenarPor('r.id')
             .obtenerTodos();
         return ok({ roles: rows });
     }
@@ -70,9 +71,10 @@ export async function handleRol(request, env, session, id) {
     if (!alcance.includes(Number(id))) return err('Rol no encontrado', 404);
 
     if (request.method === 'GET') {
-        const row = await new ConsultaSQL(env.DB, 'seguridad_rol')
-            .columnas('id', 'nombre', 'activo', 'requiere_proyecto', 'padre_id')
-            .condicion('id = ?', id)
+        const row = await new ConsultaSQL(env.DB, 'seguridad_rol r')
+            .columnas('r.id', 'r.nombre', 'r.activo', 'r.requiere_proyecto', 'r.padre_id', 'p.nombre AS padre_nombre')
+            .unir('LEFT', 'seguridad_rol p', 'p.id = r.padre_id')
+            .condicion('r.id = ?', id)
             .obtenerUno();
         if (!row) return err('Rol no encontrado', 404);
         return ok({ rol: row });

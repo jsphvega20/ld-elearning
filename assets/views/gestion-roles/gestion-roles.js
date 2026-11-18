@@ -39,23 +39,12 @@ function exigirSeleccion() {
   return roles.find(r => r.id === rolSeleccionadoId) ?? null;
 }
 
-// Resuelve el nombre del rol padre: si no está en `roles` (ya restringido a
-// mi alcance) puede ser porque el padre es mi propio rol de sesión, que
-// /api/roles nunca devuelve para mí mismo (ej. Administrador).
-function nombreDeRol(id) {
-  if (id == null) return '-';
-  const r = roles.find(x => x.id === id);
-  if (r) return r.nombre;
-  if (id === session.rolId) return session.rol;
-  return `Rol #${id}`;
-}
-
 function filaRol(r) {
   return `
     <tr class="fila-seleccionable${r.id === rolSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${r.id}" onclick="seleccionarFilaRol(${r.id})">
       <td style="color:var(--fg-muted);font-size:.85rem">${r.id}</td>
       <td><strong>${esc(r.nombre)}</strong></td>
-      <td>${esc(nombreDeRol(r.padre_id))}</td>
+      <td>${esc(r.padre_nombre ?? '-')}</td>
       <td><span class="si-no-pill ${r.requiere_proyecto ? 'si' : 'no'}">${r.requiere_proyecto
         ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>'
         : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
@@ -113,20 +102,22 @@ function descendientesDeRol(rolId) {
 // Opciones válidas de "Rol padre": mi alcance (roles, ya restringido), más mi
 // propio rol si no viene incluido (pasa solo con Administrador, que /api/roles
 // nunca devuelve), menos los ids a excluir (la rama propia al editar).
-// valorActual: si se está editando un rol cuyo padre real queda fuera de lo
-// que esta sesión puede ver (ej. el propio padre del rol raíz de mi rama, que
-// no es parte de mi alcance), igual se agrega como opción para que el valor
-// actual se pueda guardar sin cambios — nunca se agrega ningún otro valor
-// fuera de alcance, solo este, que ya era el que tenía el rol.
-function poblarSelectPadre(excluir = new Set(), valorActual = null) {
+// valorActual/nombreActual: si se está editando un rol cuyo padre real queda
+// fuera de lo que esta sesión puede ver (ej. el padre del rol raíz de mi
+// rama), se agrega igual como única opción (con su nombre real, que el
+// backend ya manda) y el combo se bloquea — ya no se puede cambiar, pero se
+// deja ver cuál es, para no impedir guardar el resto del formulario.
+function poblarSelectPadre(excluir = new Set(), valorActual = null, nombreActual = null) {
   const sel = document.getElementById('r-padre');
   const base = roles.some(r => r.id === session.rolId) ? roles : [{ id: session.rolId, nombre: session.rol }, ...roles];
   let opciones = base.filter(r => !excluir.has(r.id));
-  if (valorActual != null && !opciones.some(r => r.id === valorActual)) {
-    opciones = [{ id: valorActual, nombre: `Rol actual (sin cambios)` }, ...opciones];
+  const faltaValorActual = valorActual != null && !opciones.some(r => r.id === valorActual);
+  if (faltaValorActual) {
+    opciones = [{ id: valorActual, nombre: nombreActual || 'Rol actual (sin cambios)' }, ...opciones];
   }
   opciones.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   sel.innerHTML = opciones.map(r => `<option value="${r.id}">${esc(r.nombre)}</option>`).join('');
+  sel.disabled = faltaValorActual;
 }
 
 document.getElementById('busqueda-rol').addEventListener('input', () => { paginaActual = 1; filtrarYRender(); });
@@ -170,7 +161,9 @@ document.getElementById('btn-eliminar-rol').addEventListener('click', () => {
 document.getElementById('btn-opciones-rol').addEventListener('click', () => {
   if (!tienePermiso(ACCION.OPCIONES_MENU)) { avisarSinPermiso(); return; }
   const r = exigirSeleccion();
-  if (r) abrirOpciones(r.id);
+  if (!r) return;
+  if (r.id === session.rolId) { showToast('No puedes editar las opciones de tu propio rol', 'warn'); return; }
+  abrirOpciones(r.id);
 });
 
 document.getElementById('form-rol').addEventListener('submit', async e => {
@@ -196,7 +189,7 @@ function editarRol(id) {
   if (!r) return;
   document.getElementById('rol-id').value = r.id;
   document.getElementById('r-nombre').value = r.nombre;
-  poblarSelectPadre(descendientesDeRol(r.id), r.padre_id ?? null);
+  poblarSelectPadre(descendientesDeRol(r.id), r.padre_id ?? null, r.padre_nombre ?? null);
   document.getElementById('r-padre').value = r.padre_id ?? '';
   document.getElementById('r-activo').checked = !!r.activo;
   document.getElementById('r-activo-texto').textContent = r.activo ? 'Activo' : 'Inactivo';
