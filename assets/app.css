@@ -750,10 +750,11 @@ input[type=checkbox]:checked + .toggle-track::after { left: 21px; }
 .selector-dual { margin-top: 14px; }
 .selector-dual.deshabilitado { opacity: .45; pointer-events: none; }
 .selector-dual-paneles { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-.selector-dual-panel label { font-size: .8rem; color: var(--fg-muted); display: block; margin-bottom: 6px; }
+.selector-dual-encabezado { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.selector-dual-panel label { font-size: .8rem; color: var(--fg-muted); }
 .selector-dual-busqueda { display: flex; gap: 8px; margin-bottom: 14px; width: 50%; }
 .selector-dual-busqueda input { flex: 1; padding: 7px 10px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--fg); font-size: .875rem; }
-.selector-dual-acciones { display: flex; gap: 6px; margin-bottom: 10px; justify-content: flex-end; }
+.selector-dual-acciones { display: flex; gap: 6px; }
 .selector-dual-tabla { max-height: 320px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius); }
 .selector-dual-tabla table { width: 100%; border-collapse: collapse; font-size: .85rem; table-layout: fixed; }
 .selector-dual-tabla th { position: sticky; top: 0; background: var(--surface-2); text-align: left; padding: 8px 10px; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--fg-muted); }

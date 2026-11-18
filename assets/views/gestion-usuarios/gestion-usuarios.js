@@ -85,7 +85,7 @@ async function cargarFiltros() {
 
 function poblarSelectRol() {
   const sel = document.getElementById('u-rol');
-  sel.innerHTML = '<option value="">Sin rol</option>';
+  sel.innerHTML = '<option value="">Seleccione un rol...</option>';
   rolesDisponibles.filter(r => r.activo).forEach(r => {
     const o = document.createElement('option');
     o.value = r.nombre;
@@ -242,13 +242,16 @@ document.getElementById('form-usuario').addEventListener('submit', async e => {
 
   if (!await validarDuplicados(correo, login, id)) return;
 
+  const rolValor = document.getElementById('u-rol').value;
+  if (!rolValor) { showToast('El rol es requerido', 'warn'); return; }
+
   const payload = {
     nombre: document.getElementById('u-nombre').value.trim(),
     apellido1: document.getElementById('u-apellido1').value.trim(),
     apellido2: document.getElementById('u-apellido2').value.trim(),
     correo,
     login,
-    rol: document.getElementById('u-rol').value || null,
+    rol: rolValor,
     activo: document.getElementById('u-activo').checked,
   };
 
@@ -359,7 +362,7 @@ let archivoMasivaProyectos = null;
 const CAMPOS_MASIVA_USUARIO = ['nombre', 'apellido1', 'apellido2', 'correo', 'login', 'rol', 'activo'];
 const NOTAS_MASIVA_USUARIO = ['Nombre del usuario', 'Apellido 1 del usuario', 'Apellido 2 del usuario', 'Correo único, sin espacios', 'Login único, sin espacios', 'ID del rol', '1 = Activo, 0 = Inactivo'];
 const TAMANO_MASIVA_USUARIO = ['Máx. 50 caracteres', 'Máx. 50 caracteres', 'Máx. 50 caracteres', '-', 'Máx. 20 caracteres', '-', '-'];
-const OBLIGATORIO_MASIVA_USUARIO = [true, true, true, true, true, false, true];
+const OBLIGATORIO_MASIVA_USUARIO = [true, true, true, true, true, true, true];
 
 const CAMPOS_MASIVA_PROYECTO = ['login', 'proyecto'];
 const NOTAS_MASIVA_PROYECTO = ['Login ya existente, o de un usuario incluido en la pestaña Usuarios', 'ID del proyecto'];
@@ -514,13 +517,15 @@ function validarFilasMasiva(filas) {
     }
     if (login) loginsVistos.add(login);
     const rolIdStr = String(fila.rol ?? '').trim();
-    if (rolIdStr !== '') {
+    if (!rolIdStr) {
+      errs.push('rol requerido');
+    } else {
       const rolId = Number(rolIdStr);
       if (!Number.isInteger(rolId) || rolId <= 0) {
         errs.push(`rol "${rolIdStr}" debe ser un número entero positivo`);
       } else {
         const rolObj = rolesDisponibles.find(r => Number(r.id) === rolId);
-        if (!rolObj) errs.push(`rol ${rolId} no existe`);
+        if (!rolObj) errs.push(`rol ${rolId} no existe o no tienes permisos para asignarlo`);
         else if (!rolObj.activo) errs.push(`rol ${rolId} no está activo`);
       }
     }
