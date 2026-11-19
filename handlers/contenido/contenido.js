@@ -238,7 +238,8 @@ export async function handleQuestion(request, env, session, id) {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         if (!await tieneAccion(env, session.rolId, ACCION_ID.PREGUNTAS_EDITAR)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
-        const { pregunta, tipo, opciones, respuesta, detalle, orden, activo } = body;
+        const { bloque_id, pregunta, tipo, opciones, respuesta, detalle, orden, activo } = body;
+        if (bloque_id !== undefined && !bloque_id) return err('El bloque es requerido');
         if (pregunta !== undefined && esVacio(pregunta)) return err('La pregunta es requerida');
         if (respuesta !== undefined && (respuesta === null || respuesta === '')) return err('La respuesta es requerida');
         const errorValidacion = [
@@ -250,6 +251,7 @@ export async function handleQuestion(request, env, session, id) {
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
         const datos = {};
+        if (bloque_id !== undefined) datos.bloque_id = Number(bloque_id);
         if (pregunta !== undefined) datos.pregunta = pregunta;
         if (tipo !== undefined) datos.tipo = tipo;
         if (opciones !== undefined) datos.opciones = JSON.stringify(opciones);

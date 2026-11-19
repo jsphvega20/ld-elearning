@@ -168,17 +168,19 @@
           <label>Bloque <span class="text-danger">*</span></label>
           <select id="p-bloque" required><option value="">Seleccione...</option></select>
         </div>
-        <div class="form-group">
-          <label>Tipo <span class="text-danger">*</span></label>
-          <select id="p-tipo" required>
-            <option value="opcion_multiple">Opción múltiple</option>
-            <option value="verdadero_falso">Verdadero / Falso</option>
-            <option value="estrella">Calificación (1 a 5 estrellas)</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Orden</label>
-          <input type="number" id="p-orden" value="0" min="0" class="max-w-half">
+        <div class="form-group flex gap-12">
+          <div class="flex-1">
+            <label>Tipo <span class="text-danger">*</span></label>
+            <select id="p-tipo" required>
+              <option value="opcion_multiple">Opción múltiple</option>
+              <option value="verdadero_falso">Verdadero / Falso</option>
+              <option value="estrella">Calificación (1 a 5 estrellas)</option>
+            </select>
+          </div>
+          <div class="flex-1">
+            <label>Orden</label>
+            <input type="number" id="p-orden" value="0" min="0">
+          </div>
         </div>
         <div class="form-group">
           <label>Estado</label>
