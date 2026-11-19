@@ -352,27 +352,36 @@ document.getElementById('btn-guardar-asignar-proyectos').addEventListener('click
   finally { btn.disabled = false; }
 });
 
-function activarTabMasivaUsuario(target) {
-  document.querySelectorAll('#modal-carga-masiva-usuario .tab-btn').forEach(b => b.classList.toggle('activo', b.dataset.tabTarget === target));
-  document.getElementById('tab-masiva-usuarios').classList.toggle('activo', target === 'masiva-usuarios');
-  document.getElementById('tab-masiva-proyectos').classList.toggle('activo', target === 'masiva-proyectos');
+// Carga masiva de Usuarios y de Proyectos por usuario: son dos operaciones
+// totalmente independientes (cada una con su propia plantilla, su propio
+// archivo y sus propias validaciones), seleccionadas con un radio button.
+// Nunca comparten un mismo archivo ni se procesan a la vez.
+function getTipoMasivaUsuario() {
+  return document.querySelector('input[name="masiva-tipo-usuario-radio"]:checked')?.value ?? 'usuarios';
 }
-document.querySelectorAll('#modal-carga-masiva-usuario .tab-btn').forEach(b => {
-  b.addEventListener('click', () => activarTabMasivaUsuario(b.dataset.tabTarget));
-});
 
-let archivoMasivaData = null;
-let archivoMasivaProyectos = null;
+let archivoMasivaFilas = null;
 
-const CAMPOS_MASIVA_USUARIO = ['nombre', 'apellido1', 'apellido2', 'correo', 'login', 'rol', 'activo'];
-const NOTAS_MASIVA_USUARIO = ['Nombre del usuario', 'Apellido 1 del usuario', 'Apellido 2 del usuario', 'Correo único, sin espacios', 'Login único, sin espacios', 'ID del rol', '1 = Activo, 0 = Inactivo'];
-const TAMANO_MASIVA_USUARIO = ['Máx. 50 caracteres', 'Máx. 50 caracteres', 'Máx. 50 caracteres', '-', 'Máx. 20 caracteres', '-', '-'];
-const OBLIGATORIO_MASIVA_USUARIO = [true, true, true, true, true, true, true];
-
-const CAMPOS_MASIVA_PROYECTO = ['login', 'proyecto'];
-const NOTAS_MASIVA_PROYECTO = ['Login ya existente, o de un usuario incluido en la pestaña Usuarios', 'ID del proyecto'];
-const TAMANO_MASIVA_PROYECTO = ['Máx. 20 caracteres', '-'];
-const OBLIGATORIO_MASIVA_PROYECTO = [true, true];
+const REFERENCIA_MASIVA_USUARIO = {
+  usuarios: {
+    campos: ['nombre', 'apellido1', 'apellido2', 'correo', 'login', 'rol', 'activo'],
+    notas: ['Nombre del usuario', 'Apellido 1 del usuario', 'Apellido 2 del usuario', 'Correo único, sin espacios', 'Login único, sin espacios', 'ID del rol', '1 = Activo, 0 = Inactivo'],
+    tamanos: ['Máx. 50 caracteres', 'Máx. 50 caracteres', 'Máx. 50 caracteres', '-', 'Máx. 20 caracteres', '-', '-'],
+    obligatorios: [true, true, true, true, true, true, true],
+    hoja: 'Usuarios',
+    nombrePlantilla: 'plantilla_usuarios.xlsx',
+    etiquetaConteo: 'usuario(s)',
+  },
+  proyectos: {
+    campos: ['login', 'proyecto'],
+    notas: ['Login de un usuario ya existente en el sistema', 'ID del proyecto'],
+    tamanos: ['Máx. 20 caracteres', '-'],
+    obligatorios: [true, true],
+    hoja: 'Proyectos',
+    nombrePlantilla: 'plantilla_proyectos_por_usuario.xlsx',
+    etiquetaConteo: 'asignación(es) de proyecto',
+  },
+};
 
 async function cargarXLSX() {
   if (window.XLSX) return;
@@ -392,16 +401,10 @@ function filaMasiva(celdas, claseFila) {
   return tr;
 }
 
-// Deja explícito en la tabla que esa pestaña no trajo datos en este archivo,
-// en vez de dejar visible el resultado de una validación anterior.
-function marcarSinCargaMasiva(head, body, colspan, etiqueta) {
-  head.innerHTML = `<tr><th colspan="${colspan}">Resultado</th></tr>`;
-  body.innerHTML = `<tr><td colspan="${colspan}" style="color:var(--fg-muted);font-style:italic;text-align:center">No hubo carga: el archivo no incluye datos en la pestaña "${etiqueta}".</td></tr>`;
-}
-
-function estadoInicialTablaMasiva(headId, bodyId, campos, notas, tamanos, obligatorios) {
-  const head = document.getElementById(headId);
-  const body = document.getElementById(bodyId);
+function renderTablaReferenciaMasivaUsuario() {
+  const { campos, notas, tamanos, obligatorios } = REFERENCIA_MASIVA_USUARIO[getTipoMasivaUsuario()];
+  const head = document.getElementById('masiva-head');
+  const body = document.getElementById('masiva-body');
   head.innerHTML = '<tr>' + campos.map(c => `<th>${c}</th>`).join('') + '</tr>';
   body.innerHTML = '';
   body.appendChild(filaMasiva(notas, 'fila-notas'));
@@ -411,15 +414,23 @@ function estadoInicialTablaMasiva(headId, bodyId, campos, notas, tamanos, obliga
     : '<span class="badge badge-opcional">Opcional</span>'), 'fila-obligatorio'));
 }
 
-function estadoInicialMasivaUsuario() {
-  estadoInicialTablaMasiva('masiva-usuarios-head', 'masiva-usuarios-body', CAMPOS_MASIVA_USUARIO, NOTAS_MASIVA_USUARIO, TAMANO_MASIVA_USUARIO, OBLIGATORIO_MASIVA_USUARIO);
-  estadoInicialTablaMasiva('masiva-proyectos-head', 'masiva-proyectos-body', CAMPOS_MASIVA_PROYECTO, NOTAS_MASIVA_PROYECTO, TAMANO_MASIVA_PROYECTO, OBLIGATORIO_MASIVA_PROYECTO);
-  archivoMasivaData = null;
-  archivoMasivaProyectos = null;
+// Cambiar de tipo obliga a volver a seleccionar el archivo: son dos Excel
+// totalmente distintos, nunca se reutiliza uno cargado para el otro tipo.
+function limpiarArchivoMasivaUsuario() {
+  archivoMasivaFilas = null;
   document.getElementById('nombre-archivo-masiva').textContent = 'Ninguno seleccionado';
-  document.getElementById('btn-validar-cargar-usuarios').disabled = true;
   document.getElementById('archivo-usuarios-masivo').value = '';
-  activarTabMasivaUsuario('masiva-usuarios');
+  document.getElementById('btn-validar-cargar-usuarios').disabled = true;
+  renderTablaReferenciaMasivaUsuario();
+}
+
+document.querySelectorAll('input[name="masiva-tipo-usuario-radio"]').forEach(radio => {
+  radio.addEventListener('change', limpiarArchivoMasivaUsuario);
+});
+
+function estadoInicialMasivaUsuario() {
+  document.querySelector('input[name="masiva-tipo-usuario-radio"][value="usuarios"]').checked = true;
+  limpiarArchivoMasivaUsuario();
 }
 
 document.getElementById('btn-carga-masiva-usuario').addEventListener('click', async () => {
@@ -438,12 +449,11 @@ document.getElementById('btn-refrescar-masiva-usuario').addEventListener('click'
 document.getElementById('btn-descargar-plantilla-usuario').addEventListener('click', async () => {
   try {
     await cargarXLSX();
+    const { campos, hoja, nombrePlantilla } = REFERENCIA_MASIVA_USUARIO[getTipoMasivaUsuario()];
     const wb = XLSX.utils.book_new();
-    const wsUsuarios = XLSX.utils.aoa_to_sheet([CAMPOS_MASIVA_USUARIO]);
-    XLSX.utils.book_append_sheet(wb, wsUsuarios, 'Usuarios');
-    const wsProyectos = XLSX.utils.aoa_to_sheet([CAMPOS_MASIVA_PROYECTO]);
-    XLSX.utils.book_append_sheet(wb, wsProyectos, 'Proyectos');
-    XLSX.writeFile(wb, 'plantilla_usuarios.xlsx');
+    const ws = XLSX.utils.aoa_to_sheet([campos]);
+    XLSX.utils.book_append_sheet(wb, ws, hoja);
+    XLSX.writeFile(wb, nombrePlantilla);
     showToast('Plantilla descargada', 'ok');
   } catch (err) {
     showToast(err.message, 'error');
@@ -473,16 +483,13 @@ async function procesarArchivoMasivo(archivo) {
     await cargarXLSX();
     const buffer = await archivo.arrayBuffer();
     const wb = XLSX.read(buffer, { type: 'array' });
-    const wsUsuarios = wb.Sheets['Usuarios'] ?? wb.Sheets[wb.SheetNames[0]];
-    const wsProyectos = wb.Sheets['Proyectos'];
-    const filas = wsUsuarios ? XLSX.utils.sheet_to_json(wsUsuarios, { defval: '' }) : [];
-    const filasProyectos = wsProyectos ? XLSX.utils.sheet_to_json(wsProyectos, { defval: '' }) : [];
-    archivoMasivaData = filas;
-    archivoMasivaProyectos = filasProyectos;
-    document.getElementById('nombre-archivo-masiva').textContent = `${archivo.name} - ${filas.length} usuario(s), ${filasProyectos.length} asignación(es) de proyecto`;
-    document.getElementById('btn-validar-cargar-usuarios').disabled = filas.length === 0 && filasProyectos.length === 0;
-    estadoInicialTablaMasiva('masiva-usuarios-head', 'masiva-usuarios-body', CAMPOS_MASIVA_USUARIO, NOTAS_MASIVA_USUARIO, TAMANO_MASIVA_USUARIO, OBLIGATORIO_MASIVA_USUARIO);
-    estadoInicialTablaMasiva('masiva-proyectos-head', 'masiva-proyectos-body', CAMPOS_MASIVA_PROYECTO, NOTAS_MASIVA_PROYECTO, TAMANO_MASIVA_PROYECTO, OBLIGATORIO_MASIVA_PROYECTO);
+    const { hoja, etiquetaConteo } = REFERENCIA_MASIVA_USUARIO[getTipoMasivaUsuario()];
+    const ws = wb.Sheets[hoja] ?? wb.Sheets[wb.SheetNames[0]];
+    const filas = ws ? XLSX.utils.sheet_to_json(ws, { defval: '' }) : [];
+    archivoMasivaFilas = filas;
+    document.getElementById('nombre-archivo-masiva').textContent = `${archivo.name} - ${filas.length} ${etiquetaConteo}`;
+    document.getElementById('btn-validar-cargar-usuarios').disabled = filas.length === 0;
+    renderTablaReferenciaMasivaUsuario();
   } catch (err) {
     showToast('Error al leer el archivo: ' + err.message, 'error');
   }
@@ -548,23 +555,19 @@ function validarFilasMasiva(filas) {
   return errores;
 }
 
-// Rol del usuario (existente, o por crear en la misma operación vía la
-// pestaña Usuarios) para saber si su rol requiere proyecto. Si no se puede
-// determinar el rol (login desconocido o rol inválido), no bloquea por este
-// motivo: ya se reporta aparte el error que corresponda.
-function rolRequiereProyectoPorLogin(login, filasUsuarios) {
+// Rol del usuario para saber si requiere proyecto. Si no se puede determinar
+// (login desconocido o rol inválido), no bloquea por este motivo: ya se
+// reporta aparte el error que corresponda.
+function rolRequiereProyectoPorLogin(login) {
   const existente = usuarios.find(u => (u.login ?? '').toLowerCase() === login);
-  const rolId = existente ? Number(existente.rol_id)
-    : Number((filasUsuarios ?? []).find(f => String(f.login ?? '').trim().toLowerCase() === login)?.rol);
-  const rol = rolesDisponibles.find(r => Number(r.id) === rolId);
+  const rol = rolesDisponibles.find(r => Number(r.id) === Number(existente?.rol_id));
   return rol ? !!rol.requiere_proyecto : true;
 }
 
-// Un login es válido si ya existe en el sistema, o si viene incluido en la
-// pestaña Usuarios del mismo archivo (se va a crear en la misma operación).
-function validarFilasMasivaProyecto(filas, filasUsuarios) {
+// El login debe pertenecer a un usuario ya existente: esta carga es
+// independiente de la de Usuarios, nunca referencia un usuario del mismo archivo.
+function validarFilasMasivaProyecto(filas) {
   const errores = [];
-  const loginsPorCrear = new Set((filasUsuarios ?? []).map(f => String(f.login ?? '').trim().toLowerCase()).filter(Boolean));
   const vistos = new Set();
   filas.forEach((fila, idx) => {
     const n = idx + 2;
@@ -572,9 +575,9 @@ function validarFilasMasivaProyecto(filas, filasUsuarios) {
     const login = String(fila.login ?? '').trim().toLowerCase();
     if (!login) {
       errs.push('login requerido');
-    } else if (!usuarios.some(u => (u.login ?? '').toLowerCase() === login) && !loginsPorCrear.has(login)) {
+    } else if (!usuarios.some(u => (u.login ?? '').toLowerCase() === login)) {
       errs.push(`el login "${login}" no existe`);
-    } else if (!rolRequiereProyectoPorLogin(login, filasUsuarios)) {
+    } else if (!rolRequiereProyectoPorLogin(login)) {
       errs.push(`el usuario "${login}" tiene un rol que no requiere proyecto`);
     }
     const proyIdStr = String(fila.proyecto ?? '').trim();
@@ -601,34 +604,32 @@ function validarFilasMasivaProyecto(filas, filasUsuarios) {
 }
 
 document.getElementById('btn-validar-cargar-usuarios').addEventListener('click', async () => {
-  const filasUsuarios = archivoMasivaData ?? [];
-  const filasProyectos = archivoMasivaProyectos ?? [];
-  if (!filasUsuarios.length && !filasProyectos.length) return;
+  const filas = archivoMasivaFilas ?? [];
+  if (!filas.length) return;
 
-  const headU = document.getElementById('masiva-usuarios-head');
-  const bodyU = document.getElementById('masiva-usuarios-body');
-  const headP = document.getElementById('masiva-proyectos-head');
-  const bodyP = document.getElementById('masiva-proyectos-body');
+  const tipo = getTipoMasivaUsuario();
+  const { campos } = REFERENCIA_MASIVA_USUARIO[tipo];
+  const head = document.getElementById('masiva-head');
+  const body = document.getElementById('masiva-body');
   const btn = document.getElementById('btn-validar-cargar-usuarios');
   btn.disabled = true;
-  if (filasUsuarios.length) bodyU.innerHTML = `<tr><td colspan="${CAMPOS_MASIVA_USUARIO.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Validando...</td></tr>`;
-  if (filasProyectos.length) bodyP.innerHTML = `<tr><td colspan="${CAMPOS_MASIVA_PROYECTO.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Validando...</td></tr>`;
+  body.innerHTML = `<tr><td colspan="${campos.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Validando...</td></tr>`;
 
-  const mensajes = [];
-  let huboError = false;
+  const errores = tipo === 'usuarios' ? validarFilasMasiva(filas) : validarFilasMasivaProyecto(filas);
+  if (errores.length) {
+    head.innerHTML = '<tr><th class="th-error">Error</th></tr>';
+    body.innerHTML = '';
+    errores.forEach(e => body.appendChild(filaMasiva([`Fila ${e.fila}: ${e.errores.map(esc).join(', ')}`], 'fila-error')));
+    showToast(`${errores.length} fila(s) con error, no se cargó ningún registro.`, 'error');
+    btn.disabled = false;
+    return;
+  }
 
-  // Usuarios: carga independiente de Proyectos.
-  if (filasUsuarios.length) {
-    const errores = validarFilasMasiva(filasUsuarios);
-    if (errores.length) {
-      huboError = true;
-      headU.innerHTML = '<tr><th class="th-error">Error</th></tr>';
-      bodyU.innerHTML = '';
-      errores.forEach(e => bodyU.appendChild(filaMasiva([`Fila ${e.fila}: ${e.errores.map(esc).join(', ')}`], 'fila-error')));
-      mensajes.push(`Usuarios: ${errores.length} fila(s) con error, no se cargó ningún usuario.`);
-    } else {
-      bodyU.innerHTML = `<tr><td colspan="${CAMPOS_MASIVA_USUARIO.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Cargando registros...</td></tr>`;
-      const filasPayload = filasUsuarios.map(fila => {
+  body.innerHTML = `<tr><td colspan="${campos.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Cargando registros...</td></tr>`;
+  try {
+    let d;
+    if (tipo === 'usuarios') {
+      const filasPayload = filas.map(fila => {
         const rolIdStr = String(fila.rol ?? '').trim();
         const activoStr = String(fila.activo ?? '1').trim();
         return {
@@ -641,60 +642,25 @@ document.getElementById('btn-validar-cargar-usuarios').addEventListener('click',
           activo: activoStr === '0' ? false : true,
         };
       });
-      try {
-        const d = await apiCall('POST', '/api/users/masivo', { filas: filasPayload });
-        headU.innerHTML = '<tr>' + CAMPOS_MASIVA_USUARIO.map(c => `<th>${c}</th>`).join('') + '</tr>';
-        bodyU.innerHTML = '';
-        filasUsuarios.forEach(fila => bodyU.appendChild(filaMasiva(CAMPOS_MASIVA_USUARIO.map(c => esc(fila[c] ?? '')))));
-        mensajes.push(d.message ?? `${d.insertados} usuario(s) creado(s) correctamente`);
-        await cargarUsuarios();
-      } catch (err) {
-        huboError = true;
-        headU.innerHTML = '<tr><th class="th-error">Error</th></tr>';
-        bodyU.innerHTML = '';
-        bodyU.appendChild(filaMasiva([esc(err.message)], 'fila-error'));
-        mensajes.push('Usuarios: no se guardó ningún registro: ' + err.message);
-      }
-    }
-  } else {
-    marcarSinCargaMasiva(headU, bodyU, CAMPOS_MASIVA_USUARIO.length, 'Usuarios');
-  }
-
-  // Proyectos: valida login contra BD + usuarios por crear de la pestaña Usuarios.
-  if (filasProyectos.length) {
-    const errores = validarFilasMasivaProyecto(filasProyectos, filasUsuarios);
-    if (errores.length) {
-      huboError = true;
-      headP.innerHTML = '<tr><th class="th-error">Error</th></tr>';
-      bodyP.innerHTML = '';
-      errores.forEach(e => bodyP.appendChild(filaMasiva([`Fila ${e.fila}: ${e.errores.map(esc).join(', ')}`], 'fila-error')));
-      mensajes.push(`Proyectos: ${errores.length} fila(s) con error, no se cargó ninguna asignación.`);
+      d = await apiCall('POST', '/api/users/masivo', { filas: filasPayload });
     } else {
-      bodyP.innerHTML = `<tr><td colspan="${CAMPOS_MASIVA_PROYECTO.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Cargando registros...</td></tr>`;
-      const filasPayload = filasProyectos.map(fila => ({
+      const filasPayload = filas.map(fila => ({
         login: String(fila.login ?? '').trim(),
         proyecto_id: Number(String(fila.proyecto ?? '').trim()),
       }));
-      try {
-        const d = await apiCall('POST', '/api/usuarios-x-proyecto/masivo', { filas: filasPayload });
-        headP.innerHTML = '<tr>' + CAMPOS_MASIVA_PROYECTO.map(c => `<th>${c}</th>`).join('') + '</tr>';
-        bodyP.innerHTML = '';
-        filasProyectos.forEach(fila => bodyP.appendChild(filaMasiva(CAMPOS_MASIVA_PROYECTO.map(c => esc(fila[c] ?? '')))));
-        mensajes.push(d.message ?? `${d.insertados} asignación(es) de proyecto creada(s) correctamente`);
-        await cargarUsuarios();
-      } catch (err) {
-        huboError = true;
-        headP.innerHTML = '<tr><th class="th-error">Error</th></tr>';
-        bodyP.innerHTML = '';
-        bodyP.appendChild(filaMasiva([esc(err.message)], 'fila-error'));
-        mensajes.push('Proyectos: no se guardó ningún registro: ' + err.message);
-      }
+      d = await apiCall('POST', '/api/usuarios-x-proyecto/masivo', { filas: filasPayload });
     }
-  } else {
-    marcarSinCargaMasiva(headP, bodyP, CAMPOS_MASIVA_PROYECTO.length, 'Proyectos');
+    head.innerHTML = '<tr>' + campos.map(c => `<th>${c}</th>`).join('') + '</tr>';
+    body.innerHTML = '';
+    filas.forEach(fila => body.appendChild(filaMasiva(campos.map(c => esc(fila[c] ?? '')))));
+    showToast(d.message ?? `${d.insertados} registro(s) creado(s) correctamente`, 'ok');
+    await cargarUsuarios();
+  } catch (err) {
+    head.innerHTML = '<tr><th class="th-error">Error</th></tr>';
+    body.innerHTML = '';
+    body.appendChild(filaMasiva([esc(err.message)], 'fila-error'));
+    showToast('No se guardó ningún registro: ' + err.message, 'error');
   }
-
-  showToast(mensajes.join(' '), huboError ? 'error' : 'ok');
   btn.disabled = false;
 });
 
