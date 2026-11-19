@@ -283,7 +283,7 @@ let archivoMasivaCasos = null;
 
 const CAMPOS_MASIVA_CASOS = ['bloque_id', 'titulo', 'subtitulo', 'contexto', 'detalle', 'reflexion', 'tiempo', 'orden', 'activo'];
 const NOTAS_MASIVA_CASOS = ['ID del bloque', 'Título del caso', 'Subtítulo del caso', 'Contexto del caso', 'Detalle del caso', 'Pregunta final al estudiante', 'Minutos estimados', 'Orden del caso', '1 = Activo, 0 = Inactivo'];
-const TAMANO_MASIVA_CASOS = ['-', 'Máx. 100 caracteres', 'Máx. 100 caracteres', 'Máx. 200 caracteres', 'Máx. 20000 caracteres', 'Máx. 200 caracteres', '-', '-', '-'];
+const TAMANO_MASIVA_CASOS = ['-', 'Máx. 100 caracteres', 'Máx. 100 caracteres', 'Máx. 300 caracteres', 'Máx. 20000 caracteres', 'Máx. 200 caracteres', '-', '-', '-'];
 const OBLIGATORIO_MASIVA_CASOS = [true, true, false, false, true, false, false, false, true];
 
 async function cargarXLSX_casos() {
@@ -403,7 +403,7 @@ function validarFilasCasosMasivo(filas) {
     const subtitulo = String(fila.subtitulo ?? '').trim();
     if (subtitulo.length > 100) errs.push('subtitulo no debe superar los 100 caracteres');
     const contexto = String(fila.contexto ?? '').trim();
-    if (contexto.length > 200) errs.push('contexto no debe superar los 200 caracteres');
+    if (contexto.length > 300) errs.push('contexto no debe superar los 300 caracteres');
     if (!String(fila.detalle ?? '').trim()) errs.push('detalle es obligatorio');
     const reflexion = String(fila.reflexion ?? '').trim();
     if (reflexion.length > 200) errs.push('reflexion no debe superar los 200 caracteres');
