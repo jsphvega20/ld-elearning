@@ -555,13 +555,20 @@ function validarFilasMasiva(filas) {
   return errores;
 }
 
-// Rol del usuario para saber si requiere proyecto. Si no se puede determinar
-// (login desconocido o rol inválido), no bloquea por este motivo: ya se
-// reporta aparte el error que corresponda.
+// Rol del usuario para saber si requiere proyecto. /api/users no devuelve
+// rol_id, solo el nombre del rol (u.rol) — por eso se busca por nombre,
+// igual que rolDeUsuarioRequiereProyecto().
 function rolRequiereProyectoPorLogin(login) {
   const existente = usuarios.find(u => (u.login ?? '').toLowerCase() === login);
-  const rol = rolesDisponibles.find(r => Number(r.id) === Number(existente?.rol_id));
-  return rol ? !!rol.requiere_proyecto : true;
+  return existente ? rolDeUsuarioRequiereProyecto(existente) : true;
+}
+
+// La carga masiva de Proyectos solo inserta: si el login ya tiene ese
+// proyecto asignado en la base de datos, la fila se rechaza en vez de
+// insertar una asociación duplicada.
+function proyectoYaAsignado(login, proyId) {
+  const u = usuarios.find(u => (u.login ?? '').toLowerCase() === login);
+  return !!u?.proyectos?.some(p => Number(p.id) === proyId);
 }
 
 // El login debe pertenecer a un usuario ya existente: esta carga es
@@ -591,6 +598,7 @@ function validarFilasMasivaProyecto(filas) {
         const proy = proyectosDisponibles.find(p => Number(p.id) === proyId);
         if (!proy) errs.push(`proyecto ${proyId} no existe`);
         else if (!proy.activo) errs.push(`proyecto ${proyId} no está activo`);
+        else if (login && proyectoYaAsignado(login, proyId)) errs.push(`el usuario "${login}" ya tiene asignado el proyecto ${proyId}`);
       }
     }
     if (login && proyIdStr) {

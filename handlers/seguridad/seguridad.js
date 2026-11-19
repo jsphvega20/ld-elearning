@@ -344,22 +344,31 @@ export async function handleUsuariosXProyectoMasivo(request, env, session) {
     const filas = Array.isArray(body.filas) ? body.filas : [];
     if (!filas.length) return err('No hay filas para cargar');
 
-    const usuariosDB = await new ConsultaSQL(env.DB, 'seguridad_usuario').columnas('id', 'login').obtenerTodos();
-    const usuarioIdPorLogin = new Map(usuariosDB.map(u => [String(u.login ?? '').trim().toLowerCase(), u.id]));
+    const usuariosDB = await new ConsultaSQL(env.DB, 'seguridad_usuario').columnas('id', 'login', 'rol_id').obtenerTodos();
+    const usuarioPorLogin = new Map(usuariosDB.map(u => [String(u.login ?? '').trim().toLowerCase(), u]));
+    const rolesDB = await new ConsultaSQL(env.DB, 'seguridad_rol').columnas('id', 'requiere_proyecto').obtenerTodos();
+    const rolPorId = new Map(rolesDB.map(r => [r.id, r]));
     const proyectosDB = await new ConsultaSQL(env.DB, 'proyecto').columnas('id', 'activo').obtenerTodos();
     const proyectoPorId = new Map(proyectosDB.map(p => [p.id, p]));
+    const asignacionesDB = await new ConsultaSQL(env.DB, 'seguridad_usuario_x_proyecto')
+        .columnas('usuario_id', 'proyecto_id').obtenerTodos();
+    const yaAsignados = new Set(asignacionesDB.map(a => `${a.usuario_id}|${a.proyecto_id}`));
 
     const statements = [];
     for (let i = 0; i < filas.length; i++) {
         const n = i + 2;
         const { login, proyecto_id } = filas[i] ?? {};
         if (esVacio(login)) return err(`Fila ${n}: el login es requerido`);
-        const usuarioId = usuarioIdPorLogin.get(String(login).trim().toLowerCase());
-        if (!usuarioId) return err(`Fila ${n}: el login "${login}" no existe`);
+        const usuario = usuarioPorLogin.get(String(login).trim().toLowerCase());
+        if (!usuario) return err(`Fila ${n}: el login "${login}" no existe`);
+        const usuarioId = usuario.id;
+        const rol = rolPorId.get(usuario.rol_id);
+        if (!rol?.requiere_proyecto) return err(`Fila ${n}: el usuario "${login}" tiene un rol que no requiere proyecto`);
         if (!proyecto_id) return err(`Fila ${n}: el proyecto es requerido`);
         const proy = proyectoPorId.get(Number(proyecto_id));
         if (!proy) return err(`Fila ${n}: el proyecto ${proyecto_id} no existe`);
         if (!proy.activo) return err(`Fila ${n}: el proyecto ${proyecto_id} no está activo`);
+        if (yaAsignados.has(`${usuarioId}|${Number(proyecto_id)}`)) return err(`Fila ${n}: el usuario "${login}" ya tiene asignado el proyecto ${proyecto_id}`);
 
         statements.push({
             sql: `INSERT OR IGNORE INTO seguridad_usuario_x_proyecto (usuario_id, proyecto_id, creado_en, creado_por) VALUES (?, ?, ${AHORA_CR}, ?)`,
