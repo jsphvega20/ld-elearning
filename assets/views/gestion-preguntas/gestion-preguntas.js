@@ -121,7 +121,7 @@ async function cargarProyectos() {
     proyectosCargados = true;
     const activos = proyectosPermitidos(session, proyectos.filter(p => p.activo));
     if (!marcarSinProyectosAsignados(selF, session, activos)) {
-      selF.innerHTML = '<option value="">Seleccione...</option>';
+      selF.innerHTML = '<option value="">Seleccione un proyecto</option>';
       activos.forEach(p => {
         selF.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`;
       });

@@ -62,7 +62,7 @@ async function cargarProyectos() {
   proyectos = proyectosPermitidos(session, (d.proyectos || d.projects || []).filter(p => p.activo));
   const sel = document.getElementById('filtro-proyecto-caso');
   if (!marcarSinProyectosAsignados(sel, session, proyectos)) {
-    sel.innerHTML = '<option value="">Todos los proyectos</option>';
+    sel.innerHTML = '<option value="">Seleccione un proyecto</option>';
     proyectos.forEach(p => { sel.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`; });
   }
 }
