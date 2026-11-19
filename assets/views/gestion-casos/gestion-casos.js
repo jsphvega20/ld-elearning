@@ -15,6 +15,7 @@ function avisarSinPermiso() { showToast('No tienes permisos para realizar esta a
 function activarTabCaso(target) {
   document.querySelectorAll('#modal-caso .tab-btn').forEach(b => b.classList.toggle('activo', b.dataset.tabTarget === target));
   document.getElementById('tab-general-caso').classList.toggle('activo', target === 'general-caso');
+  document.getElementById('tab-contexto-caso').classList.toggle('activo', target === 'contexto-caso');
   document.getElementById('tab-contenido-caso').classList.toggle('activo', target === 'contenido-caso');
 }
 document.querySelectorAll('#modal-caso .tab-btn').forEach(b => {

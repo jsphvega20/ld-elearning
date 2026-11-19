@@ -678,6 +678,12 @@ input[type=checkbox]:disabled + .toggle-track { opacity: .45; filter: grayscale(
 .form-group-grow textarea { flex: 1; min-height: 70px; resize: vertical; }
 .form-group-content { display: flex; flex-direction: column; flex: 1; margin-bottom: 16px; }
 .form-group-content trix-editor { flex: 1; }
+
+/* Pestaña a una sola columna que ocupa todo el ancho del modal (en vez de
+   compartirlo con una segunda columna), estirándose también en alto. */
+.one-col-full { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.caso-textarea-lg textarea { min-height: 105px; }
+.caso-contenido-lg trix-editor { min-height: 180px; }
 @media (max-width: 700px) { .form-cols-2, .form-cols-3 { grid-template-columns: 1fr; gap: 0; } }
 
 /* Tabla de referencia de campos (modales de carga masiva) */
