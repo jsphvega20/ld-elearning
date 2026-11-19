@@ -56,16 +56,7 @@ function ajustarAncho(wrap) {
   const paddingX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
   const svg = display.querySelector('svg');
   const extra = (svg ? svg.getBoundingClientRect().width : 13) + 8 /* gap */ + 2 /* holgura */;
-  let minWidthDeseado = Math.ceil(max + paddingX + extra);
-
-  // Si el contenedor (ej. una columna de filtros de ancho parejo) tiene un
-  // max-width fijado por CSS, no se deja crecer el botón más allá de ese
-  // límite aunque la opción más larga lo exceda; el texto se trunca con
-  // elipsis en su lugar, en vez de desbordar la columna.
-  const limite = parseFloat(getComputedStyle(wrap.parentElement).maxWidth);
-  if (Number.isFinite(limite) && minWidthDeseado > limite) minWidthDeseado = limite;
-
-  display.style.minWidth = minWidthDeseado + 'px';
+  display.style.minWidth = Math.ceil(max + paddingX + extra) + 'px';
 }
 
 function abrirMenu(wrap) {

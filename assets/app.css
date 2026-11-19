@@ -270,13 +270,6 @@ select {
 .combo-display.filter { font-size: .875rem; }
 .combo-display span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .combo-display svg { flex-shrink: 0; color: var(--fg-muted); transition: transform .15s; }
-/* Filtros de ancho fijo (ej. w-210): en vez de truncar con "...", el texto
-   se ajusta y salta de línea si no cabe, igual que en las celdas de las
-   tablas de datos (Casos, Bloques, etc.), para que siempre se pueda leer
-   completo. */
-.filter-group.w-210 .combo-display { align-items: flex-start; }
-.filter-group.w-210 .combo-display span { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
-.filter-group.w-210 .combo-display svg { margin-top: 2px; }
 .combo-display:hover { border-color: var(--primary); }
 .combo-display.combo-abierto { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,212,255,.18); }
 .combo-display.combo-abierto svg { transform: rotate(180deg); }
@@ -629,7 +622,6 @@ input[type=checkbox]:disabled + .toggle-track { opacity: .45; filter: grayscale(
 .min-w-180 { min-width: 180px; }
 .min-w-200 { min-width: 200px; }
 .min-w-210 { min-width: 210px; }
-.w-210 { width: 210px; max-width: 210px; }
 .min-w-264 { min-width: 264px; }
 
 /* Botones icono grandes (toolbar de tabla) */
