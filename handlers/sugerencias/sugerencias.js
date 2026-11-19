@@ -21,7 +21,7 @@ export async function handleSugerencias(request, env, session) {
         const errorValidacion = validarTexto(comentario, 2000, 'El comentario');
         if (errorValidacion) return err(errorValidacion);
         const result = await insertar(env.DB, 'sugerencia', {
-            login: session.login ?? '', titulo: '', comentario, atendido: 0,
+            login: session.login ?? '', comentario, atendido: 0,
             creado_en: expresion(AHORA_CR),
         });
         return ok({ id: result.meta.last_row_id, message: 'Sugerencia enviada' }, 201);

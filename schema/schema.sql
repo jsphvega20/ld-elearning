@@ -173,7 +173,6 @@ CREATE TABLE parametro (
 CREATE TABLE sugerencia (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   login      TEXT    NOT NULL,
-  titulo     TEXT    NOT NULL,
   comentario TEXT    NOT NULL,
   atendido   INTEGER NOT NULL DEFAULT 0,
   creado_en  TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours'))

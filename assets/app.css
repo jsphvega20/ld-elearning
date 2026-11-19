@@ -709,9 +709,8 @@ input[type=checkbox]:disabled + .toggle-track { opacity: .45; filter: grayscale(
 /* Toolbar de acciones del modal de carga masiva (descargar/refrescar/validar) */
 
 /* Tabla de carga masiva: columnas = campos, ancho segun el contenido del encabezado */
-.tabla-masiva { table-layout: auto; }
-.tabla-masiva th { white-space: nowrap; }
-.tabla-masiva td { overflow-wrap: break-word; }
+.tabla-masiva th, .tabla-masiva td { overflow-wrap: break-word; }
+.tabla-masiva td .badge { max-width: 100%; overflow-wrap: break-word; }
 .tabla-masiva .fila-notas td, .tabla-masiva .fila-tamano td { color: var(--fg-muted); font-style: italic; }
 .tabla-masiva .fila-error td { color: var(--danger); }
 .tabla-masiva th.th-error { color: var(--danger); }
