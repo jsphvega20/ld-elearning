@@ -336,8 +336,8 @@ function eliminarCaso(id, titulo) {
 let archivoMasivaCasos = null;
 
 const CAMPOS_MASIVA_CASOS = ['bloque', 'titulo', 'subtitulo', 'orden', 'tiempo', 'estado', 'contexto', 'pregunta', 'contenido'];
-const NOTAS_MASIVA_CASOS = ['ID del bloque', 'Título del caso', 'Subtítulo del caso', 'Orden del caso', 'Minutos estimados', '1 = Activo, 0 = Inactivo', 'Contexto del caso', 'Pregunta final al estudiante', 'Contenido del caso. Para dar formato, usa el mismo estilo que WhatsApp: *texto* = negrita, _texto_ = cursiva, una línea que inicie con asterisco y espacio ("* texto") = viñeta de punto, una línea que inicie con número, punto y espacio ("1. texto") = viñeta numerada'];
-const TAMANO_MASIVA_CASOS = ['-', 'Máx. 100 caracteres', 'Máx. 100 caracteres', '-', '-', '-', 'Máx. 300 caracteres', 'Máx. 200 caracteres', '-'];
+const NOTAS_MASIVA_CASOS = ['ID del bloque', 'Título del caso', 'Subtítulo del caso', 'Orden del caso', 'Minutos estimados', '1 = Activo, 0 = Inactivo', 'Contexto del caso', 'Pregunta final al estudiante', 'Contenido del caso'];
+const TAMANO_MASIVA_CASOS = ['-', 'Máx. 100 caracteres', 'Máx. 100 caracteres', '-', '-', '-', 'Máx. 300 caracteres', 'Máx. 200 caracteres', '*texto* = negrita, _texto_ = cursiva, "* texto" = viñeta, "1. texto" = viñeta'];
 const OBLIGATORIO_MASIVA_CASOS = [true, true, false, false, false, true, false, true, true];
 
 async function cargarXLSX_casos() {
