@@ -392,6 +392,13 @@ function filaMasiva(celdas, claseFila) {
   return tr;
 }
 
+// Deja explícito en la tabla que esa pestaña no trajo datos en este archivo,
+// en vez de dejar visible el resultado de una validación anterior.
+function marcarSinCargaMasiva(head, body, colspan, etiqueta) {
+  head.innerHTML = `<tr><th colspan="${colspan}">Resultado</th></tr>`;
+  body.innerHTML = `<tr><td colspan="${colspan}" style="color:var(--fg-muted);font-style:italic;text-align:center">No hubo carga: el archivo no incluye datos en la pestaña "${etiqueta}".</td></tr>`;
+}
+
 function estadoInicialTablaMasiva(headId, bodyId, campos, notas, tamanos, obligatorios) {
   const head = document.getElementById(headId);
   const body = document.getElementById(bodyId);
@@ -635,6 +642,8 @@ document.getElementById('btn-validar-cargar-usuarios').addEventListener('click',
         mensajes.push('Usuarios: no se guardó ningún registro: ' + err.message);
       }
     }
+  } else {
+    marcarSinCargaMasiva(headU, bodyU, CAMPOS_MASIVA_USUARIO.length, 'Usuarios');
   }
 
   // Proyectos: valida login contra BD + usuarios por crear de la pestaña Usuarios.
@@ -667,6 +676,8 @@ document.getElementById('btn-validar-cargar-usuarios').addEventListener('click',
         mensajes.push('Proyectos: no se guardó ningún registro: ' + err.message);
       }
     }
+  } else {
+    marcarSinCargaMasiva(headP, bodyP, CAMPOS_MASIVA_PROYECTO.length, 'Proyectos');
   }
 
   showToast(mensajes.join(' '), huboError ? 'error' : 'ok');
