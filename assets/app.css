@@ -678,6 +678,7 @@ input[type=checkbox]:disabled + .toggle-track { opacity: .45; filter: grayscale(
 .form-group-grow { margin-bottom: 16px; display: flex; flex-direction: column; flex: 1; }
 .form-group-grow textarea { flex: 1; min-height: 81px; resize: vertical; }
 #p-texto { min-height: 81px; }
+#p-orden { padding-top: 7px; padding-bottom: 7px; }
 .form-group-content { display: flex; flex-direction: column; flex: 1; margin-bottom: 16px; }
 .form-group-content trix-editor { flex: 1; }
 
