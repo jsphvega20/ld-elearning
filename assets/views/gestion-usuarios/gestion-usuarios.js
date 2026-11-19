@@ -364,7 +364,7 @@ let archivoMasivaFilas = null;
 
 const REFERENCIA_MASIVA_USUARIO = {
   usuarios: {
-    campos: ['nombre', 'apellido1', 'apellido2', 'correo', 'login', 'rol', 'activo'],
+    campos: ['nombre', 'apellido1', 'apellido2', 'correo', 'login', 'rol', 'estado'],
     notas: ['Nombre del usuario', 'Apellido 1 del usuario', 'Apellido 2 del usuario', 'Correo único, sin espacios', 'Login único, sin espacios', 'ID del rol', '1 = Activo, 0 = Inactivo'],
     tamanos: ['Máx. 50 caracteres', 'Máx. 50 caracteres', 'Máx. 50 caracteres', '-', 'Máx. 20 caracteres', '-', '-'],
     obligatorios: [true, true, true, true, true, true, true],
@@ -548,8 +548,8 @@ function validarFilasMasiva(filas) {
         else if (!rolObj.activo) errs.push(`rol ${rolId} no está activo`);
       }
     }
-    const activoStr = String(fila.activo ?? '').trim().toLowerCase();
-    if (activoStr && !['0', '1'].includes(activoStr)) errs.push('activo debe ser 0 o 1');
+    const estadoStr = String(fila.estado ?? '').trim().toLowerCase();
+    if (estadoStr && !['0', '1'].includes(estadoStr)) errs.push('estado debe ser 0 o 1');
     if (errs.length) errores.push({ fila: n, errores: errs });
   });
   return errores;
@@ -639,7 +639,7 @@ document.getElementById('btn-validar-cargar-usuarios').addEventListener('click',
     if (tipo === 'usuarios') {
       const filasPayload = filas.map(fila => {
         const rolIdStr = String(fila.rol ?? '').trim();
-        const activoStr = String(fila.activo ?? '1').trim();
+        const estadoStr = String(fila.estado ?? '1').trim();
         return {
           nombre: String(fila.nombre ?? '').trim(),
           apellido1: String(fila.apellido1 ?? '').trim(),
@@ -647,7 +647,7 @@ document.getElementById('btn-validar-cargar-usuarios').addEventListener('click',
           correo: String(fila.correo ?? '').trim(),
           login: String(fila.login ?? '').trim(),
           rol_id: rolIdStr !== '' ? Number(rolIdStr) : null,
-          activo: activoStr === '0' ? false : true,
+          activo: estadoStr === '0' ? false : true,
         };
       });
       d = await apiCall('POST', '/api/users/masivo', { filas: filasPayload });

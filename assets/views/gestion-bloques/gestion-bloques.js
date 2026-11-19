@@ -64,8 +64,10 @@ function filtrarYRender() {
     return;
   }
   const q = document.getElementById('busqueda-contenido').value.toLowerCase();
+  const activoF = document.getElementById('filtro-activo-contenido').value;
   const lista = bloques.filter(b => {
     if (String(b.proyecto_id) !== proyF) return false;
+    if (activoF !== '' && String(b.activo ? 1 : 0) !== activoF) return false;
     if (q && !b.titulo.toLowerCase().includes(q)) return false;
     return true;
   });
@@ -119,6 +121,7 @@ async function cargarContenido() {
 }
 
 document.getElementById('busqueda-contenido').addEventListener('input', () => { paginaActual = 1; filtrarYRender(); });
+document.getElementById('filtro-activo-contenido').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
 document.getElementById('filtro-proyecto-contenido').addEventListener('change', () => {
   paginaActual = 1;
   filtrarYRender();
@@ -214,7 +217,7 @@ function eliminarBloque(id, titulo) {
 let archivoMasivoContenido = null;
 let filasMasivasContenido = [];
 
-const CAMPOS_MASIVA_CONTENIDO = ['titulo', 'descripcion', 'orden', 'activo'];
+const CAMPOS_MASIVA_CONTENIDO = ['titulo', 'descripcion', 'orden', 'estado'];
 const NOTAS_MASIVA_CONTENIDO = ['Título del bloque', 'Descripción del bloque', 'Número de orden', '1 = Activo, 0 = Inactivo'];
 const TAMANO_MASIVA_CONTENIDO = ['Máx. 100 caracteres', 'Máx. 200 caracteres', '-', '-'];
 const OBLIGATORIO_MASIVA_CONTENIDO = [true, false, false, true];
@@ -328,8 +331,8 @@ function validarFilasContenidoMasivo(filas) {
     else if (titulo.length > 100) errs.push('titulo no debe superar los 100 caracteres');
     const descripcion = String(f.descripcion ?? '').trim();
     if (descripcion.length > 200) errs.push('descripcion no debe superar los 200 caracteres');
-    const activoStr = String(f.activo ?? '').trim();
-    if (activoStr && !['0', '1'].includes(activoStr)) errs.push('activo debe ser 0 o 1');
+    const estadoStr = String(f.estado ?? '').trim();
+    if (estadoStr && !['0', '1'].includes(estadoStr)) errs.push('estado debe ser 0 o 1');
     if (errs.length) errores.push({ fila: i + 2, errores: errs });
   });
   return errores;
@@ -356,13 +359,13 @@ document.getElementById('btn-validar-contenido').addEventListener('click', async
 
   body.innerHTML = `<tr><td colspan="${CAMPOS_MASIVA_CONTENIDO.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Cargando registros...</td></tr>`;
   const filasPayload = filasMasivasContenido.map(f => {
-    const activoStr = String(f.activo ?? '1').trim();
+    const estadoStr = String(f.estado ?? '1').trim();
     return {
       titulo: String(f.titulo || '').trim(),
       proyecto_id: masivaProyectoId,
       descripcion: String(f.descripcion || '').trim(),
       orden: Number(f.orden) || 0,
-      activo: activoStr === '0' ? false : true,
+      activo: estadoStr === '0' ? false : true,
     };
   });
 
@@ -385,7 +388,7 @@ document.getElementById('btn-validar-contenido').addEventListener('click', async
 
 document.getElementById('btn-plantilla-contenido').addEventListener('click', async () => {
   await cargarXLSX_contenido();
-  const ws = XLSX.utils.aoa_to_sheet([['titulo', 'descripcion', 'orden', 'activo']]);
+  const ws = XLSX.utils.aoa_to_sheet([['titulo', 'descripcion', 'orden', 'estado']]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Bloques');
   XLSX.writeFile(wb, 'plantilla_bloques.xlsx');

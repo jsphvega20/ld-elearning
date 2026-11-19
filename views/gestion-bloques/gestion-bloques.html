@@ -44,6 +44,14 @@
           <option value="">Sin proyecto</option>
         </select>
       </div>
+      <div class="filter-group">
+        <label>Estado</label>
+        <select class="filter" id="filtro-activo-contenido" title="Filtrar por estado activo/inactivo">
+          <option value="">Todos</option>
+          <option value="1">Activos</option>
+          <option value="0">Inactivos</option>
+        </select>
+      </div>
       <div class="filter-group flex-1 min-w-160">
         <label>Buscar</label>
         <input type="search" id="busqueda-contenido" placeholder="Buscar por título...">
@@ -106,7 +114,7 @@
     <div class="table-wrap">
       <table class="tabla-masiva" id="tabla-masiva-contenido">
         <thead id="masiva-contenido-head">
-          <tr><th>titulo</th><th>descripcion</th><th>orden</th><th>activo</th></tr>
+          <tr><th>titulo</th><th>descripcion</th><th>orden</th><th>estado</th></tr>
         </thead>
         <tbody id="masiva-contenido-body">
           <tr class="fila-notas">

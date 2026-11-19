@@ -398,7 +398,7 @@ const REFERENCIA_MASIVA_PREG = {
     ['respuesta', 'Número de la opción correcta', '*', '-'],
     ['detalle', 'Explicación de la respuesta correcta', '', 'Máx. 2000 caracteres'],
     ['orden', 'Orden de la pregunta', '', '-'],
-    ['activo', '1 = Activo, 0 = Inactivo', '*', '-'],
+    ['estado', '1 = Activo, 0 = Inactivo', '*', '-'],
   ],
   verdadero_falso: [
     ['bloque', 'ID del bloque', '*', '-'],
@@ -406,7 +406,7 @@ const REFERENCIA_MASIVA_PREG = {
     ['respuesta', '1 = Verdadero, 2 = Falso', '*', '-'],
     ['detalle', 'Explicación de la respuesta correcta', '', 'Máx. 2000 caracteres'],
     ['orden', 'Orden de la pregunta', '', '-'],
-    ['activo', '1 = Activo, 0 = Inactivo', '*', '-'],
+    ['estado', '1 = Activo, 0 = Inactivo', '*', '-'],
   ],
   estrella: [
     ['bloque', 'ID del bloque', '*', '-'],
@@ -414,7 +414,7 @@ const REFERENCIA_MASIVA_PREG = {
     ['etiqueta_min', 'Texto para 1 estrella', '*', 'Máx. 500 caracteres'],
     ['etiqueta_max', 'Texto para 5 estrellas', '*', 'Máx. 500 caracteres'],
     ['orden', 'Orden de la pregunta', '', '-'],
-    ['activo', '1 = Activo, 0 = Inactivo', '*', '-'],
+    ['estado', '1 = Activo, 0 = Inactivo', '*', '-'],
   ],
 };
 
@@ -516,9 +516,9 @@ document.getElementById('btn-descargar-plantilla-preguntas').addEventListener('c
     await cargarXLSX_preg();
     const wb = XLSX.utils.book_new();
     const hojas = [
-      { tipo: 'opcion_multiple', encabezados: ['bloque', 'pregunta', 'opcion1', 'opcion2', 'opcion3', 'opcion4', 'respuesta', 'detalle', 'orden', 'activo'] },
-      { tipo: 'verdadero_falso', encabezados: ['bloque', 'pregunta', 'respuesta', 'detalle', 'orden', 'activo'] },
-      { tipo: 'estrella', encabezados: ['bloque', 'pregunta', 'etiqueta_min', 'etiqueta_max', 'orden', 'activo'] },
+      { tipo: 'opcion_multiple', encabezados: ['bloque', 'pregunta', 'opcion1', 'opcion2', 'opcion3', 'opcion4', 'respuesta', 'detalle', 'orden', 'estado'] },
+      { tipo: 'verdadero_falso', encabezados: ['bloque', 'pregunta', 'respuesta', 'detalle', 'orden', 'estado'] },
+      { tipo: 'estrella', encabezados: ['bloque', 'pregunta', 'etiqueta_min', 'etiqueta_max', 'orden', 'estado'] },
     ];
     hojas.forEach(h => {
       const ws = XLSX.utils.aoa_to_sheet([h.encabezados]);
@@ -577,8 +577,8 @@ function validarFilasPreguntasMasivo(filas, tipo) {
     else if (texto.length > 2000) errs.push('pregunta no debe superar los 2000 caracteres');
     const detalle = String(fila.detalle ?? '').trim();
     if (detalle.length > 2000) errs.push('detalle no debe superar los 2000 caracteres');
-    const activoStr = String(fila.activo ?? '').trim();
-    if (activoStr && !['0', '1'].includes(activoStr)) errs.push('activo debe ser 0 o 1');
+    const estadoStr = String(fila.estado ?? '').trim();
+    if (estadoStr && !['0', '1'].includes(estadoStr)) errs.push('estado debe ser 0 o 1');
 
     if (tipo === 'opcion_multiple') {
       const op1 = String(fila.opcion1 ?? '').trim();
@@ -610,7 +610,7 @@ function validarFilasPreguntasMasivo(filas, tipo) {
 }
 
 function construirPayloadPregunta(fila, tipo, idx) {
-  const activoStr = String(fila.activo ?? '').trim();
+  const estadoStr = String(fila.estado ?? '').trim();
   let opciones, respuesta;
   let detalle = String(fila.detalle ?? '').trim();
   if (tipo === 'opcion_multiple') {
@@ -636,7 +636,7 @@ function construirPayloadPregunta(fila, tipo, idx) {
     respuesta,
     detalle,
     orden: Number(fila.orden) || idx + 1,
-    activo: activoStr === '0' ? false : true,
+    activo: estadoStr === '0' ? false : true,
   };
 }
 
