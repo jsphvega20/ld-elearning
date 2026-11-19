@@ -316,7 +316,6 @@ export async function handleCasos(request, env, session) {
             validarEntero(tiempo, 'El tiempo'),
             validarOrdenNoNegativo(tiempo, 'El tiempo'),
             validarTexto(contexto, 300, 'El contexto'),
-            validarTexto(detalle, 20000, 'El detalle'),
             validarTexto(reflexion, 200, 'La reflexión'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
@@ -360,7 +359,6 @@ export async function handleCasosMasivo(request, env, session) {
             validarEntero(tiempo, 'el tiempo'),
             validarOrdenNoNegativo(tiempo, 'el tiempo'),
             validarTexto(contexto, 300, 'el contexto'),
-            validarTexto(detalle, 20000, 'el detalle'),
             validarTexto(reflexion, 200, 'la reflexión'),
         ].find(Boolean);
         if (errorValidacion) return err(`Fila ${n}: ${errorValidacion}`);
@@ -398,7 +396,6 @@ export async function handleCaso(request, env, session, id) {
             validarEntero(tiempo, 'El tiempo'),
             validarOrdenNoNegativo(tiempo, 'El tiempo'),
             validarTexto(contexto, 300, 'El contexto'),
-            validarTexto(detalle, 20000, 'El detalle'),
             validarTexto(reflexion, 200, 'La reflexión'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);

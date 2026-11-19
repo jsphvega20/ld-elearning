@@ -76,7 +76,7 @@ function actualizarFiltroBloque(proyectoId) {
 
 function poblarBloquesModal(proyectoId) {
   const selM = document.getElementById('c-bloque');
-  selM.innerHTML = '<option value="">Seleccione...</option>';
+  selM.innerHTML = '<option value="">Seleccione el bloque...</option>';
   const lista = bloques.filter(b => b.activo && String(b.proyecto_id) === String(proyectoId));
   lista.forEach(b => { selM.innerHTML += `<option value="${b.id}">${esc(b.titulo)}</option>`; });
 }
@@ -253,7 +253,8 @@ async function editarCaso(id) {
     const proy = proyectoSeleccionado();
     if (proy) poblarBloquesModal(proy.id);
     document.getElementById('caso-id').value = c.id;
-    document.getElementById('c-bloque').value = c.bloque_id || '';
+    const bloqueActivo = bloques.find(b => b.id === c.bloque_id && b.activo);
+    document.getElementById('c-bloque').value = bloqueActivo ? c.bloque_id : '';
     document.getElementById('c-titulo').value = c.titulo;
     document.getElementById('c-subtitulo').value = c.subtitulo || '';
     document.getElementById('c-contexto').value = c.contexto || '';
@@ -291,9 +292,9 @@ function eliminarCaso(id, titulo) {
 let archivoMasivaCasos = null;
 
 const CAMPOS_MASIVA_CASOS = ['bloque', 'titulo', 'subtitulo', 'orden', 'tiempo', 'estado', 'contexto', 'pregunta', 'contenido'];
-const NOTAS_MASIVA_CASOS = ['ID del bloque', 'Título del caso', 'Subtítulo del caso', 'Orden del caso', 'Minutos estimados', '1 = Activo, 0 = Inactivo', 'Contexto del caso', 'Pregunta final al estudiante', 'Contenido del caso'];
-const TAMANO_MASIVA_CASOS = ['-', 'Máx. 100 caracteres', 'Máx. 100 caracteres', '-', '-', '-', 'Máx. 300 caracteres', 'Máx. 200 caracteres', 'Máx. 20000 caracteres'];
-const OBLIGATORIO_MASIVA_CASOS = [true, true, false, false, false, true, false, false, true];
+const NOTAS_MASIVA_CASOS = ['ID del bloque', 'Título del caso', 'Subtítulo del caso', 'Orden del caso', 'Minutos estimados', '1 = Activo, 0 = Inactivo', 'Contexto del caso', 'Pregunta final al estudiante', 'Contenido del caso. Para dar formato, usa las etiquetas HTML directamente en la celda: negrita con &lt;strong&gt;texto&lt;/strong&gt;, cursiva con &lt;em&gt;texto&lt;/em&gt;, viñetas de punto con &lt;ul&gt;&lt;li&gt;texto&lt;/li&gt;&lt;/ul&gt; y viñetas numeradas con &lt;ol&gt;&lt;li&gt;texto&lt;/li&gt;&lt;/ol&gt;'];
+const TAMANO_MASIVA_CASOS = ['-', 'Máx. 100 caracteres', 'Máx. 100 caracteres', '-', '-', '-', 'Máx. 300 caracteres', 'Máx. 200 caracteres', '-'];
+const OBLIGATORIO_MASIVA_CASOS = [true, true, false, false, false, true, false, true, true];
 
 async function cargarXLSX_casos() {
   if (window.XLSX) return;
@@ -415,7 +416,8 @@ function validarFilasCasosMasivo(filas) {
     if (contexto.length > 300) errs.push('contexto no debe superar los 300 caracteres');
     if (!String(fila.contenido ?? '').trim()) errs.push('contenido es obligatorio');
     const pregunta = String(fila.pregunta ?? '').trim();
-    if (pregunta.length > 200) errs.push('pregunta no debe superar los 200 caracteres');
+    if (!pregunta) errs.push('pregunta es obligatoria');
+    else if (pregunta.length > 200) errs.push('pregunta no debe superar los 200 caracteres');
     const estadoStr = String(fila.estado ?? '').trim();
     if (estadoStr && !['0', '1'].includes(estadoStr)) errs.push('estado debe ser 0 o 1');
     if (errs.length) errores.push({ fila: n, errores: errs });

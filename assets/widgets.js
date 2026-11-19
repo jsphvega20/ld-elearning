@@ -41,7 +41,10 @@ export function initWizard({ pasos, btnAnterior, btnSiguiente, btnGenerar, label
 
 // contenedor debe tener dentro: [data-selector-busqueda], [data-selector-disponibles] (tbody),
 // [data-selector-agregados] (tbody), [data-selector-agregar-todos], [data-selector-quitar-todos]
-export function crearSelectorDual({ contenedor, datos, seleccionadosIniciales = [] }) {
+// colEstadoAgregados: si es true, la tabla de agregados muestra una columna extra "Estado"
+// (requiere que cada dato traiga `activo`) y los inactivos nunca aparecen en disponibles,
+// aunque estén en `datos` para poder mostrarse del lado de agregados.
+export function crearSelectorDual({ contenedor, datos, seleccionadosIniciales = [], colEstadoAgregados = false }) {
   const disponiblesBox = contenedor.querySelector('[data-selector-disponibles]');
   const agregadosBox = contenedor.querySelector('[data-selector-agregados]');
   const inputBusqueda = contenedor.querySelector('[data-selector-busqueda]');
@@ -50,22 +53,29 @@ export function crearSelectorDual({ contenedor, datos, seleccionadosIniciales = 
 
   let seleccionados = new Set(seleccionadosIniciales);
 
-  function filaVacia() { return '<tr><td colspan="2" class="selector-dual-vacio">No se encontraron registros</td></tr>'; }
+  function filaVacia(colspan) { return `<tr><td colspan="${colspan}" class="selector-dual-vacio">No se encontraron registros</td></tr>`; }
 
-  function filaHtml(d) {
-    return `<tr class="fila-seleccionable" data-id="${d.id}"><td style="color:var(--fg-muted);font-size:.85rem">${d.id}</td><td>${esc(d.nombre)}</td></tr>`;
+  function filaHtml(d, conEstado) {
+    const tdEstado = conEstado
+      ? `<td><span class="estado-pill ${d.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${d.activo ? 'Activo' : 'Inactivo'}</span></td>`
+      : '';
+    return `<tr class="fila-seleccionable" data-id="${d.id}"><td style="color:var(--fg-muted);font-size:.85rem">${d.id}</td><td>${esc(d.nombre)}</td>${tdEstado}</tr>`;
   }
 
   function coincide(d, q) { return !q || d.nombre.toLowerCase().includes(q) || String(d.id).includes(q); }
 
+  // `activo` puede venir como booleano o como 0/1 de SQLite; si el dato no trae
+  // ese campo (p. ej. el reporte de usuarios por proyecto), se asume activo.
+  function esInactivo(d) { return d.activo === false || d.activo === 0; }
+
   // El mismo buscador filtra ambas tablas a la vez (disponibles y agregados).
   function render() {
     const q = (inputBusqueda.value || '').trim().toLowerCase();
-    const disponibles = datos.filter(d => !seleccionados.has(d.id) && coincide(d, q));
-    disponiblesBox.innerHTML = disponibles.length ? disponibles.map(filaHtml).join('') : filaVacia();
+    const disponibles = datos.filter(d => !esInactivo(d) && !seleccionados.has(d.id) && coincide(d, q));
+    disponiblesBox.innerHTML = disponibles.length ? disponibles.map(d => filaHtml(d, false)).join('') : filaVacia(2);
 
     const agregados = datos.filter(d => seleccionados.has(d.id) && coincide(d, q));
-    agregadosBox.innerHTML = agregados.length ? agregados.map(filaHtml).join('') : filaVacia();
+    agregadosBox.innerHTML = agregados.length ? agregados.map(d => filaHtml(d, colEstadoAgregados)).join('') : filaVacia(colEstadoAgregados ? 3 : 2);
 
     disponiblesBox.querySelectorAll('tr[data-id]').forEach(tr => {
       tr.addEventListener('click', () => { seleccionados.add(Number(tr.dataset.id)); render(); });
@@ -78,7 +88,7 @@ export function crearSelectorDual({ contenedor, datos, seleccionadosIniciales = 
   inputBusqueda.addEventListener('input', render);
   btnAgregarTodos.addEventListener('click', () => {
     const q = (inputBusqueda.value || '').trim().toLowerCase();
-    datos.filter(d => !seleccionados.has(d.id) && coincide(d, q)).forEach(d => seleccionados.add(d.id));
+    datos.filter(d => !esInactivo(d) && !seleccionados.has(d.id) && coincide(d, q)).forEach(d => seleccionados.add(d.id));
     render();
   });
   btnQuitarTodos.addEventListener('click', () => { seleccionados.clear(); render(); });

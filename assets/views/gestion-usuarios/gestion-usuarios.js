@@ -281,7 +281,8 @@ function editarUsuario(id) {
   document.getElementById('u-apellido2').value = u.apellido2 ?? '';
   document.getElementById('u-correo').value = u.correo ?? '';
   document.getElementById('u-login').value = u.login ?? '';
-  document.getElementById('u-rol').value = u.rol ?? '';
+  const rolActivo = rolesDisponibles.find(r => r.nombre === u.rol && r.activo);
+  document.getElementById('u-rol').value = rolActivo ? u.rol : '';
   document.getElementById('u-activo').checked = !!u.activo;
   document.getElementById('u-activo-texto').textContent = u.activo ? 'Activo' : 'Inactivo';
   abrirModal(true);
@@ -313,15 +314,22 @@ async function abrirAsignarProyectos(usuarioId) {
       apiCall('GET', '/api/projects'),
       apiCall('GET', `/api/usuarios-x-proyecto?usuario_id=${usuarioId}`),
     ]);
-    const todosProy = proyectosPermitidos(session, (dProy.proyectos ?? []).filter(p => p.activo))
-      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
     const asignados = (dAsig.asignaciones ?? []).map(a => a.proyecto_id);
     originalProy = new Set(asignados);
+
+    // El selector necesita los proyectos activos (para la lista de disponibles)
+    // más los inactivos ya asignados a este usuario (para que sigan viéndose en
+    // la lista de asignados, con su Estado); un inactivo que no está asignado
+    // no debe aparecer en ningún lado.
+    const relevantes = (dProy.proyectos ?? []).filter(p => p.activo || asignados.includes(p.id));
+    const todosProy = proyectosPermitidos(session, relevantes)
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 
     selectorAsignarProyectos = crearSelectorDual({
       contenedor: document.getElementById('selector-asignar-proyectos'),
       datos: todosProy,
       seleccionadosIniciales: asignados,
+      colEstadoAgregados: true,
     });
   } catch (err) {
     showToast(err.message, 'error');

@@ -148,7 +148,7 @@ function poblarBloquesModal(proyectoId) {
   const activos = proyectoId
     ? bloques.filter(b => b.activo && String(b.proyecto_id) === String(proyectoId))
     : [];
-  sel.innerHTML = '<option value="">Seleccione...</option>';
+  sel.innerHTML = '<option value="">Seleccione el bloque...</option>';
   activos.forEach(b => { sel.innerHTML += `<option value="${b.id}">${esc(b.titulo)}</option>`; });
 }
 
@@ -337,7 +337,7 @@ async function editarPregunta(id) {
     const bloque = bloques.find(b => b.id === p.bloque_id);
     poblarBloquesModal(bloque?.proyecto_id);
     document.getElementById('pregunta-id').value = p.id;
-    document.getElementById('p-bloque').value = p.bloque_id;
+    document.getElementById('p-bloque').value = bloque?.activo ? p.bloque_id : '';
     document.getElementById('p-tipo').value = p.tipo;
     document.getElementById('p-texto').value = p.pregunta;
     document.getElementById('p-orden').value = p.orden;
