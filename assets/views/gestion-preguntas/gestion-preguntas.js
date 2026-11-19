@@ -81,10 +81,12 @@ function filtrarYRender() {
   const q = document.getElementById('busqueda-preguntas').value.toLowerCase();
   const bloqueF = document.getElementById('filtro-bloque').value;
   const tipoF = document.getElementById('filtro-tipo').value;
+  const activoF = document.getElementById('filtro-activo-preguntas').value;
   const lista = preguntas.filter(p => {
     if (!bloquesProyecto.has(p.bloque_id)) return false;
     if (bloqueF && String(p.bloque_id) !== bloqueF) return false;
     if (tipoF && p.tipo !== tipoF) return false;
+    if (activoF !== '' && String(p.activo ? 1 : 0) !== activoF) return false;
     if (q && !p.pregunta.toLowerCase().includes(q)) return false;
     return true;
   });
@@ -175,6 +177,7 @@ document.getElementById('filtro-proyecto-preguntas').addEventListener('change', 
 });
 document.getElementById('filtro-bloque').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
 document.getElementById('filtro-tipo').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
+document.getElementById('filtro-activo-preguntas').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
 
 let opcionesActuales = [];
 let respuestaCorrectaIdx = null;

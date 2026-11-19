@@ -98,6 +98,7 @@ function filtrarYRender() {
   const proy = proyectoSeleccionado();
   const q = document.getElementById('busqueda-casos').value.toLowerCase();
   const bloqueF = document.getElementById('filtro-bloque-caso').value;
+  const activoF = document.getElementById('filtro-activo-caso').value;
   if (!proy) {
     const selFProy = document.getElementById('filtro-proyecto-caso');
     const mensaje = selFProy.disabled ? 'Sin proyectos asignados' : 'Selecciona un proyecto para ver los casos.';
@@ -110,6 +111,7 @@ function filtrarYRender() {
   const lista = casos.filter(c => {
     if (!bloquesProyecto.has(c.bloque_id)) return false;
     if (bloqueF && String(c.bloque_id) !== bloqueF) return false;
+    if (activoF !== '' && String(c.activo ? 1 : 0) !== activoF) return false;
     if (q && !c.titulo.toLowerCase().includes(q)) return false;
     return true;
   });
@@ -162,6 +164,7 @@ document.getElementById('c-activo').addEventListener('change', e => {
 
 document.getElementById('busqueda-casos').addEventListener('input', () => { paginaActual = 1; filtrarYRender(); });
 document.getElementById('filtro-bloque-caso').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
+document.getElementById('filtro-activo-caso').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
 document.getElementById('filtro-proyecto-caso').addEventListener('change', async () => {
   const proy = proyectoSeleccionado();
   if (proy) actualizarFiltroBloque(proy.id);
