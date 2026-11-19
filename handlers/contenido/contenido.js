@@ -158,13 +158,14 @@ export async function handleQuestions(request, env, session) {
 
         const url = new URL(request.url);
         const bloqueId = url.searchParams.get('bloque_id');
-        const consulta = new ConsultaSQL(env.DB, 'bloque_pregunta')
-            .columnas('id', 'bloque_id', 'pregunta', 'tipo', 'opciones', 'respuesta', 'detalle', 'orden', 'activo')
-            .ordenarPor('orden, id');
-        if (bloqueId) consulta.condicion('bloque_id = ?', Number(bloqueId));
+        const consulta = new ConsultaSQL(env.DB, 'bloque_pregunta bp')
+            .columnas('bp.id', 'bp.bloque_id', 'bp.pregunta', 'bp.tipo', 'bp.opciones', 'bp.respuesta', 'bp.detalle', 'bp.orden', 'bp.activo')
+            .unir('LEFT', 'bloque b', 'b.id = bp.bloque_id')
+            .ordenarPor('bp.orden, b.titulo, bp.pregunta');
+        if (bloqueId) consulta.condicion('bp.bloque_id = ?', Number(bloqueId));
         if (misProyectos !== null) {
             const placeholders = misProyectos.map(() => '?').join(',');
-            consulta.condicion(`bloque_id IN (SELECT id FROM bloque WHERE proyecto_id IN (${placeholders}))`, misProyectos);
+            consulta.condicion(`bp.bloque_id IN (SELECT id FROM bloque WHERE proyecto_id IN (${placeholders}))`, misProyectos);
         }
         const rows = await consulta.obtenerTodos();
         const preguntas = rows.map(r => ({ ...r, opciones: JSON.parse(r.opciones || '[]') }));
@@ -287,7 +288,7 @@ export async function handleCasos(request, env, session) {
             .columnas('c.id', 'c.bloque_id', 'c.titulo', 'c.subtitulo', 'c.contexto', 'c.detalle',
                       'c.tiempo', 'c.reflexion', 'c.orden', 'c.activo', 'b.titulo AS bloque_titulo')
             .unir('LEFT', 'bloque b', 'b.id = c.bloque_id')
-            .ordenarPor('c.orden, c.titulo');
+            .ordenarPor('c.orden, b.titulo, c.titulo');
         if (bloqueId) consulta.condicion('c.bloque_id = ?', Number(bloqueId));
         if (misProyectos !== null) {
             const placeholders = misProyectos.map(() => '?').join(',');
@@ -306,7 +307,7 @@ export async function handleCasos(request, env, session) {
         if (esVacio(titulo)) return err('El título es requerido');
         if (esVacio(tiempo)) return err('El tiempo es obligatorio');
         if (esVacio(detalle)) return err('El detalle es obligatorio');
-        if (esVacio(reflexion)) return err('La pregunta final es obligatoria');
+        if (esVacio(reflexion)) return err('La pregunta es obligatoria');
         const errorValidacion = [
             validarTexto(titulo, 100, 'El título'),
             validarTexto(subtitulo, 100, 'El subtítulo'),
@@ -350,7 +351,7 @@ export async function handleCasosMasivo(request, env, session) {
         if (esVacio(titulo)) return err(`Fila ${n}: el título es requerido`);
         if (esVacio(tiempo)) return err(`Fila ${n}: el tiempo es obligatorio`);
         if (esVacio(detalle)) return err(`Fila ${n}: el detalle es obligatorio`);
-        if (esVacio(reflexion)) return err(`Fila ${n}: la pregunta final es obligatoria`);
+        if (esVacio(reflexion)) return err(`Fila ${n}: la pregunta es obligatoria`);
         const errorValidacion = [
             validarTexto(titulo, 100, 'el título'),
             validarTexto(subtitulo, 100, 'el subtítulo'),
@@ -388,7 +389,7 @@ export async function handleCaso(request, env, session, id) {
         if (titulo !== undefined && esVacio(titulo)) return err('El título es requerido');
         if (tiempo !== undefined && esVacio(tiempo)) return err('El tiempo es obligatorio');
         if (detalle !== undefined && esVacio(detalle)) return err('El detalle es obligatorio');
-        if (reflexion !== undefined && esVacio(reflexion)) return err('La pregunta final es obligatoria');
+        if (reflexion !== undefined && esVacio(reflexion)) return err('La pregunta es obligatoria');
         const errorValidacion = [
             validarTexto(titulo, 100, 'El título'),
             validarTexto(subtitulo, 100, 'El subtítulo'),

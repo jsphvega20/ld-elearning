@@ -113,7 +113,7 @@ async function cargarContenido() {
   try {
     await cargarProyectos();
     const d = await apiCall('GET', '/api/blocks');
-    bloques = (d.bloques ?? []).sort((a, b) => a.titulo.localeCompare(b.titulo) || a.id - b.id);
+    bloques = (d.bloques ?? []).sort((a, b) => (a.orden - b.orden) || a.titulo.localeCompare(b.titulo, 'es') || a.id - b.id);
     filtrarYRender();
   } catch (e) { showToast(e.message, 'error'); }
 }

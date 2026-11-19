@@ -145,7 +145,13 @@ async function cargarCasos() {
 async function refrescarTablaCasos() {
   try {
     const d = await apiCall('GET', '/api/casos');
-    casos = (d.casos ?? []).sort((a, b) => a.titulo.localeCompare(b.titulo) || a.id - b.id);
+    const tituloPorBloque = new Map(bloques.map(b => [b.id, b.titulo]));
+    casos = (d.casos ?? []).sort((a, b) =>
+      (a.orden - b.orden)
+      || (tituloPorBloque.get(a.bloque_id) ?? '').localeCompare(tituloPorBloque.get(b.bloque_id) ?? '', 'es')
+      || a.titulo.localeCompare(b.titulo, 'es')
+      || a.id - b.id
+    );
     filtrarYRender();
   } catch (e) { showToast(e.message, 'error'); }
 }
@@ -213,7 +219,7 @@ document.getElementById('form-caso').addEventListener('submit', async e => {
     showToast('El contenido es obligatorio.', 'warn'); return;
   }
   if (!document.getElementById('c-pregunta-final').value.trim()) {
-    showToast('La pregunta final es obligatoria.', 'warn'); return;
+    showToast('La pregunta es obligatoria.', 'warn'); return;
   }
   const payload = {
     bloque_id: Number(document.getElementById('c-bloque').value) || undefined,
@@ -281,10 +287,10 @@ function eliminarCaso(id, titulo) {
 
 let archivoMasivaCasos = null;
 
-const CAMPOS_MASIVA_CASOS = ['bloque_id', 'titulo', 'subtitulo', 'contexto', 'detalle', 'reflexion', 'tiempo', 'orden', 'activo'];
-const NOTAS_MASIVA_CASOS = ['ID del bloque', 'Título del caso', 'Subtítulo del caso', 'Contexto del caso', 'Detalle del caso', 'Pregunta final al estudiante', 'Minutos estimados', 'Orden del caso', '1 = Activo, 0 = Inactivo'];
-const TAMANO_MASIVA_CASOS = ['-', 'Máx. 100 caracteres', 'Máx. 100 caracteres', 'Máx. 300 caracteres', 'Máx. 20000 caracteres', 'Máx. 200 caracteres', '-', '-', '-'];
-const OBLIGATORIO_MASIVA_CASOS = [true, true, false, false, true, false, false, false, true];
+const CAMPOS_MASIVA_CASOS = ['bloque', 'titulo', 'subtitulo', 'orden', 'tiempo', 'estado', 'contexto', 'pregunta', 'contenido'];
+const NOTAS_MASIVA_CASOS = ['ID del bloque', 'Título del caso', 'Subtítulo del caso', 'Orden del caso', 'Minutos estimados', '1 = Activo, 0 = Inactivo', 'Contexto del caso', 'Pregunta final al estudiante', 'Contenido del caso'];
+const TAMANO_MASIVA_CASOS = ['-', 'Máx. 100 caracteres', 'Máx. 100 caracteres', '-', '-', '-', 'Máx. 300 caracteres', 'Máx. 200 caracteres', 'Máx. 20000 caracteres'];
+const OBLIGATORIO_MASIVA_CASOS = [true, true, false, false, false, true, false, false, true];
 
 async function cargarXLSX_casos() {
   if (window.XLSX) return;
@@ -391,12 +397,12 @@ function validarFilasCasosMasivo(filas) {
     const n = idx + 2;
     const errs = [];
     const titulo = String(fila.titulo ?? '').trim();
-    const bloqueIdStr = String(fila.bloque_id ?? '').trim();
+    const bloqueIdStr = String(fila.bloque ?? '').trim();
     const bloqueId = Number(bloqueIdStr);
     if (!bloqueIdStr || !Number.isInteger(bloqueId) || bloqueId <= 0) {
-      errs.push('bloque_id debe ser un número entero positivo');
+      errs.push('bloque debe ser un número entero positivo');
     } else if (!bloquesIds.has(bloqueId)) {
-      errs.push(`bloque_id ${bloqueId} no existe`);
+      errs.push(`bloque ${bloqueId} no existe`);
     }
     if (!titulo) errs.push('titulo es requerido');
     else if (titulo.length > 100) errs.push('titulo no debe superar los 100 caracteres');
@@ -404,11 +410,11 @@ function validarFilasCasosMasivo(filas) {
     if (subtitulo.length > 100) errs.push('subtitulo no debe superar los 100 caracteres');
     const contexto = String(fila.contexto ?? '').trim();
     if (contexto.length > 300) errs.push('contexto no debe superar los 300 caracteres');
-    if (!String(fila.detalle ?? '').trim()) errs.push('detalle es obligatorio');
-    const reflexion = String(fila.reflexion ?? '').trim();
-    if (reflexion.length > 200) errs.push('reflexion no debe superar los 200 caracteres');
-    const activoStr = String(fila.activo ?? '').trim();
-    if (activoStr && !['0', '1'].includes(activoStr)) errs.push('activo debe ser 0 o 1');
+    if (!String(fila.contenido ?? '').trim()) errs.push('contenido es obligatorio');
+    const pregunta = String(fila.pregunta ?? '').trim();
+    if (pregunta.length > 200) errs.push('pregunta no debe superar los 200 caracteres');
+    const estadoStr = String(fila.estado ?? '').trim();
+    if (estadoStr && !['0', '1'].includes(estadoStr)) errs.push('estado debe ser 0 o 1');
     if (errs.length) errores.push({ fila: n, errores: errs });
   });
   return errores;
@@ -434,17 +440,17 @@ document.getElementById('btn-validar-cargar-casos').addEventListener('click', as
 
   body.innerHTML = `<tr><td colspan="${CAMPOS_MASIVA_CASOS.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Cargando registros...</td></tr>`;
   const filasPayload = archivoMasivaCasos.map((fila, idx) => {
-    const activoStr = String(fila.activo ?? '1').trim();
+    const estadoStr = String(fila.estado ?? '1').trim();
     return {
-      bloque_id: Number(fila.bloque_id),
+      bloque_id: Number(fila.bloque),
       titulo: String(fila.titulo ?? '').trim(),
       subtitulo: String(fila.subtitulo ?? '').trim(),
       contexto: String(fila.contexto ?? '').trim(),
-      detalle: String(fila.detalle ?? '').trim(),
-      reflexion: String(fila.reflexion ?? '').trim(),
+      detalle: String(fila.contenido ?? '').trim(),
+      reflexion: String(fila.pregunta ?? '').trim(),
       tiempo: Number(fila.tiempo) || 0,
       orden: Number(fila.orden) || idx + 1,
-      activo: activoStr === '0' ? false : true,
+      activo: estadoStr === '0' ? false : true,
     };
   });
 

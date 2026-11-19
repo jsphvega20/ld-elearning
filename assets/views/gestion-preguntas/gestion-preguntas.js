@@ -156,7 +156,13 @@ async function cargarPreguntas() {
     const proyF = document.getElementById('filtro-proyecto-preguntas').value;
     actualizarFiltroBloque(proyF);
     const d = await apiCall('GET', '/api/questions');
-    preguntas = (d.preguntas ?? []).sort((a, b) => a.pregunta.localeCompare(b.pregunta) || a.id - b.id);
+    const tituloPorBloque = new Map(bloques.map(b => [b.id, b.titulo]));
+    preguntas = (d.preguntas ?? []).sort((a, b) =>
+      (a.orden - b.orden)
+      || (tituloPorBloque.get(a.bloque_id) ?? '').localeCompare(tituloPorBloque.get(b.bloque_id) ?? '', 'es')
+      || a.pregunta.localeCompare(b.pregunta, 'es')
+      || a.id - b.id
+    );
     filtrarYRender();
   } catch (e) { showToast(e.message, 'error'); }
 }

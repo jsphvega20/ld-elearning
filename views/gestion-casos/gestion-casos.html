@@ -115,28 +115,28 @@
     <div class="table-wrap">
       <table class="tabla-masiva" id="tabla-masiva-casos">
         <thead id="masiva-casos-head">
-          <tr><th>bloque_id</th><th>titulo</th><th>subtitulo</th><th>contexto</th><th>detalle</th><th>reflexion</th><th>tiempo</th><th>orden</th><th>activo</th></tr>
+          <tr><th>bloque</th><th>titulo</th><th>subtitulo</th><th>orden</th><th>tiempo</th><th>estado</th><th>contexto</th><th>pregunta</th><th>contenido</th></tr>
         </thead>
         <tbody id="masiva-casos-body">
           <tr class="fila-notas">
             <td>ID del bloque</td>
             <td>Título del caso</td>
             <td>Subtítulo del caso</td>
-            <td>Contexto del caso</td>
-            <td>Detalle del caso (admite HTML: &lt;strong&gt;negrita&lt;/strong&gt;, &lt;em&gt;cursiva&lt;/em&gt;, &lt;ul&gt;&lt;li&gt;viñeta&lt;/li&gt;&lt;/ul&gt;, &lt;ol&gt;&lt;li&gt;numerada&lt;/li&gt;&lt;/ol&gt;)</td>
-            <td>Pregunta final al estudiante</td>
-            <td>Minutos estimados</td>
             <td>Orden del caso</td>
+            <td>Minutos estimados</td>
             <td>1 = Activo, 0 = Inactivo</td>
+            <td>Contexto del caso</td>
+            <td>Pregunta final al estudiante</td>
+            <td>Contenido del caso (admite HTML: &lt;strong&gt;negrita&lt;/strong&gt;, &lt;em&gt;cursiva&lt;/em&gt;, &lt;ul&gt;&lt;li&gt;viñeta&lt;/li&gt;&lt;/ul&gt;, &lt;ol&gt;&lt;li&gt;numerada&lt;/li&gt;&lt;/ol&gt;)</td>
           </tr>
           <tr class="fila-obligatorio">
             <td><span class="badge badge-danger">Obligatorio</span></td>
             <td><span class="badge badge-danger">Obligatorio</span></td>
             <td><span class="badge badge-neutral">Opcional</span></td>
             <td><span class="badge badge-neutral">Opcional</span></td>
+            <td><span class="badge badge-neutral">Opcional</span></td>
             <td><span class="badge badge-danger">Obligatorio</span></td>
-            <td><span class="badge badge-danger">Obligatorio</span></td>
-            <td><span class="badge badge-danger">Obligatorio</span></td>
+            <td><span class="badge badge-neutral">Opcional</span></td>
             <td><span class="badge badge-neutral">Opcional</span></td>
             <td><span class="badge badge-danger">Obligatorio</span></td>
           </tr>
@@ -200,7 +200,7 @@
           <textarea id="c-contexto" maxlength="300" placeholder="Ej. El cliente solicita facturar de contado — Máx. 300 caracteres"></textarea>
         </div>
         <div class="form-group-grow caso-textarea-lg">
-          <label>Pregunta final <span class="text-danger">*</span></label>
+          <label>Pregunta <span class="text-danger">*</span></label>
           <textarea id="c-pregunta-final" maxlength="200" placeholder="Ej. ¿Qué pasos seguiste para completar la venta? — Máx. 200 caracteres"></textarea>
         </div>
       </div>
