@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diccionario de Datos — LD E-Learning</title>
+<style>
+:root{
+  --primary:#00d4ff; --primary-dark:#00b8dd; --primary-text:#067a94;
+  --accent: linear-gradient(135deg,#1a6fe8,#00d4ff);
+  --bg:#f3f6fc; --surface:#ffffff; --surface-2:#eef1f7;
+  --fg:#1b2434; --fg-muted:#5b6b85; --border:#e1e7f2;
+  --ok:#1f9d55; --warn:#b4790a; --danger:#d23b3b;
+  --radius:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Inter',system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--fg);line-height:1.6;font-size:15px}
+a{color:var(--primary-text);text-decoration:none}
+a:hover{text-decoration:underline}
+img{max-width:100%}
+
+/* ===== Portada ===== */
+.cover{
+  min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;
+  text-align:center;background:var(--accent);color:#fff;padding:60px 20px;position:relative;
+}
+.cover-logo{font-size:15px;letter-spacing:3px;text-transform:uppercase;opacity:.85;margin-bottom:28px;font-weight:600}
+.cover h1{font-size:40px;margin:0 0 14px;font-weight:800;max-width:800px;line-height:1.25}
+.cover .sub{font-size:18px;opacity:.92;max-width:640px;margin-bottom:36px}
+.cover .badges{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.badge-cover{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:8px 18px;font-size:13px;font-weight:600;backdrop-filter:blur(4px)}
+.cover-foot{position:absolute;bottom:28px;font-size:12px;opacity:.75}
+
+/* ===== Layout general ===== */
+.wrap{max-width:980px;margin:0 auto;padding:56px 28px 90px}
+section{margin-bottom:56px}
+h2{font-size:26px;margin:0 0 18px;padding-bottom:12px;border-bottom:3px solid var(--primary);color:#0c3a5c}
+h3{font-size:20px;margin:36px 0 10px;color:#0c3a5c}
+h4{font-size:16px;margin:22px 0 8px;color:#145a82}
+p{margin:0 0 14px}
+.lead{font-size:16px;color:var(--fg-muted)}
+
+/* ===== Índice ===== */
+.toc{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px 32px;box-shadow:0 2px 10px rgba(20,60,100,.06)}
+.toc-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 40px}
+.toc a{display:block;padding:6px 0;border-bottom:1px dashed var(--border);font-size:14.5px}
+.toc .toc-h{font-weight:700;color:#0c3a5c;margin-top:14px;font-size:13px;text-transform:uppercase;letter-spacing:.5px}
+.toc .toc-h:first-child{margin-top:0}
+
+/* ===== Cards / callouts ===== */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px 28px;box-shadow:0 2px 10px rgba(20,60,100,.05);margin-bottom:18px}
+.note{display:flex;gap:10px;padding:14px 16px;border-radius:9px;font-size:14px;margin:16px 0}
+.note-info{background:#e7f6fb;border:1px solid #bfe6f2;color:#0c5370}
+.note-warn{background:#fff6e4;border:1px solid #f0dca0;color:#7a5600}
+.note-ic{flex-shrink:0}
+
+/* ===== Glosario ===== */
+.gloss dt{font-weight:700;color:#0c3a5c;margin-top:14px}
+.gloss dd{margin:4px 0 0;color:var(--fg-muted)}
+
+/* ===== Tabla técnica ===== */
+.tbl-wrap{overflow-x:auto;margin:14px 0 20px;border-radius:9px;border:1px solid var(--border)}
+table.coltable{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--surface)}
+table.coltable th{background:var(--surface-2);text-align:left;padding:10px 12px;font-weight:700;color:#0c3a5c;white-space:nowrap;border-bottom:2px solid var(--border)}
+table.coltable td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+table.coltable tr:last-child td{border-bottom:none}
+.pk{display:inline-block;background:#fdeec7;color:#8a5a00;border-radius:5px;padding:1px 7px;font-size:11px;font-weight:700}
+.fk{display:inline-block;background:#dbe9ff;color:#0c3a8c;border-radius:5px;padding:1px 7px;font-size:11px;font-weight:700}
+.uq{display:inline-block;background:#e2f7e8;color:#166534;border-radius:5px;padding:1px 7px;font-size:11px;font-weight:700}
+code{background:var(--surface-2);padding:1px 6px;border-radius:5px;font-size:13px;font-family:'SFMono-Regular',Consolas,monospace}
+
+/* ===== Tabla de tabla (panel por entidad) ===== */
+.tabla-entidad{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:30px;box-shadow:0 2px 10px rgba(20,60,100,.05)}
+.tabla-entidad .te-head{background:var(--accent);color:#fff;padding:16px 22px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.tabla-entidad .te-head code{background:rgba(255,255,255,.2);color:#fff}
+.tabla-entidad .te-tag{font-size:12px;background:rgba(255,255,255,.22);padding:3px 10px;border-radius:999px}
+.tabla-entidad .te-body{padding:22px 24px;background:var(--surface)}
+.tabla-entidad .te-body h4{margin-top:0}
+.crud{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px}
+.crud .cc{border-radius:9px;padding:12px 14px;font-size:12.5px;border:1px solid var(--border);background:var(--surface-2)}
+.crud .cc b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
+.crud .c-i b{color:var(--ok)} .crud .c-u b{color:#1a6fe8} .crud .c-s b{color:#067a94} .crud .c-d b{color:var(--danger)}
+ul.plain{margin:6px 0 0;padding-left:20px}
+ul.plain li{margin-bottom:5px;font-size:14px}
+
+footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
+
+@media print{
+  .cover{min-height:auto;page-break-after:always}
+  .tabla-entidad{page-break-inside:avoid}
+}
+@media (max-width:720px){
+  .toc-grid{grid-template-columns:1fr}
+  .crud{grid-template-columns:1fr 1fr}
+  .cover h1{font-size:28px}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ PORTADA ============ -->
+<div class="cover">
+  <div class="cover-logo">Logical Data · E-Learning</div>
+  <h1>Diccionario de Datos<br>LD E-Learning</h1>
+  <div class="sub">Estructura completa de la base de datos: tablas, llaves, validaciones y en qué pantalla se usa cada una.</div>
+  <div class="badges">
+    <span class="badge-cover">Versión 1.0</span>
+    <span class="badge-cover">19 de noviembre de 2026</span>
+    <span class="badge-cover">18 tablas documentadas</span>
+  </div>
+  <div class="cover-foot">Documento interno — Logical Data</div>
+</div>
+
+<div class="wrap">
+
+<!-- ============ ÍNDICE ============ -->
+<section id="indice">
+  <h2>Índice</h2>
+  <div class="toc">
+    <div class="toc-grid">
+      <div>
+        <div class="toc-h">General</div>
+        <a href="#introduccion">1. Introducción</a>
+        <a href="#glosario">2. Glosario de términos</a>
+        <a href="#notas-fuente">3. Notas sobre la fuente de este documento</a>
+        <div class="toc-h">Seguridad — Roles y usuarios</div>
+        <a href="#t-seguridad_rol">4.1 seguridad_rol</a>
+        <a href="#t-seguridad_usuario">4.2 seguridad_usuario</a>
+        <a href="#t-seguridad_usuario_x_proyecto">4.3 seguridad_usuario_x_proyecto</a>
+        <a href="#t-seguridad_menu">4.4 seguridad_menu</a>
+        <a href="#t-seguridad_menu_x_rol">4.5 seguridad_menu_x_rol</a>
+        <a href="#t-seguridad_menu_accion">4.6 seguridad_menu_accion</a>
+        <a href="#t-seguridad_menu_accion_x_rol">4.7 seguridad_menu_accion_x_rol</a>
+      </div>
+      <div>
+        <div class="toc-h">Proyectos</div>
+        <a href="#t-proyecto">5.1 proyecto</a>
+        <div class="toc-h">Contenido académico</div>
+        <a href="#t-bloque">6.1 bloque</a>
+        <a href="#t-bloque_pregunta">6.2 bloque_pregunta</a>
+        <a href="#t-bloque_caso">6.3 bloque_caso</a>
+        <div class="toc-h">Evaluación y progreso</div>
+        <a href="#t-X_bloque_progreso">7.1 X_bloque_progreso</a>
+        <a href="#t-X_bloque_caso_respuesta">7.2 X_bloque_caso_respuesta</a>
+        <a href="#t-X_bloque_quiz_intento">7.3 X_bloque_quiz_intento</a>
+        <a href="#t-X_bloque_quiz_respuesta">7.4 X_bloque_quiz_respuesta</a>
+        <div class="toc-h">Configuración y soporte</div>
+        <a href="#t-parametro">8.1 parametro</a>
+        <a href="#t-sugerencia">8.2 sugerencia</a>
+        <a href="#t-correo_enviado">8.3 correo_enviado</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ INTRODUCCIÓN ============ -->
+<section id="introduccion">
+  <h2>1. Introducción</h2>
+  <p class="lead">Este documento describe, en lenguaje natural, cómo está estructurada la base de datos de <strong>LD E-Learning</strong>: una plataforma de capacitación por proyecto con gestión de usuarios, roles jerárquicos, contenido de aprendizaje (bloques, preguntas y casos) y evaluación del progreso de cada estudiante.</p>
+  <p>Está pensado para cualquier persona que necesite entender la base de datos sin tener que leer el código fuente: un desarrollador que se incorpora al proyecto, el equipo de soporte que investiga un dato inconsistente, o un analista que necesita saber de dónde sale cada cifra de un reporte.</p>
+  <p>El documento explica, tabla por tabla:</p>
+  <ul class="plain">
+    <li>Qué representa cada tabla en el negocio, con palabras simples.</li>
+    <li>Cuáles son sus columnas, cuáles son llave primaria o llave foránea, cuáles aceptan valores nulos y cuáles tienen un valor por defecto si no se indica nada.</li>
+    <li>Qué validaciones existen — tanto las que impone la propia base de datos (restricciones <code>UNIQUE</code>, llaves foráneas) como las que revisa la aplicación antes de guardar un dato.</li>
+    <li>En qué pantalla o flujo del sistema se <strong>inserta</strong>, se <strong>modifica</strong>, se <strong>consulta</strong> y se <strong>elimina</strong> un registro de esa tabla.</li>
+  </ul>
+  <p>Después de esta introducción encontrará un <a href="#glosario">glosario</a> con los términos técnicos usados a lo largo del documento, y luego el diccionario de datos completo, agrupado por área funcional: Seguridad (roles y usuarios), Proyectos, Contenido académico, Evaluación y progreso, y Configuración y soporte.</p>
+</section>
+
+<!-- ============ GLOSARIO ============ -->
+<section id="glosario">
+  <h2>2. Glosario de términos</h2>
+  <div class="card">
+    <dl class="gloss">
+      <dt>Llave primaria (Primary Key / PK)</dt>
+      <dd>La columna que identifica de forma única cada fila de una tabla. En este sistema, casi todas las tablas usan una columna <code>id</code> numérica que se genera sola (autoincremental) cada vez que se crea un registro.</dd>
+
+      <dt>Llave foránea (Foreign Key / FK)</dt>
+      <dd>Una columna cuyo valor debe existir como llave primaria en otra tabla. Sirve para relacionar datos: por ejemplo, la columna <code>rol_id</code> de <code>seguridad_usuario</code> es una llave foránea que apunta al <code>id</code> de <code>seguridad_rol</code> — así el sistema sabe qué rol tiene cada usuario.</dd>
+
+      <dt>Valor nulo (NULL)</dt>
+      <dd>Significa "sin dato", es decir, la columna puede quedar vacía para esa fila. Cuando una columna está marcada como "No admite nulos", el sistema obliga a que siempre tenga un valor al guardar el registro.</dd>
+
+      <dt>Valor por defecto (DEFAULT)</dt>
+      <dd>El valor que la base de datos pone automáticamente en una columna cuando no se indica ninguno al crear el registro. Por ejemplo, una nueva fila casi siempre queda <code>activo = 1</code> por defecto, sin que la aplicación tenga que decirlo explícitamente.</dd>
+
+      <dt>Restricción UNIQUE</dt>
+      <dd>Una regla que impide que dos filas de la misma tabla tengan el mismo valor en esa columna (o combinación de columnas). Por ejemplo, dos usuarios no pueden tener el mismo <code>login</code>.</dd>
+
+      <dt>Restricción CHECK</dt>
+      <dd>Una regla de validación que la base de datos revisa antes de aceptar un dato (por ejemplo, que un número esté dentro de un rango permitido). En este sistema, la mayoría de las validaciones de este tipo se hacen en el código de la aplicación en vez de en la base de datos — se explica en cada tabla cuál de las dos aplica.</dd>
+
+      <dt>Índice</dt>
+      <dd>Una estructura auxiliar que la base de datos mantiene para encontrar filas más rápido al buscar por una columna determinada (por ejemplo, buscar un rol por su nombre). No cambia qué datos existen, solo qué tan rápido se encuentran.</dd>
+
+      <dt>Transacción</dt>
+      <dd>Un conjunto de operaciones que se ejecutan como una sola unidad: o se aplican todas, o no se aplica ninguna. Se usa mucho en las cargas masivas de este sistema — si una fila del archivo tiene un error, no se guarda ningún registro del archivo.</dd>
+
+      <dt>CRUD</dt>
+      <dd>Sigla de <strong>C</strong>rear, <strong>R</strong>ead (leer/consultar), <strong>U</strong>pdate (modificar) y <strong>D</strong>elete (eliminar) — las cuatro operaciones básicas que se pueden hacer sobre un dato.</dd>
+
+      <dt>Jerarquía de roles</dt>
+      <dd>En este sistema, cada rol (excepto el rol raíz "Administrador") tiene un rol padre. Un usuario con un rol determinado solo puede administrar roles y usuarios que estén dentro de su propia rama de la jerarquía, nunca de otra rama ni del rol de nivel superior.</dd>
+
+      <dt>Carga masiva</dt>
+      <dd>Una forma de crear o asociar muchos registros a la vez subiendo un archivo Excel, en vez de uno por uno desde un formulario. Varias pantallas de este sistema la ofrecen (Usuarios, Bloques, Preguntas, Casos, y la asociación de Proyectos a usuarios).</dd>
+
+      <dt>Prefijo <code>X_</code></dt>
+      <dd>En este sistema, las tablas cuyo nombre empieza con <code>X_</code> están en uso real por la aplicación, pero su estructura todavía no pasó por una revisión formal de nombres y columnas por parte del equipo. No son tablas obsoletas ni de prueba.</dd>
+    </dl>
+  </div>
+</section>
+
+<!-- ============ NOTAS DE FUENTE ============ -->
+<section id="notas-fuente">
+  <h2>3. Notas sobre la fuente de este documento</h2>
+  <div class="note note-info"><span class="note-ic">ℹ️</span><div>
+    La estructura de cada tabla se tomó directamente de la base de datos real en producción (Cloudflare D1, base <code>LD-DB-elearning</code>), consultando su catálogo interno (<code>sqlite_master</code>), no del archivo <code>schema/schema.sql</code> del repositorio — ese archivo es solo un snapshot de referencia y puede quedar desactualizado respecto a cambios aplicados directamente en producción. Se encontró una diferencia real: la tabla <code>correo_enviado</code> existe en la base de datos pero no en <code>schema/schema.sql</code>.
+  </div></div>
+  <div class="note note-warn"><span class="note-ic">⚠️</span><div>
+    La tabla interna <code>_cf_KV</code> (usada por la infraestructura de Cloudflare, no por la aplicación) se excluyó de este documento por no ser un dato de negocio.
+  </div></div>
+</section>
+
+<!-- ============ DICCIONARIO DE DATOS ============ -->
+<section id="diccionario">
+  <h2>4. Seguridad — Roles y usuarios</h2>
+  <p class="lead">Controla quién puede entrar al sistema, qué puede hacer y a qué proyectos tiene acceso.</p>
+
+  <!-- seguridad_rol -->
+  <div class="tabla-entidad" id="t-seguridad_rol">
+    <div class="te-head"><div><code>seguridad_rol</code></div><div class="te-tag">4.1 · Catálogo de roles</div></div>
+    <div class="te-body">
+      <p>Cada fila es un <strong>rol</strong> del sistema (por ejemplo, Administrador, Gestor, Instructor). Los roles están organizados en una jerarquía: todo rol, salvo el raíz, tiene un rol padre. Un administrador solo puede crear o editar roles dentro de su propia rama de la jerarquía.</p>
+      <h4>Columnas</h4>
+      <div class="tbl-wrap"><table class="coltable">
+        <tr><th>Columna</th><th>Tipo</th><th>Llave</th><th>Nulo</th><th>Por defecto</th><th>Notas</th></tr>
+        <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td>Identificador único del rol.</td></tr>
+        <tr><td>nombre</td><td>TEXT</td><td><span class="uq">UNIQUE</span></td><td>No</td><td>—</td><td>Nombre visible del rol; no distingue mayúsculas/minúsculas para el control de duplicados.</td></tr>
+        <tr><td>activo</td><td>INTEGER</td><td>—</td><td>No</td><td>1</td><td>1 = activo, 0 = inactivo. Un rol inactivo no puede asignarse a nuevos usuarios.</td></tr>
+        <tr><td>requiere_proyecto</td><td>INTEGER</td><td>—</td><td>No</td><td>1</td><td>1 = los usuarios con este rol deben tener al menos un proyecto asignado para operar; 0 = no lo necesitan.</td></tr>
+        <tr><td>padre_id</td><td>INTEGER</td><td><span class="fk">FK → seguridad_rol.id</span></td><td>Sí</td><td>—</td><td>Rol inmediatamente superior en la jerarquía. Nulo solo en el rol raíz (Administrador).</td></tr>
+        <tr><td>creado_en / actualizado_en</td><td>TEXT (fecha-hora)</td><td>—</td><td>No</td><td>fecha/hora actual (Costa Rica)</td><td>Auditoría de creación y última modificación.</td></tr>
+        <tr><td>creado_por / actualizado_por</td><td>TEXT</td><td>—</td><td>No</td><td>'system'</td><td>Login de quien creó o modificó el registro por última vez.</td></tr>
+      </table></div>
+      <h4>Validaciones</h4>
+      <ul class="plain">
+        <li><strong>Base de datos:</strong> el nombre del rol no puede repetirse (ignorando mayúsculas/minúsculas); <code>padre_id</code> debe existir en la misma tabla.</li>
+        <li><strong>Aplicación:</strong> el nombre es obligatorio y no puede superar 50 caracteres; el rol padre debe estar dentro del alcance de jerarquía de quien lo crea; si el rol padre exige proyecto, el rol hijo nace exigiéndolo también y ese valor queda bloqueado (no editable) mientras el padre lo exija; un rol no puede eliminarse si tiene roles hijos o usuarios asignados.</li>
+      </ul>
+      <h4>Dónde se usa</h4>
+      <div class="crud">
+        <div class="cc c-i"><b>Insertar</b>Gestión de Roles → botón "Nuevo rol"</div>
+        <div class="cc c-u"><b>Modificar</b>Gestión de Roles → editar rol (incluye cascada automática de "requiere proyecto" a los roles hijos)</div>
+        <div class="cc c-s"><b>Consultar</b>Gestión de Roles (listado), combos de rol en Usuarios y en la sesión de login</div>
+        <div class="cc c-d"><b>Eliminar</b>Gestión de Roles → eliminar rol (bloqueado si tiene hijos o usuarios)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- seguridad_usuario -->
+  <div class="tabla-entidad" id="t-seguridad_usuario">
+    <div class="te-head"><div><code>seguridad_usuario</code></div><div class="te-tag">4.2 · Cuentas de acceso</div></div>
+    <div class="te-body">
+      <p>Cada fila es una <strong>persona con acceso al sistema</strong>: su información básica, su rol y su contraseña. Es la tabla central de toda la seguridad de la aplicación.</p>
+      <h4>Columnas</h4>
+      <div class="tbl-wrap"><table class="coltable">
+        <tr><th>Columna</th><th>Tipo</th><th>Llave</th><th>Nulo</th><th>Por defecto</th><th>Notas</th></tr>
+        <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
+        <tr><td>nombre</td><td>TEXT</td><td>—</td><td>No</td><td>—</td><td>Primer nombre.</td></tr>
+        <tr><td>apellido1 / apellido2</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td>Primer y segundo apellido.</td></tr>
+        <tr><td>login</td><td>TEXT</td><td><span class="uq">UNIQUE</span></td><td>Sí (pero obligatorio por la app)</td><td>—</td><td>Nombre de usuario para ingresar; sin espacios, máx. 20 caracteres.</td></tr>
+        <tr><td>correo</td><td>TEXT</td><td><span class="uq">UNIQUE</span></td><td>Sí (pero obligatorio por la app)</td><td>—</td><td>Correo electrónico; se valida formato en la aplicación.</td></tr>
+        <tr><td>password</td><td>TEXT</td><td>—</td><td>No</td><td>—</td><td>Contraseña protegida con hash; nunca se guarda ni se muestra en texto plano.</td></tr>
+        <tr><td>rol_id</td><td>INTEGER</td><td><span class="fk">FK → seguridad_rol.id</span></td><td>Sí</td><td>—</td><td>Rol asignado al usuario.</td></tr>
+        <tr><td>activo</td><td>INTEGER</td><td>—</td><td>No</td><td>1</td><td>Un usuario inactivo no puede iniciar sesión.</td></tr>
+        <tr><td>cambiar_contrasena</td><td>INTEGER</td><td>—</td><td>No</td><td>1</td><td>1 = debe cambiar su contraseña en el próximo ingreso (usuario nuevo o tras un reinicio de contraseña).</td></tr>
+        <tr><td>creado_en / actualizado_en / creado_por / actualizado_por</td><td>—</td><td>—</td><td>No</td><td>—</td><td>Auditoría, igual que en el resto de tablas.</td></tr>
+      </table></div>
+      <h4>Validaciones</h4>
+      <ul class="plain">
+        <li><strong>Base de datos:</strong> <code>login</code> y <code>correo</code> no pueden repetirse entre usuarios.</li>
+        <li><strong>Aplicación:</strong> nombre, apellidos, correo, login y rol son obligatorios; el correo debe tener formato válido; el login no puede tener espacios y no puede superar 20 caracteres; nombre y apellidos no pueden superar 50 caracteres; un usuario no puede editar ni eliminar su propio registro, sin importar su rol; un usuario solo puede ver y administrar usuarios dentro de su propia rama de jerarquía de roles. Toda cuenta nueva o con la contraseña reiniciada queda en <code>12345678</code> y con <code>cambiar_contrasena = 1</code>.</li>
+      </ul>
+      <h4>Dónde se usa</h4>
+      <div class="crud">
+        <div class="cc c-i"><b>Insertar</b>Gestión de Usuarios → "Nuevo usuario" y carga masiva de Usuarios</div>
+        <div class="cc c-u"><b>Modificar</b>Gestión de Usuarios → editar; Actualizar contraseña; reinicio de contraseña; auto-registro de <code>cambiar_contrasena = 0</code> al cambiarla</div>
+        <div class="cc c-s"><b>Consultar</b>Login; Gestión de Usuarios (listado y filtros); toda pantalla que necesita saber quién inició sesión</div>
+        <div class="cc c-d"><b>Eliminar</b>Gestión de Usuarios → eliminar usuario (arrastra sus proyectos asignados y su progreso)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- seguridad_usuario_x_proyecto -->
+  <div class="tabla-entidad" id="t-seguridad_usuario_x_proyecto">
+    <div class="te-head"><div><code>seguridad_usuario_x_proyecto</code></div><div class="te-tag">4.3 · Asignación usuario ↔ proyecto</div></div>
+    <div class="te-body">
+      <p>Tabla puente que indica a qué <strong>proyectos</strong> tiene acceso cada usuario. Un usuario puede tener cero, uno o varios proyectos asignados.</p>
+      <h4>Columnas</h4>
+      <div class="tbl-wrap"><table class="coltable">
+        <tr><th>Columna</th><th>Tipo</th><th>Llave</th><th>Nulo</th><th>Por defecto</th><th>Notas</th></tr>
+        <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
+        <tr><td>usuario_id</td><td>INTEGER</td><td><span class="fk">FK → seguridad_usuario.id</span></td><td>No</td><td>—</td><td></td></tr>
+        <tr><td>proyecto_id</td><td>INTEGER</td><td><span class="fk">FK → proyecto.id</span></td><td>No</td><td>—</td><td></td></tr>
+        <tr><td>creado_en / creado_por</td><td>—</td><td>—</td><td>No</td><td>—</td><td>Auditoría de creación (esta tabla no se edita, solo se crea o se borra).</td></tr>
+      </table></div>
+      <h4>Validaciones</h4>
+      <ul class="plain">
+        <li><strong>Base de datos:</strong> restricción <code>UNIQUE(usuario_id, proyecto_id)</code> — un mismo proyecto no puede asignarse dos veces al mismo usuario.</li>
+        <li><strong>Aplicación:</strong> si el rol del usuario no requiere proyecto, no se le puede asignar ninguno; en la carga masiva, una fila se rechaza si la asignación ya existe (nunca se duplica silenciosamente) y si el login no existe en el sistema.</li>
+      </ul>
+      <h4>Dónde se usa</h4>
+      <div class="crud">
+        <div class="cc c-i"><b>Insertar</b>Gestión de Usuarios → modal "Asignar proyectos"; carga masiva de Proyectos por usuario</div>
+        <div class="cc c-u"><b>Modificar</b>No se modifica — se inserta o se elimina</div>
+        <div class="cc c-s"><b>Consultar</b>Login (para saber a qué proyectos puede entrar el usuario); filtros por proyecto en casi todas las pantallas de gestión</div>
+        <div class="cc c-d"><b>Eliminar</b>Modal "Asignar proyectos" (al desmarcar uno); automático al eliminar el usuario</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- seguridad_menu -->
+  <div class="tabla-entidad" id="t-seguridad_menu">
+    <div class="te-head"><div><code>seguridad_menu</code></div><div class="te-tag">4.4 · Catálogo de opciones de menú</div></div>
+    <div class="te-body">
+      <p>Cada fila es una <strong>opción del menú lateral</strong> de la aplicación (un grupo, como "Seguridad", o una pantalla concreta dentro de un grupo, como "Usuarios").</p>
+      <h4>Columnas</h4>
+      <div class="tbl-wrap"><table class="coltable">
+        <tr><th>Columna</th><th>Tipo</th><th>Llave</th><th>Nulo</th><th>Por defecto</th><th>Notas</th></tr>
+        <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
+        <tr><td>padre_id</td><td>INTEGER</td><td><span class="fk">FK → seguridad_menu.id</span></td><td>Sí</td><td>—</td><td>Nulo si la opción es un grupo de nivel superior (ej. "Seguridad"); con valor si es una opción dentro de ese grupo (ej. "Usuarios").</td></tr>
+        <tr><td>nombre</td><td>TEXT</td><td>—</td><td>No</td><td>—</td><td>Texto que ve el usuario en el menú.</td></tr>
+        <tr><td>icono</td><td>TEXT</td><td>—</td><td>Sí</td><td>—</td><td>Ruta al ícono SVG que se muestra junto al nombre.</td></tr>
+        <tr><td>ruta</td><td>TEXT</td><td>—</td><td>Sí</td><td>—</td><td>Dirección de la pantalla a la que navega al hacer clic.</td></tr>
+        <tr><td>orden</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td>Posición dentro del menú.</td></tr>
+        <tr><td>activo</td><td>INTEGER</td><td>—</td><td>No</td><td>1</td><td>Una opción inactiva no aparece en ningún menú ni es asignable a ningún rol.</td></tr>
+        <tr><td>creado_en / creado_por</td><td>—</td><td>—</td><td>No</td><td>—</td><td></td></tr>
+      </table></div>
+      <h4>Validaciones</h4>
+      <ul class="plain">
+        <li><strong>Aplicación:</strong> una opción no puede eliminarse si tiene opciones hijas; al editarla, si la opción padre cambia, se exige que el nuevo padre esté dentro de la jerarquía de roles de quien edita.</li>
+      </ul>
+      <h4>Dónde se usa</h4>
+      <div class="crud">
+        <div class="cc c-i"><b>Insertar</b>Gestión de Roles → pestaña de administración de opciones de menú</div>
+        <div class="cc c-u"><b>Modificar</b>Mismo lugar: editar nombre, ícono, ruta, orden o estado</div>
+        <div class="cc c-s"><b>Consultar</b>Al construir el menú lateral de cada sesión según su rol; pantalla "Asignar opciones" de Roles</div>
+        <div class="cc c-d"><b>Eliminar</b>Gestión de Roles (bloqueado si tiene opciones hijas)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- seguridad_menu_x_rol -->
+  <div class="tabla-entidad" id="t-seguridad_menu_x_rol">
+    <div class="te-head"><div><code>seguridad_menu_x_rol</code></div><div class="te-tag">4.5 · Permiso de rol sobre opción de menú</div></div>
+    <div class="te-body">
+      <p>Tabla puente que dice qué <strong>opciones de menú</strong> puede ver cada <strong>rol</strong>. Si un rol no tiene una fila aquí para una opción, esa opción simplemente no le aparece en el menú.</p>
+      <h4>Columnas</h4>
+      <div class="tbl-wrap"><table class="coltable">
+        <tr><th>Columna</th><th>Tipo</th><th>Llave</th><th>Nulo</th><th>Por defecto</th><th>Notas</th></tr>
+        <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
+        <tr><td>rol_id</td><td>INTEGER</td><td><span class="fk">FK → seguridad_rol.id</span></td><td>No</td><td>—</td><td></td></tr>
+        <tr><td>opcion_id</td><td>INTEGER</td><td><span class="fk">FK → seguridad_menu.id</span></td><td>No</td><td>—</td><td></td></tr>
+        <tr><td>creado_en / creado_por</td><td>—</td><td>—</td><td>No</td><td>—</td><td></td></tr>
+      </table></div>
+      <h4>Validaciones</h4>
+      <ul class="plain">
+        <li><strong>Base de datos:</strong> <code>UNIQUE(rol_id, opcion_id)</code> — un rol no puede tener la misma opción otorgada dos veces.</li>
+        <li><strong>Aplicación:</strong> un rol nunca puede tener otorgada una opción que su propio rol padre no tenga (la jerarquía de permisos es siempre decreciente); al crear un rol hijo nuevo, hereda automáticamente las opciones de su padre.</li>
+      </ul>
+      <h4>Dónde se usa</h4>
+      <div class="crud">
+        <div class="cc c-i"><b>Insertar</b>Gestión de Roles → "Asignar opciones" (marcar casillas); copia automática al crear un rol hijo</div>
+        <div class="cc c-u"><b>Modificar</b>No se modifica — se inserta o se elimina</div>
+        <div class="cc c-s"><b>Consultar</b>Construcción del menú lateral en cada sesión (<code>/api/mis-opciones</code>)</div>
+        <div class="cc c-d"><b>Eliminar</b>"Asignar opciones" (al desmarcar); automático al eliminar el rol</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- seguridad_menu_accion -->
+  <div class="tabla-entidad" id="t-seguridad_menu_accion">
+    <div class="te-head"><div><code>seguridad_menu_accion</code></div><div class="te-tag">4.6 · Catálogo de acciones (botones)</div></div>
+    <div class="te-body">
+      <p>Cada fila es un <strong>botón o acción concreta</strong> dentro de una pantalla (por ejemplo, "Crear", "Editar", "Eliminar" o "Carga masiva" dentro de la pantalla de Usuarios).</p>
+      <h4>Columnas</h4>
+      <div class="tbl-wrap"><table class="coltable">
+        <tr><th>Columna</th><th>Tipo</th><th>Llave</th><th>Nulo</th><th>Por defecto</th><th>Notas</th></tr>
+        <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
+        <tr><td>opcion_id</td><td>INTEGER</td><td><span class="fk">FK → seguridad_menu.id</span></td><td>No</td><td>—</td><td>A qué pantalla pertenece la acción.</td></tr>
+        <tr><td>nombre</td><td>TEXT</td><td>—</td><td>No</td><td>—</td><td>Nombre de la acción, ej. "Crear", "Carga masiva".</td></tr>
+        <tr><td>activo</td><td>INTEGER</td><td>—</td><td>No</td><td>1</td><td></td></tr>
+        <tr><td>creado_en / creado_por</td><td>—</td><td>—</td><td>No</td><td>—</td><td></td></tr>
+      </table></div>
+      <h4>Validaciones</h4>
+      <p>No tiene reglas de negocio propias — es un catálogo de referencia.</p>
+      <h4>Dónde se usa</h4>
+      <div class="note note-info"><span class="note-ic">ℹ️</span><div>
+        Esta tabla no tiene pantalla de administración: el catálogo de acciones se gestiona directamente en la base de datos cuando se agrega una funcionalidad nueva al sistema, no desde la interfaz.
+      </div></div>
+      <div class="crud">
+        <div class="cc c-i"><b>Insertar</b>Directo en base de datos (sin pantalla)</div>
+        <div class="cc c-u"><b>Modificar</b>Directo en base de datos</div>
+        <div class="cc c-s"><b>Consultar</b>Gestión de Roles → "Asignar opciones" (lista de acciones disponibles por pantalla)</div>
+        <div class="cc c-d"><b>Eliminar</b>No se elimina desde la aplicación</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- seguridad_menu_accion_x_rol -->
+  <div class="tabla-entidad" id="t-seguridad_menu_accion_x_rol">
+    <div class="te-head"><div><code>seguridad_menu_accion_x_rol</code></div><div class="te-tag">4.7 · Permiso de rol sobre una acción</div></div>
+    <div class="te-body">
+      <p>Tabla puente que dice qué <strong>acciones/botones</strong> puede ejecutar cada <strong>rol</strong> dentro de cada pantalla. Es la que realmente decide si un usuario ve habilitado el botón "Eliminar", por ejemplo.</p>
+      <h4>Columnas</h4>
+      <div class="tbl-wrap"><table class="coltable">
+        <tr><th>Columna</th><th>Tipo</th><th>Llave</th><th>Nulo</th><th>Por defecto</th><th>Notas</th></tr>
+        <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
+        <tr><td>rol_id</td><td>INTEGER</td><td><span class="fk">FK → seguridad_rol.id</span></td><td>No</td><td>—</td><td></td></tr>
+        <tr><td>opcion_id</td><td>INTEGER</td><td><span class="fk">FK → seguridad_menu.id</span></td><td>No</td><td>—</td><td>Se guarda también aquí (además de en la acción) para facilitar las consultas por pantalla.</td></tr>
+        <tr><td>accion_id</td><td>INTEGER</td><td><span class="fk">FK → seguridad_menu_accion.id</span></td><td>No</td><td>—</td><td></td></tr>
+        <tr><td>creado_en / creado_por</td><td>—</td><td>—</td><td>No</td><td>—</td><td></td></tr>
+      </table></div>
+      <h4>Validaciones</h4>
+      <ul class="plain">
+        <li><strong>Base de datos:</strong> <code>UNIQUE(rol_id, accion_id)</code>.</li>
+        <li><strong>Aplicación:</strong> un rol nunca puede tener otorgada una acción que su rol padre no tenga; se hereda automáticamente de los padres al crear un rol hijo.</li>
+      </ul>
+      <h4>Dónde se usa</h4>
+      <div class="crud">
+        <div class="cc c-i"><b>Insertar</b>Gestión de Roles → "Asignar opciones" (marcar casillas de acciones); herencia automática al crear un rol hijo</div>
+        <div class="cc c-u"><b>Modificar</b>No se modifica — se inserta o se elimina</div>
+        <div class="cc c-s"><b>Consultar</b><code>/api/mis-acciones</code> — lo consulta cada pantalla para saber qué botones habilitar en la sesión actual</div>
+        <div class="cc c-d"><b>Eliminar</b>"Asignar opciones" (al desmarcar); automático al eliminar el rol</div>
+      </div>
+    </div>
+  </div>
+
+  <h2>5. Proyectos</h2>
+  <p class="lead">Un proyecto agrupa todo el contenido de capacitación (bloques, preguntas, casos) y a los usuarios que pueden acceder a él.</p>
+
+  <div class="tabla-entidad" id="t-proyecto">
+    <div class="te-head"><div><code>proyecto</code></div><div class="te-tag">5.1 · Proyectos de capacitación</div></div>
+    <div class="te-body">
+      <p>Cada fila es un <strong>proyecto</strong>: el contenedor principal bajo el cual se organiza todo el contenido académico y a quién puede verlo.</p>
+      <h4>Columnas</h4>
+      <div class="tbl-wrap"><table class="coltable">
+        <tr><th>Columna</th><th>Tipo</th><th>Llave</th><th>Nulo</th><th>Por defecto</th><th>Notas</th></tr>
+        <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
+        <tr><td>nombre</td><td>TEXT</td><td><span class="uq">UNIQUE</span> (sin mayúsculas/minúsculas)</td><td>No</td><td>—</td><td></td></tr>
+        <tr><td>descripcion</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td></td></tr>
+        <tr><td>activo</td><td>INTEGER</td><td>—</td><td>No</td><td>1</td><td>Un proyecto inactivo no aparece en combos de selección para usuarios nuevos.</td></tr>
+        <tr><td>creado_en / actualizado_en / creado_por / actualizado_por</td><td>—</td><td>—</td><td>No</td><td>—</td><td></td></tr>
+      </table></div>
+      <h4>Validaciones</h4>
+      <ul class="plain">
+        <li><strong>Base de datos:</strong> el nombre no puede repetirse (ignorando mayúsculas/minúsculas).</li>
+        <li><strong>Aplicación:</strong> no puede eliminarse un proyecto que tenga usuarios asignados o bloques de contenido — hay que desasociarlos primero.</li>
+      </ul>
+      <h4>Dónde se usa</h4>
+      <div class="crud">
+        <div class="cc c-i"><b>Insertar</b>Gestión de Proyectos → "Nuevo proyecto"</div>
+        <div class="cc c-u"><b>Modificar</b>Gestión de Proyectos → editar</div>
+        <div class="cc c-s"><b>Consultar</b>Casi todas las pantallas (filtro de proyecto); Dashboard; Reportes</div>
+        <div class="cc c-d"><b>Eliminar</b>Gestión de Proyectos (bloqueado si tiene usuarios o bloques asociados)</div>
+      </div>
+    </div>
+  </div>
+
+  <h2>6. Contenido académico</h2>
+  <p class="lead">El material de estudio de cada proyecto: se organiza en bloques, y cada bloque contiene preguntas de evaluación y/o casos de estudio.</p>
+
+  <div class="tabla-entidad" id="t-bloque">
+    <div class="te-head"><div><code>bloque</code></div><div class="te-tag">6.1 · Unidad de contenido</div></div>
+    <div class="te-body">
+      <p>Un <strong>bloque</strong> es una unidad temática de un proyecto (por ejemplo, un tema o módulo de capacitación). Agrupa preguntas y/o casos relacionados.</p>
+      <h4>Columnas</h4>
+      <div class="tbl-wrap"><table class="coltable">
+        <tr><th>Columna</th><th>Tipo</th><th>Llave</th><th>Nulo</th><th>Por defecto</th><th>Notas</th></tr>
+        <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
+        <tr><td>titulo</td><td>TEXT</td><td>—</td><td>No</td><td>—</td><td></td></tr>
+        <tr><td>descripcion</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td></td></tr>
+        <tr><td>orden</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td>Posición dentro del listado del proyecto.</td></tr>
+        <tr><td>activo</td><td>INTEGER</td><td>—</td><td>No</td><td>1</td><td></td></tr>
+        <tr><td>proyecto_id</td><td>INTEGER</td><td><span class="fk">FK → proyecto.id</span></td><td>Sí (en la BD; obligatorio por la app)</td><td>—</td><td></td></tr>
+        <tr><td>creado_en / actualizado_en / creado_por / actualizado_por</td><td>—</td><td>—</td><td>No</td><td>—</td><td></td></tr>
+      </table></div>
+      <h4>Validaciones</h4>
+      <ul class="plain"><li><strong>Aplicación:</strong> el proyecto indicado debe existir; no puede eliminarse un bloque que tenga preguntas asociadas (hay que eliminarlas primero; al eliminar sus preguntas se borra en cascada el progreso registrado sobre ellas).</li></ul>
+      <h4>Dónde se usa</h4>
+      <div class="crud">
+        <div class="cc c-i"><b>Insertar</b>Gestión de Bloques → "Nuevo bloque"; carga masiva de Bloques</div>
+        <div class="cc c-u"><b>Modificar</b>Gestión de Bloques → editar</div>
+        <div class="cc c-s"><b>Consultar</b>Gestión de Bloques; Gestión de Preguntas y Casos (selector de bloque); Evaluaciones; Dashboard</div>
+        <div class="cc c-d"><b>Eliminar</b>Gestión de Bloques (bloqueado si tiene preguntas)</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabla-entidad" id="t-bloque_pregunta">
+    <div class="te-head"><div><code>bloque_pregunta</code></div><div class="te-tag">6.2 · Pregunta de evaluación</div></div>
+    <div class="te-body">
+      <p>Cada fila es una <strong>pregunta</strong> de un bloque: puede ser de opción múltiple, verdadero/falso, o de calificación por estrellas.</p>
+      <h4>Columnas</h4>
+      <div class="tbl-wrap"><table class="coltable">
+        <tr><th>Columna</th><th>Tipo</th><th>Llave</th><th>Nulo</th><th>Por defecto</th><th>Notas</th></tr>
+        <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
+        <tr><td>bloque_id</td><td>INTEGER</td><td><span class="fk">FK → bloque.id</span></td><td>No (en la práctica)</td><td>—</td><td></td></tr>
+        <tr><td>tipo</td><td>TEXT</td><td>—</td><td>No</td><td>'opcion_multiple'</td><td>Valores usados: <code>opcion_multiple</code>, <code>verdadero_falso</code>, <code>estrella</code>.</td></tr>
+        <tr><td>pregunta</td><td>TEXT</td><td>—</td><td>No</td><td>—</td><td>Texto de la pregunta, máx. 2000 caracteres.</td></tr>
+        <tr><td>opciones</td><td>TEXT (JSON)</td><td>—</td><td>No</td><td>'[]'</td><td>Lista de opciones de respuesta guardada como texto JSON.</td></tr>
+        <tr><td>respuesta</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td>Índice de la opción correcta (o 1/2 para verdadero/falso).</td></tr>
+        <tr><td>detalle</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td>Explicación de la respuesta correcta, máx. 2000 caracteres.</td></tr>
+        <tr><td>orden</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td></td></tr>
+        <tr><td>activo</td><td>INTEGER</td><td>—</td><td>No</td><td>1</td><td></td></tr>
+        <tr><td>creado_en / actualizado_en / creado_por / actualizado_por</td><td>—</td><td>—</td><td>No</td><td>—</td><td></td></tr>
+      </table></div>
+      <h4>Validaciones</h4>
+      <ul class="plain">
+        <li><strong>Aplicación:</strong> el bloque debe existir; según el tipo, exige al menos 2 opciones (opción múltiple) o las etiquetas de 1 y 5 estrellas (calificación); el número de respuesta correcta debe estar dentro del rango de opciones disponibles.</li>
+      </ul>
+      <h4>Dónde se usa</h4>
+      <div class="crud">
+        <div class="cc c-i"><b>Insertar</b>Gestión de Preguntas → "Nueva pregunta"; carga masiva de Preguntas</div>
+        <div class="cc c-u"><b>Modificar</b>Gestión de Preguntas → editar</div>
+        <div class="cc c-s"><b>Consultar</b>Gestión de Preguntas; Evaluaciones (al resolver el quiz de un bloque); Dashboard y reportes de progreso</div>
+        <div class="cc c-d"><b>Eliminar</b>Gestión de Preguntas (borra en cascada el progreso ya registrado sobre esa pregunta)</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabla-entidad" id="t-bloque_caso">
+    <div class="te-head"><div><code>bloque_caso</code></div><div class="te-tag">6.3 · Caso de estudio</div></div>
+    <div class="te-body">
+      <p>Cada fila es un <strong>caso práctico</strong> dentro de un bloque: un escenario con contexto, detalle y una pregunta de reflexión abierta, en vez de una pregunta de opción cerrada.</p>
+      <h4>Columnas</h4>
+      <div class="tbl-wrap"><table class="coltable">
+        <tr><th>Columna</th><th>Tipo</th><th>Llave</th><th>Nulo</th><th>Por defecto</th><th>Notas</th></tr>
+        <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
+        <tr><td>bloque_id</td><td>INTEGER</td><td><span class="fk">FK → bloque.id</span></td><td>Sí (en la BD; obligatorio por la app)</td><td>—</td><td></td></tr>
+        <tr><td>titulo / subtitulo</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td></td></tr>
+        <tr><td>contexto</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td>Situación planteada al estudiante.</td></tr>
+        <tr><td>detalle</td><td>TEXT (enriquecido)</td><td>—</td><td>No</td><td>''</td><td>Contenido con formato (editor Trix): texto, listas, énfasis.</td></tr>
+        <tr><td>reflexion</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td>Pregunta abierta de cierre del caso.</td></tr>
+        <tr><td>orden</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td></td></tr>
+        <tr><td>activo</td><td>INTEGER</td><td>—</td><td>No</td><td>1</td><td></td></tr>
+        <tr><td>tiempo</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td>Minutos estimados de lectura/resolución.</td></tr>
+        <tr><td>creado_en / actualizado_en / creado_por / actualizado_por</td><td>—</td><td>—</td><td>No</td><td>—</td><td></td></tr>
+      </table></div>
+      <h4>Validaciones</h4>
+      <ul class="plain"><li><strong>Aplicación:</strong> el bloque indicado debe existir; título obligatorio.</li></ul>
+      <h4>Dónde se usa</h4>
+      <div class="crud">
+        <div class="cc c-i"><b>Insertar</b>Gestión de Casos → "Nuevo caso"; carga masiva de Casos</div>
+        <div class="cc c-u"><b>Modificar</b>Gestión de Casos → editar</div>
+        <div class="cc c-s"><b>Consultar</b>Gestión de Casos; Evaluaciones (al presentar el caso al estudiante)</div>
+        <div class="cc c-d"><b>Eliminar</b>Gestión de Casos</div>
+      </div>
+    </div>
+  </div>
+
+  <h2>7. Evaluación y progreso</h2>
+  <p class="lead">Registra lo que cada estudiante responde y cómo le fue. Estas cuatro tablas llevan el prefijo <code>X_</code> — están en uso real, pero su estructura todavía no pasó por la revisión formal de nombres del equipo.</p>
+
+  <div class="tabla-entidad" id="t-X_bloque_progreso">
+    <div class="te-head"><div><code>X_bloque_progreso</code></div><div class="te-tag">7.1 · Respuesta a una pregunta</div></div>
+    <div class="te-body">
+      <p>Registra la respuesta de un estudiante a <strong>una pregunta</strong> concreta, si fue correcta, y cuántas veces lo intentó.</p>
+      <h4>Columnas</h4>
+      <div class="tbl-wrap"><table class="coltable">
+        <tr><th>Columna</th><th>Tipo</th><th>Llave</th><th>Nulo</th><th>Por defecto</th><th>Notas</th></tr>
+        <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
+        <tr><td>usuario_id</td><td>INTEGER</td><td>FK lógica → seguridad_usuario.id (sin restricción formal)</td><td>No</td><td>—</td><td></td></tr>
+        <tr><td>pregunta_id</td><td>INTEGER</td><td>FK lógica → bloque_pregunta.id</td><td>No</td><td>—</td><td></td></tr>
+        <tr><td>respuesta</td><td>TEXT</td><td>—</td><td>Sí</td><td>—</td><td>Última respuesta dada.</td></tr>
+        <tr><td>correcto</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td>1 si la última respuesta fue correcta.</td></tr>
+        <tr><td>intentos</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td>Se incrementa en 1 cada vez que el estudiante vuelve a responder esa pregunta.</td></tr>
+        <tr><td>completado_en</td><td>TEXT</td><td>—</td><td>Sí</td><td>—</td><td>Fecha/hora de la última respuesta.</td></tr>
+      </table></div>
+      <h4>Validaciones</h4>
+      <ul class="plain">
+        <li><strong>Base de datos:</strong> <code>UNIQUE(usuario_id, pregunta_id)</code> — un estudiante tiene como máximo un registro de progreso por pregunta; responder de nuevo actualiza esa fila en vez de crear una nueva.</li>
+      </ul>
+      <h4>Dónde se usa</h4>
+      <div class="crud">
+        <div class="cc c-i"><b>Insertar</b>Evaluaciones → al responder una pregunta por primera vez</div>
+        <div class="cc c-u"><b>Modificar</b>Evaluaciones → al volver a responder la misma pregunta (suma un intento)</div>
+        <div class="cc c-s"><b>Consultar</b>Dashboard, reportes de progreso, "Usuarios por proyecto"</div>
+        <div class="cc c-d"><b>Eliminar</b>Automático al eliminar la pregunta o al eliminar el usuario</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabla-entidad" id="t-X_bloque_caso_respuesta">
+    <div class="te-head"><div><code>X_bloque_caso_respuesta</code></div><div class="te-tag">7.2 · Respuesta a un caso de estudio</div></div>
+    <div class="te-body">
+      <p>Guarda la respuesta abierta que un estudiante escribió para la reflexión de un <strong>caso de estudio</strong>.</p>
+      <h4>Columnas</h4>
+      <div class="tbl-wrap"><table class="coltable">
+        <tr><th>Columna</th><th>Tipo</th><th>Llave</th><th>Nulo</th><th>Por defecto</th><th>Notas</th></tr>
+        <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
+        <tr><td>usuario_id</td><td>INTEGER</td><td>FK lógica → seguridad_usuario.id</td><td>No</td><td>—</td><td></td></tr>
+        <tr><td>caso_id</td><td>INTEGER</td><td>FK lógica → bloque_caso.id</td><td>No</td><td>—</td><td></td></tr>
+        <tr><td>respuesta</td><td>TEXT</td><td>—</td><td>No</td><td>—</td><td>Texto de reflexión escrito por el estudiante.</td></tr>
+        <tr><td>creado_en</td><td>DATETIME</td><td>—</td><td>No</td><td>fecha/hora actual</td><td></td></tr>
+      </table></div>
+      <h4>Validaciones</h4>
+      <ul class="plain"><li><strong>Base de datos:</strong> <code>UNIQUE(usuario_id, caso_id)</code> — una respuesta por estudiante y caso.</li></ul>
+      <h4>Dónde se usa</h4>
+      <div class="crud">
+        <div class="cc c-i"><b>Insertar</b>Evaluaciones → al enviar la reflexión de un caso</div>
+        <div class="cc c-u"><b>Modificar</b>No se modifica en este momento</div>
+        <div class="cc c-s"><b>Consultar</b>Evaluaciones (para no repetir un caso ya resuelto)</div>
+        <div class="cc c-d"><b>Eliminar</b>No se elimina desde la aplicación</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabla-entidad" id="t-X_bloque_quiz_intento">
+    <div class="te-head"><div><code>X_bloque_quiz_intento</code></div><div class="te-tag">7.3 · Resultado de un quiz</div></div>
+    <div class="te-body">
+      <p>Guarda el resultado general de un estudiante al completar el <strong>quiz de un bloque</strong>: cuántas respondió bien, de cuántas, y la nota final.</p>
+      <h4>Columnas</h4>
+      <div class="tbl-wrap"><table class="coltable">
+        <tr><th>Columna</th><th>Tipo</th><th>Llave</th><th>Nulo</th><th>Por defecto</th><th>Notas</th></tr>
+        <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
+        <tr><td>usuario_id</td><td>INTEGER</td><td>FK lógica → seguridad_usuario.id</td><td>No</td><td>—</td><td></td></tr>
+        <tr><td>bloque_id</td><td>INTEGER</td><td>FK lógica → bloque.id</td><td>No</td><td>—</td><td></td></tr>
+        <tr><td>correctas / total</td><td>INTEGER</td><td>—</td><td>No</td><td>—</td><td>Preguntas correctas sobre el total del bloque.</td></tr>
+        <tr><td>nota</td><td>REAL</td><td>—</td><td>No</td><td>—</td><td>Calificación calculada del intento.</td></tr>
+        <tr><td>creado_en</td><td>DATETIME</td><td>—</td><td>No</td><td>fecha/hora actual</td><td></td></tr>
+      </table></div>
+      <h4>Validaciones</h4>
+      <ul class="plain"><li><strong>Base de datos:</strong> <code>UNIQUE(usuario_id, bloque_id)</code> — un único resultado de quiz por estudiante y bloque; completar el quiz de nuevo reemplaza el resultado anterior.</li></ul>
+      <h4>Dónde se usa</h4>
+      <div class="crud">
+        <div class="cc c-i"><b>Insertar</b>Evaluaciones → al enviar el quiz de un bloque por primera vez</div>
+        <div class="cc c-u"><b>Modificar</b>Evaluaciones → al repetir el quiz del mismo bloque</div>
+        <div class="cc c-s"><b>Consultar</b>Dashboard; reportes de progreso; "Usuarios por proyecto"</div>
+        <div class="cc c-d"><b>Eliminar</b>No se elimina desde la aplicación</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabla-entidad" id="t-X_bloque_quiz_respuesta">
+    <div class="te-head"><div><code>X_bloque_quiz_respuesta</code></div><div class="te-tag">7.4 · Detalle de respuestas de un intento</div></div>
+    <div class="te-body">
+      <p>Guarda, pregunta por pregunta, qué respondió el estudiante dentro de un intento de quiz concreto — el detalle que respalda el resultado resumido de <code>X_bloque_quiz_intento</code>.</p>
+      <h4>Columnas</h4>
+      <div class="tbl-wrap"><table class="coltable">
+        <tr><th>Columna</th><th>Tipo</th><th>Llave</th><th>Nulo</th><th>Por defecto</th><th>Notas</th></tr>
+        <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
+        <tr><td>intento_id</td><td>INTEGER</td><td>FK lógica → X_bloque_quiz_intento.id</td><td>No</td><td>—</td><td></td></tr>
+        <tr><td>pregunta_id</td><td>INTEGER</td><td>FK lógica → bloque_pregunta.id</td><td>No</td><td>—</td><td></td></tr>
+        <tr><td>respuesta_dada</td><td>TEXT</td><td>—</td><td>No</td><td>—</td><td></td></tr>
+        <tr><td>correcto</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td></td></tr>
+      </table></div>
+      <h4>Validaciones</h4>
+      <p>No tiene restricciones propias adicionales; depende de que el <code>intento_id</code> exista.</p>
+      <h4>Dónde se usa</h4>
+      <div class="crud">
+        <div class="cc c-i"><b>Insertar</b>Evaluaciones → una fila por cada pregunta al enviar el quiz</div>
+        <div class="cc c-u"><b>Modificar</b>No se modifica</div>
+        <div class="cc c-s"><b>Consultar</b>Detalle de un intento de quiz, si se necesita revisar respuesta por respuesta</div>
+        <div class="cc c-d"><b>Eliminar</b>No se elimina desde la aplicación</div>
+      </div>
+    </div>
+  </div>
+
+  <h2>8. Configuración y soporte</h2>
+
+  <div class="tabla-entidad" id="t-parametro">
+    <div class="te-head"><div><code>parametro</code></div><div class="te-tag">8.1 · Parámetros generales</div></div>
+    <div class="te-body">
+      <p>Catálogo de <strong>ajustes generales</strong> del sistema guardados como pares nombre/valor (por ejemplo, los minutos de inactividad antes de cerrar sesión).</p>
+      <h4>Columnas</h4>
+      <div class="tbl-wrap"><table class="coltable">
+        <tr><th>Columna</th><th>Tipo</th><th>Llave</th><th>Nulo</th><th>Por defecto</th><th>Notas</th></tr>
+        <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
+        <tr><td>parametro_nombre</td><td>TEXT</td><td><span class="uq">UNIQUE</span></td><td>No</td><td>—</td><td>Clave del parámetro.</td></tr>
+        <tr><td>parametro_valor</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td>Valor guardado siempre como texto.</td></tr>
+        <tr><td>actualizado_en / actualizado_por</td><td>—</td><td>—</td><td>No</td><td>—</td><td></td></tr>
+      </table></div>
+      <h4>Validaciones</h4>
+      <ul class="plain"><li><strong>Base de datos:</strong> el nombre del parámetro no puede repetirse.</li><li><strong>Aplicación:</strong> si el parámetro ya existe, se actualiza su valor en vez de crear uno nuevo (no hay duplicados funcionales).</li></ul>
+      <h4>Dónde se usa</h4>
+      <div class="crud">
+        <div class="cc c-i"><b>Insertar</b>Parámetros Generales → solo la primera vez que se define un parámetro nuevo</div>
+        <div class="cc c-u"><b>Modificar</b>Parámetros Generales → pantalla principal de edición</div>
+        <div class="cc c-s"><b>Consultar</b>Login (tiempo de inactividad de la sesión) y cualquier módulo que dependa de un ajuste general</div>
+        <div class="cc c-d"><b>Eliminar</b>No tiene opción de eliminar desde la aplicación</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabla-entidad" id="t-sugerencia">
+    <div class="te-head"><div><code>sugerencia</code></div><div class="te-tag">8.2 · Sugerencias de usuarios</div></div>
+    <div class="te-body">
+      <p>Cada fila es una <strong>sugerencia</strong> enviada por cualquier usuario desde el botón flotante disponible en toda la aplicación, y revisada luego por el equipo administrador.</p>
+      <h4>Columnas</h4>
+      <div class="tbl-wrap"><table class="coltable">
+        <tr><th>Columna</th><th>Tipo</th><th>Llave</th><th>Nulo</th><th>Por defecto</th><th>Notas</th></tr>
+        <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
+        <tr><td>login</td><td>TEXT</td><td>FK lógica → seguridad_usuario.login</td><td>No</td><td>—</td><td>Quién la envió.</td></tr>
+        <tr><td>titulo</td><td>TEXT</td><td>—</td><td>No</td><td>—</td><td>Máx. 150 caracteres.</td></tr>
+        <tr><td>comentario</td><td>TEXT</td><td>—</td><td>No</td><td>—</td><td>Máx. 2000 caracteres.</td></tr>
+        <tr><td>atendido</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td>1 = ya fue revisada por un administrador.</td></tr>
+        <tr><td>creado_en</td><td>TEXT</td><td>—</td><td>No</td><td>fecha/hora actual</td><td></td></tr>
+      </table></div>
+      <h4>Validaciones</h4>
+      <ul class="plain"><li><strong>Aplicación:</strong> título y comentario son obligatorios; no requiere ningún permiso especial para enviarse (disponible para cualquier sesión activa).</li></ul>
+      <h4>Dónde se usa</h4>
+      <div class="crud">
+        <div class="cc c-i"><b>Insertar</b>Botón flotante "Enviar sugerencia", visible en toda la aplicación</div>
+        <div class="cc c-u"><b>Modificar</b>Monitor de Sugerencias → marcar como atendida</div>
+        <div class="cc c-s"><b>Consultar</b>Monitor de Sugerencias (listado y filtro por estado)</div>
+        <div class="cc c-d"><b>Eliminar</b>No tiene opción de eliminar desde la aplicación</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabla-entidad" id="t-correo_enviado">
+    <div class="te-head"><div><code>correo_enviado</code></div><div class="te-tag">8.3 · Bitácora de correos (sin uso todavía)</div></div>
+    <div class="te-body">
+      <div class="note note-warn"><span class="note-ic">⚠️</span><div>
+        Esta tabla existe en la base de datos real, pero al momento de este documento <strong>ningún código de la aplicación la lee ni la escribe</strong>. Corresponde a una funcionalidad de envío de correos que está planeada pero todavía no se ha implementado. Se documenta su estructura tal cual existe, sin inventar un uso que todavía no es real.
+      </div></div>
+      <h4>Columnas</h4>
+      <div class="tbl-wrap"><table class="coltable">
+        <tr><th>Columna</th><th>Tipo</th><th>Llave</th><th>Nulo</th><th>Por defecto</th><th>Notas</th></tr>
+        <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
+        <tr><td>destinatario</td><td>TEXT</td><td>—</td><td>No</td><td>—</td><td></td></tr>
+        <tr><td>asunto</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td></td></tr>
+        <tr><td>cuerpo</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td></td></tr>
+        <tr><td>estado</td><td>TEXT</td><td>—</td><td>No</td><td>'pendiente'</td><td>Pensado para reflejar el estado del envío.</td></tr>
+        <tr><td>error</td><td>TEXT</td><td>—</td><td>Sí</td><td>—</td><td>Detalle de un posible error de envío.</td></tr>
+        <tr><td>enviado_en</td><td>TEXT</td><td>—</td><td>No</td><td>fecha/hora actual</td><td></td></tr>
+        <tr><td>enviado_por</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td></td></tr>
+      </table></div>
+      <h4>Validaciones</h4>
+      <p>Ninguna todavía — no hay código de aplicación que escriba en esta tabla.</p>
+      <h4>Dónde se usa</h4>
+      <div class="crud">
+        <div class="cc c-i"><b>Insertar</b>— (pendiente de implementar)</div>
+        <div class="cc c-u"><b>Modificar</b>— (pendiente de implementar)</div>
+        <div class="cc c-s"><b>Consultar</b>— (pendiente de implementar)</div>
+        <div class="cc c-d"><b>Eliminar</b>— (pendiente de implementar)</div>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+</div>
+
+<footer>
+  Diccionario de Datos — LD E-Learning · Versión 1.0 · 19 de noviembre de 2026 · Documento interno de Logical Data
+</footer>
+
+</body>
+</html>
