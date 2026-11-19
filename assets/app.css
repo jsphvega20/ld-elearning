@@ -622,7 +622,7 @@ input[type=checkbox]:disabled + .toggle-track { opacity: .45; filter: grayscale(
 .min-w-180 { min-width: 180px; }
 .min-w-200 { min-width: 200px; }
 .min-w-210 { min-width: 210px; }
-.w-210 { width: 210px; }
+.w-210 { width: 210px; max-width: 210px; }
 .min-w-264 { min-width: 264px; }
 
 /* Botones icono grandes (toolbar de tabla) */
