@@ -46,7 +46,7 @@ function renderCaso(c) {
       <h4>${esc(c.titulo)}</h4>
       ${c.tiempo ? `<span class="caso-tiempo"><svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ${c.tiempo} min</span>` : ''}
     </div>
-    ${c.contexto ? `<p style="font-size:.85rem;color:var(--fg-muted);margin-bottom:12px">${esc(c.contexto)}</p>` : ''}
+    ${c.contexto ? `<p class="caso-contexto">${esc(c.contexto)}</p>` : ''}
     <div class="caso-contenido">${sanitizarContenidoCaso(c.detalle)}</div>
     <div class="caso-pregunta">
       <p>${esc(c.reflexion)}</p>

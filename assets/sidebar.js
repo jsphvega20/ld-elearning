@@ -140,10 +140,6 @@ export function injectarBotonSugerencias(session) {
           </div>
         </div>
         <div class="form-group">
-          <label>Título <span class="text-danger">*</span></label>
-          <textarea id="s-titulo" rows="2" maxlength="150" placeholder="Ej. Agregar filtro por fecha — Máx. 150 caracteres"></textarea>
-        </div>
-        <div class="form-group">
           <label>Comentario <span class="text-danger">*</span></label>
           <textarea id="s-comentario" rows="5" maxlength="2000" placeholder="Contanos con el mayor detalle posible..."></textarea>
         </div>
@@ -152,22 +148,18 @@ export function injectarBotonSugerencias(session) {
   document.body.append(...wrap.children);
 
   const modal = document.getElementById('modal-sugerencia');
-  const tituloEl = document.getElementById('s-titulo');
   const comentarioEl = document.getElementById('s-comentario');
 
   document.getElementById('btn-sugerencias').addEventListener('click', () => {
-    tituloEl.value = '';
     comentarioEl.value = '';
     modal.classList.remove('hidden');
   });
   document.getElementById('btn-cerrar-sugerencia').addEventListener('click', () => modal.classList.add('hidden'));
   document.getElementById('btn-guardar-sugerencia').addEventListener('click', async () => {
-    const titulo = tituloEl.value.trim();
     const comentario = comentarioEl.value.trim();
-    if (!titulo) { showToast('El título es requerido', 'warn'); return; }
     if (!comentario) { showToast('El comentario es requerido', 'warn'); return; }
     try {
-      await apiCall('POST', '/api/sugerencias', { titulo, comentario });
+      await apiCall('POST', '/api/sugerencias', { comentario });
       modal.classList.add('hidden');
       showToast('Sugerencia enviada, ¡gracias!', 'ok');
     } catch (e) { showToast(e.message, 'error'); }

@@ -117,16 +117,10 @@
         </button>
       </div>
     </div>
-    <div class="mb-16" style="max-width:50%">
+    <div class="mb-16">
       <div id="masiva-proyecto-aviso-preg" class="aviso-proyecto">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
         <span>Proyecto: <strong id="masiva-proyecto-nombre-preg" class="text-primary">-</strong></span>
-      </div>
-      <label>Tipo</label>
-      <div class="radio-lista" id="masiva-tipo-preg">
-        <label class="radio-item"><input type="radio" name="masiva-tipo-preg-radio" value="opcion_multiple" checked> Opción múltiple</label>
-        <label class="radio-item"><input type="radio" name="masiva-tipo-preg-radio" value="verdadero_falso"> Verdadero / Falso</label>
-        <label class="radio-item"><input type="radio" name="masiva-tipo-preg-radio" value="estrella"> Calificación</label>
       </div>
     </div>
     <div id="drop-zone-preguntas" class="dropzone">
@@ -134,6 +128,14 @@
       <p>Arrastra el archivo aquí o haz clic para seleccionar</p>
       <p id="nombre-archivo-preg-masiva">Ninguno seleccionado</p>
       <input type="file" id="archivo-preguntas-masivo" accept=".xlsx,.xls,.csv" class="hidden">
+    </div>
+    <div class="mb-16">
+      <label>Tipo</label>
+      <div class="radio-lista" id="masiva-tipo-preg">
+        <label class="radio-item"><input type="radio" name="masiva-tipo-preg-radio" value="opcion_multiple" checked> Opción múltiple</label>
+        <label class="radio-item"><input type="radio" name="masiva-tipo-preg-radio" value="verdadero_falso"> Verdadero o Falso</label>
+        <label class="radio-item"><input type="radio" name="masiva-tipo-preg-radio" value="estrella"> Calificación 1 a 5</label>
+      </div>
     </div>
     <div class="table-wrap">
       <table class="tabla-masiva" id="tabla-masiva-preguntas">
@@ -160,6 +162,7 @@
     <div class="tabs">
       <button type="button" class="tab-btn activo" data-tab-target="general-pregunta">General</button>
       <button type="button" class="tab-btn" data-tab-target="contenido-pregunta">Pregunta</button>
+      <button type="button" class="tab-btn" data-tab-target="respuesta-pregunta">Respuesta</button>
     </div>
     <form id="form-pregunta" novalidate>
       <input type="hidden" id="pregunta-id">
@@ -189,13 +192,9 @@
       </div>
       <div class="tab-content form-cols-2" id="tab-contenido-pregunta">
         <div class="form-col">
-          <div class="form-group">
+          <div class="form-group-grow">
             <label>Pregunta <span class="text-danger">*</span></label>
-            <textarea id="p-texto" rows="3" required maxlength="200" placeholder="Ej. ¿Cuál de las siguientes opciones corresponde al módulo de inventarios? — Máx. 200 caracteres"></textarea>
-          </div>
-          <div id="seccion-explicacion" class="form-group-grow">
-            <label>Explicación de la respuesta</label>
-            <textarea id="p-explicacion" maxlength="300" placeholder="Ej. Es correcta porque el módulo de inventarios controla las existencias — Máx. 300 caracteres"></textarea>
+            <textarea id="p-texto" required maxlength="200" placeholder="Ej. ¿Cuál de las siguientes opciones corresponde al módulo de inventarios? — Máx. 200 caracteres"></textarea>
           </div>
         </div>
         <div class="form-col">
@@ -218,6 +217,12 @@
               <input type="text" id="p-etiqueta-max" maxlength="500" placeholder="Ej. Muy satisfecho — Máx. 500 caracteres">
             </div>
           </div>
+        </div>
+      </div>
+      <div class="tab-content one-col-full" id="tab-respuesta-pregunta">
+        <div id="seccion-explicacion" class="form-group-grow">
+          <label>Justificación</label>
+          <textarea id="p-explicacion" maxlength="300" placeholder="Ej. Es correcta porque el módulo de inventarios controla las existencias — Máx. 300 caracteres"></textarea>
         </div>
       </div>
     </form>

@@ -136,7 +136,7 @@ h1,h2,h3,h4 { font-family: 'Poppins', sans-serif; }
 .btn-logout-side:hover { background: rgba(255,255,255,.05); color: #fff; }
 
 /* Layout principal admin */
-.main-wrap { margin-left: 240px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+.main-wrap { margin-left: 240px; flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 100vh; }
 .topbar {
   background: var(--surface); border-bottom: 1px solid var(--border);
   padding: 0 24px; height: 56px; display: flex; align-items: center;
@@ -160,8 +160,6 @@ h1,h2,h3,h4 { font-family: 'Poppins', sans-serif; }
 .btn-add-opcion:hover { border-color: var(--primary); color: var(--primary-text); }
 
 /* Asignaciones: bloques, casos y quiz del estudiante */
-.topbar-back { display: none; align-items: center; gap: 8px; cursor: pointer; background: none; border: none; color: var(--fg-muted); font-size: .85rem; padding: 6px 10px; border-radius: 6px; transition: background .15s, color .15s; }
-.topbar-back:hover { background: var(--surface-hover); color: var(--fg); }
 .proyecto-seccion { margin-bottom: 32px; }
 .proyecto-titulo { font-size: 1.1rem; font-weight: 700; margin-bottom: 16px; color: var(--fg); cursor: pointer; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .proyecto-titulo.expandido { white-space: normal; overflow-wrap: break-word; }
@@ -187,25 +185,26 @@ h1,h2,h3,h4 { font-family: 'Poppins', sans-serif; }
 .tab-btn.activo { color: var(--primary-text); border-bottom-color: var(--primary); font-weight: 500; }
 .tab-content:not(.activo) { display: none; }
 .caso-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 14px; }
-.caso-card h4 { font-size: .95rem; font-weight: 600; margin-bottom: 4px; }
+.caso-card h4 { font-size: .95rem; font-weight: 600; margin-bottom: 4px; overflow-wrap: break-word; min-width: 0; }
+.caso-contexto { font-size: .85rem; color: var(--fg-muted); margin-bottom: 12px; overflow-wrap: break-word; }
 .caso-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .caso-header h4 { margin-bottom: 0; }
 .caso-tiempo { font-size: .78rem; color: var(--fg-muted); display: flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0; }
-.caso-contenido { font-size: .875rem; line-height: 1.65; color: var(--fg); white-space: pre-wrap; margin-bottom: 16px; }
+.caso-contenido { font-size: .875rem; line-height: 1.65; color: var(--fg); white-space: pre-wrap; overflow-wrap: break-word; margin-bottom: 16px; }
 .caso-contenido ul, .caso-contenido ol { padding-left: 1.5em; margin-bottom: 8px; }
 .caso-contenido ul { list-style-type: disc; }
 .caso-contenido ol { list-style-type: decimal; }
 .caso-contenido li { margin-bottom: 4px; }
 .caso-pregunta { background: var(--surface-hover, rgba(0,0,0,.04)); border-left: 3px solid var(--primary); border-radius: 0 6px 6px 0; padding: 14px 16px; margin-bottom: 14px; }
-.caso-pregunta p { font-size: .875rem; font-weight: 500; margin-bottom: 10px; }
+.caso-pregunta p { font-size: .875rem; font-weight: 500; margin-bottom: 10px; overflow-wrap: break-word; }
 .caso-pregunta textarea { width: 100%; resize: vertical; min-height: 80px; }
 .caso-respondido { display: flex; align-items: flex-start; gap: 10px; padding: 12px 16px; background: rgba(34,197,94,.08); border: 1px solid rgba(34,197,94,.2); border-radius: 8px; font-size: .85rem; }
 .pregunta-item { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 18px; margin-bottom: 14px; }
-.pregunta-item .texto { font-size: .9rem; font-weight: 500; margin-bottom: 12px; }
+.pregunta-item .texto { font-size: .9rem; font-weight: 500; margin-bottom: 12px; overflow-wrap: break-word; }
 .opciones-lista { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .opciones-lista.opciones-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 @media (max-width: 480px) { .opciones-lista.opciones-grid { grid-template-columns: 1fr; } }
-.opcion-radio { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; transition: border-color .15s, background .15s; font-size: .875rem; }
+.opcion-radio { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; transition: border-color .15s, background .15s; font-size: .875rem; min-width: 0; overflow-wrap: break-word; }
 .opciones-grid .opcion-radio { height: 100%; }
 .opcion-radio:hover { border-color: var(--primary); background: rgba(0,212,255,.06); }
 .opcion-radio input[type=radio] { accent-color: var(--primary); width: 16px; height: 16px; flex-shrink: 0; }
@@ -218,7 +217,7 @@ h1,h2,h3,h4 { font-family: 'Poppins', sans-serif; }
 .quiz-nota { font-size: 2.5rem; font-weight: 700; color: var(--primary-text); }
 .quiz-nota-label { font-size: .85rem; color: var(--fg-muted); }
 .calificacion-row { display: flex; align-items: center; gap: 8px; width: 100%; }
-.calificacion-etiqueta { flex: 0 0 25%; font-size: .78rem; color: var(--fg-muted); }
+.calificacion-etiqueta { flex: 0 0 25%; min-width: 0; overflow-wrap: break-word; font-size: .78rem; color: var(--fg-muted); }
 .calificacion-etiqueta-max { text-align: right; }
 .calificacion-botones { flex: 0 0 50%; display: flex; gap: 8px; }
 .calificacion-btn { flex: 1; height: 40px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--fg); font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
@@ -658,6 +657,13 @@ input[type=checkbox]:disabled + .toggle-track { opacity: .45; filter: grayscale(
 /* Botón global de Sugerencias (sin seguridad, inyectado por sidebar.js en toda la app admin) */
 .btn-sugerencias-wrap { position: fixed; top: 11px; right: max(24px, env(safe-area-inset-right, 0px)); z-index: 200; }
 
+/* Evaluación de bloque (vista del estudiante): el botón Volver va flotante,
+   junto al de Sugerencias, para que nunca queden superpuestos (antes el
+   botón Enviar vivía en la barra superior, justo donde cae Sugerencias). */
+.btn-volver-flotante { position: fixed; top: 11px; right: calc(max(24px, env(safe-area-inset-right, 0px)) + 42px); z-index: 200; }
+.evaluacion-acciones-finales { display: flex; justify-content: center; margin-top: 24px; }
+.evaluacion-acciones-finales .btn-quiz { margin-top: 0; }
+
 /* Encabezado de modal con botón de cerrar */
 .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
 .modal-head h3 { margin: 0; }
@@ -676,8 +682,8 @@ input[type=checkbox]:disabled + .toggle-track { opacity: .45; filter: grayscale(
 .modal-w-820 .form-cols-2, .modal-w-1150 .form-cols-3 { flex: 1; }
 .form-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .form-group-grow { margin-bottom: 16px; display: flex; flex-direction: column; flex: 1; }
-.form-group-grow textarea { flex: 1; min-height: 81px; resize: vertical; }
-#p-texto { min-height: 81px; }
+.form-group-grow textarea { flex: 1; min-height: 101px; resize: vertical; }
+#p-texto { min-height: 101px; }
 #p-orden { padding-top: 7px; padding-bottom: 7px; }
 .form-group-content { display: flex; flex-direction: column; flex: 1; margin-bottom: 16px; }
 .form-group-content trix-editor { flex: 1; }

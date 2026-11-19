@@ -18,10 +18,20 @@ let preguntaSeleccionadaId = null;
 let paginaActual = 1;
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
+// El Tipo define qué columnas usa la pregunta (opciones, verdadero/falso o
+// estrellas); cambiarlo después de creada dejaría datos huérfanos, así que
+// solo es editable al crear.
+function habilitarTipoPregunta(habilitado) {
+  const select = document.getElementById('p-tipo');
+  select.disabled = !habilitado;
+  select.closest('.combo-wrap')?.querySelector('.combo-display')?.classList.toggle('combo-disabled', !habilitado);
+}
+
 function activarTabPregunta(target) {
   document.querySelectorAll('#modal-pregunta .tab-btn').forEach(b => b.classList.toggle('activo', b.dataset.tabTarget === target));
   document.getElementById('tab-general-pregunta').classList.toggle('activo', target === 'general-pregunta');
   document.getElementById('tab-contenido-pregunta').classList.toggle('activo', target === 'contenido-pregunta');
+  document.getElementById('tab-respuesta-pregunta').classList.toggle('activo', target === 'respuesta-pregunta');
 }
 document.querySelectorAll('#modal-pregunta .tab-btn').forEach(b => {
   b.addEventListener('click', () => activarTabPregunta(b.dataset.tabTarget));
@@ -255,6 +265,7 @@ document.getElementById('btn-nueva-pregunta').addEventListener('click', async ()
   document.getElementById('p-activo').checked = true;
   document.getElementById('p-activo-texto').textContent = 'Activo';
   document.getElementById('p-tipo').value = 'opcion_multiple';
+  habilitarTipoPregunta(true);
   document.getElementById('p-respuesta-vf').checked = true;
   document.getElementById('p-respuesta-vf-texto').textContent = 'Verdadero';
   document.getElementById('p-etiqueta-min').value = '';
@@ -339,6 +350,7 @@ async function editarPregunta(id) {
     document.getElementById('pregunta-id').value = p.id;
     document.getElementById('p-bloque').value = bloque?.activo ? p.bloque_id : '';
     document.getElementById('p-tipo').value = p.tipo;
+    habilitarTipoPregunta(false);
     document.getElementById('p-texto').value = p.pregunta;
     document.getElementById('p-orden').value = p.orden;
     document.getElementById('p-explicacion').value = p.detalle || '';
@@ -386,8 +398,16 @@ let archivoMasivaWB = null;
 
 const HOJAS_MASIVA_PREG = {
   opcion_multiple: 'Opcion multiple',
-  verdadero_falso: 'Verdadero Falso',
-  estrella: 'Estrellas',
+  verdadero_falso: 'Verdadero o Falso',
+  estrella: 'Calificacion 1 a 5',
+};
+
+// Nombre del archivo de plantilla descargado, uno por tipo: cada carga
+// masiva de preguntas es de un solo tipo a la vez, no se mezclan.
+const ARCHIVO_PLANTILLA_PREG = {
+  opcion_multiple: 'plantilla_preguntas_opcion_multiple.xlsx',
+  verdadero_falso: 'plantilla_preguntas_verdadero_o_falso.xlsx',
+  estrella: 'plantilla_preguntas_calificacion_1_a_5.xlsx',
 };
 
 const REFERENCIA_MASIVA_PREG = {
@@ -399,7 +419,7 @@ const REFERENCIA_MASIVA_PREG = {
     ['opcion3', 'Tercera opción de respuesta', '', 'Máx. 100 caracteres'],
     ['opcion4', 'Cuarta opción de respuesta', '', 'Máx. 100 caracteres'],
     ['respuesta', 'Número de la opción correcta', '*', '-'],
-    ['detalle', 'Explicación de la respuesta correcta', '', 'Máx. 300 caracteres'],
+    ['justificacion', 'Justificación de la respuesta correcta', '', 'Máx. 300 caracteres'],
     ['orden', 'Orden de la pregunta', '', '-'],
     ['estado', '1 = Activo, 0 = Inactivo', '*', '-'],
   ],
@@ -407,7 +427,7 @@ const REFERENCIA_MASIVA_PREG = {
     ['bloque', 'ID del bloque', '*', '-'],
     ['pregunta', 'Texto de la pregunta', '*', 'Máx. 200 caracteres'],
     ['respuesta', '1 = Verdadero, 2 = Falso', '*', '-'],
-    ['detalle', 'Explicación de la respuesta correcta', '', 'Máx. 300 caracteres'],
+    ['justificacion', 'Justificación de la respuesta correcta', '', 'Máx. 300 caracteres'],
     ['orden', 'Orden de la pregunta', '', '-'],
     ['estado', '1 = Activo, 0 = Inactivo', '*', '-'],
   ],
@@ -466,14 +486,10 @@ function actualizarFilasDesdeTipoPreg() {
   }
   const tipo = getTipoMasivaPreg();
   const hoja = HOJAS_MASIVA_PREG[tipo];
-  const ws = archivoMasivaWB.Sheets[hoja];
-  if (!ws) {
-    archivoMasivaPreguntas = null;
-    btn.disabled = true;
-    showToast(`El archivo no tiene una pestaña llamada "${hoja}"`, 'error');
-    return;
-  }
-  const filas = XLSX.utils.sheet_to_json(ws, { defval: '' });
+  // Cada archivo es de un solo tipo: si no hay una pestaña con ese nombre
+  // exacto, se usa igual la primera (y única) hoja del archivo.
+  const ws = archivoMasivaWB.Sheets[hoja] ?? archivoMasivaWB.Sheets[archivoMasivaWB.SheetNames[0]];
+  const filas = ws ? XLSX.utils.sheet_to_json(ws, { defval: '' }) : [];
   archivoMasivaPreguntas = filas;
   btn.disabled = filas.length === 0;
 }
@@ -517,17 +533,13 @@ document.getElementById('btn-refrescar-preguntas-masiva').addEventListener('clic
 document.getElementById('btn-descargar-plantilla-preguntas').addEventListener('click', async () => {
   try {
     await cargarXLSX_preg();
+    const tipo = getTipoMasivaPreg();
+    const encabezados = REFERENCIA_MASIVA_PREG[tipo].map(([campo]) => campo);
     const wb = XLSX.utils.book_new();
-    const hojas = [
-      { tipo: 'opcion_multiple', encabezados: ['bloque', 'pregunta', 'opcion1', 'opcion2', 'opcion3', 'opcion4', 'respuesta', 'detalle', 'orden', 'estado'] },
-      { tipo: 'verdadero_falso', encabezados: ['bloque', 'pregunta', 'respuesta', 'detalle', 'orden', 'estado'] },
-      { tipo: 'estrella', encabezados: ['bloque', 'pregunta', 'etiqueta_min', 'etiqueta_max', 'orden', 'estado'] },
-    ];
-    hojas.forEach(h => {
-      const ws = XLSX.utils.aoa_to_sheet([h.encabezados]);
-      XLSX.utils.book_append_sheet(wb, ws, HOJAS_MASIVA_PREG[h.tipo]);
-    });
-    XLSX.writeFile(wb, 'plantilla_preguntas.xlsx');
+    const ws = XLSX.utils.aoa_to_sheet([encabezados]);
+    XLSX.utils.book_append_sheet(wb, ws, HOJAS_MASIVA_PREG[tipo]);
+    XLSX.writeFile(wb, ARCHIVO_PLANTILLA_PREG[tipo]);
+    showToast('Plantilla descargada', 'ok');
   } catch (err) { showToast(err.message, 'error'); }
 });
 
@@ -578,8 +590,8 @@ function validarFilasPreguntasMasivo(filas, tipo) {
     }
     if (!texto) errs.push('pregunta es requerida');
     else if (texto.length > 200) errs.push('pregunta no debe superar los 200 caracteres');
-    const detalle = String(fila.detalle ?? '').trim();
-    if (detalle.length > 300) errs.push('detalle no debe superar los 300 caracteres');
+    const justificacion = String(fila.justificacion ?? '').trim();
+    if (justificacion.length > 300) errs.push('justificacion no debe superar los 300 caracteres');
     const estadoStr = String(fila.estado ?? '').trim();
     if (estadoStr && !['0', '1'].includes(estadoStr)) errs.push('estado debe ser 0 o 1');
 
@@ -615,7 +627,7 @@ function validarFilasPreguntasMasivo(filas, tipo) {
 function construirPayloadPregunta(fila, tipo, idx) {
   const estadoStr = String(fila.estado ?? '').trim();
   let opciones, respuesta;
-  let detalle = String(fila.detalle ?? '').trim();
+  let detalle = String(fila.justificacion ?? '').trim();
   if (tipo === 'opcion_multiple') {
     const op1 = String(fila.opcion1 ?? '').trim();
     const op2 = String(fila.opcion2 ?? '').trim();
