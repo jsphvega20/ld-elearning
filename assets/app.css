@@ -666,6 +666,7 @@ input[type=checkbox]:disabled + .toggle-track { opacity: .45; filter: grayscale(
 .modal-w-560 { max-width: 660px; }
 .modal-w-580 { max-width: 660px; }
 .modal-w-900 { max-width: 990px; width: 95vw; }
+.modal-w-900.modal-masiva { max-width: 1089px; }
 .modal-w-820, .modal-w-1150 { display: flex; flex-direction: column; }
 .modal-w-820 > form, .modal-w-1150 > form { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .modal-w-820 { max-width: 924px; width: 95vw; }
