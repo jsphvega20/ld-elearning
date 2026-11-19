@@ -548,6 +548,18 @@ function validarFilasMasiva(filas) {
   return errores;
 }
 
+// Rol del usuario (existente, o por crear en la misma operación vía la
+// pestaña Usuarios) para saber si su rol requiere proyecto. Si no se puede
+// determinar el rol (login desconocido o rol inválido), no bloquea por este
+// motivo: ya se reporta aparte el error que corresponda.
+function rolRequiereProyectoPorLogin(login, filasUsuarios) {
+  const existente = usuarios.find(u => (u.login ?? '').toLowerCase() === login);
+  const rolId = existente ? Number(existente.rol_id)
+    : Number((filasUsuarios ?? []).find(f => String(f.login ?? '').trim().toLowerCase() === login)?.rol);
+  const rol = rolesDisponibles.find(r => Number(r.id) === rolId);
+  return rol ? !!rol.requiere_proyecto : true;
+}
+
 // Un login es válido si ya existe en el sistema, o si viene incluido en la
 // pestaña Usuarios del mismo archivo (se va a crear en la misma operación).
 function validarFilasMasivaProyecto(filas, filasUsuarios) {
@@ -562,6 +574,8 @@ function validarFilasMasivaProyecto(filas, filasUsuarios) {
       errs.push('login requerido');
     } else if (!usuarios.some(u => (u.login ?? '').toLowerCase() === login) && !loginsPorCrear.has(login)) {
       errs.push(`el login "${login}" no existe`);
+    } else if (!rolRequiereProyectoPorLogin(login, filasUsuarios)) {
+      errs.push(`el usuario "${login}" tiene un rol que no requiere proyecto`);
     }
     const proyIdStr = String(fila.proyecto ?? '').trim();
     if (!proyIdStr) {
