@@ -198,7 +198,7 @@ function renderOpciones() {
   opcionesActuales.forEach((op, i) => {
     const row = document.createElement('div');
     row.className = 'opcion-row';
-    row.innerHTML = `<input type="text" value="${esc(op)}" maxlength="500" placeholder="Opción ${i+1} — Máx. 500 caracteres" data-idx="${i}">
+    row.innerHTML = `<input type="text" value="${esc(op)}" maxlength="100" placeholder="Opción ${i+1} — Máx. 100 caracteres" data-idx="${i}">
       <button type="button" data-idx="${i}" class="btn-marcar-correcta${i === respuestaCorrectaIdx ? ' activa' : ''}" title="Marcar como correcta">✓</button>
       <button type="button" data-idx="${i}" class="btn-quitar-op" title="Quitar opción">x</button>`;
     list.appendChild(row);
@@ -393,27 +393,27 @@ const HOJAS_MASIVA_PREG = {
 const REFERENCIA_MASIVA_PREG = {
   opcion_multiple: [
     ['bloque', 'ID del bloque', '*', '-'],
-    ['pregunta', 'Texto de la pregunta', '*', 'Máx. 2000 caracteres'],
-    ['opcion1', 'Primera opción de respuesta', '*', 'Máx. 500 caracteres'],
-    ['opcion2', 'Segunda opción de respuesta', '*', 'Máx. 500 caracteres'],
-    ['opcion3', 'Tercera opción de respuesta', '', 'Máx. 500 caracteres'],
-    ['opcion4', 'Cuarta opción de respuesta', '', 'Máx. 500 caracteres'],
+    ['pregunta', 'Texto de la pregunta', '*', 'Máx. 200 caracteres'],
+    ['opcion1', 'Primera opción de respuesta', '*', 'Máx. 100 caracteres'],
+    ['opcion2', 'Segunda opción de respuesta', '*', 'Máx. 100 caracteres'],
+    ['opcion3', 'Tercera opción de respuesta', '', 'Máx. 100 caracteres'],
+    ['opcion4', 'Cuarta opción de respuesta', '', 'Máx. 100 caracteres'],
     ['respuesta', 'Número de la opción correcta', '*', '-'],
-    ['detalle', 'Explicación de la respuesta correcta', '', 'Máx. 2000 caracteres'],
+    ['detalle', 'Explicación de la respuesta correcta', '', 'Máx. 300 caracteres'],
     ['orden', 'Orden de la pregunta', '', '-'],
     ['estado', '1 = Activo, 0 = Inactivo', '*', '-'],
   ],
   verdadero_falso: [
     ['bloque', 'ID del bloque', '*', '-'],
-    ['pregunta', 'Texto de la pregunta', '*', 'Máx. 2000 caracteres'],
+    ['pregunta', 'Texto de la pregunta', '*', 'Máx. 200 caracteres'],
     ['respuesta', '1 = Verdadero, 2 = Falso', '*', '-'],
-    ['detalle', 'Explicación de la respuesta correcta', '', 'Máx. 2000 caracteres'],
+    ['detalle', 'Explicación de la respuesta correcta', '', 'Máx. 300 caracteres'],
     ['orden', 'Orden de la pregunta', '', '-'],
     ['estado', '1 = Activo, 0 = Inactivo', '*', '-'],
   ],
   estrella: [
     ['bloque', 'ID del bloque', '*', '-'],
-    ['pregunta', 'Texto de la pregunta', '*', 'Máx. 2000 caracteres'],
+    ['pregunta', 'Texto de la pregunta', '*', 'Máx. 200 caracteres'],
     ['etiqueta_min', 'Texto para 1 estrella', '*', 'Máx. 500 caracteres'],
     ['etiqueta_max', 'Texto para 5 estrellas', '*', 'Máx. 500 caracteres'],
     ['orden', 'Orden de la pregunta', '', '-'],
@@ -577,9 +577,9 @@ function validarFilasPreguntasMasivo(filas, tipo) {
       else if (proyF && String(bloqueExiste.proyecto_id) !== proyF) errs.push(`bloque ${bloqueId} no pertenece al proyecto seleccionado`);
     }
     if (!texto) errs.push('pregunta es requerida');
-    else if (texto.length > 2000) errs.push('pregunta no debe superar los 2000 caracteres');
+    else if (texto.length > 200) errs.push('pregunta no debe superar los 200 caracteres');
     const detalle = String(fila.detalle ?? '').trim();
-    if (detalle.length > 2000) errs.push('detalle no debe superar los 2000 caracteres');
+    if (detalle.length > 300) errs.push('detalle no debe superar los 300 caracteres');
     const estadoStr = String(fila.estado ?? '').trim();
     if (estadoStr && !['0', '1'].includes(estadoStr)) errs.push('estado debe ser 0 o 1');
 
@@ -592,7 +592,7 @@ function validarFilasPreguntasMasivo(filas, tipo) {
         const op3 = String(fila.opcion3 ?? '').trim();
         const op4 = String(fila.opcion4 ?? '').trim();
         const opciones = [op1, op2, op3, op4].filter(Boolean);
-        if (opciones.some(o => o.length > 500)) errs.push('cada opción no debe superar los 500 caracteres');
+        if (opciones.some(o => o.length > 100)) errs.push('cada opción no debe superar los 100 caracteres');
         const respNum = Number(fila.respuesta);
         if (!Number.isInteger(respNum) || respNum < 1 || respNum > opciones.length) {
           errs.push(`respuesta debe ser un número del 1 al ${opciones.length}`);

@@ -622,6 +622,7 @@ input[type=checkbox]:disabled + .toggle-track { opacity: .45; filter: grayscale(
 .min-w-180 { min-width: 180px; }
 .min-w-200 { min-width: 200px; }
 .min-w-210 { min-width: 210px; }
+.w-210 { width: 210px; }
 .min-w-264 { min-width: 264px; }
 
 /* Botones icono grandes (toolbar de tabla) */
@@ -675,15 +676,16 @@ input[type=checkbox]:disabled + .toggle-track { opacity: .45; filter: grayscale(
 .modal-w-820 .form-cols-2, .modal-w-1150 .form-cols-3 { flex: 1; }
 .form-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .form-group-grow { margin-bottom: 16px; display: flex; flex-direction: column; flex: 1; }
-.form-group-grow textarea { flex: 1; min-height: 70px; resize: vertical; }
+.form-group-grow textarea { flex: 1; min-height: 81px; resize: vertical; }
+#p-texto { min-height: 81px; }
 .form-group-content { display: flex; flex-direction: column; flex: 1; margin-bottom: 16px; }
 .form-group-content trix-editor { flex: 1; }
 
 /* Pestaña a una sola columna que ocupa todo el ancho del modal (en vez de
    compartirlo con una segunda columna), estirándose también en alto. */
 .one-col-full { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.caso-textarea-lg textarea { min-height: 105px; }
-.caso-contenido-lg trix-editor { min-height: 180px; }
+.caso-textarea-lg textarea { min-height: 116px; }
+.caso-contenido-lg trix-editor { min-height: 225px; }
 @media (max-width: 700px) { .form-cols-2, .form-cols-3 { grid-template-columns: 1fr; gap: 0; } }
 
 /* Tabla de referencia de campos (modales de carga masiva) */

@@ -180,9 +180,9 @@ export async function handleQuestions(request, env, session) {
         if (!bloque_id || esVacio(pregunta) || respuesta === undefined)
             return err('El bloque, la pregunta y la respuesta son obligatorios');
         const errorValidacion = [
-            validarTexto(pregunta, 2000, 'La pregunta'),
-            validarTexto(detalle, 2000, 'El detalle'),
-            validarOpciones(opciones, 20, 500, 'Las opciones'),
+            validarTexto(pregunta, 200, 'La pregunta'),
+            validarTexto(detalle, 300, 'El detalle'),
+            validarOpciones(opciones, 20, 100, 'Las opciones'),
             validarEntero(orden, 'El orden'),
             validarEntero(respuesta, 'La respuesta'),
         ].find(Boolean);
@@ -214,9 +214,9 @@ export async function handleQuestionsMasivo(request, env, session) {
         if (!bloque_id || esVacio(pregunta) || respuesta === undefined)
             return err(`Fila ${n}: el bloque, la pregunta y la respuesta son obligatorios`);
         const errorValidacion = [
-            validarTexto(pregunta, 2000, 'la pregunta'),
-            validarTexto(detalle, 2000, 'el detalle'),
-            validarOpciones(opciones, 20, 500, 'las opciones'),
+            validarTexto(pregunta, 200, 'la pregunta'),
+            validarTexto(detalle, 300, 'el detalle'),
+            validarOpciones(opciones, 20, 100, 'las opciones'),
             validarEntero(orden, 'el orden'),
             validarEntero(respuesta, 'la respuesta'),
         ].find(Boolean);
@@ -242,9 +242,9 @@ export async function handleQuestion(request, env, session, id) {
         if (pregunta !== undefined && esVacio(pregunta)) return err('La pregunta es requerida');
         if (respuesta !== undefined && (respuesta === null || respuesta === '')) return err('La respuesta es requerida');
         const errorValidacion = [
-            validarTexto(pregunta, 2000, 'La pregunta'),
-            validarTexto(detalle, 2000, 'El detalle'),
-            validarOpciones(opciones, 20, 500, 'Las opciones'),
+            validarTexto(pregunta, 200, 'La pregunta'),
+            validarTexto(detalle, 300, 'El detalle'),
+            validarOpciones(opciones, 20, 100, 'Las opciones'),
             validarEntero(orden, 'El orden'),
             validarEntero(respuesta, 'La respuesta'),
         ].find(Boolean);

@@ -82,6 +82,50 @@ function poblarBloquesModal(proyectoId) {
 }
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
+// Convierte el formato estilo WhatsApp usado en la columna "contenido" de la
+// carga masiva al HTML que espera el editor Trix: *texto* -> negrita,
+// _texto_ -> cursiva, una línea que inicia con "* " -> viñeta de punto, y una
+// línea que inicia con "1. " (número, punto, espacio) -> viñeta numerada.
+function formatoWhatsAppAHtml(texto) {
+  const original = String(texto ?? '');
+  if (!original.trim()) return '';
+  const lineas = original.split(/\r\n|\r|\n/);
+
+  function conFormatoEnLinea(linea) {
+    return esc(linea)
+      .replace(/\*(\S(?:[^*]*\S)?)\*/g, '<strong>$1</strong>')
+      .replace(/_(\S(?:[^_]*\S)?)_/g, '<em>$1</em>');
+  }
+
+  if (lineas.length === 1 && !/^\*\s+/.test(lineas[0]) && !/^\d+\.\s+/.test(lineas[0])) {
+    return conFormatoEnLinea(lineas[0]);
+  }
+
+  const bloques = [];
+  let listaActual = null; // { tipo: 'ul' | 'ol', items: [] }
+  function cerrarLista() {
+    if (!listaActual) return;
+    bloques.push(`<${listaActual.tipo}>${listaActual.items.map(i => `<li>${i}</li>`).join('')}</${listaActual.tipo}>`);
+    listaActual = null;
+  }
+  lineas.forEach(linea => {
+    const vineta = /^\*\s+(.*)$/.exec(linea);
+    const numerada = /^\d+\.\s+(.*)$/.exec(linea);
+    if (vineta) {
+      if (!listaActual || listaActual.tipo !== 'ul') { cerrarLista(); listaActual = { tipo: 'ul', items: [] }; }
+      listaActual.items.push(conFormatoEnLinea(vineta[1]));
+    } else if (numerada) {
+      if (!listaActual || listaActual.tipo !== 'ol') { cerrarLista(); listaActual = { tipo: 'ol', items: [] }; }
+      listaActual.items.push(conFormatoEnLinea(numerada[1]));
+    } else {
+      cerrarLista();
+      bloques.push(linea.trim() === '' ? '<br>' : `<div>${conFormatoEnLinea(linea)}</div>`);
+    }
+  });
+  cerrarLista();
+  return bloques.join('');
+}
+
 function filaCaso(c) {
   return `
     <tr class="fila-seleccionable${c.id === casoSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${c.id}" onclick="seleccionarFilaCaso(${c.id})">
@@ -292,7 +336,7 @@ function eliminarCaso(id, titulo) {
 let archivoMasivaCasos = null;
 
 const CAMPOS_MASIVA_CASOS = ['bloque', 'titulo', 'subtitulo', 'orden', 'tiempo', 'estado', 'contexto', 'pregunta', 'contenido'];
-const NOTAS_MASIVA_CASOS = ['ID del bloque', 'Título del caso', 'Subtítulo del caso', 'Orden del caso', 'Minutos estimados', '1 = Activo, 0 = Inactivo', 'Contexto del caso', 'Pregunta final al estudiante', 'Contenido del caso. Para dar formato, usa las etiquetas HTML directamente en la celda: negrita con &lt;strong&gt;texto&lt;/strong&gt;, cursiva con &lt;em&gt;texto&lt;/em&gt;, viñetas de punto con &lt;ul&gt;&lt;li&gt;texto&lt;/li&gt;&lt;/ul&gt; y viñetas numeradas con &lt;ol&gt;&lt;li&gt;texto&lt;/li&gt;&lt;/ol&gt;'];
+const NOTAS_MASIVA_CASOS = ['ID del bloque', 'Título del caso', 'Subtítulo del caso', 'Orden del caso', 'Minutos estimados', '1 = Activo, 0 = Inactivo', 'Contexto del caso', 'Pregunta final al estudiante', 'Contenido del caso. Para dar formato, usa el mismo estilo que WhatsApp: *texto* = negrita, _texto_ = cursiva, una línea que inicie con asterisco y espacio ("* texto") = viñeta de punto, una línea que inicie con número, punto y espacio ("1. texto") = viñeta numerada'];
 const TAMANO_MASIVA_CASOS = ['-', 'Máx. 100 caracteres', 'Máx. 100 caracteres', '-', '-', '-', 'Máx. 300 caracteres', 'Máx. 200 caracteres', '-'];
 const OBLIGATORIO_MASIVA_CASOS = [true, true, false, false, false, true, false, true, true];
 
@@ -451,7 +495,7 @@ document.getElementById('btn-validar-cargar-casos').addEventListener('click', as
       titulo: String(fila.titulo ?? '').trim(),
       subtitulo: String(fila.subtitulo ?? '').trim(),
       contexto: String(fila.contexto ?? '').trim(),
-      detalle: String(fila.contenido ?? '').trim(),
+      detalle: formatoWhatsAppAHtml(fila.contenido),
       reflexion: String(fila.pregunta ?? '').trim(),
       tiempo: Number(fila.tiempo) || 0,
       orden: Number(fila.orden) || idx + 1,
