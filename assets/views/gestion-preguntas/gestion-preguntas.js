@@ -203,6 +203,10 @@ function renderOpciones() {
   seccionVf.style.display = tipo === 'verdadero_falso' ? '' : 'none';
   seccionEstrella.style.display = tipo === 'estrella' ? '' : 'none';
   seccionExplicacion.style.display = tipo === 'estrella' ? 'none' : '';
+  // Calificación no tiene justificación: la pestaña Respuesta no aplica.
+  const tabRespuesta = document.querySelector('#modal-pregunta .tab-btn[data-tab-target="respuesta-pregunta"]');
+  tabRespuesta.hidden = tipo === 'estrella';
+  if (tipo === 'estrella' && tabRespuesta.classList.contains('activo')) activarTabPregunta('contenido-pregunta');
   if (tipo !== 'opcion_multiple') { list.innerHTML = ''; return; }
   list.innerHTML = '';
   opcionesActuales.forEach((op, i) => {
