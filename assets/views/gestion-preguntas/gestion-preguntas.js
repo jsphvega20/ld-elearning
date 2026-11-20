@@ -441,6 +441,31 @@ const REFERENCIA_MASIVA_PREG = {
   ],
 };
 
+// Solo cambia lo que se muestra como encabezado de columna en la tabla de
+// referencia (no el nombre real de la columna, que sigue siendo el de
+// REFERENCIA_MASIVA_PREG: así la plantilla descargable y el parseo del
+// archivo real no cambian).
+const ETIQUETA_VISUAL_COLUMNA_PREG = {
+  etiqueta_min: 'Etiqueta Mínimo',
+  etiqueta_max: 'Etiqueta Máximo',
+};
+
+// Solo para la tabla de referencia que se muestra antes de cargar el archivo:
+// unifica las 4 columnas de opcion1..opcion4 en una sola fila visual. La
+// plantilla descargable y el parseo del archivo real siguen usando las 4
+// columnas por separado (REFERENCIA_MASIVA_PREG, arriba).
+const REFERENCIA_VISUAL_MASIVA_PREG = {
+  opcion_multiple: [
+    ['bloque', 'ID del bloque', '*', '-'],
+    ['pregunta', 'Texto de la pregunta', '*', 'Máx. 200 caracteres'],
+    ['opciones', 'Opciones de respuesta (Hasta 4)', 'mixta', 'Máx. 100 caracteres (Cada opción)'],
+    ['respuesta', 'Número de la opción correcta', '*', '-'],
+    ['justificacion', 'Justificación de la respuesta correcta', '', 'Máx. 300 caracteres'],
+    ['orden', 'Orden de la pregunta', '', '-'],
+    ['estado', '1 = Activo, 0 = Inactivo', '*', '-'],
+  ],
+};
+
 async function cargarXLSX_preg() {
   if (window.XLSX) return;
   await new Promise((resolve, reject) => {
@@ -465,16 +490,19 @@ function filaMasivaPreg(celdas, claseFila) {
 
 function renderTablaReferenciaPreg() {
   const tipo = getTipoMasivaPreg();
-  const defs = REFERENCIA_MASIVA_PREG[tipo];
+  const defs = REFERENCIA_VISUAL_MASIVA_PREG[tipo] ?? REFERENCIA_MASIVA_PREG[tipo];
   const head = document.getElementById('masiva-preguntas-head');
   const body = document.getElementById('masiva-preguntas-body');
-  head.innerHTML = '<tr>' + defs.map(([campo]) => `<th>${campo}</th>`).join('') + '</tr>';
+  head.innerHTML = '<tr>' + defs.map(([campo]) => `<th>${ETIQUETA_VISUAL_COLUMNA_PREG[campo] ?? campo}</th>`).join('') + '</tr>';
   body.innerHTML = '';
   body.appendChild(filaMasivaPreg(defs.map(([, nota]) => nota), 'fila-notas'));
   body.appendChild(filaMasivaPreg(defs.map(([, , , tamano]) => tamano), 'fila-tamano'));
-  body.appendChild(filaMasivaPreg(defs.map(([, , obl]) => obl === '*'
-    ? '<span class="badge badge-obligatorio">Obligatorio</span>'
-    : '<span class="badge badge-opcional">Opcional</span>'), 'fila-obligatorio'));
+  body.appendChild(filaMasivaPreg(defs.map(([, , obl]) => {
+    if (obl === 'mixta') return '<span class="badge badge-obligatorio">Obligatorio 1 y 2</span> <span class="badge badge-opcional">Opcional 3 y 4</span>';
+    return obl === '*'
+      ? '<span class="badge badge-obligatorio">Obligatorio</span>'
+      : '<span class="badge badge-opcional">Opcional</span>';
+  }), 'fila-obligatorio'));
 }
 
 function actualizarFilasDesdeTipoPreg() {
