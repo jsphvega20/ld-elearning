@@ -151,7 +151,10 @@ export async function handleAsignaciones(request, env, session) {
 
     const resultado = [];
     for (const p of proyectos) {
-        const bloques = await obtenerBloquesDeProyecto(env, session.userId, p.id);
+        // Un bloque sin casos ni preguntas no tiene nada que el usuario pueda
+        // responder, así que no se le asigna (se oculta de Asignaciones).
+        const bloques = (await obtenerBloquesDeProyecto(env, session.userId, p.id))
+            .filter(b => (b.total_casos || 0) > 0 || (b.total_preguntas || 0) > 0);
         resultado.push({ proyecto: { id: p.id, nombre: p.nombre }, bloques });
     }
 
