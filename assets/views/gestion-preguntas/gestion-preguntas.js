@@ -438,8 +438,8 @@ const REFERENCIA_MASIVA_PREG = {
   estrella: [
     ['bloque', 'ID del bloque', '*', '-'],
     ['pregunta', 'Texto de la pregunta', '*', 'Máx. 200 caracteres'],
-    ['etiqueta_min', 'Texto para 1 estrella', '*', 'Máx. 500 caracteres'],
-    ['etiqueta_max', 'Texto para 5 estrellas', '*', 'Máx. 500 caracteres'],
+    ['etiqueta_min', 'Texto para 1 estrella', '*', 'Máx. 100 caracteres'],
+    ['etiqueta_max', 'Texto para 5 estrellas', '*', 'Máx. 100 caracteres'],
     ['orden', 'Orden de la pregunta', '', '-'],
     ['estado', '1 = Activo, 0 = Inactivo', '*', '-'],
   ],
@@ -652,7 +652,7 @@ function validarFilasPreguntasMasivo(filas, tipo) {
       const etiquetaMin = String(fila.etiqueta_min ?? '').trim();
       const etiquetaMax = String(fila.etiqueta_max ?? '').trim();
       if (!etiquetaMin || !etiquetaMax) errs.push('Etiqueta mínimo y Etiqueta máximo son obligatorias');
-      else if (etiquetaMin.length > 500 || etiquetaMax.length > 500) errs.push('Etiqueta mínimo y Etiqueta máximo no deben superar los 500 caracteres');
+      else if (etiquetaMin.length > 100 || etiquetaMax.length > 100) errs.push('Etiqueta mínimo y Etiqueta máximo no deben superar los 100 caracteres');
     }
     if (errs.length) errores.push({ fila: n, errores: errs });
   });
