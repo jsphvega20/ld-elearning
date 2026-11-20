@@ -526,21 +526,24 @@ function actualizarFilasDesdeTipoPreg() {
   btn.disabled = filas.length === 0;
 }
 
-document.querySelectorAll('input[name="masiva-tipo-preg-radio"]').forEach(radio => {
-  radio.addEventListener('change', () => {
-    renderTablaReferenciaPreg();
-    actualizarFilasDesdeTipoPreg();
-  });
-});
-
-function estadoInicialMasivaPreguntas() {
+// Cambiar de tipo obliga a volver a seleccionar el archivo: cada tipo tiene
+// su propia plantilla, nunca se reutiliza un archivo ya cargado para otro tipo.
+function limpiarArchivoMasivaPreg() {
   archivoMasivaPreguntas = null;
   archivoMasivaWB = null;
-  document.querySelector('input[name="masiva-tipo-preg-radio"][value="opcion_multiple"]').checked = true;
   document.getElementById('nombre-archivo-preg-masiva').textContent = 'Ninguno seleccionado';
   document.getElementById('archivo-preguntas-masivo').value = '';
   document.getElementById('btn-validar-cargar-preguntas').disabled = true;
   renderTablaReferenciaPreg();
+}
+
+document.querySelectorAll('input[name="masiva-tipo-preg-radio"]').forEach(radio => {
+  radio.addEventListener('change', limpiarArchivoMasivaPreg);
+});
+
+function estadoInicialMasivaPreguntas() {
+  document.querySelector('input[name="masiva-tipo-preg-radio"][value="opcion_multiple"]').checked = true;
+  limpiarArchivoMasivaPreg();
 }
 
 document.getElementById('btn-carga-masiva-pregunta').addEventListener('click', () => {
@@ -631,7 +634,7 @@ function validarFilasPreguntasMasivo(filas, tipo) {
       const op1 = String(fila.opcion1 ?? '').trim();
       const op2 = String(fila.opcion2 ?? '').trim();
       if (!op1 || !op2) {
-        errs.push('opcion1 y opcion2 son requeridas');
+        errs.push('Opción 1 y opción 2 son requeridas');
       } else {
         const op3 = String(fila.opcion3 ?? '').trim();
         const op4 = String(fila.opcion4 ?? '').trim();
@@ -648,8 +651,8 @@ function validarFilasPreguntasMasivo(filas, tipo) {
     } else {
       const etiquetaMin = String(fila.etiqueta_min ?? '').trim();
       const etiquetaMax = String(fila.etiqueta_max ?? '').trim();
-      if (!etiquetaMin || !etiquetaMax) errs.push('etiqueta_min y etiqueta_max son obligatorias');
-      else if (etiquetaMin.length > 500 || etiquetaMax.length > 500) errs.push('etiqueta_min y etiqueta_max no deben superar los 500 caracteres');
+      if (!etiquetaMin || !etiquetaMax) errs.push('Etiqueta mínimo y Etiqueta máximo son obligatorias');
+      else if (etiquetaMin.length > 500 || etiquetaMax.length > 500) errs.push('Etiqueta mínimo y Etiqueta máximo no deben superar los 500 caracteres');
     }
     if (errs.length) errores.push({ fila: n, errores: errs });
   });
