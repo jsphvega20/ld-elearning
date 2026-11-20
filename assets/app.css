@@ -708,7 +708,11 @@ input[type=checkbox]:disabled + .toggle-track { opacity: .45; filter: grayscale(
 
 /* Toolbar de acciones del modal de carga masiva (descargar/refrescar/validar) */
 
-/* Tabla de carga masiva: columnas = campos, ancho segun el contenido del encabezado */
+/* Tabla de carga masiva: columnas = campos, ancho dinamico segun el contenido
+   (no fixed como el resto de tablas: aqui cada columna puede ser muy distinta,
+   de un ID corto a un texto largo de pregunta). overflow-wrap evita que una
+   celda larga fuerce scroll horizontal. */
+.tabla-masiva { table-layout: auto; }
 .tabla-masiva th, .tabla-masiva td { overflow-wrap: break-word; }
 .tabla-masiva td .badge { max-width: 100%; overflow-wrap: break-word; }
 .tabla-masiva .fila-notas td, .tabla-masiva .fila-tamano td { color: var(--fg-muted); font-style: italic; }

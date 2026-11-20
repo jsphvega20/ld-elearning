@@ -430,7 +430,7 @@ const REFERENCIA_MASIVA_PREG = {
   verdadero_falso: [
     ['bloque', 'ID del bloque', '*', '-'],
     ['pregunta', 'Texto de la pregunta', '*', 'Máx. 200 caracteres'],
-    ['respuesta', '1 = Verdadero, 2 = Falso', '*', '-'],
+    ['respuesta', '1 = Verdadero, 0 = Falso', '*', '-'],
     ['justificacion', 'Justificación de la respuesta correcta', '', 'Máx. 300 caracteres'],
     ['orden', 'Orden de la pregunta', '', '-'],
     ['estado', '1 = Activo, 0 = Inactivo', '*', '-'],
@@ -644,7 +644,7 @@ function validarFilasPreguntasMasivo(filas, tipo) {
       }
     } else if (tipo === 'verdadero_falso') {
       const respNum = Number(fila.respuesta);
-      if (respNum !== 1 && respNum !== 2) errs.push('respuesta debe ser 1 (Verdadero) o 2 (Falso)');
+      if (respNum !== 1 && respNum !== 0) errs.push('respuesta debe ser 1 (Verdadero) o 0 (Falso)');
     } else {
       const etiquetaMin = String(fila.etiqueta_min ?? '').trim();
       const etiquetaMax = String(fila.etiqueta_max ?? '').trim();
@@ -668,8 +668,11 @@ function construirPayloadPregunta(fila, tipo, idx) {
     opciones = [op1, op2, op3, op4].filter(Boolean);
     respuesta = String(Number(fila.respuesta));
   } else if (tipo === 'verdadero_falso') {
+    // El archivo usa 1 = Verdadero, 0 = Falso; internamente la respuesta se
+    // guarda como posición dentro de opciones (1 = verdadero, 2 = falso),
+    // igual que en el resto del sistema (creación manual, quiz, reportes).
     opciones = ['verdadero', 'falso'];
-    respuesta = String(Number(fila.respuesta));
+    respuesta = Number(fila.respuesta) === 1 ? '1' : '2';
   } else {
     opciones = [String(fila.etiqueta_min ?? '').trim(), String(fila.etiqueta_max ?? '').trim()];
     respuesta = '0';
