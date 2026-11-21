@@ -59,7 +59,7 @@ function renderCaso(c, idx) {
       <p>${esc(c.reflexion)}</p>
       ${respondido
         ? `<div class="caso-respondido"><div><span style="font-size:.85rem;color:var(--fg-muted)">${esc(c.respuesta_usuario || '')}</span></div></div>
-           <div class="item-footer"><span class="item-respondido-badge">${ICONO_CHECK} Respondida</span></div>`
+           <div class="item-footer"><span class="item-respondido-badge">${ICONO_CHECK} Completo</span></div>`
         : `<textarea id="resp-caso-${c.id}" class="input" placeholder="Escribe tu respuesta..." rows="4" style="width:100%;resize:vertical"></textarea>
            <div class="item-footer">
              <button type="button" class="btn-icon btn-icon-lg btn-icon-primary" id="btn-enviar-caso-${c.id}" title="Enviar respuesta">${ICONO_ENVIAR}</button>
@@ -108,7 +108,7 @@ function renderPregunta(p, idx) {
       <div class="calificacion-row" data-pid="${p.id}">
         <span class="calificacion-etiqueta">${esc(min)}</span>
         <div class="calificacion-botones">
-          ${[1, 2, 3, 4, 5].map(n => `<button type="button" class="calificacion-btn${seleccion === n ? ' seleccionado' : ''}" data-valor="${n}" ${respondido ? 'disabled' : ''}>${n}</button>`).join('')}
+          ${Array.from({ length: p.escala_max || 5 }, (_, i) => i + 1).map(n => `<button type="button" class="calificacion-btn${seleccion === n ? ' seleccionado' : ''}" data-valor="${n}" ${respondido ? 'disabled' : ''}>${n}</button>`).join('')}
         </div>
         <span class="calificacion-etiqueta calificacion-etiqueta-max">${esc(max)}</span>
       </div>`;
@@ -134,7 +134,7 @@ function renderPregunta(p, idx) {
   }
 
   const pie = respondido
-    ? `<div class="item-footer"><span class="item-respondido-badge">${ICONO_CHECK} Respondida</span></div>`
+    ? `<div class="item-footer"><span class="item-respondido-badge">${ICONO_CHECK} Completo</span></div>`
     : `<div class="item-footer"><button type="button" class="btn-icon btn-icon-lg btn-icon-primary" id="btn-enviar-preg-${p.id}" title="Enviar respuesta">${ICONO_ENVIAR}</button></div>`;
 
   div.innerHTML = `<div class="pregunta-header"><span class="numero-item">${idx + 1}</span><p class="texto">${esc(p.pregunta)}</p></div>`;

@@ -56,7 +56,7 @@
           <option value="">Todos</option>
           <option value="opcion_multiple">Opción múltiple</option>
           <option value="verdadero_falso">Verdadero / Falso</option>
-          <option value="estrella">Calificación (estrellas)</option>
+          <option value="estrella">Calificación</option>
         </select>
       </div>
       <div class="filter-group">
@@ -135,7 +135,7 @@
       <div class="radio-lista" id="masiva-tipo-preg">
         <label class="radio-item"><input type="radio" name="masiva-tipo-preg-radio" value="opcion_multiple" checked> Opción múltiple</label>
         <label class="radio-item"><input type="radio" name="masiva-tipo-preg-radio" value="verdadero_falso"> Verdadero o Falso</label>
-        <label class="radio-item"><input type="radio" name="masiva-tipo-preg-radio" value="estrella"> Calificación 1 a 5</label>
+        <label class="radio-item"><input type="radio" name="masiva-tipo-preg-radio" value="estrella"> Calificación</label>
       </div>
     </div>
     <div class="table-wrap">
@@ -178,7 +178,7 @@
             <select id="p-tipo" required>
               <option value="opcion_multiple">Opción múltiple</option>
               <option value="verdadero_falso">Verdadero / Falso</option>
-              <option value="estrella">Calificación (1 a 5 estrellas)</option>
+              <option value="estrella">Calificación</option>
             </select>
           </div>
           <div class="flex-1">
@@ -209,6 +209,19 @@
             <label class="status-toggle"><input type="checkbox" id="p-respuesta-vf" checked><span class="toggle-track"></span><span id="p-respuesta-vf-texto">Verdadero</span></label>
           </div>
           <div id="seccion-estrella">
+            <div class="form-group">
+              <label>Cantidad de niveles de la escala <span class="text-danger">*</span></label>
+              <select id="p-escala-max">
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5" selected>5</option>
+                <option value="6">6</option>
+                <option value="7">7</option>
+                <option value="8">8</option>
+                <option value="9">9</option>
+                <option value="10">10</option>
+              </select>
+            </div>
             <div class="form-group">
               <label>Etiqueta para menor valor <span class="text-danger">*</span></label>
               <input type="text" id="p-etiqueta-min" maxlength="100" placeholder="Ej. Muy insatisfecho — Máx. 100 caracteres">

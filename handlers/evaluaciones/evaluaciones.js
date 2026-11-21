@@ -83,7 +83,7 @@ export async function handleAsignacionDetalle(request, env, session, bloqueId) {
         // pregunta que el usuario todavía no respondió (se agregan después,
         // solo para las que ya tienen fila en bloque_pregunta_respuesta).
         new ConsultaSQL(env.DB, 'bloque_pregunta bp')
-            .columnas('bp.id', 'bp.pregunta', 'bp.tipo', 'bp.opciones', 'bp.orden',
+            .columnas('bp.id', 'bp.pregunta', 'bp.tipo', 'bp.opciones', 'bp.escala_max', 'bp.orden',
                       'qr.respuesta AS respuesta_usuario', 'qr.correcto', 'qr.creado_en AS respondido_en')
             .unir('LEFT', 'bloque_pregunta_respuesta qr', 'qr.pregunta_id = bp.id AND qr.usuario_id = ?', session.userId)
             .condicion('bp.bloque_id = ?', bloqueId).condicion('bp.activo = 1')

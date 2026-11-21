@@ -39,7 +39,7 @@ document.querySelectorAll('#modal-pregunta .tab-btn').forEach(b => {
 
 function tipoLabel(t) {
   if (t === 'verdadero_falso') return 'Verdadero / Falso';
-  if (t === 'estrella') return 'Calificación (estrellas)';
+  if (t === 'estrella') return 'Calificación';
   return 'Opción múltiple';
 }
 
@@ -274,6 +274,7 @@ document.getElementById('btn-nueva-pregunta').addEventListener('click', async ()
   habilitarTipoPregunta(true);
   document.getElementById('p-respuesta-vf').checked = true;
   document.getElementById('p-respuesta-vf-texto').textContent = 'Verdadero';
+  document.getElementById('p-escala-max').value = '5';
   document.getElementById('p-etiqueta-min').value = '';
   document.getElementById('p-etiqueta-max').value = '';
   opcionesActuales = ['', ''];
@@ -308,7 +309,7 @@ document.getElementById('form-pregunta').addEventListener('submit', async e => {
   if (!document.getElementById('p-texto').value.trim()) {
     showToast('La pregunta es requerida.', 'warn'); return;
   }
-  let opciones, respuesta;
+  let opciones, respuesta, escalaMax = 5;
   if (tipo === 'verdadero_falso') {
     opciones = ['verdadero', 'falso'];
     respuesta = document.getElementById('p-respuesta-vf').checked ? '1' : '2';
@@ -318,6 +319,7 @@ document.getElementById('form-pregunta').addEventListener('submit', async e => {
     if (!etiquetaMin || !etiquetaMax) { showToast('Las etiquetas de menor y mayor valor son obligatorias', 'warn'); return; }
     opciones = [etiquetaMin, etiquetaMax];
     respuesta = '0';
+    escalaMax = Number(document.getElementById('p-escala-max').value);
   } else {
     const conIndice = opcionesActuales.map((o, i) => ({ texto: o, i })).filter(x => x.texto.trim());
     opciones = conIndice.map(x => x.texto);
@@ -333,6 +335,7 @@ document.getElementById('form-pregunta').addEventListener('submit', async e => {
     tipo,
     opciones,
     respuesta,
+    escala_max: escalaMax,
     detalle: tipo === 'estrella' ? '' : document.getElementById('p-explicacion').value,
     orden: Number(document.getElementById('p-orden').value) || 0,
     activo: document.getElementById('p-activo').checked,
@@ -371,6 +374,7 @@ async function editarPregunta(id) {
       document.getElementById('p-respuesta-vf-texto').textContent = esVerdadero ? 'Verdadero' : 'Falso';
     }
     if (p.tipo === 'estrella') {
+      document.getElementById('p-escala-max').value = String(p.escala_max ?? 5);
       document.getElementById('p-etiqueta-min').value = p.opciones?.[0] ?? '';
       document.getElementById('p-etiqueta-max').value = p.opciones?.[1] ?? '';
     }
@@ -405,7 +409,7 @@ let archivoMasivaWB = null;
 const HOJAS_MASIVA_PREG = {
   opcion_multiple: 'Opcion multiple',
   verdadero_falso: 'Verdadero o Falso',
-  estrella: 'Calificacion 1 a 5',
+  estrella: 'Calificacion',
 };
 
 // Nombre del archivo de plantilla descargado, uno por tipo: cada carga
@@ -413,7 +417,7 @@ const HOJAS_MASIVA_PREG = {
 const ARCHIVO_PLANTILLA_PREG = {
   opcion_multiple: 'plantilla_preguntas_opcion_multiple.xlsx',
   verdadero_falso: 'plantilla_preguntas_verdadero_o_falso.xlsx',
-  estrella: 'plantilla_preguntas_calificacion_1_a_5.xlsx',
+  estrella: 'plantilla_preguntas_calificacion.xlsx',
 };
 
 const REFERENCIA_MASIVA_PREG = {
@@ -440,8 +444,9 @@ const REFERENCIA_MASIVA_PREG = {
   estrella: [
     ['bloque', 'ID del bloque', '*', '-'],
     ['pregunta', 'Texto de la pregunta', '*', 'Máx. 200 caracteres'],
-    ['etiqueta_min', 'Texto para 1 estrella', '*', 'Máx. 100 caracteres'],
-    ['etiqueta_max', 'Texto para 5 estrellas', '*', 'Máx. 100 caracteres'],
+    ['escala', 'Cantidad de niveles de la escala', '*', 'Entero de 3 a 10'],
+    ['etiqueta_min', 'Texto para el nivel mínimo', '*', 'Máx. 100 caracteres'],
+    ['etiqueta_max', 'Texto para el nivel máximo', '*', 'Máx. 100 caracteres'],
     ['orden', 'Orden de la pregunta', '', '-'],
     ['estado', '1 = Activo, 0 = Inactivo', '*', '-'],
   ],
@@ -655,6 +660,11 @@ function validarFilasPreguntasMasivo(filas, tipo) {
       const etiquetaMax = String(fila.etiqueta_max ?? '').trim();
       if (!etiquetaMin || !etiquetaMax) errs.push('Etiqueta mínimo y Etiqueta máximo son obligatorias');
       else if (etiquetaMin.length > 100 || etiquetaMax.length > 100) errs.push('Etiqueta mínimo y Etiqueta máximo no deben superar los 100 caracteres');
+      const escalaStr = String(fila.escala ?? '').trim();
+      const escalaNum = Number(escalaStr);
+      if (!escalaStr || !Number.isInteger(escalaNum) || escalaNum < 3 || escalaNum > 10) {
+        errs.push('escala debe ser un número entero del 3 al 10');
+      }
     }
     if (errs.length) errores.push({ fila: n, errores: errs });
   });
@@ -690,6 +700,7 @@ function construirPayloadPregunta(fila, tipo, idx) {
     opciones,
     respuesta,
     detalle,
+    escala_max: tipo === 'estrella' ? Number(fila.escala) : 5,
     orden: Number(fila.orden) || idx + 1,
     activo: estadoStr === '0' ? false : true,
   };

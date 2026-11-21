@@ -292,27 +292,30 @@ export async function handleProgresoEstudiantes(request, env, session) {
 
     const url = new URL(request.url);
     const proyectoId = url.searchParams.get('proyecto_id');
+    const activo = url.searchParams.get('activo');
 
     const totalPreguntasRow = await new ConsultaSQL(env.DB, 'bloque_pregunta').columnas('COUNT(*) AS c').condicion('activo = 1').obtenerUno();
     const totalPreguntasCount = totalPreguntasRow?.c ?? 0;
 
-    const condicionesEst = ['u.activo = 1'];
+    const condicionesEst = [];
     const valoresEst = [];
     let joinProyectoEst = '';
     if (proyectoId) {
         joinProyectoEst = 'INNER JOIN seguridad_usuario_x_proyecto uxp_f ON uxp_f.usuario_id = u.id AND uxp_f.proyecto_id = ?';
         valoresEst.push(Number(proyectoId));
     }
+    if (activo !== null && activo !== '') { condicionesEst.push('u.activo = ?'); valoresEst.push(Number(activo)); }
     if (misProyectos !== null) {
         const placeholders = misProyectos.map(() => '?').join(',');
         condicionesEst.push(`u.id IN (SELECT usuario_id FROM seguridad_usuario_x_proyecto WHERE proyecto_id IN (${placeholders}))`);
         valoresEst.push(...misProyectos);
     }
+    const whereEst = condicionesEst.length ? `WHERE ${condicionesEst.join(' AND ')}` : '';
 
     // "Bloque completado" = ya respondio todas las preguntas activas de ese
     // bloque (sin tabla de intento, se calcula al vuelo).
     const estudiantes = await ejecutar(env.DB,
-        `SELECT u.id AS usuario_id, u.nombre, u.login,
+        `SELECT u.id AS usuario_id, u.nombre, u.apellido1 AS apellido, u.login, u.activo,
                 COALESCE((SELECT GROUP_CONCAT(p.nombre, ', ') FROM seguridad_usuario_x_proyecto uxp JOIN proyecto p ON p.id = uxp.proyecto_id WHERE uxp.usuario_id = u.id), '') AS proyecto_nombre,
                 (SELECT COUNT(*) FROM bloque b
                  WHERE b.activo = 1
@@ -325,13 +328,13 @@ export async function handleProgresoEstudiantes(request, env, session) {
                   CASE WHEN ? = 0 THEN 0 ELSE
                     CAST(COUNT(DISTINCT CASE WHEN qr.correcto = 1 THEN qr.pregunta_id END) AS REAL) / ? * 100
                   END
-                , 0), 1) AS promedio,
+                , 0), 1) AS progreso,
                 COUNT(DISTINCT bcr.caso_id) AS casos_respondidos
          FROM seguridad_usuario u
          LEFT JOIN bloque_pregunta_respuesta qr ON qr.usuario_id = u.id
          LEFT JOIN bloque_caso_respuesta bcr ON bcr.usuario_id = u.id
          ${joinProyectoEst}
-         WHERE ${condicionesEst.join(' AND ')}
+         ${whereEst}
          GROUP BY u.id
          ORDER BY u.nombre`,
         [totalPreguntasCount, totalPreguntasCount, ...valoresEst], 'all');

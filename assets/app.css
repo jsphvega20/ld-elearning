@@ -232,12 +232,15 @@ h1,h2,h3,h4 { font-family: 'Poppins', sans-serif; }
 .quiz-nota-label { font-size: .85rem; color: var(--fg-muted); }
 /* gap (no margin fijo) evita que la etiqueta mayor se desborde del cuadro:
    con flex:1 1 0 y min-width:0 ambas etiquetas comparten el espacio libre y
-   se ajustan al ancho real de la fila, igual que el resto de preguntas. */
-.calificacion-row { display: flex; align-items: center; gap: 12px; width: 100%; }
-.calificacion-etiqueta { flex: 1 1 0; min-width: 0; overflow-wrap: break-word; font-size: .78rem; color: var(--fg-muted); }
+   se ajustan al ancho real de la fila, igual que el resto de preguntas.
+   La escala es configurable (3 a 10 niveles): flex-wrap en la fila y en los
+   botones evita cualquier scroll horizontal cuando no caben en una sola
+   linea (pantallas angostas con muchos niveles). */
+.calificacion-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; width: 100%; }
+.calificacion-etiqueta { flex: 1 1 100px; min-width: 0; overflow-wrap: break-word; font-size: .78rem; color: var(--fg-muted); }
 .calificacion-etiqueta-max { text-align: right; }
-.calificacion-botones { flex: 0 0 auto; display: flex; gap: 8px; }
-.calificacion-btn { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--fg); font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
+.calificacion-botones { flex: 1 1 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.calificacion-btn { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--fg); font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
 .calificacion-btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary-text); }
 .calificacion-btn.seleccionado { background: var(--primary); border-color: var(--primary); color: #04303d; }
 .calificacion-btn:disabled { cursor: default; opacity: .7; }

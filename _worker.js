@@ -9,6 +9,7 @@ import { handleDashboard, handleReports, handleReporteProgreso, handleProgresoEs
 import { handleOpciones, handleOpcion, handleOpcionesXRol, handleMisOpciones, handleAcciones, handleAccionesXRol, handleMisAcciones, handleUsuariosXProyecto, handleUsuariosXProyectoMasivo } from './handlers/seguridad/seguridad.js';
 import { handleParametros } from './handlers/parametros/parametros.js';
 import { handleSugerencias, handleSugerencia } from './handlers/sugerencias/sugerencias.js';
+import { handleMonitorRespuestas, handleReiniciarRespuestas } from './handlers/respuestas/respuestas.js';
 
 // ============================================================
 // ROUTER
@@ -103,6 +104,8 @@ export default {
             if (path === '/api/casos')               return await handleCasos(request, env, session);
             if (path === '/api/parametros')          return await handleParametros(request, env, session);
             if (path === '/api/sugerencias')          return await handleSugerencias(request, env, session);
+            if (path === '/api/monitor-respuestas')   return await handleMonitorRespuestas(request, env, session);
+            if (path === '/api/respuestas/reiniciar')  return await handleReiniciarRespuestas(request, env, session);
             if (path === '/api/users/masivo')        return await handleUsersMasivo(request, env, session);
             if (path === '/api/blocks/masivo')        return await handleBlocksMasivo(request, env, session);
             if (path === '/api/questions/masivo')     return await handleQuestionsMasivo(request, env, session);

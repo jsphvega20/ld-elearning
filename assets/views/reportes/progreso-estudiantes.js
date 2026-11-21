@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, renderConteoResultados } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -6,24 +6,26 @@ if (!session) throw new Error('auth');
 
 initSidebar(session, logout);
 
+function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
 async function cargarProyectos() {
   try {
     const d = await apiCall('GET', '/api/projects');
     const sel = document.getElementById('sel-proyecto');
-    (d.proyectos ?? []).forEach(p => {
+    (d.proyectos ?? []).filter(p => p.activo).forEach(p => {
       const opt = document.createElement('option');
       opt.value = p.id;
       opt.textContent = p.nombre;
       sel.appendChild(opt);
     });
-  } catch {}
+  } catch { /* el combo de proyectos queda solo con "Todos los proyectos" si falla */ }
 }
-cargarProyectos();
 
 let datosActuales = { estudiantes: [], respuestas_casos: [] };
 let filaExpandida = null;
 
-document.getElementById('btn-buscar').addEventListener('click', buscar);
+document.getElementById('sel-proyecto').addEventListener('change', buscar);
+document.getElementById('sel-activo').addEventListener('change', buscar);
 
 async function buscar() {
   const proyectoId = document.getElementById('sel-proyecto').value;
@@ -42,7 +44,7 @@ async function buscar() {
     datosActuales = d;
     renderTabla(d);
   } catch (e) {
-    wrap.innerHTML = `<div class="empty-state"><p>Error al cargar datos: ${e.message}</p></div>`;
+    wrap.innerHTML = `<div class="empty-state"><p>Error al cargar datos: ${esc(e.message)}</p></div>`;
   }
 }
 
@@ -58,15 +60,17 @@ function renderTabla(d) {
   const wrap = document.getElementById('tabla-wrap');
   filaExpandida = null;
 
+  renderConteoResultados(document.getElementById('conteo-progreso'), estudiantes.length);
+
   const cards = document.getElementById('resumen-cards');
   if (estudiantes.length > 0) {
     const total = estudiantes.length;
     const promedio = Math.round(estudiantes.reduce((s, e) => s + (e.progreso ?? 0), 0) / total);
     const completos = estudiantes.filter(e => (e.progreso ?? 0) >= 100).length;
     cards.innerHTML = `
-      <div class="stat-card"><div class="stat-val">${total}</div><div class="stat-label">Estudiantes</div></div>
-      <div class="stat-card"><div class="stat-val">${promedio}%</div><div class="stat-label">Promedio de progreso</div></div>
-      <div class="stat-card"><div class="stat-val">${completos}</div><div class="stat-label">Completaron 100%</div></div>`;
+      <div class="stat-card"><div class="stat-value">${total}</div><div class="stat-label">Estudiantes</div></div>
+      <div class="stat-card"><div class="stat-value">${promedio}%</div><div class="stat-label">Progreso promedio</div></div>
+      <div class="stat-card"><div class="stat-value">${completos}</div><div class="stat-label">Completaron 100%</div></div>`;
   } else {
     cards.innerHTML = '';
   }
@@ -165,8 +169,6 @@ function toggleDetalle(idx, est, respuestas) {
       </div>`).join('');
 }
 
-function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-
 document.getElementById('btn-exportar').addEventListener('click', () => {
   const est = datosActuales.estudiantes ?? [];
   const resp = datosActuales.respuestas_casos ?? [];
@@ -176,7 +178,7 @@ document.getElementById('btn-exportar').addEventListener('click', () => {
   let csv = 'nombre,apellido,login,proyecto,progreso,activo\n';
   est.forEach(e => {
     csv += [e.nombre, e.apellido ?? '', e.login, e.proyecto_nombre ?? '', e.progreso ?? 0, e.activo ? 'Si' : 'No']
-      .map(v => `"${String(v).replace(/"/g,'""')}"`).join(',') + '\n';
+      .map(v => `"${String(v).replace(/"/g, '""')}"`).join(',') + '\n';
   });
 
   if (resp.length) {
@@ -184,7 +186,7 @@ document.getElementById('btn-exportar').addEventListener('click', () => {
     resp.forEach(r => {
       const estudiante = est.find(e => e.usuario_id === r.usuario_id);
       csv += [estudiante?.nombre ?? '', estudiante?.login ?? '', r.caso_titulo ?? '', r.respuesta ?? '', r.creado_en ?? '']
-        .map(v => `"${String(v).replace(/"/g,'""')}"`).join(',') + '\n';
+        .map(v => `"${String(v).replace(/"/g, '""')}"`).join(',') + '\n';
     });
   }
 
@@ -195,3 +197,8 @@ document.getElementById('btn-exportar').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   showToast('Archivo descargado', 'ok');
 });
+
+(async () => {
+  await cargarProyectos();
+  buscar();
+})();

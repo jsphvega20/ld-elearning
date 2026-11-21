@@ -17,6 +17,7 @@ export const ACCION_ID = {
     PARAMETROS_EDITAR: 25,
     SUGERENCIAS_ATENDER: 26,
     USUARIOS_ASIGNAR_PROYECTOS: 27,
+    RESPUESTAS_REINICIAR: 28,
 };
 
 export async function handleOpciones(request, env, session) {

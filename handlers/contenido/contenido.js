@@ -8,6 +8,14 @@ function validarOrdenNoNegativo(valor, nombreCampo) {
     return Number(valor) < 0 ? `${nombreCampo} no puede ser negativo` : null;
 }
 
+// Solo aplica al tipo 'estrella': cuantos niveles tiene la escala (1 a N).
+function validarEscalaMax(valor, nombreCampo) {
+    if (valor === undefined || valor === null || valor === '') return null;
+    const n = Number(valor);
+    if (!Number.isInteger(n) || n < 3 || n > 10) return `${nombreCampo} debe ser un número entero entre 3 y 10`;
+    return null;
+}
+
 export async function handleBlocks(request, env, session) {
     if (request.method === 'GET') {
         const misProyectos = await proyectosDeSesion(env, session);
@@ -159,7 +167,7 @@ export async function handleQuestions(request, env, session) {
         const url = new URL(request.url);
         const bloqueId = url.searchParams.get('bloque_id');
         const consulta = new ConsultaSQL(env.DB, 'bloque_pregunta bp')
-            .columnas('bp.id', 'bp.bloque_id', 'bp.pregunta', 'bp.tipo', 'bp.opciones', 'bp.respuesta', 'bp.detalle', 'bp.orden', 'bp.activo')
+            .columnas('bp.id', 'bp.bloque_id', 'bp.pregunta', 'bp.tipo', 'bp.opciones', 'bp.respuesta', 'bp.detalle', 'bp.escala_max', 'bp.orden', 'bp.activo')
             .unir('LEFT', 'bloque b', 'b.id = bp.bloque_id')
             .ordenarPor('bp.orden, b.titulo, bp.pregunta');
         if (bloqueId) consulta.condicion('bp.bloque_id = ?', Number(bloqueId));
@@ -176,7 +184,7 @@ export async function handleQuestions(request, env, session) {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         if (!await tieneAccion(env, session.rolId, ACCION_ID.PREGUNTAS_CREAR, ACCION_ID.PREGUNTAS_CARGA_MASIVA)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
-        const { bloque_id, pregunta, tipo = 'opcion_multiple', opciones = [], respuesta, detalle = '', orden = 0, activo = 1 } = body;
+        const { bloque_id, pregunta, tipo = 'opcion_multiple', opciones = [], respuesta, detalle = '', escala_max = 5, orden = 0, activo = 1 } = body;
         if (!bloque_id || esVacio(pregunta) || respuesta === undefined)
             return err('El bloque, la pregunta y la respuesta son obligatorios');
         const errorValidacion = [
@@ -185,11 +193,12 @@ export async function handleQuestions(request, env, session) {
             validarOpciones(opciones, 20, 100, 'Las opciones'),
             validarEntero(orden, 'El orden'),
             validarEntero(respuesta, 'La respuesta'),
+            validarEscalaMax(escala_max, 'La escala'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
         const result = await insertar(env.DB, 'bloque_pregunta', {
             bloque_id, pregunta, tipo, opciones: JSON.stringify(opciones), respuesta: Number(respuesta),
-            detalle, orden, activo: activo ? 1 : 0, creado_en: expresion(AHORA_CR), creado_por: session.login ?? '',
+            detalle, escala_max: Number(escala_max), orden, activo: activo ? 1 : 0, creado_en: expresion(AHORA_CR), creado_por: session.login ?? '',
             actualizado_en: expresion(AHORA_CR), actualizado_por: session.login ?? '',
         });
         return ok({ id: result.meta.last_row_id, message: 'Pregunta creada' }, 201);
@@ -210,7 +219,7 @@ export async function handleQuestionsMasivo(request, env, session) {
     const statements = [];
     for (let i = 0; i < filas.length; i++) {
         const n = i + 2;
-        const { bloque_id, pregunta, tipo = 'opcion_multiple', opciones = [], respuesta, detalle = '', orden = 0, activo = 1 } = filas[i] ?? {};
+        const { bloque_id, pregunta, tipo = 'opcion_multiple', opciones = [], respuesta, detalle = '', escala_max = 5, orden = 0, activo = 1 } = filas[i] ?? {};
         if (!bloque_id || esVacio(pregunta) || respuesta === undefined)
             return err(`Fila ${n}: el bloque, la pregunta y la respuesta son obligatorios`);
         const errorValidacion = [
@@ -219,13 +228,14 @@ export async function handleQuestionsMasivo(request, env, session) {
             validarOpciones(opciones, 20, 100, 'las opciones'),
             validarEntero(orden, 'el orden'),
             validarEntero(respuesta, 'la respuesta'),
+            validarEscalaMax(escala_max, 'la escala'),
         ].find(Boolean);
         if (errorValidacion) return err(`Fila ${n}: ${errorValidacion}`);
         const bloqueExiste = await new ConsultaSQL(env.DB, 'bloque').columnas('id').condicion('id = ?', Number(bloque_id)).obtenerUno();
         if (!bloqueExiste) return err(`Fila ${n}: el bloque no existe`);
         statements.push(armarInsert('bloque_pregunta', {
             bloque_id: Number(bloque_id), pregunta, tipo, opciones: JSON.stringify(opciones), respuesta: Number(respuesta),
-            detalle, orden, activo: activo ? 1 : 0, creado_en: expresion(AHORA_CR), creado_por: session.login ?? '',
+            detalle, escala_max: Number(escala_max), orden, activo: activo ? 1 : 0, creado_en: expresion(AHORA_CR), creado_por: session.login ?? '',
             actualizado_en: expresion(AHORA_CR), actualizado_por: session.login ?? '',
         }));
     }
@@ -238,7 +248,7 @@ export async function handleQuestion(request, env, session, id) {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         if (!await tieneAccion(env, session.rolId, ACCION_ID.PREGUNTAS_EDITAR)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
-        const { bloque_id, pregunta, tipo, opciones, respuesta, detalle, orden, activo } = body;
+        const { bloque_id, pregunta, tipo, opciones, respuesta, detalle, escala_max, orden, activo } = body;
         if (bloque_id !== undefined && !bloque_id) return err('El bloque es requerido');
         if (pregunta !== undefined && esVacio(pregunta)) return err('La pregunta es requerida');
         if (respuesta !== undefined && (respuesta === null || respuesta === '')) return err('La respuesta es requerida');
@@ -248,6 +258,7 @@ export async function handleQuestion(request, env, session, id) {
             validarOpciones(opciones, 20, 100, 'Las opciones'),
             validarEntero(orden, 'El orden'),
             validarEntero(respuesta, 'La respuesta'),
+            validarEscalaMax(escala_max, 'La escala'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
         const datos = {};
@@ -257,6 +268,7 @@ export async function handleQuestion(request, env, session, id) {
         if (opciones !== undefined) datos.opciones = JSON.stringify(opciones);
         if (respuesta !== undefined) datos.respuesta = Number(respuesta);
         if (detalle !== undefined) datos.detalle = detalle;
+        if (escala_max !== undefined) datos.escala_max = Number(escala_max);
         if (orden !== undefined) datos.orden = orden;
         if (activo !== undefined) datos.activo = activo ? 1 : 0;
         datos.actualizado_en = expresion(AHORA_CR);

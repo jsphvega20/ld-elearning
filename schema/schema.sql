@@ -85,6 +85,8 @@ CREATE TABLE bloque (
 
 CREATE INDEX idx_bloque_proyecto_id ON bloque(proyecto_id);
 
+-- escala_max solo aplica al tipo 'estrella': cuantos niveles tiene la escala
+-- de calificacion (3 a 10, 1 siempre es el minimo); se ignora en los demas tipos.
 CREATE TABLE bloque_pregunta (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
   bloque_id       INTEGER NOT NULL,
@@ -93,6 +95,7 @@ CREATE TABLE bloque_pregunta (
   opciones        TEXT    NOT NULL DEFAULT '[]',
   respuesta       INTEGER NOT NULL DEFAULT 0,
   detalle         TEXT    NOT NULL DEFAULT '',
+  escala_max      INTEGER NOT NULL DEFAULT 5,
   orden           INTEGER NOT NULL DEFAULT 0,
   activo          INTEGER NOT NULL DEFAULT 1,
   creado_en       TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
