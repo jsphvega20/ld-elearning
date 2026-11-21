@@ -9,8 +9,8 @@
 
 CREATE TABLE "proyecto" (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
-  nombre          TEXT    NOT NULL,
-  descripcion     TEXT    NOT NULL DEFAULT '',
+  nombre          TEXT    NOT NULL CHECK (length(nombre) <= 50),
+  descripcion     TEXT    NOT NULL DEFAULT '' CHECK (length(descripcion) <= 200),
   activo          INTEGER NOT NULL DEFAULT 1,
   creado_en       TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
   creado_por      TEXT    NOT NULL DEFAULT 'system',
@@ -22,7 +22,7 @@ CREATE UNIQUE INDEX idx_proyecto_nombre_nocase ON proyecto(nombre COLLATE NOCASE
 
 CREATE TABLE "seguridad_rol" (
   id                INTEGER PRIMARY KEY AUTOINCREMENT,
-  nombre            TEXT    NOT NULL UNIQUE,
+  nombre            TEXT    NOT NULL UNIQUE CHECK (length(nombre) <= 50),
   activo            INTEGER NOT NULL DEFAULT 1,
   requiere_proyecto INTEGER NOT NULL DEFAULT 1,
   padre_id          INTEGER REFERENCES seguridad_rol(id),
@@ -37,10 +37,10 @@ CREATE INDEX idx_seguridad_rol_padre_id ON seguridad_rol(padre_id);
 
 CREATE TABLE "seguridad_usuario" (
   id                  INTEGER PRIMARY KEY AUTOINCREMENT,
-  nombre              TEXT    NOT NULL,
-  apellido1           TEXT    NOT NULL DEFAULT '',
-  apellido2           TEXT    NOT NULL DEFAULT '',
-  login               TEXT    UNIQUE,
+  nombre              TEXT    NOT NULL CHECK (length(nombre) <= 50),
+  apellido1           TEXT    NOT NULL DEFAULT '' CHECK (length(apellido1) <= 50),
+  apellido2           TEXT    NOT NULL DEFAULT '' CHECK (length(apellido2) <= 50),
+  login               TEXT    UNIQUE CHECK (login IS NULL OR length(login) <= 20),
   correo              TEXT    UNIQUE,
   password            TEXT    NOT NULL,
   rol_id              INTEGER REFERENCES seguridad_rol(id),
@@ -72,8 +72,8 @@ CREATE TABLE seguridad_usuario_x_proyecto (
 
 CREATE TABLE bloque (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
-  titulo          TEXT    NOT NULL,
-  descripcion     TEXT    NOT NULL DEFAULT '',
+  titulo          TEXT    NOT NULL CHECK (length(titulo) <= 100),
+  descripcion     TEXT    NOT NULL DEFAULT '' CHECK (length(descripcion) <= 200),
   orden           INTEGER NOT NULL DEFAULT 0,
   activo          INTEGER NOT NULL DEFAULT 1,
   proyecto_id     INTEGER,
@@ -91,10 +91,10 @@ CREATE TABLE bloque_pregunta (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
   bloque_id       INTEGER NOT NULL,
   tipo            TEXT    NOT NULL DEFAULT 'opcion_multiple',
-  pregunta        TEXT    NOT NULL,
+  pregunta        TEXT    NOT NULL CHECK (length(pregunta) <= 200),
   opciones        TEXT    NOT NULL DEFAULT '[]',
   respuesta       INTEGER NOT NULL DEFAULT 0,
-  detalle         TEXT    NOT NULL DEFAULT '',
+  detalle         TEXT    NOT NULL DEFAULT '' CHECK (length(detalle) <= 300),
   escala_max      INTEGER NOT NULL DEFAULT 5,
   orden           INTEGER NOT NULL DEFAULT 0,
   activo          INTEGER NOT NULL DEFAULT 1,
@@ -109,11 +109,11 @@ CREATE INDEX idx_bloque_pregunta_bloque_id ON bloque_pregunta(bloque_id);
 CREATE TABLE bloque_caso (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
   bloque_id       INTEGER REFERENCES bloque(id),
-  titulo          TEXT    NOT NULL,
-  subtitulo       TEXT    NOT NULL DEFAULT '',
-  contexto        TEXT    NOT NULL DEFAULT '',
+  titulo          TEXT    NOT NULL CHECK (length(titulo) <= 100),
+  subtitulo       TEXT    NOT NULL DEFAULT '' CHECK (length(subtitulo) <= 100),
+  contexto        TEXT    NOT NULL DEFAULT '' CHECK (length(contexto) <= 300),
   detalle         TEXT    NOT NULL DEFAULT '',
-  reflexion       TEXT    NOT NULL DEFAULT '',
+  reflexion       TEXT    NOT NULL DEFAULT '' CHECK (length(reflexion) <= 200),
   orden           INTEGER NOT NULL DEFAULT 0,
   activo          INTEGER NOT NULL DEFAULT 1,
   tiempo          INTEGER NOT NULL DEFAULT 0,
@@ -181,7 +181,7 @@ CREATE TABLE parametro (
 CREATE TABLE sugerencia (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   login      TEXT    NOT NULL,
-  comentario TEXT    NOT NULL,
+  comentario TEXT    NOT NULL CHECK (length(comentario) <= 2000),
   atendido   INTEGER NOT NULL DEFAULT 0,
   creado_en  TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours'))
 );
