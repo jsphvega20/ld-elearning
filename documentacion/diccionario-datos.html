@@ -507,17 +507,17 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
         <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
         <tr><td>bloque_id</td><td>INTEGER</td><td><span class="fk">FK → bloque.id</span></td><td>No (en la práctica)</td><td>—</td><td></td></tr>
         <tr><td>tipo</td><td>TEXT</td><td>—</td><td>No</td><td>'opcion_multiple'</td><td>Valores usados: <code>opcion_multiple</code>, <code>verdadero_falso</code>, <code>estrella</code>.</td></tr>
-        <tr><td>pregunta</td><td>TEXT</td><td>—</td><td>No</td><td>—</td><td>Texto de la pregunta, máx. 2000 caracteres.</td></tr>
-        <tr><td>opciones</td><td>TEXT (JSON)</td><td>—</td><td>No</td><td>'[]'</td><td>Lista de opciones de respuesta guardada como texto JSON.</td></tr>
-        <tr><td>respuesta</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td>Índice de la opción correcta (o 1/2 para verdadero/falso).</td></tr>
-        <tr><td>detalle</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td>Explicación de la respuesta correcta, máx. 2000 caracteres.</td></tr>
+        <tr><td>pregunta</td><td>TEXT</td><td>—</td><td>No</td><td>—</td><td>Texto de la pregunta, máx. 200 caracteres.</td></tr>
+        <tr><td>opciones</td><td>TEXT (JSON)</td><td>—</td><td>No</td><td>'[]'</td><td>Lista de opciones de respuesta guardada como texto JSON (hasta 20 elementos, 100 caracteres cada uno).</td></tr>
+        <tr><td>respuesta</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td>Índice de la opción correcta (o 1/2 para verdadero/falso). No se valida que esté dentro del rango real de opciones.</td></tr>
+        <tr><td>detalle</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td>Explicación de la respuesta correcta, máx. 300 caracteres.</td></tr>
         <tr><td>orden</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td></td></tr>
         <tr><td>activo</td><td>INTEGER</td><td>—</td><td>No</td><td>1</td><td></td></tr>
         <tr><td>creado_en / actualizado_en / creado_por / actualizado_por</td><td>—</td><td>—</td><td>No</td><td>—</td><td></td></tr>
       </table></div>
       <h4>Validaciones</h4>
       <ul class="plain">
-        <li><strong>Aplicación:</strong> el bloque debe existir; según el tipo, exige al menos 2 opciones (opción múltiple) o las etiquetas de 1 y 5 estrellas (calificación); el número de respuesta correcta debe estar dentro del rango de opciones disponibles.</li>
+        <li><strong>Aplicación (solo en el formulario; el servidor no repite estas reglas):</strong> según el tipo, exige entre 2 y 4 opciones (opción múltiple) o las etiquetas de 1 y 5 estrellas (calificación); el número de respuesta correcta debe estar dentro del rango de opciones disponibles. El <code>bloque_id</code> solo se verifica que exista en la base de datos durante la carga masiva, no al crear o editar una pregunta individual.</li>
       </ul>
       <h4>Dónde se usa</h4>
       <div class="crud">
@@ -538,17 +538,18 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
         <tr><th>Columna</th><th>Tipo</th><th>Llave</th><th>Nulo</th><th>Por defecto</th><th>Notas</th></tr>
         <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
         <tr><td>bloque_id</td><td>INTEGER</td><td><span class="fk">FK → bloque.id</span></td><td>Sí (en la BD; obligatorio por la app)</td><td>—</td><td></td></tr>
-        <tr><td>titulo / subtitulo</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td></td></tr>
-        <tr><td>contexto</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td>Situación planteada al estudiante.</td></tr>
-        <tr><td>detalle</td><td>TEXT (enriquecido)</td><td>—</td><td>No</td><td>''</td><td>Contenido con formato (editor Trix): texto, listas, énfasis.</td></tr>
-        <tr><td>reflexion</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td>Pregunta abierta de cierre del caso.</td></tr>
+        <tr><td>titulo</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td>Obligatorio, máx. 100 caracteres.</td></tr>
+        <tr><td>subtitulo</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td>Opcional, máx. 100 caracteres.</td></tr>
+        <tr><td>contexto</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td>Situación planteada al estudiante. Opcional, máx. 300 caracteres.</td></tr>
+        <tr><td>detalle</td><td>TEXT (enriquecido)</td><td>—</td><td>No</td><td>''</td><td>Contenido con formato (editor Trix): texto, listas, énfasis. Obligatorio, sin límite de longitud.</td></tr>
+        <tr><td>reflexion</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td>Pregunta abierta de cierre del caso (etiquetada "Pregunta" en pantalla). Obligatoria, máx. 200 caracteres.</td></tr>
         <tr><td>orden</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td></td></tr>
         <tr><td>activo</td><td>INTEGER</td><td>—</td><td>No</td><td>1</td><td></td></tr>
         <tr><td>tiempo</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td>Minutos estimados de lectura/resolución.</td></tr>
         <tr><td>creado_en / actualizado_en / creado_por / actualizado_por</td><td>—</td><td>—</td><td>No</td><td>—</td><td></td></tr>
       </table></div>
       <h4>Validaciones</h4>
-      <ul class="plain"><li><strong>Aplicación:</strong> el bloque indicado debe existir; título obligatorio.</li></ul>
+      <ul class="plain"><li><strong>Aplicación:</strong> el bloque, el título, el contenido y la pregunta (reflexión) son obligatorios; el tiempo también es obligatorio y no puede ser negativo. El <code>bloque_id</code> solo se verifica que exista en la base de datos durante la carga masiva, no al crear o editar un caso individual.</li></ul>
       <h4>Dónde se usa</h4>
       <div class="crud">
         <div class="cc c-i"><b>Insertar</b>Gestión de Casos → "Nuevo caso"; carga masiva de Casos</div>
@@ -648,13 +649,12 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
         <tr><th>Columna</th><th>Tipo</th><th>Llave</th><th>Nulo</th><th>Por defecto</th><th>Notas</th></tr>
         <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
         <tr><td>login</td><td>TEXT</td><td>FK lógica → seguridad_usuario.login</td><td>No</td><td>—</td><td>Quién la envió.</td></tr>
-        <tr><td>titulo</td><td>TEXT</td><td>—</td><td>No</td><td>—</td><td>Máx. 150 caracteres.</td></tr>
-        <tr><td>comentario</td><td>TEXT</td><td>—</td><td>No</td><td>—</td><td>Máx. 2000 caracteres.</td></tr>
+        <tr><td>comentario</td><td>TEXT</td><td>—</td><td>No</td><td>—</td><td>Único campo del formulario (la columna <code>titulo</code> existió antes y se eliminó de la tabla). Máx. 2000 caracteres.</td></tr>
         <tr><td>atendido</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td>1 = ya fue revisada por un administrador.</td></tr>
         <tr><td>creado_en</td><td>TEXT</td><td>—</td><td>No</td><td>fecha/hora actual</td><td></td></tr>
       </table></div>
       <h4>Validaciones</h4>
-      <ul class="plain"><li><strong>Aplicación:</strong> título y comentario son obligatorios; no requiere ningún permiso especial para enviarse (disponible para cualquier sesión activa).</li></ul>
+      <ul class="plain"><li><strong>Aplicación:</strong> el comentario es obligatorio; no requiere ningún permiso especial para enviarse (disponible para cualquier sesión activa). Atenderla sí exige el permiso correspondiente en el Monitor de Sugerencias.</li></ul>
       <h4>Dónde se usa</h4>
       <div class="crud">
         <div class="cc c-i"><b>Insertar</b>Botón flotante "Enviar sugerencia", visible en toda la aplicación</div>
