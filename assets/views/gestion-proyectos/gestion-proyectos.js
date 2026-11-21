@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -59,6 +59,7 @@ function filtrarYRender() {
 
   if (proyectoSeleccionadoId != null && !lista.some(p => p.id === proyectoSeleccionadoId)) proyectoSeleccionadoId = null;
 
+  renderConteoResultados(document.getElementById('conteo-proyectos'), lista.length);
   const tbody = document.getElementById('tabla-proyectos');
   const { totalPaginas, paginaActual: pa } = paginarPorAltura(tbody, lista, filaProyecto, paginaActual);
   paginaActual = pa;

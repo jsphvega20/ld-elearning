@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -60,6 +60,7 @@ function filtrarYRender() {
     const mensaje = selF.disabled ? 'Sin proyectos asignados' : 'Selecciona un proyecto para ver sus bloques';
     tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--fg-muted)">${mensaje}</td></tr>`;
     document.getElementById('paginador-contenido').innerHTML = '';
+    renderConteoResultados(document.getElementById('conteo-bloques'), 0);
     actualizarToolbar();
     return;
   }
@@ -74,6 +75,7 @@ function filtrarYRender() {
 
   if (bloqueSeleccionadoId != null && !lista.some(b => b.id === bloqueSeleccionadoId)) bloqueSeleccionadoId = null;
 
+  renderConteoResultados(document.getElementById('conteo-bloques'), lista.length);
   let totalPaginas = 1;
   if (lista.length) {
     ({ totalPaginas, paginaActual } = paginarPorAltura(tbody, lista, filaBloque, paginaActual));

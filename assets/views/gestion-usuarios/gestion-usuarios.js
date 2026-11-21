@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 import { crearSelectorDual } from '/assets/widgets.js';
 
@@ -122,6 +122,7 @@ function filtrarYRender() {
 
   if (usuarioSeleccionadoId != null && !lista.some(u => u.id === usuarioSeleccionadoId)) usuarioSeleccionadoId = null;
 
+  renderConteoResultados(document.getElementById('conteo-usuarios'), lista.length);
   const tbody = document.getElementById('tabla-usuarios');
   const { totalPaginas, paginaActual: pa } = paginarPorAltura(tbody, lista, filaUsuario, paginaActual);
   paginaActual = pa;

@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -84,6 +84,7 @@ function filtrarYRender() {
     const mensaje = selFProy.disabled ? 'Sin proyectos asignados' : 'Selecciona un proyecto para ver sus preguntas';
     tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--fg-muted)">${mensaje}</td></tr>`;
     document.getElementById('paginador-preguntas').innerHTML = '';
+    renderConteoResultados(document.getElementById('conteo-preguntas'), 0);
     actualizarToolbar();
     return;
   }
@@ -103,6 +104,7 @@ function filtrarYRender() {
 
   if (preguntaSeleccionadaId != null && !lista.some(p => p.id === preguntaSeleccionadaId)) preguntaSeleccionadaId = null;
 
+  renderConteoResultados(document.getElementById('conteo-preguntas'), lista.length);
   bloquePorIdActual = Object.fromEntries(bloques.map(b => [b.id, b.titulo]));
 
   let totalPaginas = 1;
@@ -313,7 +315,7 @@ document.getElementById('form-pregunta').addEventListener('submit', async e => {
   } else if (tipo === 'estrella') {
     const etiquetaMin = document.getElementById('p-etiqueta-min').value.trim();
     const etiquetaMax = document.getElementById('p-etiqueta-max').value.trim();
-    if (!etiquetaMin || !etiquetaMax) { showToast('Las etiquetas de 1 y 5 estrellas son obligatorias', 'warn'); return; }
+    if (!etiquetaMin || !etiquetaMax) { showToast('Las etiquetas de menor y mayor valor son obligatorias', 'warn'); return; }
     opciones = [etiquetaMin, etiquetaMax];
     respuesta = '0';
   } else {

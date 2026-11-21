@@ -53,6 +53,11 @@ CREATE TABLE "seguridad_usuario" (
 );
 
 CREATE INDEX idx_seguridad_usuario_rol_id ON seguridad_usuario(rol_id);
+-- login/correo ya son UNIQUE (sensible a mayusculas); estos indices agregan
+-- unicidad sin importar mayusculas/minusculas, igual que proyecto.nombre y
+-- seguridad_rol.nombre.
+CREATE UNIQUE INDEX idx_seguridad_usuario_login_nocase ON seguridad_usuario(login COLLATE NOCASE);
+CREATE UNIQUE INDEX idx_seguridad_usuario_correo_nocase ON seguridad_usuario(correo COLLATE NOCASE);
 
 -- Un usuario puede tener varios proyectos asignados (reemplaza el antiguo
 -- seguridad_usuario.proyecto_id, ya eliminado). "Asignar proyectos" en Usuarios.
@@ -178,45 +183,42 @@ CREATE TABLE sugerencia (
   creado_en  TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours'))
 );
 
--- Pendientes de revisión propia (ver nota del encabezado):
-
-CREATE TABLE "X_bloque_caso_respuesta" (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
+-- Respuesta de un usuario a un caso de un bloque: una sola oportunidad (no se
+-- controlan intentos), por eso UNIQUE(usuario_id, caso_id) sin tabla de intento.
+CREATE TABLE bloque_caso_respuesta (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
   usuario_id INTEGER NOT NULL,
-  caso_id INTEGER NOT NULL,
-  respuesta TEXT NOT NULL,
-  creado_en DATETIME NOT NULL DEFAULT (datetime('now', '-6 hours')),
+  caso_id    INTEGER NOT NULL,
+  respuesta  TEXT    NOT NULL,
+  creado_en  TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
   UNIQUE(usuario_id, caso_id)
 );
 
-CREATE TABLE "X_bloque_progreso" (
-  id            INTEGER PRIMARY KEY AUTOINCREMENT,
-  usuario_id    INTEGER NOT NULL,
-  pregunta_id   INTEGER NOT NULL,
-  respuesta     TEXT,
-  correcto      INTEGER NOT NULL DEFAULT 0,
-  intentos      INTEGER NOT NULL DEFAULT 0,
-  completado_en TEXT,
+-- Respuesta de un usuario a una pregunta de un bloque: misma idea, una sola
+-- oportunidad por pregunta, guardada directamente por usuario_id (ya no por
+-- un intento_id intermedio).
+CREATE TABLE bloque_pregunta_respuesta (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  usuario_id  INTEGER NOT NULL,
+  pregunta_id INTEGER NOT NULL,
+  respuesta   TEXT    NOT NULL,
+  correcto    INTEGER NOT NULL DEFAULT 0,
+  creado_en   TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
   UNIQUE(usuario_id, pregunta_id)
 );
 
-CREATE TABLE "X_bloque_quiz_intento" (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  usuario_id INTEGER NOT NULL,
-  bloque_id INTEGER NOT NULL,
-  correctas INTEGER NOT NULL,
-  total INTEGER NOT NULL,
-  nota REAL NOT NULL,
-  creado_en DATETIME NOT NULL DEFAULT (datetime('now', '-6 hours')),
-  UNIQUE(usuario_id, bloque_id)
+-- Pendientes de revisión propia (ver nota del encabezado):
+
+-- Cola de correos del futuro método de envío de correos; todavía sin código
+-- que la use (handlers/assets). Creada en producción, sin datos.
+CREATE TABLE "X_correo_enviado" (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  destinatario TEXT   NOT NULL,
+  asunto      TEXT    NOT NULL DEFAULT '',
+  cuerpo      TEXT    NOT NULL DEFAULT '',
+  estado      TEXT    NOT NULL DEFAULT 'pendiente',
+  error       TEXT,
+  enviado_en  TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
+  enviado_por TEXT    NOT NULL DEFAULT ''
 );
 
-CREATE TABLE "X_bloque_quiz_respuesta" (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  intento_id INTEGER NOT NULL,
-  pregunta_id INTEGER NOT NULL,
-  respuesta_dada TEXT NOT NULL,
-  correcto INTEGER NOT NULL DEFAULT 0
-);
-
-CREATE INDEX idx_bloque_quiz_respuesta_intento_id ON "X_bloque_quiz_respuesta"(intento_id);

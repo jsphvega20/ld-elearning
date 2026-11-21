@@ -140,14 +140,12 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
         <a href="#t-bloque_pregunta">6.2 bloque_pregunta</a>
         <a href="#t-bloque_caso">6.3 bloque_caso</a>
         <div class="toc-h">Evaluación y progreso</div>
-        <a href="#t-X_bloque_progreso">7.1 X_bloque_progreso</a>
-        <a href="#t-X_bloque_caso_respuesta">7.2 X_bloque_caso_respuesta</a>
-        <a href="#t-X_bloque_quiz_intento">7.3 X_bloque_quiz_intento</a>
-        <a href="#t-X_bloque_quiz_respuesta">7.4 X_bloque_quiz_respuesta</a>
+        <a href="#t-bloque_caso_respuesta">7.1 bloque_caso_respuesta</a>
+        <a href="#t-bloque_pregunta_respuesta">7.2 bloque_pregunta_respuesta</a>
         <div class="toc-h">Configuración y soporte</div>
         <a href="#t-parametro">8.1 parametro</a>
         <a href="#t-sugerencia">8.2 sugerencia</a>
-        <a href="#t-correo_enviado">8.3 correo_enviado</a>
+        <a href="#t-correo_enviado">8.3 X_correo_enviado</a>
       </div>
     </div>
   </div>
@@ -216,7 +214,7 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
 <section id="notas-fuente">
   <h2>3. Notas sobre la fuente de este documento</h2>
   <div class="note note-info"><span class="note-ic">ℹ️</span><div>
-    La estructura de cada tabla se tomó directamente de la base de datos real en producción (Cloudflare D1, base <code>LD-DB-elearning</code>), consultando su catálogo interno (<code>sqlite_master</code>), no del archivo <code>schema/schema.sql</code> del repositorio — ese archivo es solo un snapshot de referencia y puede quedar desactualizado respecto a cambios aplicados directamente en producción. Se encontró una diferencia real: la tabla <code>correo_enviado</code> existe en la base de datos pero no en <code>schema/schema.sql</code>.
+    La estructura de cada tabla se tomó directamente de la base de datos real en producción (Cloudflare D1, base <code>LD-DB-elearning</code>), consultando su catálogo interno (<code>sqlite_master</code>), no del archivo <code>schema/schema.sql</code> del repositorio — ese archivo es solo un snapshot de referencia y puede quedar desactualizado respecto a cambios aplicados directamente en producción. La tabla <code>X_correo_enviado</code> (renombrada con el prefijo <code>X_</code> por seguir pendiente de revisión propia) ya está documentada en <code>schema/schema.sql</code>.
   </div></div>
   <div class="note note-warn"><span class="note-ic">⚠️</span><div>
     La tabla interna <code>_cf_KV</code> (usada por la infraestructura de Cloudflare, no por la aplicación) se excluyó de este documento por no ser un dato de negocio.
@@ -562,41 +560,12 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
   </div>
 
   <h2>7. Evaluación y progreso</h2>
-  <p class="lead">Registra lo que cada estudiante responde y cómo le fue. Estas cuatro tablas llevan el prefijo <code>X_</code> — están en uso real, pero su estructura todavía no pasó por la revisión formal de nombres del equipo.</p>
+  <p class="lead">Registra lo que cada estudiante responde. Una sola oportunidad por caso o pregunta — no se controlan intentos, por eso no hay una tabla de "intento": cada respuesta se guarda directamente por <code>usuario_id</code>.</p>
 
-  <div class="tabla-entidad" id="t-X_bloque_progreso">
-    <div class="te-head"><div><code>X_bloque_progreso</code></div><div class="te-tag">7.1 · Respuesta a una pregunta</div></div>
+  <div class="tabla-entidad" id="t-bloque_caso_respuesta">
+    <div class="te-head"><div><code>bloque_caso_respuesta</code></div><div class="te-tag">7.1 · Respuesta a un caso de estudio</div></div>
     <div class="te-body">
-      <p>Registra la respuesta de un estudiante a <strong>una pregunta</strong> concreta, si fue correcta, y cuántas veces lo intentó.</p>
-      <h4>Columnas</h4>
-      <div class="tbl-wrap"><table class="coltable">
-        <tr><th>Columna</th><th>Tipo</th><th>Llave</th><th>Nulo</th><th>Por defecto</th><th>Notas</th></tr>
-        <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
-        <tr><td>usuario_id</td><td>INTEGER</td><td>FK lógica → seguridad_usuario.id (sin restricción formal)</td><td>No</td><td>—</td><td></td></tr>
-        <tr><td>pregunta_id</td><td>INTEGER</td><td>FK lógica → bloque_pregunta.id</td><td>No</td><td>—</td><td></td></tr>
-        <tr><td>respuesta</td><td>TEXT</td><td>—</td><td>Sí</td><td>—</td><td>Última respuesta dada.</td></tr>
-        <tr><td>correcto</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td>1 si la última respuesta fue correcta.</td></tr>
-        <tr><td>intentos</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td>Se incrementa en 1 cada vez que el estudiante vuelve a responder esa pregunta.</td></tr>
-        <tr><td>completado_en</td><td>TEXT</td><td>—</td><td>Sí</td><td>—</td><td>Fecha/hora de la última respuesta.</td></tr>
-      </table></div>
-      <h4>Validaciones</h4>
-      <ul class="plain">
-        <li><strong>Base de datos:</strong> <code>UNIQUE(usuario_id, pregunta_id)</code> — un estudiante tiene como máximo un registro de progreso por pregunta; responder de nuevo actualiza esa fila en vez de crear una nueva.</li>
-      </ul>
-      <h4>Dónde se usa</h4>
-      <div class="crud">
-        <div class="cc c-i"><b>Insertar</b>Evaluaciones → al responder una pregunta por primera vez</div>
-        <div class="cc c-u"><b>Modificar</b>Evaluaciones → al volver a responder la misma pregunta (suma un intento)</div>
-        <div class="cc c-s"><b>Consultar</b>Dashboard, reportes de progreso, "Usuarios por proyecto"</div>
-        <div class="cc c-d"><b>Eliminar</b>Automático al eliminar la pregunta o al eliminar el usuario</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="tabla-entidad" id="t-X_bloque_caso_respuesta">
-    <div class="te-head"><div><code>X_bloque_caso_respuesta</code></div><div class="te-tag">7.2 · Respuesta a un caso de estudio</div></div>
-    <div class="te-body">
-      <p>Guarda la respuesta abierta que un estudiante escribió para la reflexión de un <strong>caso de estudio</strong>.</p>
+      <p>Guarda la respuesta abierta que un estudiante escribió para la reflexión de un <strong>caso de estudio</strong>. Una sola oportunidad: una vez guardada, no se puede volver a responder.</p>
       <h4>Columnas</h4>
       <div class="tbl-wrap"><table class="coltable">
         <tr><th>Columna</th><th>Tipo</th><th>Llave</th><th>Nulo</th><th>Por defecto</th><th>Notas</th></tr>
@@ -604,67 +573,42 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
         <tr><td>usuario_id</td><td>INTEGER</td><td>FK lógica → seguridad_usuario.id</td><td>No</td><td>—</td><td></td></tr>
         <tr><td>caso_id</td><td>INTEGER</td><td>FK lógica → bloque_caso.id</td><td>No</td><td>—</td><td></td></tr>
         <tr><td>respuesta</td><td>TEXT</td><td>—</td><td>No</td><td>—</td><td>Texto de reflexión escrito por el estudiante.</td></tr>
-        <tr><td>creado_en</td><td>DATETIME</td><td>—</td><td>No</td><td>fecha/hora actual</td><td></td></tr>
+        <tr><td>creado_en</td><td>TEXT</td><td>—</td><td>No</td><td>fecha/hora actual</td><td></td></tr>
       </table></div>
       <h4>Validaciones</h4>
-      <ul class="plain"><li><strong>Base de datos:</strong> <code>UNIQUE(usuario_id, caso_id)</code> — una respuesta por estudiante y caso.</li></ul>
+      <ul class="plain"><li><strong>Base de datos:</strong> <code>UNIQUE(usuario_id, caso_id)</code> — una sola respuesta por estudiante y caso; un segundo intento de guardar se rechaza (409).</li></ul>
       <h4>Dónde se usa</h4>
       <div class="crud">
-        <div class="cc c-i"><b>Insertar</b>Evaluaciones → al enviar la reflexión de un caso</div>
-        <div class="cc c-u"><b>Modificar</b>No se modifica en este momento</div>
-        <div class="cc c-s"><b>Consultar</b>Evaluaciones (para no repetir un caso ya resuelto)</div>
-        <div class="cc c-d"><b>Eliminar</b>No se elimina desde la aplicación</div>
+        <div class="cc c-i"><b>Insertar</b>Evaluaciones → al enviar la reflexión de un caso (botón propio de ese caso)</div>
+        <div class="cc c-u"><b>Modificar</b>No se modifica: una sola oportunidad</div>
+        <div class="cc c-s"><b>Consultar</b>Evaluaciones (para mostrarlo ya respondido y bloqueado); reportes de progreso</div>
+        <div class="cc c-d"><b>Eliminar</b>Automático al eliminar el usuario</div>
       </div>
     </div>
   </div>
 
-  <div class="tabla-entidad" id="t-X_bloque_quiz_intento">
-    <div class="te-head"><div><code>X_bloque_quiz_intento</code></div><div class="te-tag">7.3 · Resultado de un quiz</div></div>
+  <div class="tabla-entidad" id="t-bloque_pregunta_respuesta">
+    <div class="te-head"><div><code>bloque_pregunta_respuesta</code></div><div class="te-tag">7.2 · Respuesta a una pregunta</div></div>
     <div class="te-body">
-      <p>Guarda el resultado general de un estudiante al completar el <strong>quiz de un bloque</strong>: cuántas respondió bien, de cuántas, y la nota final.</p>
+      <p>Guarda la respuesta de un estudiante a <strong>una pregunta</strong> concreta y si fue correcta. Una sola oportunidad por pregunta: cada pregunta tiene su propio botón de enviar, y una vez guardada no se puede volver a responder.</p>
       <h4>Columnas</h4>
       <div class="tbl-wrap"><table class="coltable">
         <tr><th>Columna</th><th>Tipo</th><th>Llave</th><th>Nulo</th><th>Por defecto</th><th>Notas</th></tr>
         <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
         <tr><td>usuario_id</td><td>INTEGER</td><td>FK lógica → seguridad_usuario.id</td><td>No</td><td>—</td><td></td></tr>
-        <tr><td>bloque_id</td><td>INTEGER</td><td>FK lógica → bloque.id</td><td>No</td><td>—</td><td></td></tr>
-        <tr><td>correctas / total</td><td>INTEGER</td><td>—</td><td>No</td><td>—</td><td>Preguntas correctas sobre el total del bloque.</td></tr>
-        <tr><td>nota</td><td>REAL</td><td>—</td><td>No</td><td>—</td><td>Calificación calculada del intento.</td></tr>
-        <tr><td>creado_en</td><td>DATETIME</td><td>—</td><td>No</td><td>fecha/hora actual</td><td></td></tr>
-      </table></div>
-      <h4>Validaciones</h4>
-      <ul class="plain"><li><strong>Base de datos:</strong> <code>UNIQUE(usuario_id, bloque_id)</code> — un único resultado de quiz por estudiante y bloque; completar el quiz de nuevo reemplaza el resultado anterior.</li></ul>
-      <h4>Dónde se usa</h4>
-      <div class="crud">
-        <div class="cc c-i"><b>Insertar</b>Evaluaciones → al enviar el quiz de un bloque por primera vez</div>
-        <div class="cc c-u"><b>Modificar</b>Evaluaciones → al repetir el quiz del mismo bloque</div>
-        <div class="cc c-s"><b>Consultar</b>Dashboard; reportes de progreso; "Usuarios por proyecto"</div>
-        <div class="cc c-d"><b>Eliminar</b>No se elimina desde la aplicación</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="tabla-entidad" id="t-X_bloque_quiz_respuesta">
-    <div class="te-head"><div><code>X_bloque_quiz_respuesta</code></div><div class="te-tag">7.4 · Detalle de respuestas de un intento</div></div>
-    <div class="te-body">
-      <p>Guarda, pregunta por pregunta, qué respondió el estudiante dentro de un intento de quiz concreto — el detalle que respalda el resultado resumido de <code>X_bloque_quiz_intento</code>.</p>
-      <h4>Columnas</h4>
-      <div class="tbl-wrap"><table class="coltable">
-        <tr><th>Columna</th><th>Tipo</th><th>Llave</th><th>Nulo</th><th>Por defecto</th><th>Notas</th></tr>
-        <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
-        <tr><td>intento_id</td><td>INTEGER</td><td>FK lógica → X_bloque_quiz_intento.id</td><td>No</td><td>—</td><td></td></tr>
         <tr><td>pregunta_id</td><td>INTEGER</td><td>FK lógica → bloque_pregunta.id</td><td>No</td><td>—</td><td></td></tr>
-        <tr><td>respuesta_dada</td><td>TEXT</td><td>—</td><td>No</td><td>—</td><td></td></tr>
-        <tr><td>correcto</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td></td></tr>
+        <tr><td>respuesta</td><td>TEXT</td><td>—</td><td>No</td><td>—</td><td>Respuesta dada (índice de opción, o 1-5 en Calificación).</td></tr>
+        <tr><td>correcto</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td>1 si fue correcta; siempre 0 en preguntas de Calificación (no tienen respuesta correcta).</td></tr>
+        <tr><td>creado_en</td><td>TEXT</td><td>—</td><td>No</td><td>fecha/hora actual</td><td></td></tr>
       </table></div>
       <h4>Validaciones</h4>
-      <p>No tiene restricciones propias adicionales; depende de que el <code>intento_id</code> exista.</p>
+      <ul class="plain"><li><strong>Base de datos:</strong> <code>UNIQUE(usuario_id, pregunta_id)</code> — una sola respuesta por estudiante y pregunta; un segundo intento de guardar se rechaza (409).</li></ul>
       <h4>Dónde se usa</h4>
       <div class="crud">
-        <div class="cc c-i"><b>Insertar</b>Evaluaciones → una fila por cada pregunta al enviar el quiz</div>
-        <div class="cc c-u"><b>Modificar</b>No se modifica</div>
-        <div class="cc c-s"><b>Consultar</b>Detalle de un intento de quiz, si se necesita revisar respuesta por respuesta</div>
-        <div class="cc c-d"><b>Eliminar</b>No se elimina desde la aplicación</div>
+        <div class="cc c-i"><b>Insertar</b>Evaluaciones → al enviar la respuesta de una pregunta (botón propio de esa pregunta)</div>
+        <div class="cc c-u"><b>Modificar</b>No se modifica: una sola oportunidad</div>
+        <div class="cc c-s"><b>Consultar</b>Evaluaciones (para mostrarla ya respondida y bloqueada); Dashboard; reportes de progreso; "Usuarios por proyecto"; progreso por usuario en Usuarios</div>
+        <div class="cc c-d"><b>Eliminar</b>Automático al eliminar la pregunta o al eliminar el usuario</div>
       </div>
     </div>
   </div>
@@ -722,7 +666,7 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
   </div>
 
   <div class="tabla-entidad" id="t-correo_enviado">
-    <div class="te-head"><div><code>correo_enviado</code></div><div class="te-tag">8.3 · Bitácora de correos (sin uso todavía)</div></div>
+    <div class="te-head"><div><code>X_correo_enviado</code></div><div class="te-tag">8.3 · Bitácora de correos (sin uso todavía)</div></div>
     <div class="te-body">
       <div class="note note-warn"><span class="note-ic">⚠️</span><div>
         Esta tabla existe en la base de datos real, pero al momento de este documento <strong>ningún código de la aplicación la lee ni la escribe</strong>. Corresponde a una funcionalidad de envío de correos que está planeada pero todavía no se ha implementado. Se documenta su estructura tal cual existe, sin inventar un uso que todavía no es real.

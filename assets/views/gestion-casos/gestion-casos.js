@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -148,6 +148,7 @@ function filtrarYRender() {
     const mensaje = selFProy.disabled ? 'Sin proyectos asignados' : 'Selecciona un proyecto para ver los casos.';
     document.getElementById('tabla-casos').innerHTML = `<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--fg-muted)">${mensaje}</td></tr>`;
     document.getElementById('paginador-casos').innerHTML = '';
+    renderConteoResultados(document.getElementById('conteo-casos'), 0);
     actualizarToolbar();
     return;
   }
@@ -162,6 +163,7 @@ function filtrarYRender() {
 
   if (casoSeleccionadoId != null && !lista.some(c => c.id === casoSeleccionadoId)) casoSeleccionadoId = null;
 
+  renderConteoResultados(document.getElementById('conteo-casos'), lista.length);
   bloquePorIdActual = Object.fromEntries(bloques.map(b => [b.id, b.titulo]));
   const { totalPaginas, paginaActual: pa } = paginarPorAltura(document.getElementById('tabla-casos'), lista, filaCaso, paginaActual);
   paginaActual = pa;

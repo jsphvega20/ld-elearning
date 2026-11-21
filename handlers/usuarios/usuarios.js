@@ -241,7 +241,7 @@ export async function handleUsers(request, env, session) {
                 .columnas('COUNT(*) AS c').condicion('activo = 1').obtenerUno();
             const total = totalPreguntas?.c ?? 0;
             if (total > 0) {
-                const progresoRows = await new ConsultaSQL(env.DB, 'X_bloque_progreso')
+                const progresoRows = await new ConsultaSQL(env.DB, 'bloque_pregunta_respuesta')
                     .columnas('usuario_id', 'COUNT(*) AS c').condicion('correcto = 1')
                     .agruparPor('usuario_id').obtenerTodos();
                 for (const row of progresoRows) {
@@ -292,13 +292,18 @@ export async function handleUsers(request, env, session) {
         if (!alcance.includes(finalRolId)) return err('No tienes permisos para asignar ese rol', 403);
 
         const hash = await hashPassword('12345678');
-        const result = await insertar(env.DB, 'seguridad_usuario', {
-            nombre, apellido1, apellido2, correo: correo ?? null, login: login ?? null, password: hash,
-            rol_id: finalRolId, activo: activo ? 1 : 0, cambiar_contrasena: 1,
-            creado_en: expresion(AHORA_CR), actualizado_en: expresion(AHORA_CR),
-            creado_por: session.login ?? '', actualizado_por: session.login ?? '',
-        });
-        return ok({ id: result.meta.last_row_id, message: 'Usuario creado' }, 201);
+        try {
+            const result = await insertar(env.DB, 'seguridad_usuario', {
+                nombre, apellido1, apellido2, correo: correo ?? null, login: login ?? null, password: hash,
+                rol_id: finalRolId, activo: activo ? 1 : 0, cambiar_contrasena: 1,
+                creado_en: expresion(AHORA_CR), actualizado_en: expresion(AHORA_CR),
+                creado_por: session.login ?? '', actualizado_por: session.login ?? '',
+            });
+            return ok({ id: result.meta.last_row_id, message: 'Usuario creado' }, 201);
+        } catch (e) {
+            if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('Ya existe un usuario con ese correo o ese login', 409);
+            throw e;
+        }
     }
 
     return err('Method Not Allowed', 405);
@@ -416,8 +421,13 @@ export async function handleUser(request, env, session, id) {
         datos.actualizado_en = expresion(AHORA_CR);
         datos.actualizado_por = session.login ?? '';
 
-        await actualizar(env.DB, 'seguridad_usuario', id, datos);
-        return ok({ message: 'Usuario actualizado' });
+        try {
+            await actualizar(env.DB, 'seguridad_usuario', id, datos);
+            return ok({ message: 'Usuario actualizado' });
+        } catch (e) {
+            if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('Ya existe un usuario con ese correo o ese login', 409);
+            throw e;
+        }
     }
 
     if (request.method === 'DELETE') {
@@ -434,7 +444,8 @@ export async function handleUser(request, env, session, id) {
         }
 
         await transaccion(env.DB, [
-            { sql: 'DELETE FROM X_bloque_progreso WHERE usuario_id = ?', valores: [id] },
+            { sql: 'DELETE FROM bloque_pregunta_respuesta WHERE usuario_id = ?', valores: [id] },
+            { sql: 'DELETE FROM bloque_caso_respuesta WHERE usuario_id = ?', valores: [id] },
             { sql: 'DELETE FROM seguridad_usuario_x_proyecto WHERE usuario_id = ?', valores: [id] },
             { sql: 'DELETE FROM seguridad_usuario WHERE id = ?', valores: [id] },
         ]);

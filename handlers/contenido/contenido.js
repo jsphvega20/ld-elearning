@@ -269,7 +269,7 @@ export async function handleQuestion(request, env, session, id) {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         if (!await tieneAccion(env, session.rolId, ACCION_ID.PREGUNTAS_ELIMINAR)) return err('No tienes permisos para realizar esta acción', 403);
         await transaccion(env.DB, [
-            { sql: 'DELETE FROM X_bloque_progreso WHERE pregunta_id = ?', valores: [id] },
+            { sql: 'DELETE FROM bloque_pregunta_respuesta WHERE pregunta_id = ?', valores: [id] },
             { sql: 'DELETE FROM bloque_pregunta WHERE id = ?', valores: [id] },
         ]);
         return ok({ message: 'Pregunta eliminada' });

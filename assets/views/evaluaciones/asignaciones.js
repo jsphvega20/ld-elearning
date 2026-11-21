@@ -14,7 +14,7 @@ const CHEVRON_SVG = '<svg width="14" height="14" fill="none" stroke="currentColo
 function calcularPorcentaje(b) {
   const total = (b.total_casos || 0) + (b.total_preguntas || 0);
   if (total === 0) return 0;
-  const completados = (b.casos_completados || 0) + (b.quiz_intentado ? (b.total_preguntas || 0) : 0);
+  const completados = (b.casos_completados || 0) + (b.preguntas_completadas || 0);
   return Math.round((completados / total) * 100);
 }
 
@@ -28,7 +28,7 @@ function crearTarjetaBloque(b) {
     <div class="progreso-bar"><div class="progreso-fill" style="width:${pct}%"></div></div>
     <div class="bloque-stats">
       <span>${(b.casos_completados || 0)}/${b.total_casos || 0} casos</span>
-      <span>${(b.quiz_intentado ? (b.total_preguntas || 0) : 0)}/${b.total_preguntas || 0} preguntas</span>
+      <span>${(b.preguntas_completadas || 0)}/${b.total_preguntas || 0} preguntas</span>
       <span style="margin-left:auto;font-weight:600;color:var(--primary)">${pct}%</span>
     </div>`;
   card.querySelector('.bloque-titulo').addEventListener('click', (e) => {
