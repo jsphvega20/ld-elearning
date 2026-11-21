@@ -150,8 +150,9 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
         <div class="toc-h">Configuración y soporte</div>
         <a href="#mod-parametros">14. Parámetros Generales</a>
         <a href="#mod-sugerencias">15. Sugerencias</a>
+        <a href="#mod-monitor-respuestas">16. Monitor de Respuestas</a>
         <div class="toc-h">Cierre</div>
-        <a href="#hallazgos">16. Resumen de hallazgos (brechas frontend/backend)</a>
+        <a href="#hallazgos">17. Resumen de hallazgos (brechas frontend/backend)</a>
       </div>
     </div>
   </div>
@@ -396,7 +397,7 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
 <div class="modulo">
   <div class="m-head"><strong>10. Preguntas</strong><span class="m-tag">Catálogo → Preguntas</span></div>
   <div class="m-body">
-  <p>Tres tipos de pregunta, elegidos al crearla (ya no se puede cambiar al editar): <strong>Opción múltiple</strong>, <strong>Verdadero/Falso</strong> y <strong>Calificación</strong> (estrellas 1 a 5, sin respuesta correcta, no cuenta en la evaluación).</p>
+  <p>Tres tipos de pregunta, elegidos al crearla (ya no se puede cambiar al editar): <strong>Opción múltiple</strong>, <strong>Verdadero/Falso</strong> y <strong>Calificación</strong> (estrellas, escala configurable de 3 a 10 niveles, sin respuesta correcta, no cuenta en la evaluación).</p>
 
   <div class="tbl-wrap"><table class="coltable">
     <thead><tr><th>Campo</th><th>Obligatorio</th><th>Formato / límite</th><th>Dónde se valida</th><th>Mensaje de error exacto</th></tr></thead>
@@ -407,6 +408,7 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
       <tr><td>Opciones 1-4 (opción múltiple)</td><td>Mín. 2 en el formulario</td><td>Máx. 100 caracteres cada una; <strong>el back-end acepta de 0 a 20 opciones</strong>, sin mínimo</td><td><span class="cap cap-gap">⚠️ Mínimo/máximo de cantidad solo front-end</span></td><td>"Debe agregar al menos dos opciones" (front-end) · límite real de back-end: hasta 20 elementos, 100 caracteres cada uno</td></tr>
       <tr><td>Respuesta correcta (opción múltiple)</td><td>Sí</td><td><strong>El back-end nunca valida que el número esté dentro del rango de opciones existentes</strong> — solo que sea un entero</td><td><span class="cap cap-gap">⚠️ Rango válido solo front-end</span></td><td>"Marca cuál opción es la correcta"</td></tr>
       <tr><td>Etiqueta mínima / máxima (calificación)</td><td>Sí (ambas, en el formulario)</td><td>Máx. 100 caracteres cada una; el back-end no exige que sean exactamente 2 ni que no estén vacías</td><td><span class="cap cap-gap">⚠️ Obligatoriedad solo front-end</span></td><td>"Las etiquetas de menor y mayor valor son obligatorias"</td></tr>
+      <tr><td><code>escala_max</code> (calificación)</td><td>Sí (en el formulario; select con opciones 3 a 10)</td><td>Entero entre 3 y 10 (por defecto 5)</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"La escala debe ser un número entero entre 3 y 10"</td></tr>
       <tr><td><code>detalle</code> (justificación)</td><td>No</td><td>Máx. 300 caracteres</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"El detalle no puede superar los 300 caracteres"</td></tr>
       <tr><td><code>orden</code></td><td>No</td><td>Entero — <strong>sin exigencia de no-negativo</strong> (a diferencia de Bloques y Casos)</td><td><span class="cap cap-be">⚙️ Back-end (incompleta)</span></td><td>—</td></tr>
       <tr><td><code>activo</code> / <code>estado</code></td><td>No</td><td>Booleano</td><td><span class="cap cap-be">⚙️ Back-end</span></td><td>—</td></tr>
@@ -420,7 +422,7 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
     <tbody>
       <tr><td>Opción múltiple</td><td><code>bloque</code> (entero, debe existir y pertenecer al proyecto filtrado), <code>pregunta</code> (máx. 200), <code>opcion1</code>/<code>opcion2</code> obligatorias y <code>opcion3</code>/<code>opcion4</code> opcionales (máx. 100 c/u), <code>respuesta</code> (entero del 1 al total de opciones no vacías), <code>justificacion</code> (máx. 300), <code>estado</code> ("0"/"1")</td></tr>
       <tr><td>Verdadero/Falso</td><td>Igual que arriba sin opciones; <code>respuesta</code> debe ser exactamente 1 (Verdadero) o 0 (Falso)</td></tr>
-      <tr><td>Calificación</td><td><code>etiqueta_min</code> y <code>etiqueta_max</code> obligatorias, <strong>máx. 100 caracteres cada una</strong> (bajado de 500 el 20/11/2026)</td></tr>
+      <tr><td>Calificación</td><td><code>etiqueta_min</code> y <code>etiqueta_max</code> obligatorias, <strong>máx. 100 caracteres cada una</strong> (bajado de 500 el 20/11/2026); <code>escala</code> (entero de 3 a 10, por defecto 5 si se omite)</td></tr>
     </tbody>
   </table></div>
   <div class="note warn"><span class="note-ic">⚠️</span><div>Todas las validaciones de fila de la carga masiva corren primero en el navegador, antes de llamar al servidor. El servidor vuelve a validar lo mismo (y además sí verifica que el <code>bloque</code> exista realmente en la base de datos en ese momento), pero se detiene en la primera fila con error en vez de acumular todos los errores como hace el navegador.</div></div>
@@ -561,9 +563,31 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
 </div>
 </section>
 
-<!-- ============ 16. RESUMEN DE HALLAZGOS ============ -->
+<!-- ============ 16. MONITOR DE RESPUESTAS ============ -->
+<section id="mod-monitor-respuestas">
+<div class="modulo">
+  <div class="m-head"><strong>16. Monitor de Respuestas</strong><span class="m-tag">Monitores → Monitor de Respuestas</span></div>
+  <div class="m-body">
+  <p>Pantalla de administración (menú "Monitores") que lista, por Proyecto / Bloque / Usuario, quién ya respondió un bloque, y permite <strong>reiniciar</strong> el intento de una persona en un bloque (borra sus respuestas de casos y preguntas de ese bloque para que pueda volver a realizarlo). No agrega tablas nuevas: reutiliza <code>bloque_caso_respuesta</code> y <code>bloque_pregunta_respuesta</code>.</p>
+  <div class="tbl-wrap"><table class="coltable">
+    <thead><tr><th>Campo / acción</th><th>Obligatorio</th><th>Formato / límite</th><th>Dónde se valida</th><th>Mensaje de error exacto</th></tr></thead>
+    <tbody>
+      <tr><td><code>proyecto_id</code> (filtro)</td><td>Sí, en el formulario (la tabla no carga nada sin elegir proyecto)</td><td>El back-end no lo exige: sin <code>proyecto_id</code> devuelve la lista completa dentro del alcance de la sesión</td><td><span class="cap cap-gap">⚠️ Obligatoriedad solo front-end</span></td><td>"Selecciona un proyecto para ver las respuestas" (texto en la tabla, no toast)</td></tr>
+      <tr><td>Alcance por proyecto (lectura)</td><td>—</td><td>Si el rol "Requiere Proyecto", la consulta se filtra server-side a los proyectos asignados a la sesión</td><td><span class="cap cap-be">⚙️ Back-end</span></td><td>—</td></tr>
+      <tr><td>Permiso para "Reiniciar"</td><td>Sí</td><td>Acción <code>RESPUESTAS_REINICIAR</code> (id 28) asignada al rol</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"No tienes permisos para realizar esta acción" (403)</td></tr>
+      <tr><td><code>usuario_id</code> / <code>bloque_id</code> (reiniciar)</td><td>Sí</td><td>Ambos requeridos en el cuerpo de la solicitud</td><td><span class="cap cap-be">⚙️ Back-end</span></td><td>"El usuario y el bloque son obligatorios"</td></tr>
+      <tr><td>Bloque dentro del alcance de la sesión</td><td>Sí</td><td>El <code>bloque_id</code> debe pertenecer a un proyecto de los asignados a la sesión (si el rol lo exige)</td><td><span class="cap cap-be">⚙️ Back-end</span></td><td>"Bloque no encontrado" (404)</td></tr>
+      <tr><td>Fila seleccionada (reiniciar)</td><td>Sí, en el formulario</td><td>El botón "Reiniciar" permanece inactivo sin una fila seleccionada</td><td><span class="cap cap-gap">⚠️ Solo front-end</span></td><td>"Selecciona una fila primero"</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note warn"><span class="note-ic">⚠️</span><div>Reiniciar es <strong>irreversible y sin confirmación adicional del servidor</strong>: borra de una vez todas las respuestas de casos y preguntas de esa persona en ese bloque (vía transacción). El único aviso es el modal de confirmación del front-end antes de llamar a la API; el back-end no pide ninguna razón ni deja registro de auditoría de quién reinició qué.</div></div>
+  </div>
+</div>
+</section>
+
+<!-- ============ 17. RESUMEN DE HALLAZGOS ============ -->
 <section id="hallazgos">
-<h2>16. Resumen de hallazgos — brechas entre front-end y back-end</h2>
+<h2>17. Resumen de hallazgos — brechas entre front-end y back-end</h2>
 <p>Esta tabla consolida, para revisión y seguimiento, cada regla que hoy <strong>solo se exige en el navegador</strong> y que el servidor no vuelve a confirmar. Ninguna de ellas corresponde a un error reportado por un usuario: son puntos de diseño que conviene que el equipo revise y decida si cerrar, priorizando primero los de severidad alta.</p>
 <div class="tbl-wrap"><table class="coltable hallazgos">
   <thead><tr><th>#</th><th>Módulo</th><th>Hallazgo</th><th>Severidad</th></tr></thead>

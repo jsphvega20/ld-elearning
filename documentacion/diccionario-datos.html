@@ -511,13 +511,14 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
         <tr><td>opciones</td><td>TEXT (JSON)</td><td>—</td><td>No</td><td>'[]'</td><td>Lista de opciones de respuesta guardada como texto JSON (hasta 20 elementos, 100 caracteres cada uno).</td></tr>
         <tr><td>respuesta</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td>Índice de la opción correcta (o 1/2 para verdadero/falso). No se valida que esté dentro del rango real de opciones.</td></tr>
         <tr><td>detalle</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td>Explicación de la respuesta correcta, máx. 300 caracteres.</td></tr>
+        <tr><td>escala_max</td><td>INTEGER</td><td>—</td><td>No</td><td>5</td><td>Solo aplica al tipo <code>estrella</code>: cantidad de niveles de la escala de calificación (3 a 10); se ignora para los demás tipos.</td></tr>
         <tr><td>orden</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td></td></tr>
         <tr><td>activo</td><td>INTEGER</td><td>—</td><td>No</td><td>1</td><td></td></tr>
         <tr><td>creado_en / actualizado_en / creado_por / actualizado_por</td><td>—</td><td>—</td><td>No</td><td>—</td><td></td></tr>
       </table></div>
       <h4>Validaciones</h4>
       <ul class="plain">
-        <li><strong>Aplicación (solo en el formulario; el servidor no repite estas reglas):</strong> según el tipo, exige entre 2 y 4 opciones (opción múltiple) o las etiquetas de 1 y 5 estrellas (calificación); el número de respuesta correcta debe estar dentro del rango de opciones disponibles. El <code>bloque_id</code> solo se verifica que exista en la base de datos durante la carga masiva, no al crear o editar una pregunta individual.</li>
+        <li><strong>Aplicación (solo en el formulario; el servidor no repite estas reglas):</strong> según el tipo, exige entre 2 y 4 opciones (opción múltiple) o una escala de calificación de 3 a 10 niveles (estrella) — esta última sí se valida también en el servidor (<code>escala_max</code> debe ser un número entero entre 3 y 10); el número de respuesta correcta debe estar dentro del rango de opciones disponibles. El <code>bloque_id</code> solo se verifica que exista en la base de datos durante la carga masiva, no al crear o editar una pregunta individual.</li>
       </ul>
       <h4>Dónde se usa</h4>
       <div class="crud">
@@ -583,7 +584,7 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
         <div class="cc c-i"><b>Insertar</b>Evaluaciones → al enviar la reflexión de un caso (botón propio de ese caso)</div>
         <div class="cc c-u"><b>Modificar</b>No se modifica: una sola oportunidad</div>
         <div class="cc c-s"><b>Consultar</b>Evaluaciones (para mostrarlo ya respondido y bloqueado); reportes de progreso</div>
-        <div class="cc c-d"><b>Eliminar</b>Automático al eliminar el usuario</div>
+        <div class="cc c-d"><b>Eliminar</b>Automático al eliminar el usuario; también manual desde Monitor de Respuestas (botón Reiniciar, por usuario+bloque)</div>
       </div>
     </div>
   </div>
@@ -598,7 +599,7 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
         <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
         <tr><td>usuario_id</td><td>INTEGER</td><td>FK lógica → seguridad_usuario.id</td><td>No</td><td>—</td><td></td></tr>
         <tr><td>pregunta_id</td><td>INTEGER</td><td>FK lógica → bloque_pregunta.id</td><td>No</td><td>—</td><td></td></tr>
-        <tr><td>respuesta</td><td>TEXT</td><td>—</td><td>No</td><td>—</td><td>Respuesta dada (índice de opción, o 1-5 en Calificación).</td></tr>
+        <tr><td>respuesta</td><td>TEXT</td><td>—</td><td>No</td><td>—</td><td>Respuesta dada (índice de opción, o de 1 a <code>escala_max</code> en Calificación).</td></tr>
         <tr><td>correcto</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td>1 si fue correcta; siempre 0 en preguntas de Calificación (no tienen respuesta correcta).</td></tr>
         <tr><td>creado_en</td><td>TEXT</td><td>—</td><td>No</td><td>fecha/hora actual</td><td></td></tr>
       </table></div>
@@ -609,7 +610,7 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
         <div class="cc c-i"><b>Insertar</b>Evaluaciones → al enviar la respuesta de una pregunta (botón propio de esa pregunta)</div>
         <div class="cc c-u"><b>Modificar</b>No se modifica: una sola oportunidad</div>
         <div class="cc c-s"><b>Consultar</b>Evaluaciones (para mostrarla ya respondida y bloqueada); Dashboard; reportes de progreso; "Usuarios por proyecto"; progreso por usuario en Usuarios</div>
-        <div class="cc c-d"><b>Eliminar</b>Automático al eliminar la pregunta o al eliminar el usuario</div>
+        <div class="cc c-d"><b>Eliminar</b>Automático al eliminar la pregunta o al eliminar el usuario; también manual desde Monitor de Respuestas (botón Reiniciar, por usuario+bloque)</div>
       </div>
     </div>
   </div>
