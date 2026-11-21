@@ -7,6 +7,7 @@ import { tieneAccion, ACCION_ID } from '../seguridad/seguridad.js';
 
 export async function handleSugerencias(request, env, session) {
     if (request.method === 'GET') {
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.SUGERENCIAS_ATENDER)) return err('No tienes permisos para realizar esta acción', 403);
         const rows = await new ConsultaSQL(env.DB, 'sugerencia')
             .columnas('id', 'login', 'comentario', 'atendido', 'creado_en')
             .ordenarPor('creado_en DESC, id DESC')

@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, renderPaginador, paginarPorAltura, renderConteoResultados } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, renderPaginador, paginarPorAltura, renderConteoResultados, proyectosPermitidos } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -58,9 +58,11 @@ async function cargarFiltros() {
   try {
     const d = await apiCall('GET', '/api/projects');
     const sel = document.getElementById('reporte-proyecto');
-    (d.proyectos ?? []).filter(p => p.activo).forEach(p => {
-      sel.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`;
-    });
+    proyectosPermitidos(session, (d.proyectos ?? []).filter(p => p.activo))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+      .forEach(p => {
+        sel.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`;
+      });
   } catch { /* el combo de proyectos queda en "Todos" si falla */ }
 }
 

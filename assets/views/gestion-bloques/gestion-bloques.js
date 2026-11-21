@@ -165,9 +165,9 @@ document.getElementById('form-bloque').addEventListener('submit', async e => {
   e.preventDefault();
   const id = document.getElementById('bloque-id').value;
   const payload = {
-    titulo: document.getElementById('b-titulo').value,
+    titulo: document.getElementById('b-titulo').value.trim(),
     proyecto_id: modalProyectoId || undefined,
-    descripcion: document.getElementById('b-descripcion').value,
+    descripcion: document.getElementById('b-descripcion').value.trim(),
     orden: Number(document.getElementById('b-orden').value) || 0,
     activo: document.getElementById('b-activo').checked,
   };

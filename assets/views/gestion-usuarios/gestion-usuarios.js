@@ -375,7 +375,7 @@ const REFERENCIA_MASIVA_USUARIO = {
   usuarios: {
     campos: ['nombre', 'apellido1', 'apellido2', 'correo', 'login', 'rol', 'estado'],
     notas: ['Nombre del usuario', 'Apellido 1 del usuario', 'Apellido 2 del usuario', 'Correo único, sin espacios', 'Login único, sin espacios', 'ID del rol', '1 = Activo, 0 = Inactivo'],
-    tamanos: ['Máx. 50 caracteres', 'Máx. 50 caracteres', 'Máx. 50 caracteres', '-', 'Máx. 20 caracteres', '-', '-'],
+    tamanos: ['Máx. 50 caracteres', 'Máx. 50 caracteres', 'Máx. 50 caracteres', 'Máx. 150 caracteres', 'Máx. 20 caracteres', '-', '-'],
     obligatorios: [true, true, true, true, true, true, true],
     hoja: 'Usuarios',
     nombrePlantilla: 'plantilla_usuarios.xlsx',
@@ -525,6 +525,8 @@ function validarFilasMasiva(filas) {
       errs.push('correo requerido');
     } else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) {
       errs.push('correo con formato inválido');
+    } else if (correo.length > 150) {
+      errs.push('correo no debe superar los 150 caracteres');
     } else if (correosVistos.has(correo)) {
       errs.push('correo duplicado en el archivo');
     } else if (usuarios.some(u => (u.correo ?? '').toLowerCase() === correo)) {

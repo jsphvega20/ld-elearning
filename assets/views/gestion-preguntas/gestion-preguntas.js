@@ -321,7 +321,7 @@ document.getElementById('form-pregunta').addEventListener('submit', async e => {
     respuesta = '0';
     escalaMax = Number(document.getElementById('p-escala-max').value);
   } else {
-    const conIndice = opcionesActuales.map((o, i) => ({ texto: o, i })).filter(x => x.texto.trim());
+    const conIndice = opcionesActuales.map((o, i) => ({ texto: o.trim(), i })).filter(x => x.texto);
     opciones = conIndice.map(x => x.texto);
     if (opciones.length < 2) { showToast('Debe agregar al menos dos opciones', 'warn'); return; }
     const posicion = respuestaCorrectaIdx == null ? -1 : conIndice.findIndex(x => x.i === respuestaCorrectaIdx);
@@ -331,12 +331,12 @@ document.getElementById('form-pregunta').addEventListener('submit', async e => {
   const id = document.getElementById('pregunta-id').value;
   const payload = {
     bloque_id: Number(document.getElementById('p-bloque').value),
-    pregunta: document.getElementById('p-texto').value,
+    pregunta: document.getElementById('p-texto').value.trim(),
     tipo,
     opciones,
     respuesta,
     escala_max: escalaMax,
-    detalle: tipo === 'estrella' ? '' : document.getElementById('p-explicacion').value,
+    detalle: tipo === 'estrella' ? '' : document.getElementById('p-explicacion').value.trim(),
     orden: Number(document.getElementById('p-orden').value) || 0,
     activo: document.getElementById('p-activo').checked,
   };

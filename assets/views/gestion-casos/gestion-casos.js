@@ -260,8 +260,8 @@ document.getElementById('form-caso').addEventListener('submit', async e => {
   if (!document.getElementById('c-titulo').value.trim()) {
     showToast('El título es requerido.', 'warn'); return;
   }
-  if (!document.getElementById('c-tiempo-min').value.trim()) {
-    showToast('El tiempo es obligatorio.', 'warn'); return;
+  if (Number(document.getElementById('c-tiempo-min').value) < 1) {
+    showToast('El tiempo debe ser al menos 1 minuto.', 'warn'); return;
   }
   const contenidoEditor = document.getElementById('c-contenido-editor');
   if (contenidoEditor.editor.getDocument().isEmpty()) {
@@ -272,11 +272,11 @@ document.getElementById('form-caso').addEventListener('submit', async e => {
   }
   const payload = {
     bloque_id: Number(document.getElementById('c-bloque').value) || undefined,
-    titulo: document.getElementById('c-titulo').value,
-    subtitulo: document.getElementById('c-subtitulo').value,
-    contexto: document.getElementById('c-contexto').value,
+    titulo: document.getElementById('c-titulo').value.trim(),
+    subtitulo: document.getElementById('c-subtitulo').value.trim(),
+    contexto: document.getElementById('c-contexto').value.trim(),
     detalle: document.getElementById('c-contenido').value,
-    reflexion: document.getElementById('c-pregunta-final').value,
+    reflexion: document.getElementById('c-pregunta-final').value.trim(),
     tiempo: Number(document.getElementById('c-tiempo-min').value) || 0,
     orden: Number(document.getElementById('c-orden').value) || 0,
     activo: document.getElementById('c-activo').checked,
@@ -464,6 +464,8 @@ function validarFilasCasosMasivo(filas) {
     const pregunta = String(fila.pregunta ?? '').trim();
     if (!pregunta) errs.push('pregunta es obligatoria');
     else if (pregunta.length > 200) errs.push('pregunta no debe superar los 200 caracteres');
+    const tiempoNum = Number(fila.tiempo);
+    if (!Number.isInteger(tiempoNum) || tiempoNum < 1) errs.push('tiempo debe ser un número entero de al menos 1 minuto');
     const estadoStr = String(fila.estado ?? '').trim();
     if (estadoStr && !['0', '1'].includes(estadoStr)) errs.push('estado debe ser 0 o 1');
     if (errs.length) errores.push({ fila: n, errores: errs });

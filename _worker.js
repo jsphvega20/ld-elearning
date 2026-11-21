@@ -5,7 +5,7 @@ import { handleRoles, handleRol, handleUsers, handleUser, handleUserResetPasswor
 import { handleProjects, handleProject } from './handlers/proyectos/proyectos.js';
 import { handleBlocks, handleBlock, handleQuestions, handleQuestion, handleCasos, handleCaso, handleBlocksMasivo, handleQuestionsMasivo, handleCasosMasivo } from './handlers/contenido/contenido.js';
 import { handleAsignaciones, handleAsignacionDetalle, handleCasoRespuesta, handleQuizRespuesta } from './handlers/evaluaciones/evaluaciones.js';
-import { handleDashboard, handleReports, handleReporteProgreso, handleProgresoEstudiantes, handleUsuariosPorProyecto } from './handlers/reportes/reportes.js';
+import { handleDashboard, handleReporteProgreso, handleProgresoEstudiantes, handleUsuariosPorProyecto } from './handlers/reportes/reportes.js';
 import { handleOpciones, handleOpcion, handleOpcionesXRol, handleMisOpciones, handleAcciones, handleAccionesXRol, handleMisAcciones, handleUsuariosXProyecto, handleUsuariosXProyectoMasivo } from './handlers/seguridad/seguridad.js';
 import { handleParametros } from './handlers/parametros/parametros.js';
 import { handleSugerencias, handleSugerencia } from './handlers/sugerencias/sugerencias.js';
@@ -85,7 +85,6 @@ export default {
             if (path === '/api/projects')            return await handleProjects(request, env, session);
             if (path === '/api/blocks')              return await handleBlocks(request, env, session);
             if (path === '/api/questions')           return await handleQuestions(request, env, session);
-            if (path === '/api/reports')             return await handleReports(request, env, session);
             if (path === '/api/dashboard')           return await handleDashboard(request, env, session);
             if (path === '/api/reporte-progreso')    return await handleReporteProgreso(request, env, session);
             if (path === '/api/asignaciones')        return await handleAsignaciones(request, env, session);

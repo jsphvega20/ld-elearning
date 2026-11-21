@@ -108,10 +108,18 @@ document.getElementById('btn-eliminar-proyecto').addEventListener('click', () =>
   if (p) eliminarProyecto(p.id, p.nombre);
 });
 
+function validarNombreDuplicado(nombre, idActual) {
+  const duplicado = proyectos.some(p =>
+    (!idActual || p.id !== Number(idActual)) && p.nombre && p.nombre.toLowerCase() === nombre.toLowerCase());
+  if (duplicado) showToast('Ya existe un proyecto con ese nombre', 'warn');
+  return !duplicado;
+}
+
 document.getElementById('form-proyecto').addEventListener('submit', async e => {
   e.preventDefault();
   const id = document.getElementById('proyecto-id').value;
   const payload = { nombre: document.getElementById('p-nombre').value.trim(), descripcion: document.getElementById('p-descripcion').value.trim(), activo: document.getElementById('p-activo').checked };
+  if (!validarNombreDuplicado(payload.nombre, id)) return;
   try {
     if (id) await apiCall('PUT', `/api/projects/${id}`, payload);
     else await apiCall('POST', '/api/projects', payload);

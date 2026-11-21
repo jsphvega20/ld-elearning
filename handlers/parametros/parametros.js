@@ -23,6 +23,7 @@ export async function handleParametros(request, env, session) {
     }
 
     if (request.method === 'POST') {
+        if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         if (!await tieneAccion(env, session.rolId, ACCION_ID.PARAMETROS_EDITAR)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
         const { parametros } = body;
@@ -33,8 +34,10 @@ export async function handleParametros(request, env, session) {
                 const errorValidacion = validarEntero(valor, nombre);
                 if (errorValidacion) return err(errorValidacion);
             }
-            if (nombre === 'tiempo_inactividad' && !esVacio(valor) && Number(valor) < 0) {
-                return err('El tiempo de inactividad no puede ser negativo');
+            if (nombre === 'tiempo_inactividad') {
+                if (esVacio(valor)) return err('El tiempo de inactividad es requerido');
+                const n = Number(valor);
+                if (n < 1 || n > 99) return err('El tiempo de inactividad debe estar entre 1 y 99 minutos');
             }
         }
 
