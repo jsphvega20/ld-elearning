@@ -7,8 +7,9 @@ import { tieneAccion, ACCION_ID } from '../seguridad/seguridad.js';
 
 export async function handleSugerencias(request, env, session) {
     if (request.method === 'GET') {
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.SUGERENCIAS_ATENDER)) return err('No tienes permisos para realizar esta acción', 403);
         const rows = await new ConsultaSQL(env.DB, 'sugerencia')
-            .columnas('id', 'login', 'titulo', 'comentario', 'atendido', 'creado_en')
+            .columnas('id', 'login', 'comentario', 'atendido', 'creado_en')
             .ordenarPor('creado_en DESC, id DESC')
             .obtenerTodos();
         return ok({ sugerencias: rows });
@@ -16,16 +17,12 @@ export async function handleSugerencias(request, env, session) {
 
     if (request.method === 'POST') {
         const body = await request.json().catch(() => ({}));
-        const { titulo, comentario } = body;
-        if (esVacio(titulo)) return err('El título es requerido');
+        const { comentario } = body;
         if (esVacio(comentario)) return err('El comentario es requerido');
-        const errorValidacion = [
-            validarTexto(titulo, 150, 'El título'),
-            validarTexto(comentario, 2000, 'El comentario'),
-        ].find(Boolean);
+        const errorValidacion = validarTexto(comentario, 2000, 'El comentario');
         if (errorValidacion) return err(errorValidacion);
         const result = await insertar(env.DB, 'sugerencia', {
-            login: session.login ?? '', titulo, comentario, atendido: 0,
+            login: session.login ?? '', comentario, atendido: 0,
             creado_en: expresion(AHORA_CR),
         });
         return ok({ id: result.meta.last_row_id, message: 'Sugerencia enviada' }, 201);

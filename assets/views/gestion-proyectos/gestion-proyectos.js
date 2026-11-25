@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -59,6 +59,7 @@ function filtrarYRender() {
 
   if (proyectoSeleccionadoId != null && !lista.some(p => p.id === proyectoSeleccionadoId)) proyectoSeleccionadoId = null;
 
+  renderConteoResultados(document.getElementById('conteo-proyectos'), lista.length);
   const tbody = document.getElementById('tabla-proyectos');
   const { totalPaginas, paginaActual: pa } = paginarPorAltura(tbody, lista, filaProyecto, paginaActual);
   paginaActual = pa;
@@ -107,10 +108,18 @@ document.getElementById('btn-eliminar-proyecto').addEventListener('click', () =>
   if (p) eliminarProyecto(p.id, p.nombre);
 });
 
+function validarNombreDuplicado(nombre, idActual) {
+  const duplicado = proyectos.some(p =>
+    (!idActual || p.id !== Number(idActual)) && p.nombre && p.nombre.toLowerCase() === nombre.toLowerCase());
+  if (duplicado) showToast('Ya existe un proyecto con ese nombre', 'warn');
+  return !duplicado;
+}
+
 document.getElementById('form-proyecto').addEventListener('submit', async e => {
   e.preventDefault();
   const id = document.getElementById('proyecto-id').value;
   const payload = { nombre: document.getElementById('p-nombre').value.trim(), descripcion: document.getElementById('p-descripcion').value.trim(), activo: document.getElementById('p-activo').checked };
+  if (!validarNombreDuplicado(payload.nombre, id)) return;
   try {
     if (id) await apiCall('PUT', `/api/projects/${id}`, payload);
     else await apiCall('POST', '/api/projects', payload);

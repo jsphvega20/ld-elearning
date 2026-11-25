@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -60,18 +60,22 @@ function filtrarYRender() {
     const mensaje = selF.disabled ? 'Sin proyectos asignados' : 'Selecciona un proyecto para ver sus bloques';
     tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--fg-muted)">${mensaje}</td></tr>`;
     document.getElementById('paginador-contenido').innerHTML = '';
+    renderConteoResultados(document.getElementById('conteo-bloques'), 0);
     actualizarToolbar();
     return;
   }
   const q = document.getElementById('busqueda-contenido').value.toLowerCase();
+  const activoF = document.getElementById('filtro-activo-contenido').value;
   const lista = bloques.filter(b => {
     if (String(b.proyecto_id) !== proyF) return false;
+    if (activoF !== '' && String(b.activo ? 1 : 0) !== activoF) return false;
     if (q && !b.titulo.toLowerCase().includes(q)) return false;
     return true;
   });
 
   if (bloqueSeleccionadoId != null && !lista.some(b => b.id === bloqueSeleccionadoId)) bloqueSeleccionadoId = null;
 
+  renderConteoResultados(document.getElementById('conteo-bloques'), lista.length);
   let totalPaginas = 1;
   if (lista.length) {
     ({ totalPaginas, paginaActual } = paginarPorAltura(tbody, lista, filaBloque, paginaActual));
@@ -113,12 +117,13 @@ async function cargarContenido() {
   try {
     await cargarProyectos();
     const d = await apiCall('GET', '/api/blocks');
-    bloques = (d.bloques ?? []).sort((a, b) => a.titulo.localeCompare(b.titulo) || a.id - b.id);
+    bloques = (d.bloques ?? []).sort((a, b) => (a.orden - b.orden) || a.titulo.localeCompare(b.titulo, 'es') || a.id - b.id);
     filtrarYRender();
   } catch (e) { showToast(e.message, 'error'); }
 }
 
 document.getElementById('busqueda-contenido').addEventListener('input', () => { paginaActual = 1; filtrarYRender(); });
+document.getElementById('filtro-activo-contenido').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
 document.getElementById('filtro-proyecto-contenido').addEventListener('change', () => {
   paginaActual = 1;
   filtrarYRender();
@@ -160,9 +165,9 @@ document.getElementById('form-bloque').addEventListener('submit', async e => {
   e.preventDefault();
   const id = document.getElementById('bloque-id').value;
   const payload = {
-    titulo: document.getElementById('b-titulo').value,
+    titulo: document.getElementById('b-titulo').value.trim(),
     proyecto_id: modalProyectoId || undefined,
-    descripcion: document.getElementById('b-descripcion').value,
+    descripcion: document.getElementById('b-descripcion').value.trim(),
     orden: Number(document.getElementById('b-orden').value) || 0,
     activo: document.getElementById('b-activo').checked,
   };
@@ -214,7 +219,7 @@ function eliminarBloque(id, titulo) {
 let archivoMasivoContenido = null;
 let filasMasivasContenido = [];
 
-const CAMPOS_MASIVA_CONTENIDO = ['titulo', 'descripcion', 'orden', 'activo'];
+const CAMPOS_MASIVA_CONTENIDO = ['titulo', 'descripcion', 'orden', 'estado'];
 const NOTAS_MASIVA_CONTENIDO = ['Título del bloque', 'Descripción del bloque', 'Número de orden', '1 = Activo, 0 = Inactivo'];
 const TAMANO_MASIVA_CONTENIDO = ['Máx. 100 caracteres', 'Máx. 200 caracteres', '-', '-'];
 const OBLIGATORIO_MASIVA_CONTENIDO = [true, false, false, true];
@@ -328,8 +333,8 @@ function validarFilasContenidoMasivo(filas) {
     else if (titulo.length > 100) errs.push('titulo no debe superar los 100 caracteres');
     const descripcion = String(f.descripcion ?? '').trim();
     if (descripcion.length > 200) errs.push('descripcion no debe superar los 200 caracteres');
-    const activoStr = String(f.activo ?? '').trim();
-    if (activoStr && !['0', '1'].includes(activoStr)) errs.push('activo debe ser 0 o 1');
+    const estadoStr = String(f.estado ?? '').trim();
+    if (estadoStr && !['0', '1'].includes(estadoStr)) errs.push('estado debe ser 0 o 1');
     if (errs.length) errores.push({ fila: i + 2, errores: errs });
   });
   return errores;
@@ -356,13 +361,13 @@ document.getElementById('btn-validar-contenido').addEventListener('click', async
 
   body.innerHTML = `<tr><td colspan="${CAMPOS_MASIVA_CONTENIDO.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Cargando registros...</td></tr>`;
   const filasPayload = filasMasivasContenido.map(f => {
-    const activoStr = String(f.activo ?? '1').trim();
+    const estadoStr = String(f.estado ?? '1').trim();
     return {
       titulo: String(f.titulo || '').trim(),
       proyecto_id: masivaProyectoId,
       descripcion: String(f.descripcion || '').trim(),
       orden: Number(f.orden) || 0,
-      activo: activoStr === '0' ? false : true,
+      activo: estadoStr === '0' ? false : true,
     };
   });
 
@@ -385,7 +390,7 @@ document.getElementById('btn-validar-contenido').addEventListener('click', async
 
 document.getElementById('btn-plantilla-contenido').addEventListener('click', async () => {
   await cargarXLSX_contenido();
-  const ws = XLSX.utils.aoa_to_sheet([['titulo', 'descripcion', 'orden', 'activo']]);
+  const ws = XLSX.utils.aoa_to_sheet([['titulo', 'descripcion', 'orden', 'estado']]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Bloques');
   XLSX.writeFile(wb, 'plantilla_bloques.xlsx');

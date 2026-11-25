@@ -9,8 +9,8 @@
 
 CREATE TABLE "proyecto" (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
-  nombre          TEXT    NOT NULL,
-  descripcion     TEXT    NOT NULL DEFAULT '',
+  nombre          TEXT    NOT NULL CHECK (length(nombre) <= 50),
+  descripcion     TEXT    NOT NULL DEFAULT '' CHECK (length(descripcion) <= 200),
   activo          INTEGER NOT NULL DEFAULT 1,
   creado_en       TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
   creado_por      TEXT    NOT NULL DEFAULT 'system',
@@ -22,7 +22,7 @@ CREATE UNIQUE INDEX idx_proyecto_nombre_nocase ON proyecto(nombre COLLATE NOCASE
 
 CREATE TABLE "seguridad_rol" (
   id                INTEGER PRIMARY KEY AUTOINCREMENT,
-  nombre            TEXT    NOT NULL UNIQUE,
+  nombre            TEXT    NOT NULL UNIQUE CHECK (length(nombre) <= 50),
   activo            INTEGER NOT NULL DEFAULT 1,
   requiere_proyecto INTEGER NOT NULL DEFAULT 1,
   padre_id          INTEGER REFERENCES seguridad_rol(id),
@@ -37,10 +37,10 @@ CREATE INDEX idx_seguridad_rol_padre_id ON seguridad_rol(padre_id);
 
 CREATE TABLE "seguridad_usuario" (
   id                  INTEGER PRIMARY KEY AUTOINCREMENT,
-  nombre              TEXT    NOT NULL,
-  apellido1           TEXT    NOT NULL DEFAULT '',
-  apellido2           TEXT    NOT NULL DEFAULT '',
-  login               TEXT    UNIQUE,
+  nombre              TEXT    NOT NULL CHECK (length(nombre) <= 50),
+  apellido1           TEXT    NOT NULL DEFAULT '' CHECK (length(apellido1) <= 50),
+  apellido2           TEXT    NOT NULL DEFAULT '' CHECK (length(apellido2) <= 50),
+  login               TEXT    UNIQUE CHECK (login IS NULL OR length(login) <= 20),
   correo              TEXT    UNIQUE,
   password            TEXT    NOT NULL,
   rol_id              INTEGER REFERENCES seguridad_rol(id),
@@ -53,6 +53,11 @@ CREATE TABLE "seguridad_usuario" (
 );
 
 CREATE INDEX idx_seguridad_usuario_rol_id ON seguridad_usuario(rol_id);
+-- login/correo ya son UNIQUE (sensible a mayusculas); estos indices agregan
+-- unicidad sin importar mayusculas/minusculas, igual que proyecto.nombre y
+-- seguridad_rol.nombre.
+CREATE UNIQUE INDEX idx_seguridad_usuario_login_nocase ON seguridad_usuario(login COLLATE NOCASE);
+CREATE UNIQUE INDEX idx_seguridad_usuario_correo_nocase ON seguridad_usuario(correo COLLATE NOCASE);
 
 -- Un usuario puede tener varios proyectos asignados (reemplaza el antiguo
 -- seguridad_usuario.proyecto_id, ya eliminado). "Asignar proyectos" en Usuarios.
@@ -67,8 +72,8 @@ CREATE TABLE seguridad_usuario_x_proyecto (
 
 CREATE TABLE bloque (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
-  titulo          TEXT    NOT NULL,
-  descripcion     TEXT    NOT NULL DEFAULT '',
+  titulo          TEXT    NOT NULL CHECK (length(titulo) <= 100),
+  descripcion     TEXT    NOT NULL DEFAULT '' CHECK (length(descripcion) <= 200),
   orden           INTEGER NOT NULL DEFAULT 0,
   activo          INTEGER NOT NULL DEFAULT 1,
   proyecto_id     INTEGER,
@@ -80,14 +85,17 @@ CREATE TABLE bloque (
 
 CREATE INDEX idx_bloque_proyecto_id ON bloque(proyecto_id);
 
+-- escala_max solo aplica al tipo 'estrella': cuantos niveles tiene la escala
+-- de calificacion (3 a 10, 1 siempre es el minimo); se ignora en los demas tipos.
 CREATE TABLE bloque_pregunta (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
   bloque_id       INTEGER NOT NULL,
   tipo            TEXT    NOT NULL DEFAULT 'opcion_multiple',
-  pregunta        TEXT    NOT NULL,
+  pregunta        TEXT    NOT NULL CHECK (length(pregunta) <= 200),
   opciones        TEXT    NOT NULL DEFAULT '[]',
   respuesta       INTEGER NOT NULL DEFAULT 0,
-  detalle         TEXT    NOT NULL DEFAULT '',
+  detalle         TEXT    NOT NULL DEFAULT '' CHECK (length(detalle) <= 300),
+  escala_max      INTEGER NOT NULL DEFAULT 5,
   orden           INTEGER NOT NULL DEFAULT 0,
   activo          INTEGER NOT NULL DEFAULT 1,
   creado_en       TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
@@ -101,11 +109,11 @@ CREATE INDEX idx_bloque_pregunta_bloque_id ON bloque_pregunta(bloque_id);
 CREATE TABLE bloque_caso (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
   bloque_id       INTEGER REFERENCES bloque(id),
-  titulo          TEXT    NOT NULL,
-  subtitulo       TEXT    NOT NULL DEFAULT '',
-  contexto        TEXT    NOT NULL DEFAULT '',
+  titulo          TEXT    NOT NULL CHECK (length(titulo) <= 100),
+  subtitulo       TEXT    NOT NULL DEFAULT '' CHECK (length(subtitulo) <= 100),
+  contexto        TEXT    NOT NULL DEFAULT '' CHECK (length(contexto) <= 300),
   detalle         TEXT    NOT NULL DEFAULT '',
-  reflexion       TEXT    NOT NULL DEFAULT '',
+  reflexion       TEXT    NOT NULL DEFAULT '' CHECK (length(reflexion) <= 200),
   orden           INTEGER NOT NULL DEFAULT 0,
   activo          INTEGER NOT NULL DEFAULT 1,
   tiempo          INTEGER NOT NULL DEFAULT 0,
@@ -173,51 +181,47 @@ CREATE TABLE parametro (
 CREATE TABLE sugerencia (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   login      TEXT    NOT NULL,
-  titulo     TEXT    NOT NULL,
-  comentario TEXT    NOT NULL,
+  comentario TEXT    NOT NULL CHECK (length(comentario) <= 2000),
   atendido   INTEGER NOT NULL DEFAULT 0,
   creado_en  TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours'))
 );
 
--- Pendientes de revisión propia (ver nota del encabezado):
-
-CREATE TABLE "X_bloque_caso_respuesta" (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
+-- Respuesta de un usuario a un caso de un bloque: una sola oportunidad (no se
+-- controlan intentos), por eso UNIQUE(usuario_id, caso_id) sin tabla de intento.
+CREATE TABLE bloque_caso_respuesta (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
   usuario_id INTEGER NOT NULL,
-  caso_id INTEGER NOT NULL,
-  respuesta TEXT NOT NULL,
-  creado_en DATETIME NOT NULL DEFAULT (datetime('now', '-6 hours')),
+  caso_id    INTEGER NOT NULL,
+  respuesta  TEXT    NOT NULL,
+  creado_en  TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
   UNIQUE(usuario_id, caso_id)
 );
 
-CREATE TABLE "X_bloque_progreso" (
-  id            INTEGER PRIMARY KEY AUTOINCREMENT,
-  usuario_id    INTEGER NOT NULL,
-  pregunta_id   INTEGER NOT NULL,
-  respuesta     TEXT,
-  correcto      INTEGER NOT NULL DEFAULT 0,
-  intentos      INTEGER NOT NULL DEFAULT 0,
-  completado_en TEXT,
+-- Respuesta de un usuario a una pregunta de un bloque: misma idea, una sola
+-- oportunidad por pregunta, guardada directamente por usuario_id (ya no por
+-- un intento_id intermedio).
+CREATE TABLE bloque_pregunta_respuesta (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  usuario_id  INTEGER NOT NULL,
+  pregunta_id INTEGER NOT NULL,
+  respuesta   TEXT    NOT NULL,
+  correcto    INTEGER NOT NULL DEFAULT 0,
+  creado_en   TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
   UNIQUE(usuario_id, pregunta_id)
 );
 
-CREATE TABLE "X_bloque_quiz_intento" (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  usuario_id INTEGER NOT NULL,
-  bloque_id INTEGER NOT NULL,
-  correctas INTEGER NOT NULL,
-  total INTEGER NOT NULL,
-  nota REAL NOT NULL,
-  creado_en DATETIME NOT NULL DEFAULT (datetime('now', '-6 hours')),
-  UNIQUE(usuario_id, bloque_id)
+-- Pendientes de revisión propia (ver nota del encabezado):
+
+-- Cola de correos del futuro método de envío de correos; todavía sin código
+-- que la use (handlers/assets). Creada en producción, sin datos.
+CREATE TABLE "X_correo_enviado" (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  destinatario TEXT   NOT NULL,
+  asunto      TEXT    NOT NULL DEFAULT '',
+  cuerpo      TEXT    NOT NULL DEFAULT '',
+  estado      TEXT    NOT NULL DEFAULT 'pendiente',
+  error       TEXT,
+  enviado_en  TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
+  enviado_por TEXT    NOT NULL DEFAULT ''
 );
 
-CREATE TABLE "X_bloque_quiz_respuesta" (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  intento_id INTEGER NOT NULL,
-  pregunta_id INTEGER NOT NULL,
-  respuesta_dada TEXT NOT NULL,
-  correcto INTEGER NOT NULL DEFAULT 0
-);
-
-CREATE INDEX idx_bloque_quiz_respuesta_intento_id ON "X_bloque_quiz_respuesta"(intento_id);

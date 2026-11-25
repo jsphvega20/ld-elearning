@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, renderConteoResultados, proyectosPermitidos } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -6,24 +6,28 @@ if (!session) throw new Error('auth');
 
 initSidebar(session, logout);
 
+function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
 async function cargarProyectos() {
   try {
     const d = await apiCall('GET', '/api/projects');
     const sel = document.getElementById('sel-proyecto');
-    (d.proyectos ?? []).forEach(p => {
-      const opt = document.createElement('option');
-      opt.value = p.id;
-      opt.textContent = p.nombre;
-      sel.appendChild(opt);
-    });
-  } catch {}
+    proyectosPermitidos(session, (d.proyectos ?? []).filter(p => p.activo))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+      .forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = p.nombre;
+        sel.appendChild(opt);
+      });
+  } catch { /* el combo de proyectos queda solo con "Todos los proyectos" si falla */ }
 }
-cargarProyectos();
 
 let datosActuales = { estudiantes: [], respuestas_casos: [] };
 let filaExpandida = null;
 
-document.getElementById('btn-buscar').addEventListener('click', buscar);
+document.getElementById('sel-proyecto').addEventListener('change', buscar);
+document.getElementById('sel-activo').addEventListener('change', buscar);
 
 async function buscar() {
   const proyectoId = document.getElementById('sel-proyecto').value;
@@ -42,7 +46,7 @@ async function buscar() {
     datosActuales = d;
     renderTabla(d);
   } catch (e) {
-    wrap.innerHTML = `<div class="empty-state"><p>Error al cargar datos: ${e.message}</p></div>`;
+    wrap.innerHTML = `<div class="empty-state"><p>Error al cargar datos: ${esc(e.message)}</p></div>`;
   }
 }
 
@@ -58,15 +62,17 @@ function renderTabla(d) {
   const wrap = document.getElementById('tabla-wrap');
   filaExpandida = null;
 
+  renderConteoResultados(document.getElementById('conteo-progreso'), estudiantes.length);
+
   const cards = document.getElementById('resumen-cards');
   if (estudiantes.length > 0) {
     const total = estudiantes.length;
     const promedio = Math.round(estudiantes.reduce((s, e) => s + (e.progreso ?? 0), 0) / total);
     const completos = estudiantes.filter(e => (e.progreso ?? 0) >= 100).length;
     cards.innerHTML = `
-      <div class="stat-card"><div class="stat-val">${total}</div><div class="stat-label">Estudiantes</div></div>
-      <div class="stat-card"><div class="stat-val">${promedio}%</div><div class="stat-label">Promedio de progreso</div></div>
-      <div class="stat-card"><div class="stat-val">${completos}</div><div class="stat-label">Completaron 100%</div></div>`;
+      <div class="stat-card"><div class="stat-value">${total}</div><div class="stat-label">Estudiantes</div></div>
+      <div class="stat-card"><div class="stat-value">${promedio}%</div><div class="stat-label">Progreso promedio</div></div>
+      <div class="stat-card"><div class="stat-value">${completos}</div><div class="stat-label">Completaron 100%</div></div>`;
   } else {
     cards.innerHTML = '';
   }
@@ -95,6 +101,7 @@ function renderTabla(d) {
       <td>${esc(est.nombre)} ${esc(est.apellido ?? '')}</td>
       <td>${esc(est.login)}</td>
       <td>${esc(est.proyecto_nombre ?? '-')}</td>
+      <td style="text-align:center">${est.bloques_completados ?? 0}/${est.total_bloques ?? 0}</td>
       <td style="min-width:140px">
         <div style="display:flex;align-items:center;gap:8px">
           <div class="progress-bar-wrap" style="flex:1"><div class="progress-bar-fill ${cls}" style="width:${pct}%"></div></div>
@@ -109,7 +116,7 @@ function renderTabla(d) {
     trDet.className = 'detalle-row';
     trDet.id = `det-${idx}`;
     trDet.style.display = 'none';
-    trDet.innerHTML = `<td colspan="6"><div class="detalle-inner" id="det-inner-${idx}"></div></td>`;
+    trDet.innerHTML = `<td colspan="7"><div class="detalle-inner" id="det-inner-${idx}"></div></td>`;
     tbody.appendChild(trDet);
 
     tr.querySelector('.expand-btn').addEventListener('click', () => toggleDetalle(idx, est, respByUser[est.usuario_id] ?? []));
@@ -121,7 +128,7 @@ function renderTabla(d) {
   const table = document.createElement('table');
   table.innerHTML = `<thead><tr>
     <th style="width:36px"></th>
-    <th>Estudiante</th><th>Login</th><th>Proyecto</th><th>Progreso</th><th>Estado</th>
+    <th>Estudiante</th><th>Login</th><th>Proyecto</th><th>Bloques</th><th>Progreso</th><th>Estado</th>
   </tr></thead>`;
   table.appendChild(tbody);
   tableWrap.appendChild(table);
@@ -165,18 +172,24 @@ function toggleDetalle(idx, est, respuestas) {
       </div>`).join('');
 }
 
-function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-
 document.getElementById('btn-exportar').addEventListener('click', () => {
   const est = datosActuales.estudiantes ?? [];
   const resp = datosActuales.respuestas_casos ?? [];
 
   if (!est.length) { showToast('No hay datos para exportar', 'error'); return; }
 
-  let csv = 'nombre,apellido,login,proyecto,progreso,activo\n';
+  // Antepone un apostrofe a cualquier valor que empiece con = + - @: evita que
+  // Excel/Sheets lo interprete como una formula al abrir el CSV (CSV injection).
+  const csvCelda = v => {
+    let s = String(v ?? '');
+    if (/^[=+\-@]/.test(s)) s = `'${s}`;
+    return `"${s.replace(/"/g, '""')}"`;
+  };
+
+  let csv = 'nombre,apellido,login,proyecto,bloques_completados,total_bloques,progreso,activo\n';
   est.forEach(e => {
-    csv += [e.nombre, e.apellido ?? '', e.login, e.proyecto_nombre ?? '', e.progreso ?? 0, e.activo ? 'Si' : 'No']
-      .map(v => `"${String(v).replace(/"/g,'""')}"`).join(',') + '\n';
+    csv += [e.nombre, e.apellido ?? '', e.login, e.proyecto_nombre ?? '', e.bloques_completados ?? 0, e.total_bloques ?? 0, e.progreso ?? 0, e.activo ? 'Si' : 'No']
+      .map(csvCelda).join(',') + '\n';
   });
 
   if (resp.length) {
@@ -184,7 +197,7 @@ document.getElementById('btn-exportar').addEventListener('click', () => {
     resp.forEach(r => {
       const estudiante = est.find(e => e.usuario_id === r.usuario_id);
       csv += [estudiante?.nombre ?? '', estudiante?.login ?? '', r.caso_titulo ?? '', r.respuesta ?? '', r.creado_en ?? '']
-        .map(v => `"${String(v).replace(/"/g,'""')}"`).join(',') + '\n';
+        .map(csvCelda).join(',') + '\n';
     });
   }
 
@@ -195,3 +208,8 @@ document.getElementById('btn-exportar').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   showToast('Archivo descargado', 'ok');
 });
+
+(async () => {
+  await cargarProyectos();
+  buscar();
+})();

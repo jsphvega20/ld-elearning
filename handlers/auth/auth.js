@@ -1,5 +1,5 @@
 // handlers/auth.js - Login, logout, cambio de contraseña, perfil
-import { CORS, SESSION_TTL, ok, err, hashPassword, verifyPassword, createSession, deleteSession, AHORA_CR } from '../lib.js';
+import { CORS, SESSION_TTL, ok, err, hashPassword, verifyPassword, createSession, deleteSession, AHORA_CR, esperaLoginPendiente, registrarIntentoFallido, limpiarIntentosFallidos } from '../lib.js';
 import { ConsultaSQL, actualizar, expresion } from '../db/sql.js';
 
 export async function handleLogin(request, env) {
@@ -7,6 +7,10 @@ export async function handleLogin(request, env) {
     const body = await request.json().catch(() => ({}));
     const { correo, usuario, password } = body;
     if (!password) return err('Contraseña requerida');
+
+    const identificador = (usuario ?? correo ?? '').toLowerCase();
+    const espera = await esperaLoginPendiente(env.SESSIONS, identificador);
+    if (espera > 0) return err(`Demasiados intentos. Espera ${espera} segundos antes de volver a intentar.`, 429);
 
     let row;
     if (usuario) {
@@ -25,11 +29,18 @@ export async function handleLogin(request, env) {
         return err('Correo o usuario requerido');
     }
 
-    if (!row) return err('Credenciales incorrectas', 401);
+    if (!row) {
+        await registrarIntentoFallido(env.SESSIONS, identificador);
+        return err('Credenciales incorrectas', 401);
+    }
     if (!row.activo) return err('Usuario inactivo. Contacta al administrador.', 403);
 
     const valid = await verifyPassword(password, row.password);
-    if (!valid) return err('Credenciales incorrectas', 401);
+    if (!valid) {
+        await registrarIntentoFallido(env.SESSIONS, identificador);
+        return err('Credenciales incorrectas', 401);
+    }
+    await limpiarIntentosFallidos(env.SESSIONS, identificador);
 
     const token = await createSession(env.SESSIONS, row.id, row.rol, row.rol_id, row.login ?? '');
 
@@ -93,6 +104,8 @@ export async function handleChangePassword(request, env, session) {
 
     if (!password_nueva || password_nueva.length < 8)
         return err('La contraseña debe tener al menos 8 caracteres');
+    if (!/[A-Z]/.test(password_nueva) || !/[0-9]/.test(password_nueva) || !/[^A-Za-z0-9]/.test(password_nueva))
+        return err('La contraseña debe incluir una mayúscula, un número y un carácter especial');
 
     const row = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
         .columnas('u.password').condicion('u.id = ?', session.userId).obtenerUno();

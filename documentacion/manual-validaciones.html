@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manual de Validaciones — LD E-Learning</title>
+<style>
+:root{
+  --primary:#00d4ff; --primary-dark:#00b8dd; --primary-text:#067a94;
+  --accent: linear-gradient(135deg,#1a6fe8,#00d4ff);
+  --bg:#f3f6fc; --surface:#ffffff; --surface-2:#eef1f7;
+  --fg:#1b2434; --fg-muted:#5b6b85; --border:#e1e7f2;
+  --ok:#1f9d55; --warn:#b4790a; --danger:#d23b3b;
+  --radius:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Inter',system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--fg);line-height:1.6;font-size:15px}
+a{color:var(--primary-text);text-decoration:none}
+a:hover{text-decoration:underline}
+img{max-width:100%}
+
+/* ===== Portada ===== */
+.cover{
+  min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;
+  text-align:center;background:var(--accent);color:#fff;padding:60px 20px;position:relative;
+}
+.cover-logo{font-size:15px;letter-spacing:3px;text-transform:uppercase;opacity:.85;margin-bottom:28px;font-weight:600}
+.cover h1{font-size:40px;margin:0 0 14px;font-weight:800;max-width:800px;line-height:1.25}
+.cover .sub{font-size:18px;opacity:.92;max-width:640px;margin-bottom:36px}
+.cover .badges{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.badge-cover{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:8px 18px;font-size:13px;font-weight:600;backdrop-filter:blur(4px)}
+.cover-foot{position:absolute;bottom:28px;font-size:12px;opacity:.75}
+
+/* ===== Layout general ===== */
+.wrap{max-width:1040px;margin:0 auto;padding:56px 28px 90px}
+section{margin-bottom:56px}
+h2{font-size:26px;margin:0 0 18px;padding-bottom:12px;border-bottom:3px solid var(--primary);color:#0c3a5c}
+h3{font-size:20px;margin:36px 0 10px;color:#0c3a5c}
+h4{font-size:16px;margin:22px 0 8px;color:#145a82}
+p{margin:0 0 14px}
+.lead{font-size:16px;color:var(--fg-muted)}
+
+/* ===== Índice ===== */
+.toc{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px 32px;box-shadow:0 2px 10px rgba(20,60,100,.06)}
+.toc-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 40px}
+.toc a{display:block;padding:6px 0;border-bottom:1px dashed var(--border);font-size:14.5px}
+.toc .toc-h{font-weight:700;color:#0c3a5c;margin-top:14px;font-size:13px;text-transform:uppercase;letter-spacing:.5px}
+.toc .toc-h:first-child{margin-top:0}
+
+/* ===== Cards / callouts ===== */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px 28px;box-shadow:0 2px 10px rgba(20,60,100,.05);margin-bottom:18px}
+.note{display:flex;gap:10px;padding:14px 16px;border-radius:9px;font-size:14px;margin:16px 0}
+.note-info{background:#e7f6fb;border:1px solid #bfe6f2;color:#0c5370}
+.note-warn{background:#fff6e4;border:1px solid #f0dca0;color:#7a5600}
+.note-danger{background:#fdeceb;border:1px solid #f3c6c2;color:#8a2a22}
+.note-ic{flex-shrink:0}
+
+/* ===== Glosario ===== */
+.gloss dt{font-weight:700;color:#0c3a5c;margin-top:14px}
+.gloss dd{margin:4px 0 0;color:var(--fg-muted)}
+
+/* ===== Tabla técnica ===== */
+.tbl-wrap{overflow-x:auto;margin:14px 0 20px;border-radius:9px;border:1px solid var(--border)}
+table.coltable{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--surface)}
+table.coltable th{background:var(--surface-2);text-align:left;padding:10px 12px;font-weight:700;color:#0c3a5c;white-space:nowrap;border-bottom:2px solid var(--border)}
+table.coltable td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+table.coltable tr:last-child td{border-bottom:none}
+code{background:var(--surface-2);padding:1px 6px;border-radius:5px;font-size:13px;font-family:'SFMono-Regular',Consolas,monospace}
+
+/* ===== Badges de capa (Frontend/Backend) ===== */
+.cap{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;border-radius:5px;padding:2px 7px;white-space:nowrap}
+.cap-fe{background:#e2eefc;color:#1a4fa0}
+.cap-be{background:#e6f3ea;color:#176a3a}
+.cap-fe-be{background:#f0e7fc;color:#5a2a9c}
+.cap-gap{background:#fde6e6;color:#a4231c}
+
+/* ===== Panel de modulo/pantalla ===== */
+.modulo{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:34px;box-shadow:0 2px 10px rgba(20,60,100,.05)}
+.modulo .m-head{background:var(--accent);color:#fff;padding:16px 22px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.modulo .m-tag{font-size:12px;background:rgba(255,255,255,.22);padding:3px 10px;border-radius:999px}
+.modulo .m-body{padding:22px 24px;background:var(--surface)}
+.modulo .m-body h4{margin-top:0}
+ul.plain{margin:6px 0 0;padding-left:20px}
+ul.plain li{margin-bottom:5px;font-size:14px}
+ol.plain{margin:6px 0 0;padding-left:20px}
+ol.plain li{margin-bottom:5px;font-size:14px}
+
+/* ===== Tabla de hallazgos ===== */
+table.hallazgos td{font-size:13.5px}
+.sev{display:inline-block;border-radius:5px;padding:2px 8px;font-size:11px;font-weight:700}
+.sev-alta{background:#fdeceb;color:#8a2a22}
+.sev-media{background:#fff6e4;color:#7a5600}
+.sev-baja{background:#eef1f7;color:#4a5568}
+
+footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
+
+@media print{
+  .cover{min-height:auto;page-break-after:always}
+  .modulo{page-break-inside:avoid}
+}
+@media (max-width:720px){
+  .toc-grid{grid-template-columns:1fr}
+  .cover h1{font-size:28px}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ PORTADA ============ -->
+<div class="cover">
+  <div class="cover-logo">Logical Data · E-Learning</div>
+  <h1>Manual de Validaciones<br>LD E-Learning</h1>
+  <div class="sub">Catálogo completo de las reglas de validación del sistema — de front-end y de back-end — por pantalla y por campo, con los mensajes de error exactos.</div>
+  <div class="badges">
+    <span class="badge-cover">Versión 1.0</span>
+    <span class="badge-cover">20 de noviembre de 2026</span>
+    <span class="badge-cover">12 módulos documentados</span>
+  </div>
+  <div class="cover-foot">Documento interno — Logical Data</div>
+</div>
+
+<div class="wrap">
+
+<!-- ============ ÍNDICE ============ -->
+<section id="indice">
+  <h2>Índice</h2>
+  <div class="toc">
+    <div class="toc-grid">
+      <div>
+        <div class="toc-h">General</div>
+        <a href="#introduccion">1. Introducción</a>
+        <a href="#glosario">2. Glosario</a>
+        <a href="#como-leer">3. Cómo leer cada tabla</a>
+        <div class="toc-h">Seguridad</div>
+        <a href="#mod-usuarios">4. Usuarios</a>
+        <a href="#mod-roles">5. Roles</a>
+        <a href="#mod-proyectos">6. Proyectos</a>
+        <div class="toc-h">Acceso</div>
+        <a href="#mod-login">7. Acceso (Login)</a>
+        <a href="#mod-password">8. Cambiar contraseña</a>
+      </div>
+      <div>
+        <div class="toc-h">Contenido académico</div>
+        <a href="#mod-bloques">9. Bloques</a>
+        <a href="#mod-preguntas">10. Preguntas</a>
+        <a href="#mod-casos">11. Casos</a>
+        <div class="toc-h">Evaluación y seguimiento</div>
+        <a href="#mod-evaluaciones">12. Evaluaciones</a>
+        <a href="#mod-reportes">13. Reportes (Usuarios por Proyecto)</a>
+        <div class="toc-h">Configuración y soporte</div>
+        <a href="#mod-parametros">14. Parámetros Generales</a>
+        <a href="#mod-sugerencias">15. Sugerencias</a>
+        <a href="#mod-monitor-respuestas">16. Monitor de Respuestas</a>
+        <div class="toc-h">Cierre</div>
+        <a href="#hallazgos">17. Resumen de hallazgos (brechas frontend/backend)</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ INTRODUCCIÓN ============ -->
+<section id="introduccion">
+  <h2>1. Introducción</h2>
+  <p>Este documento describe, pantalla por pantalla y campo por campo, <strong>todas las validaciones que existen hoy en LD E-Learning</strong>: qué exige el formulario antes de dejar enviar un dato (validación de <strong>front-end</strong>, la que corre en el navegador de quien usa el sistema) y qué vuelve a exigir el servidor antes de guardarlo (validación de <strong>back-end</strong>, la que corre en Cloudflare Workers, del lado de Logical Data).</p>
+  <p>Está pensado para que un tercero —un auditor, un equipo de control de calidad, o cualquier persona que deba revisar y verificar el cumplimiento de estas reglas— pueda confirmar, sin tener que leer código, exactamente qué se valida, dónde se valida, y qué mensaje ve la persona que usa el sistema si algo no cumple. Toda la información se extrajo directamente del código fuente real del sistema (no son reglas "de diseño" o planeadas: son las que están efectivamente en producción a la fecha de este documento) y cada regla cita el archivo y la línea donde se confirmó.</p>
+  <p>Una advertencia importante que se repite en todo el documento: <strong>una validación de front-end es una ayuda para quien usa el sistema, no una barrera de seguridad.</strong> El navegador se puede editar, inspeccionar o saltar, y una persona con conocimientos técnicos puede llamar directamente a los mismos servicios que usa la pantalla. Por eso, en cada módulo se indica expresamente, para cada regla, si también existe (o no) la misma validación del lado del servidor. Cuando una regla <strong>solo</strong> existe en el front-end, se marca como una brecha en la sección final (apartado 16), porque es un punto donde el sistema confía en que nadie va a saltarse el formulario.</p>
+  <div class="note info"><span class="note-ic">ℹ️</span><div>Este documento mantiene la <strong>Versión 1.0</strong>. Es un documento vivo: cada vez que cambie una validación real del sistema, debe actualizarse para seguir reflejando el comportamiento verdadero — la versión solo avanza cuando el responsable del documento decide formalmente publicar una nueva versión, no cada vez que se corrige una sincronización con el código.</div></div>
+</section>
+
+<!-- ============ GLOSARIO ============ -->
+<section id="glosario">
+  <h2>2. Glosario</h2>
+  <dl class="gloss">
+    <dt>Validación de front-end</dt>
+    <dd>La que ocurre en el navegador, antes de que el dato salga hacia el servidor: atributos del formulario (como un límite de caracteres) o código JavaScript que revisa el valor y, si algo falla, muestra un aviso (toast) sin siquiera intentar guardar.</dd>
+    <dt>Validación de back-end</dt>
+    <dd>La que ocurre en el servidor (el "handler" que atiende la solicitud), justo antes de leer o escribir en la base de datos. Es la única que realmente protege la integridad de los datos, porque el front-end se puede evitar.</dd>
+    <dt>Campo obligatorio</dt>
+    <dd>Un valor que el sistema no permite dejar vacío. "Vacío" incluye una cadena de solo espacios, no solo una cadena de longitud cero.</dd>
+    <dt>Longitud máxima / mínima</dt>
+    <dd>La cantidad de caracteres que un campo de texto puede tener como máximo (o, en algunos pocos casos, como mínimo) antes de que el sistema lo rechace.</dd>
+    <dt>Único (UNIQUE)</dt>
+    <dd>Una regla que impide que dos registros tengan el mismo valor en ese campo (por ejemplo, dos usuarios con el mismo correo). Puede estar garantizada por la base de datos (lo más fuerte) o solo revisada por el código antes de guardar.</dd>
+    <dt>Mensaje de error exacto</dt>
+    <dd>El texto literal que el sistema muestra cuando una validación falla. Se incluye tal cual aparece en el código, entre comillas, para que se pueda verificar contra el sistema real sin ambigüedad.</dd>
+    <dt>Brecha (gap) frontend/backend</dt>
+    <dd>Una regla que el formulario exige visualmente, pero que el servidor no vuelve a exigir. En esos casos, alguien que no use el formulario (por ejemplo, llamando directamente al servicio) podría guardar un dato que la pantalla normalmente no habría dejado pasar.</dd>
+  </dl>
+</section>
+
+<!-- ============ CÓMO LEER ============ -->
+<section id="como-leer">
+  <h2>3. Cómo leer cada tabla</h2>
+  <p>Cada módulo tiene una tabla con una fila por campo del formulario. La columna <strong>"Dónde se valida"</strong> usa estas etiquetas:</p>
+  <p>
+    <span class="cap cap-fe">🖥️ Front-end</span>&nbsp; se valida solo en el navegador. &nbsp;
+    <span class="cap cap-be">⚙️ Back-end</span>&nbsp; se valida solo en el servidor. &nbsp;
+    <span class="cap cap-fe-be">🖥️⚙️ Ambos</span>&nbsp; se valida en los dos lados (lo deseable). &nbsp;
+    <span class="cap cap-gap">⚠️ Solo front-end</span>&nbsp; el servidor NO repite esta regla — es una brecha real, detallada en el apartado 16.
+  </p>
+  <p>Debajo de la tabla de cada módulo hay un apartado de <strong>"Validaciones especiales"</strong>: reglas de negocio que no pertenecen a un solo campo (por ejemplo, "nadie puede eliminar su propio usuario"), con la misma distinción de dónde se aplican.</p>
+</section>
+
+<!-- ============ 4. USUARIOS ============ -->
+<section id="mod-usuarios">
+<div class="modulo">
+  <div class="m-head"><strong>4. Usuarios</strong><span class="m-tag">Seguridad → Usuarios</span></div>
+  <div class="m-body">
+  <p>Pantalla de creación, edición y carga masiva de cuentas de usuario, y asignación de proyectos.</p>
+
+  <h4>Campos del formulario</h4>
+  <div class="tbl-wrap"><table class="coltable">
+    <thead><tr><th>Campo</th><th>Obligatorio</th><th>Formato / límite</th><th>Dónde se valida</th><th>Mensaje de error exacto</th></tr></thead>
+    <tbody>
+      <tr><td><code>login</code></td><td>Sí</td><td>Sin espacios, máx. 20 caracteres, único (sin distinguir mayúsculas)</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"El login es requerido" · "El login no puede tener espacios" · "El login no puede superar los 20 caracteres" · "Ya existe un usuario con este login" (frontend, contra la lista cargada) / "Ya existe un usuario con ese correo o ese login" (backend, al guardar)</td></tr>
+      <tr><td><code>nombre</code></td><td>Sí</td><td>Máx. 50 caracteres</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"El nombre es requerido" · "El nombre no puede superar los 50 caracteres"</td></tr>
+      <tr><td><code>apellido1</code> / <code>apellido2</code></td><td>Sí (ambos)</td><td>Máx. 50 caracteres cada uno</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"El apellido 1 es requerido" / "El apellido 2 es requerido" · "El apellido 1 no puede superar los 50 caracteres" / ídem apellido 2</td></tr>
+      <tr><td><code>correo</code></td><td>Sí</td><td>Formato de correo válido, único (sin distinguir mayúsculas). <strong>Sin límite de longitud en ninguna capa.</strong></td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span> (formato y obligatorio) — <span class="cap cap-gap">⚠️ longitud sin validar</span></td><td>"El correo es requerido" · "El correo no es un correo válido" · "Ya existe un usuario con este correo" (frontend) / mensaje genérico de duplicado (backend)</td></tr>
+      <tr><td><code>rol</code></td><td>Sí</td><td>Debe existir, estar dentro del alcance de roles de quien lo asigna, y estar activo</td><td><span class="cap cap-gap">⚠️ "activo" solo front-end</span></td><td>"El rol es requerido" · "Rol no encontrado" · "No tienes permisos para asignar ese rol"</td></tr>
+      <tr><td><code>activo</code> (Estado)</td><td>No (por defecto Activo)</td><td>Booleano (0/1)</td><td><span class="cap cap-be">⚙️ Back-end</span></td><td>— (no tiene mensaje de error, siempre se acepta)</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Validaciones especiales</h4>
+  <ul class="plain">
+    <li><span class="cap cap-fe-be">🖥️⚙️ Ambos</span> <strong>Nadie puede editar ni eliminar su propia cuenta</strong>, sin importar su rol — ni siquiera un Administrador. Mensaje: "No puedes editar tu propio usuario" / "No puedes eliminar tu propio usuario" (403 en el backend).</li>
+    <li><span class="cap cap-be">⚙️ Back-end</span> Un usuario nuevo (individual o por carga masiva) siempre se crea con la contraseña por defecto <code>12345678</code> y queda forzado a cambiarla en su próximo ingreso.</li>
+    <li><span class="cap cap-be">⚙️ Back-end</span> Reiniciar la contraseña de otro usuario la fija de nuevo a <code>12345678</code> y fuerza el cambio otra vez.</li>
+    <li><span class="cap cap-gap">⚠️ Solo front-end</span> "Asignar proyectos" solo se habilita visualmente si el rol del usuario exige proyecto; el servidor <strong>no vuelve a exigir</strong> esa condición al guardar la asignación.</li>
+    <li><span class="cap cap-fe-be">🖥️⚙️ Ambos</span> Un rol que no sea Administrador solo puede ver, editar o eliminar usuarios cuyo rol esté dentro de su propia rama jerárquica.</li>
+  </ul>
+
+  <h4>Carga masiva — Usuarios (plantilla con una sola hoja)</h4>
+  <div class="tbl-wrap"><table class="coltable">
+    <thead><tr><th>Columna</th><th>Obligatoria</th><th>Regla</th><th>Dónde se valida</th></tr></thead>
+    <tbody>
+      <tr><td><code>nombre, apellido1, apellido2</code></td><td>Sí</td><td>Máx. 50 caracteres cada uno</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td></tr>
+      <tr><td><code>correo</code></td><td>Sí</td><td>Formato válido; no duplicado en el archivo; no ya registrado</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td></tr>
+      <tr><td><code>login</code></td><td>Sí</td><td>Sin espacios, máx. 20; no duplicado en el archivo; no ya registrado</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td></tr>
+      <tr><td><code>rol</code></td><td>Sí</td><td>ID numérico; debe existir y estar dentro del alcance; <strong>debe estar activo</strong></td><td><span class="cap cap-gap">⚠️ "activo" solo front-end</span></td></tr>
+      <tr><td><code>estado</code></td><td>No</td><td>"0" o "1" si viene</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="note warn"><span class="note-ic">⚠️</span><div>El front-end acumula y muestra TODOS los errores de todas las filas a la vez. El back-end, en cambio, se detiene en la primera fila inválida que encuentra. Si alguien llamara al servicio directamente (sin pasar por el formulario), solo vería el primer error, nunca la lista completa.</div></div>
+
+  <h4>Carga masiva — Proyectos por usuario (plantilla distinta, una sola hoja)</h4>
+  <div class="tbl-wrap"><table class="coltable">
+    <thead><tr><th>Columna</th><th>Obligatoria</th><th>Regla</th><th>Dónde se valida</th></tr></thead>
+    <tbody>
+      <tr><td><code>login</code></td><td>Sí</td><td>Debe ser un usuario ya existente; su rol debe exigir proyecto</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td></tr>
+      <tr><td><code>proyecto</code></td><td>Sí</td><td>ID numérico; debe existir y estar activo; no debe estar ya asignado a ese usuario; sin duplicados dentro del mismo archivo</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="note info"><span class="note-ic">ℹ️</span><div>Esta carga <strong>solo inserta</strong>: nunca reemplaza ni elimina una asignación existente, y nunca repite una que ya exista.</div></div>
+  </div>
+</div>
+</section>
+
+<!-- ============ 5. ROLES ============ -->
+<section id="mod-roles">
+<div class="modulo">
+  <div class="m-head"><strong>5. Roles</strong><span class="m-tag">Seguridad → Roles</span></div>
+  <div class="m-body">
+  <p>Pantalla de creación y edición de roles, su jerarquía (rol padre/hijo) y sus permisos de menú y acciones.</p>
+
+  <h4>Campos del formulario</h4>
+  <div class="tbl-wrap"><table class="coltable">
+    <thead><tr><th>Campo</th><th>Obligatorio</th><th>Formato / límite</th><th>Dónde se valida</th><th>Mensaje de error exacto</th></tr></thead>
+    <tbody>
+      <tr><td><code>nombre</code></td><td>Sí</td><td>Máx. 50 caracteres, único (sin distinguir mayúsculas)</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"El nombre es requerido" · "El nombre no puede superar los 50 caracteres" · "Ya existe un rol con ese nombre"</td></tr>
+      <tr><td><code>rol padre</code></td><td>Sí</td><td>Debe estar dentro del alcance de quien lo crea/edita; no puede ser el propio rol ni uno de sus descendientes</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"El rol padre es requerido" · "Rol padre no válido" · "El rol padre no puede ser el mismo rol ni uno de sus descendientes"</td></tr>
+      <tr><td><code>requiere_proyecto</code></td><td>No (checkbox)</td><td>Se hereda del rol padre, ver abajo</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>— (no se rechaza, se fuerza el valor)</td></tr>
+      <tr><td><code>activo</code></td><td>No</td><td>Booleano (0/1)</td><td><span class="cap cap-be">⚙️ Back-end</span></td><td>—</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Validaciones especiales — la más importante del sistema</h4>
+  <ul class="plain">
+    <li><span class="cap cap-fe-be">🖥️⚙️ Ambos</span> <strong>Herencia de "Requiere Proyecto":</strong> si el rol padre elegido ya tiene esta opción en Sí, el rol hijo nace forzado en Sí y la casilla queda bloqueada para no poder cambiarlo. Si el padre la tiene en No, el hijo puede elegir libremente.</li>
+    <li><span class="cap cap-be">⚙️ Back-end</span> <strong>Cascada:</strong> si al editar un rol su "Requiere Proyecto" pasa de No a Sí, el sistema actualiza automáticamente a Sí TODOS sus roles descendientes (hijos, nietos, etc.), sin pedir confirmación adicional.</li>
+    <li><span class="cap cap-be">⚙️ Back-end</span> No se puede eliminar un rol que tenga usuarios asignados ("No se puede eliminar un rol con usuarios asignados") ni uno que tenga roles hijos ("No se puede eliminar un rol con roles hijos").</li>
+    <li><span class="cap cap-fe-be">🖥️⚙️ Ambos</span> Nadie puede editar las opciones de menú o las acciones de su propio rol.</li>
+    <li><span class="cap cap-be">⚙️ Back-end</span> <strong>"Techo" de permisos:</strong> a un rol nunca se le puede otorgar una opción de menú o una acción que su propio rol padre no tenga habilitada en ese momento.</li>
+    <li><span class="cap cap-be">⚙️ Back-end</span> Al quitarle una opción o acción a un rol, se le quita en cascada a todos sus descendientes que la tuvieran.</li>
+    <li><span class="cap cap-be">⚙️ Back-end</span> Al crear un rol nuevo, hereda como punto de partida las opciones y acciones que su rol padre tiene en ese momento (una sola vez, no se vuelve a sincronizar después).</li>
+  </ul>
+  </div>
+</div>
+</section>
+
+<!-- ============ 6. PROYECTOS ============ -->
+<section id="mod-proyectos">
+<div class="modulo">
+  <div class="m-head"><strong>6. Proyectos</strong><span class="m-tag">Seguridad → Proyectos</span></div>
+  <div class="m-body">
+  <div class="tbl-wrap"><table class="coltable">
+    <thead><tr><th>Campo</th><th>Obligatorio</th><th>Formato / límite</th><th>Dónde se valida</th><th>Mensaje de error exacto</th></tr></thead>
+    <tbody>
+      <tr><td><code>nombre</code></td><td>Sí</td><td>Máx. 50 caracteres, único (sin distinguir mayúsculas)</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"El nombre es requerido" · "El nombre no puede superar los 50 caracteres" · "Ya existe un proyecto con ese nombre"</td></tr>
+      <tr><td><code>descripcion</code></td><td>No</td><td>Máx. 200 caracteres</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"La descripción no puede superar los 200 caracteres"</td></tr>
+      <tr><td><code>activo</code></td><td>No</td><td>Booleano</td><td><span class="cap cap-be">⚙️ Back-end</span></td><td>—</td></tr>
+    </tbody>
+  </table></div>
+  <h4>Validaciones especiales</h4>
+  <ul class="plain">
+    <li><span class="cap cap-be">⚙️ Back-end</span> No se puede eliminar un proyecto que tenga usuarios asignados, ni uno que tenga bloques creados.</li>
+    <li><span class="cap cap-gap">⚠️ Solo front-end</span> <code>GET /api/projects</code> devuelve TODOS los proyectos a cualquier sesión autenticada; la restricción a "solo mis proyectos" (para roles que exigen proyecto) se aplica únicamente al armar los combos en el navegador, no en este endpoint del servidor.</li>
+  </ul>
+  </div>
+</div>
+</section>
+
+<!-- ============ 7. LOGIN ============ -->
+<section id="mod-login">
+<div class="modulo">
+  <div class="m-head"><strong>7. Acceso (Login)</strong><span class="m-tag">Pantalla de ingreso</span></div>
+  <div class="m-body">
+  <p>Dos pestañas: "Ingreso" (correo + contraseña) y "Administrador" (usuario/login + contraseña).</p>
+  <div class="tbl-wrap"><table class="coltable">
+    <thead><tr><th>Campo</th><th>Obligatorio</th><th>Formato</th><th>Dónde se valida</th><th>Mensaje de error exacto</th></tr></thead>
+    <tbody>
+      <tr><td><code>correo</code> (pestaña Ingreso)</td><td>Sí</td><td>Formato de correo válido. <strong>El backend no repite esta validación</strong>: solo busca coincidencia exacta.</td><td><span class="cap cap-gap">⚠️ Formato solo front-end</span></td><td>"El correo electrónico es requerido" · "Ingresa un correo electrónico válido"</td></tr>
+      <tr><td><code>usuario</code> (pestaña Administrador)</td><td>Sí</td><td>Sin formato especial</td><td><span class="cap cap-fe">🖥️ Front-end</span></td><td>"El usuario es requerido"</td></tr>
+      <tr><td><code>contraseña</code> (ambas pestañas)</td><td>Sí</td><td>—</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"La contraseña es requerida" (front-end) · "Contraseña requerida" (back-end)</td></tr>
+    </tbody>
+  </table></div>
+  <h4>Validaciones especiales</h4>
+  <ul class="plain">
+    <li><span class="cap cap-be">⚙️ Back-end</span> Si el usuario no existe o la contraseña no coincide, el sistema responde siempre el mismo mensaje unificado — "Credenciales incorrectas" — a propósito, para no revelar cuál de los dos falló.</li>
+    <li><span class="cap cap-be">⚙️ Back-end</span> Si el usuario existe pero está inactivo: "Usuario inactivo. Contacta al administrador." (se revisa después de encontrar la cuenta, antes de verificar la contraseña).</li>
+    <li><span class="cap cap-be">⚙️ Back-end</span> La contraseña se protege con PBKDF2-SHA256, 100.000 iteraciones y una sal aleatoria distinta por usuario.</li>
+    <li><span class="cap cap-gap">⚠️ No existe</span> <strong>No hay ningún límite de intentos fallidos de login ni bloqueo temporal o permanente de cuenta.</strong> Cada intento es independiente; no hay contador ni espera progresiva.</li>
+    <li><span class="cap cap-be">⚙️ Back-end</span> La sesión vence a las 24 horas sin importar la actividad; el cierre por inactividad (ver Parámetros Generales) es una medida adicional que corre solo en el navegador y se fija una única vez al iniciar sesión.</li>
+  </ul>
+  </div>
+</div>
+</section>
+
+<!-- ============ 8. CAMBIAR CONTRASEÑA ============ -->
+<section id="mod-password">
+<div class="modulo">
+  <div class="m-head"><strong>8. Cambiar contraseña</strong><span class="m-tag">Actualizar contraseña</span></div>
+  <div class="m-body">
+  <div class="tbl-wrap"><table class="coltable">
+    <thead><tr><th>Campo</th><th>Obligatorio</th><th>Formato / límite</th><th>Dónde se valida</th><th>Mensaje de error exacto</th></tr></thead>
+    <tbody>
+      <tr><td>Contraseña actual</td><td>Sí</td><td>Debe coincidir con la guardada</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"La contraseña actual es requerida" · "Contraseña actual incorrecta"</td></tr>
+      <tr><td>Nueva contraseña</td><td>Sí</td><td>Mín. 8 caracteres; distinta de la actual; <strong>mayúscula + número + carácter especial solo exigidos en el navegador</strong></td><td><span class="cap cap-gap">⚠️ Complejidad solo front-end</span></td><td>"La nueva contraseña es requerida" · "La contraseña debe tener al menos 8 caracteres" · "La contraseña debe incluir una mayúscula, un número y un carácter especial" (solo front-end) · "La nueva contraseña no puede ser igual a la actual"</td></tr>
+      <tr><td>Confirmar contraseña</td><td>Sí</td><td>Debe coincidir con la nueva</td><td><span class="cap cap-gap">⚠️ Solo front-end</span></td><td>"Confirmar la contraseña es requerido" · "Las contraseñas no coinciden" — este campo <strong>nunca se envía al servidor</strong>, es solo una ayuda visual</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note danger"><span class="note-ic">🔒</span><div>Una llamada directa al servicio de cambio de contraseña, sin pasar por el formulario, podría fijar una contraseña de 8 caracteres sin mayúscula, número ni carácter especial (por ejemplo <code>"aaaaaaaa"</code>) — el servidor solo exige el largo mínimo.</div></div>
+  <p>Al completar el cambio con éxito, el sistema cierra la sesión automáticamente para obligar a ingresar de nuevo con la nueva contraseña.</p>
+  </div>
+</div>
+</section>
+
+<!-- ============ 9. BLOQUES ============ -->
+<section id="mod-bloques">
+<div class="modulo">
+  <div class="m-head"><strong>9. Bloques</strong><span class="m-tag">Catálogo → Bloque</span></div>
+  <div class="m-body">
+  <p>Un bloque es un tema dentro de un proyecto. Siempre se trabaja con un proyecto ya elegido en el filtro de la pantalla.</p>
+  <div class="tbl-wrap"><table class="coltable">
+    <thead><tr><th>Campo</th><th>Obligatorio</th><th>Formato / límite</th><th>Dónde se valida</th><th>Mensaje de error exacto</th></tr></thead>
+    <tbody>
+      <tr><td><code>titulo</code></td><td>Sí</td><td>Máx. 100 caracteres</td><td><span class="cap cap-gap">⚠️ En el modal individual, solo back-end</span></td><td>"El título es requerido" · "El título no puede superar los 100 caracteres"</td></tr>
+      <tr><td><code>descripcion</code></td><td>No</td><td>Máx. 200 caracteres</td><td><span class="cap cap-be">⚙️ Back-end</span></td><td>"La descripción no puede superar los 200 caracteres"</td></tr>
+      <tr><td><code>orden</code></td><td>No (0 por defecto)</td><td>Entero, no negativo</td><td><span class="cap cap-gap">⚠️ Solo back-end</span></td><td>"El orden debe ser un número entero" · "El orden no puede ser negativo"</td></tr>
+      <tr><td><code>proyecto_id</code></td><td>En la práctica sí (lo exige el flujo de pantalla, no el campo)</td><td>Debe existir</td><td><span class="cap cap-be">⚙️ Back-end</span></td><td>"Proyecto no encontrado"</td></tr>
+      <tr><td><code>activo</code> / <code>estado</code></td><td>No</td><td>Booleano, Activo por defecto</td><td><span class="cap cap-be">⚙️ Back-end</span></td><td>—</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note danger"><span class="note-ic">⚠️</span><div>En el modal de "Nuevo/Editar bloque", el formulario tiene el atributo técnico <code>novalidate</code>, lo que anula por completo los controles nativos del navegador (<code>required</code>, <code>min</code>) — y a diferencia de Casos, aquí <strong>no hay ningún código JavaScript de respaldo</strong> que revise el título antes de enviarlo. En la práctica, un título vacío llega hasta el servidor y recién ahí se rechaza.</div></div>
+
+  <h4>Validaciones especiales</h4>
+  <ul class="plain">
+    <li><span class="cap cap-be">⚙️ Back-end</span> No se puede eliminar un bloque que tenga preguntas asociadas ("No se puede eliminar un bloque con preguntas"). No existe la misma restricción para los casos asociados a ese bloque.</li>
+  </ul>
+
+  <h4>Carga masiva de Bloques</h4>
+  <div class="tbl-wrap"><table class="coltable">
+    <thead><tr><th>Columna</th><th>Obligatoria</th><th>Regla</th><th>Dónde se valida</th></tr></thead>
+    <tbody>
+      <tr><td><code>titulo</code></td><td>Sí</td><td>Máx. 100 caracteres</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td></tr>
+      <tr><td><code>descripcion</code></td><td>No</td><td>Máx. 200 caracteres</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td></tr>
+      <tr><td><code>orden</code></td><td>No</td><td>Entero no negativo</td><td><span class="cap cap-gap">⚠️ Sin chequeo en front-end (se fuerza a 0 si no es numérico, pero un negativo sí se envía y recién el back-end lo rechaza)</span></td></tr>
+      <tr><td><code>estado</code></td><td>Marcado "Obligatorio" en la plantilla, pero funcionalmente opcional</td><td>"0" o "1" si viene</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td></tr>
+    </tbody>
+  </table></div>
+  </div>
+</div>
+</section>
+
+<!-- ============ 10. PREGUNTAS ============ -->
+<section id="mod-preguntas">
+<div class="modulo">
+  <div class="m-head"><strong>10. Preguntas</strong><span class="m-tag">Catálogo → Preguntas</span></div>
+  <div class="m-body">
+  <p>Tres tipos de pregunta, elegidos al crearla (ya no se puede cambiar al editar): <strong>Opción múltiple</strong>, <strong>Verdadero/Falso</strong> y <strong>Calificación</strong> (estrellas, escala configurable de 3 a 10 niveles, sin respuesta correcta, no cuenta en la evaluación).</p>
+
+  <div class="tbl-wrap"><table class="coltable">
+    <thead><tr><th>Campo</th><th>Obligatorio</th><th>Formato / límite</th><th>Dónde se valida</th><th>Mensaje de error exacto</th></tr></thead>
+    <tbody>
+      <tr><td><code>bloque_id</code></td><td>Sí</td><td><strong>No se verifica que exista</strong> al crear/editar individualmente (solo en la carga masiva)</td><td><span class="cap cap-gap">⚠️ Existencia solo verificada en carga masiva</span></td><td>"El bloque es requerido."</td></tr>
+      <tr><td><code>tipo</code></td><td>Sí (fijo al crear)</td><td>El back-end acepta cualquier texto, no solo los 3 valores del combo</td><td><span class="cap cap-gap">⚠️ Lista de valores solo front-end</span></td><td>—</td></tr>
+      <tr><td><code>pregunta</code> (texto)</td><td>Sí</td><td>Máx. 200 caracteres</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"La pregunta es requerida." · "La pregunta no puede superar los 200 caracteres"</td></tr>
+      <tr><td>Opciones 1-4 (opción múltiple)</td><td>Mín. 2 en el formulario</td><td>Máx. 100 caracteres cada una; <strong>el back-end acepta de 0 a 20 opciones</strong>, sin mínimo</td><td><span class="cap cap-gap">⚠️ Mínimo/máximo de cantidad solo front-end</span></td><td>"Debe agregar al menos dos opciones" (front-end) · límite real de back-end: hasta 20 elementos, 100 caracteres cada uno</td></tr>
+      <tr><td>Respuesta correcta (opción múltiple)</td><td>Sí</td><td><strong>El back-end nunca valida que el número esté dentro del rango de opciones existentes</strong> — solo que sea un entero</td><td><span class="cap cap-gap">⚠️ Rango válido solo front-end</span></td><td>"Marca cuál opción es la correcta"</td></tr>
+      <tr><td>Etiqueta mínima / máxima (calificación)</td><td>Sí (ambas, en el formulario)</td><td>Máx. 100 caracteres cada una; el back-end no exige que sean exactamente 2 ni que no estén vacías</td><td><span class="cap cap-gap">⚠️ Obligatoriedad solo front-end</span></td><td>"Las etiquetas de menor y mayor valor son obligatorias"</td></tr>
+      <tr><td><code>escala_max</code> (calificación)</td><td>Sí (en el formulario; select con opciones 3 a 10)</td><td>Entero entre 3 y 10 (por defecto 5)</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"La escala debe ser un número entero entre 3 y 10"</td></tr>
+      <tr><td><code>detalle</code> (justificación)</td><td>No</td><td>Máx. 300 caracteres</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"El detalle no puede superar los 300 caracteres"</td></tr>
+      <tr><td><code>orden</code></td><td>No</td><td>Entero — <strong>sin exigencia de no-negativo</strong> (a diferencia de Bloques y Casos)</td><td><span class="cap cap-be">⚙️ Back-end (incompleta)</span></td><td>—</td></tr>
+      <tr><td><code>activo</code> / <code>estado</code></td><td>No</td><td>Booleano</td><td><span class="cap cap-be">⚙️ Back-end</span></td><td>—</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Carga masiva de Preguntas — una plantilla distinta por cada tipo</h4>
+  <p>El modal tiene un selector de Tipo; cambiarlo descarta cualquier archivo ya cargado. Cada tipo descarga su propia plantilla y su propia hoja de Excel.</p>
+  <div class="tbl-wrap"><table class="coltable">
+    <thead><tr><th>Tipo</th><th>Columnas y reglas</th></tr></thead>
+    <tbody>
+      <tr><td>Opción múltiple</td><td><code>bloque</code> (entero, debe existir y pertenecer al proyecto filtrado), <code>pregunta</code> (máx. 200), <code>opcion1</code>/<code>opcion2</code> obligatorias y <code>opcion3</code>/<code>opcion4</code> opcionales (máx. 100 c/u), <code>respuesta</code> (entero del 1 al total de opciones no vacías), <code>justificacion</code> (máx. 300), <code>estado</code> ("0"/"1")</td></tr>
+      <tr><td>Verdadero/Falso</td><td>Igual que arriba sin opciones; <code>respuesta</code> debe ser exactamente 1 (Verdadero) o 0 (Falso)</td></tr>
+      <tr><td>Calificación</td><td><code>etiqueta_min</code> y <code>etiqueta_max</code> obligatorias, <strong>máx. 100 caracteres cada una</strong> (bajado de 500 el 20/11/2026); <code>escala</code> (entero de 3 a 10, por defecto 5 si se omite)</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note warn"><span class="note-ic">⚠️</span><div>Todas las validaciones de fila de la carga masiva corren primero en el navegador, antes de llamar al servidor. El servidor vuelve a validar lo mismo (y además sí verifica que el <code>bloque</code> exista realmente en la base de datos en ese momento), pero se detiene en la primera fila con error en vez de acumular todos los errores como hace el navegador.</div></div>
+  </div>
+</div>
+</section>
+
+<!-- ============ 11. CASOS ============ -->
+<section id="mod-casos">
+<div class="modulo">
+  <div class="m-head"><strong>11. Casos</strong><span class="m-tag">Catálogo → Casos</span></div>
+  <div class="m-body">
+  <p>Un caso es un ejercicio de análisis con respuesta libre. El modal tiene 3 pestañas: General, Contexto y Contenido.</p>
+  <div class="tbl-wrap"><table class="coltable">
+    <thead><tr><th>Campo</th><th>Obligatorio</th><th>Formato / límite</th><th>Dónde se valida</th><th>Mensaje de error exacto</th></tr></thead>
+    <tbody>
+      <tr><td><code>bloque_id</code></td><td>Sí</td><td><strong>No se verifica que exista</strong> al crear/editar individualmente (solo en la carga masiva)</td><td><span class="cap cap-gap">⚠️ Existencia solo verificada en carga masiva</span></td><td>"El bloque es requerido."</td></tr>
+      <tr><td><code>titulo</code></td><td>Sí</td><td>Máx. 100 caracteres</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"El título es requerido." · "El título no puede superar los 100 caracteres"</td></tr>
+      <tr><td><code>subtitulo</code></td><td>No</td><td>Máx. 100 caracteres</td><td><span class="cap cap-be">⚙️ Back-end</span></td><td>"El subtítulo no puede superar los 100 caracteres"</td></tr>
+      <tr><td><code>contexto</code></td><td>No</td><td>Máx. <strong>300</strong> caracteres (subido desde 200 el 19/11/2026)</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"El contexto no puede superar los 300 caracteres"</td></tr>
+      <tr><td><code>detalle</code> (Contenido, editor enriquecido)</td><td>Sí</td><td><strong>Sin límite de longitud</strong> (el tope de 20 000 caracteres que existía se eliminó por completo)</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos (solo obligatoriedad)</span></td><td>"El contenido es obligatorio."</td></tr>
+      <tr><td><code>reflexion</code> (etiquetada "Pregunta" en pantalla)</td><td>Sí</td><td>Máx. 200 caracteres</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"La pregunta es obligatoria." (front-end) · "La reflexión no puede superar los 200 caracteres" (back-end — el mensaje conserva el nombre técnico anterior del campo)</td></tr>
+      <tr><td><code>tiempo</code> (minutos estimados)</td><td>Sí</td><td>Entero, no negativo</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"El tiempo es obligatorio." · "El tiempo debe ser un número entero" · "El tiempo no puede ser negativo"</td></tr>
+      <tr><td><code>orden</code></td><td>No</td><td>Entero, no negativo</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos (en back-end) / sin chequeo en el modal individual</span></td><td>"El orden debe ser un número entero" · "El orden no puede ser negativo"</td></tr>
+      <tr><td><code>activo</code> / <code>estado</code></td><td>No</td><td>Booleano</td><td><span class="cap cap-be">⚙️ Back-end</span></td><td>—</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="note info"><span class="note-ic">ℹ️</span><div>El campo Contenido se escribe en un editor de texto enriquecido (Trix). En la carga masiva, la misma columna se llena con un formato simplificado tipo WhatsApp (<code>*negrita*</code>, <code>_cursiva_</code>, líneas que empiezan con "* " para viñetas) que el navegador convierte a HTML antes de enviarlo — el servidor nunca ve ni valida ese formato de texto plano, solo recibe el HTML ya convertido.</div></div>
+
+  <h4>Validaciones especiales</h4>
+  <ul class="plain">
+    <li><span class="cap cap-be">⚙️ Back-end</span> Eliminar un caso no tiene ninguna restricción de integridad (a diferencia de un bloque con preguntas).</li>
+  </ul>
+
+  <h4>Carga masiva de Casos</h4>
+  <p>Columnas (en este orden): <code>bloque, titulo, subtitulo, orden, tiempo, estado, contexto, pregunta, contenido</code>.</p>
+  <div class="tbl-wrap"><table class="coltable">
+    <thead><tr><th>Columna</th><th>Obligatoria</th><th>Regla</th><th>Dónde se valida</th></tr></thead>
+    <tbody>
+      <tr><td><code>bloque</code></td><td>Sí</td><td>Entero positivo; debe existir en la lista de bloques cargada</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span> (el back-end repite la verificación contra la base de datos real)</td></tr>
+      <tr><td><code>titulo</code></td><td>Sí</td><td>Máx. 100</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td></tr>
+      <tr><td><code>subtitulo</code></td><td>No</td><td>Máx. 100</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td></tr>
+      <tr><td><code>orden</code> / <code>tiempo</code></td><td>No formalmente validado en el navegador</td><td>Entero no negativo</td><td><span class="cap cap-gap">⚠️ Sin chequeo de formato/negativo en front-end</span></td></tr>
+      <tr><td><code>estado</code></td><td>Marcado "Obligatorio" en la plantilla, pero funcionalmente opcional</td><td>"0" o "1" si viene</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td></tr>
+      <tr><td><code>contexto</code></td><td>No</td><td>Máx. 300</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td></tr>
+      <tr><td><code>pregunta</code></td><td>Sí</td><td>Máx. 200</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td></tr>
+      <tr><td><code>contenido</code></td><td>Sí</td><td>Sin límite de longitud; formato WhatsApp convertido a HTML en el navegador</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos (solo obligatoriedad)</span></td></tr>
+    </tbody>
+  </table></div>
+  </div>
+</div>
+</section>
+
+<!-- ============ 12. EVALUACIONES ============ -->
+<section id="mod-evaluaciones">
+<div class="modulo">
+  <div class="m-head"><strong>12. Evaluaciones</strong><span class="m-tag">Evaluaciones → Asignaciones</span></div>
+  <div class="m-body">
+  <p>Cada caso y cada pregunta de un bloque se responde y se guarda <strong>por separado, de inmediato</strong>, con su propio botón de enviar — ya no existe un botón único al final que envíe todo el bloque junto.</p>
+
+  <div class="tbl-wrap"><table class="coltable">
+    <thead><tr><th>Acción</th><th>Obligatorio</th><th>Regla</th><th>Dónde se valida</th><th>Mensaje de error exacto</th></tr></thead>
+    <tbody>
+      <tr><td>Responder un caso</td><td>Sí</td><td>El texto de respuesta no puede estar vacío</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"Escribe tu respuesta antes de enviarla" (front-end) · "El caso y la respuesta son obligatorios" (back-end)</td></tr>
+      <tr><td>Responder una pregunta (opción múltiple / V-F)</td><td>Sí</td><td>Debe haber una opción marcada</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"Selecciona una opción" (front-end) · "La pregunta y la respuesta son obligatorias" (back-end)</td></tr>
+      <tr><td>Responder una pregunta de calificación</td><td>Sí</td><td>Debe haber una estrella (1-5) marcada</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"Selecciona una calificación"</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="note danger"><span class="note-ic">🔒</span><div><strong>Una sola oportunidad por caso y por pregunta, garantizada por la base de datos.</strong> Cada combinación (usuario, caso) y (usuario, pregunta) tiene una restricción <code>UNIQUE</code> real en las tablas <code>bloque_caso_respuesta</code> y <code>bloque_pregunta_respuesta</code> — no solo una revisión del código. Si alguien intentara responder dos veces (por ejemplo abriendo dos pestañas a la vez), el servidor rechaza el segundo intento con el código 409 y el mensaje "Ya respondiste este caso" / "Ya respondiste esta pregunta". En el uso normal esto nunca se ve como un error, porque una vez respondido, la pantalla deja de mostrar el formulario y solo exhibe la respuesta ya dada.</div></div>
+
+  <div class="note warn"><span class="note-ic">⚠️</span><div>El servidor <strong>no valida que el número de "respuesta" enviado para una pregunta de opción múltiple esté dentro del rango de opciones reales</strong> de esa pregunta — simplemente compara el número contra la respuesta correcta guardada; si no coincide, se cuenta como incorrecta, sin generar ningún error.</div></div>
+
+  <h4>Cómo se calcula el progreso (ya no existe "nota de intento")</h4>
+  <p>No hay ninguna tabla ni concepto de "intento" ni de "nota". El progreso y los reportes se calculan contando, en el momento de consultarlos, cuántas preguntas activas respondió correctamente cada persona sobre el total de preguntas activas del sistema. Los casos se cuentan aparte (cuántos respondió), pero no entran en ese porcentaje porque no tienen una respuesta correcta o incorrecta posible (son texto libre).</p>
+  </div>
+</div>
+</section>
+
+<!-- ============ 13. REPORTES — USUARIOS POR PROYECTO ============ -->
+<section id="mod-reportes">
+<div class="modulo">
+  <div class="m-head"><strong>13. Reportes — Usuarios por Proyecto</strong><span class="m-tag">Reportes → Usuarios por Proyecto</span></div>
+  <div class="m-body">
+  <p>Asistente de 2 pasos para listar usuarios filtrados por uno o varios proyectos.</p>
+  <div class="tbl-wrap"><table class="coltable">
+    <thead><tr><th>Regla</th><th>Dónde se valida</th><th>Mensaje de error exacto</th></tr></thead>
+    <tbody>
+      <tr><td>Debe elegirse al menos un proyecto, o activar "Todos los Proyectos", antes de generar el reporte</td><td><span class="cap cap-gap">⚠️ Solo front-end</span></td><td>"Selecciona al menos un proyecto, o activa 'Todos los Proyectos'" / "Sin proyectos asignados" (si la sesión no tiene ninguno)</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note warn"><span class="note-ic">⚠️</span><div>El servidor nunca rechaza una consulta por falta de selección de proyecto: si se le llamara directamente sin indicar ninguno y la sesión no estuviera restringida por rol, respondería igual con los usuarios de todos los proyectos. La exigencia de "elegir algo primero" es puramente una ayuda de la interfaz, no una regla de seguridad.</div></div>
+  <p>El Dashboard (métricas generales) no tiene campos de entrada ni validaciones propias — es de solo lectura.</p>
+  </div>
+</div>
+</section>
+
+<!-- ============ 14. PARÁMETROS GENERALES ============ -->
+<section id="mod-parametros">
+<div class="modulo">
+  <div class="m-head"><strong>14. Parámetros Generales</strong><span class="m-tag">Generales → Parámetros</span></div>
+  <div class="m-body">
+  <div class="tbl-wrap"><table class="coltable">
+    <thead><tr><th>Parámetro</th><th>Obligatorio</th><th>Formato / límite</th><th>Dónde se valida</th><th>Mensaje de error exacto</th></tr></thead>
+    <tbody>
+      <tr><td><code>tiempo_inactividad</code> (minutos)</td><td>No</td><td>Entero, no negativo. Sin tope máximo en ninguna capa</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"tiempo_inactividad debe ser un número entero" (usa el nombre técnico, no uno amigable) · "El tiempo de inactividad no puede ser negativo"</td></tr>
+      <tr><td><code>smtp_servidor</code> / <code>smtp_usuario</code> / <code>smtp_dominio</code></td><td>No</td><td><strong>Sin ningún límite de longitud ni formato, en ninguna capa</strong> — a diferencia de todos los demás campos de texto del sistema</td><td><span class="cap cap-gap">⚠️ Sin validar en ninguna capa</span></td><td>—</td></tr>
+      <tr><td><code>smtp_password</code></td><td>No</td><td>Campo oculto: nunca se muestra el valor guardado; si se deja vacío al guardar, se conserva el anterior</td><td><span class="cap cap-fe">🖥️ Front-end (solo que coincida con su confirmación)</span></td><td>"Las contraseñas no coinciden"</td></tr>
+      <tr><td><code>smtp_puerto</code></td><td>No</td><td>Entero. <strong>Sin validación de rango de puerto (0-65535) en ninguna capa</strong></td><td><span class="cap cap-gap">⚠️ Rango sin validar</span></td><td>"smtp_puerto debe ser un número entero"</td></tr>
+      <tr><td><code>smtp_requiere_ssl</code></td><td>No</td><td>Se espera "0" o "1", pero <strong>el servidor no lo exige</strong> — cualquier texto se guardaría igual</td><td><span class="cap cap-gap">⚠️ Sin validar en el back-end</span></td><td>—</td></tr>
+    </tbody>
+  </table></div>
+  <h4>Validaciones especiales</h4>
+  <ul class="plain">
+    <li><span class="cap cap-fe-be">🖥️⚙️ Ambos</span> Guardar cambios exige el permiso específico de edición de parámetros; cualquier usuario autenticado puede leerlos (salvo la contraseña SMTP, que siempre llega vacía).</li>
+    <li><span class="cap cap-be">⚙️ Back-end</span> El cuerpo de la solicitud debe ser un objeto con los parámetros, nunca una lista — "Los parámetros son requeridos" si no cumple esa forma.</li>
+  </ul>
+  </div>
+</div>
+</section>
+
+<!-- ============ 15. SUGERENCIAS ============ -->
+<section id="mod-sugerencias">
+<div class="modulo">
+  <div class="m-head"><strong>15. Sugerencias</strong><span class="m-tag">Botón global · Monitores → Monitor de Sugerencias</span></div>
+  <div class="m-body">
+  <p>El formulario para enviar una sugerencia ya <strong>no tiene campo Título</strong> (se eliminó, incluida la columna en la base de datos): hoy es un único campo de comentario.</p>
+  <div class="tbl-wrap"><table class="coltable">
+    <thead><tr><th>Campo</th><th>Obligatorio</th><th>Formato / límite</th><th>Dónde se valida</th><th>Mensaje de error exacto</th></tr></thead>
+    <tbody>
+      <tr><td><code>comentario</code></td><td>Sí</td><td>Máx. 2000 caracteres</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos (mismo mensaje exacto en los dos lados)</span></td><td>"El comentario es requerido" · "El comentario no puede superar los 2000 caracteres"</td></tr>
+      <tr><td><code>atendido</code> (toggle en el Monitor)</td><td>No</td><td>Booleano; cualquier valor "verdadero" se guarda como atendido</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"No tienes permisos para realizar esta acción" si quien lo marca no tiene el permiso de Atender</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note info"><span class="note-ic">ℹ️</span><div>El Monitor de Sugerencias ya no tiene columna "Título" ni modal de detalle aparte — la tabla muestra directamente Usuario, Detalle (el comentario), Fecha y hora, y Atendido, con 4 columnas en vez de las 5 anteriores.</div></div>
+  </div>
+</div>
+</section>
+
+<!-- ============ 16. MONITOR DE RESPUESTAS ============ -->
+<section id="mod-monitor-respuestas">
+<div class="modulo">
+  <div class="m-head"><strong>16. Monitor de Respuestas</strong><span class="m-tag">Monitores → Monitor de Respuestas</span></div>
+  <div class="m-body">
+  <p>Pantalla de administración (menú "Monitores") que lista, por Proyecto / Bloque / Usuario, quién ya respondió un bloque, y permite <strong>reiniciar</strong> el intento de una persona en un bloque (borra sus respuestas de casos y preguntas de ese bloque para que pueda volver a realizarlo). No agrega tablas nuevas: reutiliza <code>bloque_caso_respuesta</code> y <code>bloque_pregunta_respuesta</code>.</p>
+  <div class="tbl-wrap"><table class="coltable">
+    <thead><tr><th>Campo / acción</th><th>Obligatorio</th><th>Formato / límite</th><th>Dónde se valida</th><th>Mensaje de error exacto</th></tr></thead>
+    <tbody>
+      <tr><td><code>proyecto_id</code> (filtro)</td><td>Sí, en el formulario (la tabla no carga nada sin elegir proyecto)</td><td>El back-end no lo exige: sin <code>proyecto_id</code> devuelve la lista completa dentro del alcance de la sesión</td><td><span class="cap cap-gap">⚠️ Obligatoriedad solo front-end</span></td><td>"Selecciona un proyecto para ver las respuestas" (texto en la tabla, no toast)</td></tr>
+      <tr><td>Alcance por proyecto (lectura)</td><td>—</td><td>Si el rol "Requiere Proyecto", la consulta se filtra server-side a los proyectos asignados a la sesión</td><td><span class="cap cap-be">⚙️ Back-end</span></td><td>—</td></tr>
+      <tr><td>Permiso para "Reiniciar"</td><td>Sí</td><td>Acción <code>RESPUESTAS_REINICIAR</code> (id 28) asignada al rol</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"No tienes permisos para realizar esta acción" (403)</td></tr>
+      <tr><td><code>usuario_id</code> / <code>bloque_id</code> (reiniciar)</td><td>Sí</td><td>Ambos requeridos en el cuerpo de la solicitud</td><td><span class="cap cap-be">⚙️ Back-end</span></td><td>"El usuario y el bloque son obligatorios"</td></tr>
+      <tr><td>Bloque dentro del alcance de la sesión</td><td>Sí</td><td>El <code>bloque_id</code> debe pertenecer a un proyecto de los asignados a la sesión (si el rol lo exige)</td><td><span class="cap cap-be">⚙️ Back-end</span></td><td>"Bloque no encontrado" (404)</td></tr>
+      <tr><td>Fila seleccionada (reiniciar)</td><td>Sí, en el formulario</td><td>El botón "Reiniciar" permanece inactivo sin una fila seleccionada</td><td><span class="cap cap-gap">⚠️ Solo front-end</span></td><td>"Selecciona una fila primero"</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note warn"><span class="note-ic">⚠️</span><div>Reiniciar es <strong>irreversible y sin confirmación adicional del servidor</strong>: borra de una vez todas las respuestas de casos y preguntas de esa persona en ese bloque (vía transacción). El único aviso es el modal de confirmación del front-end antes de llamar a la API; el back-end no pide ninguna razón ni deja registro de auditoría de quién reinició qué.</div></div>
+  </div>
+</div>
+</section>
+
+<!-- ============ 17. RESUMEN DE HALLAZGOS ============ -->
+<section id="hallazgos">
+<h2>17. Resumen de hallazgos — brechas entre front-end y back-end</h2>
+<p>Esta tabla consolida, para revisión y seguimiento, cada regla que hoy <strong>solo se exige en el navegador</strong> y que el servidor no vuelve a confirmar. Ninguna de ellas corresponde a un error reportado por un usuario: son puntos de diseño que conviene que el equipo revise y decida si cerrar, priorizando primero los de severidad alta.</p>
+<div class="tbl-wrap"><table class="coltable hallazgos">
+  <thead><tr><th>#</th><th>Módulo</th><th>Hallazgo</th><th>Severidad</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Cambiar contraseña</td><td>La complejidad de la nueva contraseña (mayúscula, número, carácter especial) solo se exige en el navegador; el servidor solo pide 8 caracteres mínimo.</td><td><span class="sev sev-alta">Alta</span></td></tr>
+    <tr><td>2</td><td>Usuarios</td><td>Un rol inactivo se puede asignar a un usuario llamando directamente al servicio (crear, editar o carga masiva individual) — el servidor nunca revisa que el rol esté activo.</td><td><span class="sev sev-media">Media</span></td></tr>
+    <tr><td>3</td><td>Usuarios</td><td>Asignar un proyecto a un usuario cuyo rol no lo requiere no está bloqueado en el servidor, solo en la pantalla.</td><td><span class="sev sev-media">Media</span></td></tr>
+    <tr><td>4</td><td>Usuarios / todos los módulos de texto</td><td>El campo <code>correo</code> no tiene ningún límite de longitud, en ningún formulario del sistema que lo use.</td><td><span class="sev sev-baja">Baja</span></td></tr>
+    <tr><td>5</td><td>Preguntas</td><td>El número de la "respuesta correcta" no se valida contra el rango real de opciones de esa pregunta — el servidor acepta cualquier entero.</td><td><span class="sev sev-media">Media</span></td></tr>
+    <tr><td>6</td><td>Preguntas</td><td>La cantidad de opciones (mínimo 2, máximo 4 en pantalla) no tiene ese límite en el servidor, que acepta de 0 a 20.</td><td><span class="sev sev-baja">Baja</span></td></tr>
+    <tr><td>7</td><td>Preguntas</td><td>El campo <code>tipo</code> acepta cualquier texto en el servidor, no solo los 3 valores válidos del combo.</td><td><span class="sev sev-media">Media</span></td></tr>
+    <tr><td>8</td><td>Preguntas</td><td>El <code>orden</code> no tiene la regla de "no negativo" en el servidor (sí la tiene en Bloques y Casos) — inconsistencia entre módulos del mismo catálogo.</td><td><span class="sev sev-baja">Baja</span></td></tr>
+    <tr><td>9</td><td>Bloques / Casos</td><td>La existencia real del <code>bloque_id</code> solo se verifica en la carga masiva; crear o editar un bloque/caso individual con un <code>bloque_id</code> o <code>proyecto_id</code> (según el caso) inexistente no siempre se rechaza.</td><td><span class="sev sev-media">Media</span></td></tr>
+    <tr><td>10</td><td>Bloques</td><td>El título de un bloque no tiene ningún chequeo en JavaScript en el modal individual (el formulario tiene <code>novalidate</code>); un título vacío llega hasta el servidor antes de rechazarse.</td><td><span class="sev sev-baja">Baja</span></td></tr>
+    <tr><td>11</td><td>Login</td><td>No existe ningún límite de intentos fallidos ni bloqueo temporal de cuenta tras varios intentos incorrectos.</td><td><span class="sev sev-alta">Alta</span></td></tr>
+    <tr><td>12</td><td>Proyectos</td><td>El listado de proyectos del servidor no filtra por los proyectos asignados a la sesión; esa restricción es solo visual, en los combos del navegador.</td><td><span class="sev sev-media">Media</span></td></tr>
+    <tr><td>13</td><td>Parámetros Generales</td><td>Los campos de configuración de correo (servidor, usuario, dominio) no tienen ningún límite de longitud, a diferencia del resto del sistema.</td><td><span class="sev sev-baja">Baja</span></td></tr>
+    <tr><td>14</td><td>Parámetros Generales</td><td>El puerto SMTP no valida que esté en el rango válido de puertos (0-65535).</td><td><span class="sev sev-baja">Baja</span></td></tr>
+    <tr><td>15</td><td>Reportes — Usuarios por Proyecto</td><td>La exigencia de elegir al menos un proyecto antes de generar el reporte es solo de la interfaz; el servidor responde igual sin esa selección.</td><td><span class="sev sev-baja">Baja</span></td></tr>
+    <tr><td>16</td><td>Usuarios (carga masiva)</td><td>El servidor se detiene en la primera fila con error en vez de acumular todos los errores como hace el navegador — una llamada directa solo vería el primer problema.</td><td><span class="sev sev-baja">Baja</span></td></tr>
+  </tbody>
+</table></div>
+<div class="note info"><span class="note-ic">ℹ️</span><div>Estas 16 brechas se identificaron leyendo directamente el código fuente del sistema a la fecha de este documento (20 de noviembre de 2026). No implican que el sistema sea inseguro en su uso normal a través de la interfaz — todas las reglas de la interfaz siguen aplicando a cualquier persona que use las pantallas tal como están diseñadas. Representan, sí, los puntos exactos donde alguien que no use el formulario podría guardar un dato que la pantalla normalmente habría rechazado.</div></div>
+</section>
+
+<footer>Logical Data © 2026 — Manual de Validaciones LD E-Learning — Versión 1.0</footer>
+</div>
+</body>
+</html>

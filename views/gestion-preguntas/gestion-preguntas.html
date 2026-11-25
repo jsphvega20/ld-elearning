@@ -46,8 +46,8 @@
     <div class="filtros-box">
       <div class="filter-group">
         <label>Proyecto</label>
-        <select class="filter" id="filtro-proyecto-preguntas">
-          <option value="">Seleccione...</option>
+        <select class="filter min-w-210" id="filtro-proyecto-preguntas">
+          <option value="">Seleccione un proyecto</option>
         </select>
       </div>
       <div class="filter-group">
@@ -58,11 +58,19 @@
       </div>
       <div class="filter-group">
         <label>Tipo</label>
-        <select class="filter" id="filtro-tipo">
+        <select class="filter min-w-210" id="filtro-tipo">
           <option value="">Todos</option>
           <option value="opcion_multiple">Opción múltiple</option>
           <option value="verdadero_falso">Verdadero / Falso</option>
-          <option value="estrella">Calificación (estrellas)</option>
+          <option value="estrella">Calificación</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Estado</label>
+        <select class="filter" id="filtro-activo-preguntas" title="Filtrar por estado activo/inactivo">
+          <option value="">Todos</option>
+          <option value="1">Activos</option>
+          <option value="0">Inactivos</option>
         </select>
       </div>
       <div class="filter-group flex-1">
@@ -71,6 +79,7 @@
       </div>
     </div>
     <div class="toolbar-acciones">
+      <span class="conteo-resultados" id="conteo-preguntas">0 resultados</span>
       <button class="btn-icon btn-icon-lg" id="btn-carga-masiva-pregunta" title="Carga masiva de preguntas desde Excel">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
       </button>
@@ -97,7 +106,7 @@
 <!-- Modal pregunta -->
 <!-- Modal carga masiva de preguntas -->
 <div class="modal-overlay hidden" id="modal-carga-masiva-pregunta">
-  <div class="modal modal-w-900">
+  <div class="modal modal-w-900 modal-masiva">
     <div class="modal-head">
       <h3>Carga masiva de preguntas</h3>
       <div class="flex gap-6">
@@ -115,16 +124,10 @@
         </button>
       </div>
     </div>
-    <div class="mb-16" style="max-width:50%">
+    <div class="mb-16">
       <div id="masiva-proyecto-aviso-preg" class="aviso-proyecto">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
         <span>Proyecto: <strong id="masiva-proyecto-nombre-preg" class="text-primary">-</strong></span>
-      </div>
-      <label>Tipo</label>
-      <div class="radio-lista" id="masiva-tipo-preg">
-        <label class="radio-item"><input type="radio" name="masiva-tipo-preg-radio" value="opcion_multiple" checked> Opción múltiple</label>
-        <label class="radio-item"><input type="radio" name="masiva-tipo-preg-radio" value="verdadero_falso"> Verdadero / Falso</label>
-        <label class="radio-item"><input type="radio" name="masiva-tipo-preg-radio" value="estrella"> Calificación</label>
       </div>
     </div>
     <div id="drop-zone-preguntas" class="dropzone">
@@ -132,6 +135,14 @@
       <p>Arrastra el archivo aquí o haz clic para seleccionar</p>
       <p id="nombre-archivo-preg-masiva">Ninguno seleccionado</p>
       <input type="file" id="archivo-preguntas-masivo" accept=".xlsx,.xls,.csv" class="hidden">
+    </div>
+    <div class="mb-16">
+      <label>Tipo</label>
+      <div class="radio-lista" id="masiva-tipo-preg">
+        <label class="radio-item"><input type="radio" name="masiva-tipo-preg-radio" value="opcion_multiple" checked> Opción múltiple</label>
+        <label class="radio-item"><input type="radio" name="masiva-tipo-preg-radio" value="verdadero_falso"> Verdadero o Falso</label>
+        <label class="radio-item"><input type="radio" name="masiva-tipo-preg-radio" value="estrella"> Calificación</label>
+      </div>
     </div>
     <div class="table-wrap">
       <table class="tabla-masiva" id="tabla-masiva-preguntas">
@@ -158,25 +169,28 @@
     <div class="tabs">
       <button type="button" class="tab-btn activo" data-tab-target="general-pregunta">General</button>
       <button type="button" class="tab-btn" data-tab-target="contenido-pregunta">Pregunta</button>
+      <button type="button" class="tab-btn" data-tab-target="respuesta-pregunta">Respuesta</button>
     </div>
     <form id="form-pregunta" novalidate>
       <input type="hidden" id="pregunta-id">
-      <div class="tab-content activo one-col" id="tab-general-pregunta">
+      <div class="tab-content activo" id="tab-general-pregunta">
         <div class="form-group">
           <label>Bloque <span class="text-danger">*</span></label>
           <select id="p-bloque" required><option value="">Seleccione...</option></select>
         </div>
-        <div class="form-group">
-          <label>Tipo <span class="text-danger">*</span></label>
-          <select id="p-tipo" required>
-            <option value="opcion_multiple">Opción múltiple</option>
-            <option value="verdadero_falso">Verdadero / Falso</option>
-            <option value="estrella">Calificación (1 a 5 estrellas)</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Orden</label>
-          <input type="number" id="p-orden" value="0" min="0" class="max-w-half">
+        <div class="form-group flex gap-12">
+          <div class="flex-1">
+            <label>Tipo <span class="text-danger">*</span></label>
+            <select id="p-tipo" required>
+              <option value="opcion_multiple">Opción múltiple</option>
+              <option value="verdadero_falso">Verdadero / Falso</option>
+              <option value="estrella">Calificación</option>
+            </select>
+          </div>
+          <div class="flex-1">
+            <label>Orden</label>
+            <input type="number" id="p-orden" value="0" min="0">
+          </div>
         </div>
         <div class="form-group">
           <label>Estado</label>
@@ -185,13 +199,9 @@
       </div>
       <div class="tab-content form-cols-2" id="tab-contenido-pregunta">
         <div class="form-col">
-          <div class="form-group">
+          <div class="form-group-grow">
             <label>Pregunta <span class="text-danger">*</span></label>
-            <textarea id="p-texto" rows="3" required maxlength="2000" placeholder="Ej. ¿Cuál de las siguientes opciones corresponde al módulo de inventarios? — Máx. 2000 caracteres"></textarea>
-          </div>
-          <div id="seccion-explicacion" class="form-group-grow">
-            <label>Explicación de la respuesta</label>
-            <textarea id="p-explicacion" maxlength="2000" placeholder="Ej. Es correcta porque el módulo de inventarios controla las existencias — Máx. 2000 caracteres"></textarea>
+            <textarea id="p-texto" required maxlength="200" placeholder="Ej. ¿Cuál de las siguientes opciones corresponde al módulo de inventarios? — Máx. 200 caracteres"></textarea>
           </div>
         </div>
         <div class="form-col">
@@ -204,16 +214,35 @@
             <label>Respuesta correcta <span class="text-danger">*</span></label>
             <label class="status-toggle"><input type="checkbox" id="p-respuesta-vf" checked><span class="toggle-track"></span><span id="p-respuesta-vf-texto">Verdadero</span></label>
           </div>
-          <div id="seccion-estrella" class="form-group flex gap-12">
-            <div class="flex-1">
-              <label>Etiqueta para 1 estrella <span class="text-danger">*</span></label>
-              <input type="text" id="p-etiqueta-min" maxlength="500" placeholder="Ej. Muy insatisfecho — Máx. 500 caracteres">
+          <div id="seccion-estrella">
+            <div class="form-group">
+              <label>Cantidad de niveles de la escala <span class="text-danger">*</span></label>
+              <select id="p-escala-max">
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5" selected>5</option>
+                <option value="6">6</option>
+                <option value="7">7</option>
+                <option value="8">8</option>
+                <option value="9">9</option>
+                <option value="10">10</option>
+              </select>
             </div>
-            <div class="flex-1">
-              <label>Etiqueta para 5 estrellas <span class="text-danger">*</span></label>
-              <input type="text" id="p-etiqueta-max" maxlength="500" placeholder="Ej. Muy satisfecho — Máx. 500 caracteres">
+            <div class="form-group">
+              <label>Etiqueta para menor valor <span class="text-danger">*</span></label>
+              <input type="text" id="p-etiqueta-min" maxlength="100" required placeholder="Ej. Muy insatisfecho — Máx. 100 caracteres">
+            </div>
+            <div class="form-group">
+              <label>Etiqueta para mayor valor <span class="text-danger">*</span></label>
+              <input type="text" id="p-etiqueta-max" maxlength="100" required placeholder="Ej. Muy satisfecho — Máx. 100 caracteres">
             </div>
           </div>
+        </div>
+      </div>
+      <div class="tab-content one-col-full" id="tab-respuesta-pregunta">
+        <div id="seccion-explicacion" class="form-group-grow">
+          <label>Justificación</label>
+          <textarea id="p-explicacion" maxlength="300" placeholder="Ej. Es correcta porque el módulo de inventarios controla las existencias — Máx. 300 caracteres"></textarea>
         </div>
       </div>
     </form>

@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -65,6 +65,7 @@ function filtrarYRender() {
 
   if (rolSeleccionadoId != null && !lista.some(r => r.id === rolSeleccionadoId)) rolSeleccionadoId = null;
 
+  renderConteoResultados(document.getElementById('conteo-roles'), lista.length);
   const tbody = document.getElementById('tabla-roles');
   const { totalPaginas, paginaActual: pa } = paginarPorAltura(tbody, lista, filaRol, paginaActual);
   paginaActual = pa;

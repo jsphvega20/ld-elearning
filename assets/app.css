@@ -109,12 +109,14 @@ h1,h2,h3,h4 { font-family: 'Poppins', sans-serif; }
 /* Nunca se muestra en línea: solo sirve de origen del markup que se clona en #flyout-menu */
 .nav-group-items { display: none; }
 
-/* Menú flotante (flyout) de las opciones hijas de cada grupo del sidebar */
+/* Menú flotante (flyout) de las opciones hijas de cada grupo del sidebar.
+   Su z-index debe quedar por encima del de .combo-menu (1100): si no, un
+   combo abierto tapa el flyout al abrirlo despues. */
 #flyout-menu {
   position: fixed; width: 200px;
   background: linear-gradient(165deg, var(--navy-mid), var(--navy-card));
   border-radius: 10px; box-shadow: 14px 14px 34px rgba(0,0,0,.32);
-  padding: 6px 0; z-index: 999; display: none; border: 1px solid rgba(255,255,255,.08);
+  padding: 6px 0; z-index: 1150; display: none; border: 1px solid rgba(255,255,255,.08);
 }
 #flyout-menu.visible { display: block; }
 #flyout-menu .nav-item { padding: 10px 16px; }
@@ -160,8 +162,6 @@ h1,h2,h3,h4 { font-family: 'Poppins', sans-serif; }
 .btn-add-opcion:hover { border-color: var(--primary); color: var(--primary-text); }
 
 /* Asignaciones: bloques, casos y quiz del estudiante */
-.topbar-back { display: none; align-items: center; gap: 8px; cursor: pointer; background: none; border: none; color: var(--fg-muted); font-size: .85rem; padding: 6px 10px; border-radius: 6px; transition: background .15s, color .15s; }
-.topbar-back:hover { background: var(--surface-hover); color: var(--fg); }
 .proyecto-seccion { margin-bottom: 32px; }
 .proyecto-titulo { font-size: 1.1rem; font-weight: 700; margin-bottom: 16px; color: var(--fg); cursor: pointer; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .proyecto-titulo.expandido { white-space: normal; overflow-wrap: break-word; }
@@ -187,45 +187,63 @@ h1,h2,h3,h4 { font-family: 'Poppins', sans-serif; }
 .tab-btn.activo { color: var(--primary-text); border-bottom-color: var(--primary); font-weight: 500; }
 .tab-content:not(.activo) { display: none; }
 .caso-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 14px; }
-.caso-card h4 { font-size: .95rem; font-weight: 600; margin-bottom: 4px; }
+.caso-card h4 { font-size: .95rem; font-weight: 600; margin-bottom: 4px; overflow-wrap: break-word; min-width: 0; }
+.caso-contexto { font-size: .85rem; color: var(--fg-muted); margin-bottom: 12px; overflow-wrap: break-word; }
 .caso-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .caso-header h4 { margin-bottom: 0; }
+.caso-titulo-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
+/* Numero llamativo que identifica el consecutivo de cada caso o pregunta */
+.numero-item {
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 26px; height: 26px; border-radius: 50%;
+  background: var(--primary); color: #04303d; font-size: .8rem; font-weight: 700;
+}
 .caso-tiempo { font-size: .78rem; color: var(--fg-muted); display: flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0; }
-.caso-contenido { font-size: .875rem; line-height: 1.65; color: var(--fg); white-space: pre-wrap; margin-bottom: 16px; }
+.caso-contenido { font-size: .875rem; line-height: 1.65; color: var(--fg); white-space: pre-wrap; overflow-wrap: break-word; margin-bottom: 16px; }
 .caso-contenido ul, .caso-contenido ol { padding-left: 1.5em; margin-bottom: 8px; }
 .caso-contenido ul { list-style-type: disc; }
 .caso-contenido ol { list-style-type: decimal; }
 .caso-contenido li { margin-bottom: 4px; }
 .caso-pregunta { background: var(--surface-hover, rgba(0,0,0,.04)); border-left: 3px solid var(--primary); border-radius: 0 6px 6px 0; padding: 14px 16px; margin-bottom: 14px; }
-.caso-pregunta p { font-size: .875rem; font-weight: 500; margin-bottom: 10px; }
+.caso-pregunta p { font-size: .875rem; font-weight: 500; margin-bottom: 10px; overflow-wrap: break-word; }
 .caso-pregunta textarea { width: 100%; resize: vertical; min-height: 80px; }
-.caso-respondido { display: flex; align-items: flex-start; gap: 10px; padding: 12px 16px; background: rgba(34,197,94,.08); border: 1px solid rgba(34,197,94,.2); border-radius: 8px; font-size: .85rem; }
+.caso-respondido { display: flex; align-items: flex-start; gap: 10px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; font-size: .85rem; }
+.item-respondido-badge { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; font-weight: 600; color: var(--primary-text); }
+.item-respondido-badge svg { flex-shrink: 0; }
+.item-footer { display: flex; justify-content: flex-end; margin-top: 14px; }
 .pregunta-item { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 18px; margin-bottom: 14px; }
-.pregunta-item .texto { font-size: .9rem; font-weight: 500; margin-bottom: 12px; }
+.pregunta-header { display: flex; align-items: flex-start; gap: 10px; }
+.pregunta-item .texto { font-size: .9rem; font-weight: 500; margin-bottom: 12px; overflow-wrap: break-word; min-width: 0; }
 .opciones-lista { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .opciones-lista.opciones-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.opciones-lista.opciones-grid > li { min-width: 0; }
 @media (max-width: 480px) { .opciones-lista.opciones-grid { grid-template-columns: 1fr; } }
-.opcion-radio { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; transition: border-color .15s, background .15s; font-size: .875rem; }
+.opcion-radio { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; transition: border-color .15s, background .15s; font-size: .875rem; min-width: 0; overflow-wrap: break-word; }
 .opciones-grid .opcion-radio { height: 100%; }
 .opcion-radio:hover { border-color: var(--primary); background: rgba(0,212,255,.06); }
 .opcion-radio input[type=radio] { accent-color: var(--primary); width: 16px; height: 16px; flex-shrink: 0; }
-.opcion-radio.correcta { border-color: #22c55e; background: rgba(34,197,94,.08); }
-.opcion-radio.incorrecta { border-color: #ef4444; background: rgba(239,68,68,.08); }
-.feedback { font-size: .82rem; margin-top: 10px; padding: 8px 12px; border-radius: 6px; }
-.feedback.ok { background: rgba(34,197,94,.1); color: #16a34a; border: 1px solid rgba(34,197,94,.2); }
-.feedback.fail { background: rgba(239,68,68,.1); color: #dc2626; border: 1px solid rgba(239,68,68,.2); }
+/* La respuesta correcta se muestra como texto (.feedback) debajo de las
+   opciones, no coloreando la opcion; aqui solo se marca cual eligio el
+   usuario, en el azul neutro del estilo (nunca verde/rojo). */
+.opcion-radio.seleccionada { border-color: var(--primary); background: rgba(0,212,255,.08); }
+.feedback { font-size: .82rem; margin-top: 10px; padding: 8px 12px; border-radius: 6px; background: var(--surface-hover, rgba(0,0,0,.04)); border: 1px solid var(--border); }
 .quiz-resultado { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 24px; text-align: center; margin-bottom: 20px; }
 .quiz-nota { font-size: 2.5rem; font-weight: 700; color: var(--primary-text); }
 .quiz-nota-label { font-size: .85rem; color: var(--fg-muted); }
-.calificacion-row { display: flex; align-items: center; gap: 8px; width: 100%; }
-.calificacion-etiqueta { flex: 0 0 25%; font-size: .78rem; color: var(--fg-muted); }
+/* gap (no margin fijo) evita que la etiqueta mayor se desborde del cuadro:
+   con flex:1 1 0 y min-width:0 ambas etiquetas comparten el espacio libre y
+   se ajustan al ancho real de la fila, igual que el resto de preguntas.
+   La escala es configurable (3 a 10 niveles): flex-wrap en la fila y en los
+   botones evita cualquier scroll horizontal cuando no caben en una sola
+   linea (pantallas angostas con muchos niveles). */
+.calificacion-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; width: 100%; }
+.calificacion-etiqueta { flex: 1 1 100px; min-width: 0; overflow-wrap: break-word; font-size: .78rem; color: var(--fg-muted); }
 .calificacion-etiqueta-max { text-align: right; }
-.calificacion-botones { flex: 0 0 50%; display: flex; gap: 8px; }
-.calificacion-btn { flex: 1; height: 40px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--fg); font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
+.calificacion-botones { flex: 1 1 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.calificacion-btn { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--fg); font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
 .calificacion-btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary-text); }
 .calificacion-btn.seleccionado { background: var(--primary); border-color: var(--primary); color: #04303d; }
 .calificacion-btn:disabled { cursor: default; opacity: .7; }
-.btn-quiz { margin-top: 16px; }
 
 /* Checkbox padre de un árbol de opciones (modal roles) */
 .parent-check-label { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: transparent; font-weight: 600; cursor: pointer; border-bottom: 1px solid var(--border); }
@@ -284,8 +302,12 @@ select {
 .combo-option:hover { background: rgba(0,212,255,.1); }
 .combo-option.activo { background: rgba(0,212,255,.15); color: var(--primary-text); font-weight: 600; }
 
-/* Barra de acciones: crear, carga masiva, editar, eliminar y similares */
-.toolbar-acciones { display: flex; gap: 8px; margin-bottom: 14px; justify-content: flex-end; }
+/* Barra de acciones: crear, carga masiva, editar, eliminar y similares.
+   El conteo de resultados es el primer hijo con margin-right:auto, asi
+   queda pegado a la izquierda mientras los botones se agrupan a la derecha
+   (el justify-content:flex-end sigue aplicando al resto de hijos). */
+.toolbar-acciones { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; justify-content: flex-end; }
+.conteo-resultados { margin-right: auto; font-size: .8rem; font-weight: 500; color: var(--fg-muted); }
 .btn-icon.inactivo { opacity: .4; }
 
 /* Recuadro de filtros, con la barra de acciones a la derecha */
@@ -658,6 +680,11 @@ input[type=checkbox]:disabled + .toggle-track { opacity: .45; filter: grayscale(
 /* Botón global de Sugerencias (sin seguridad, inyectado por sidebar.js en toda la app admin) */
 .btn-sugerencias-wrap { position: fixed; top: 11px; right: max(24px, env(safe-area-inset-right, 0px)); z-index: 200; }
 
+/* Evaluación de bloque (vista del estudiante): el botón Volver va flotante,
+   junto al de Sugerencias, para que nunca queden superpuestos (antes el
+   botón Enviar vivía en la barra superior, justo donde cae Sugerencias). */
+.btn-volver-flotante { position: fixed; top: 11px; right: calc(max(24px, env(safe-area-inset-right, 0px)) + 42px); z-index: 200; }
+
 /* Encabezado de modal con botón de cerrar */
 .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
 .modal-head h3 { margin: 0; }
@@ -665,6 +692,7 @@ input[type=checkbox]:disabled + .toggle-track { opacity: .45; filter: grayscale(
 .modal-w-560 { max-width: 660px; }
 .modal-w-580 { max-width: 660px; }
 .modal-w-900 { max-width: 990px; width: 95vw; }
+.modal-w-900.modal-masiva { max-width: 1089px; }
 .modal-w-820, .modal-w-1150 { display: flex; flex-direction: column; }
 .modal-w-820 > form, .modal-w-1150 > form { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .modal-w-820 { max-width: 924px; width: 95vw; }
@@ -675,9 +703,17 @@ input[type=checkbox]:disabled + .toggle-track { opacity: .45; filter: grayscale(
 .modal-w-820 .form-cols-2, .modal-w-1150 .form-cols-3 { flex: 1; }
 .form-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .form-group-grow { margin-bottom: 16px; display: flex; flex-direction: column; flex: 1; }
-.form-group-grow textarea { flex: 1; min-height: 70px; resize: vertical; }
+.form-group-grow textarea { flex: 1; min-height: 101px; resize: vertical; }
+#p-texto { min-height: 101px; }
+#p-orden { padding-top: 7px; padding-bottom: 7px; }
 .form-group-content { display: flex; flex-direction: column; flex: 1; margin-bottom: 16px; }
 .form-group-content trix-editor { flex: 1; }
+
+/* Pestaña a una sola columna que ocupa todo el ancho del modal (en vez de
+   compartirlo con una segunda columna), estirándose también en alto. */
+.one-col-full { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.caso-textarea-lg textarea { min-height: 116px; }
+.caso-contenido-lg trix-editor { min-height: 225px; }
 @media (max-width: 700px) { .form-cols-2, .form-cols-3 { grid-template-columns: 1fr; gap: 0; } }
 
 /* Tabla de referencia de campos (modales de carga masiva) */
@@ -693,10 +729,13 @@ input[type=checkbox]:disabled + .toggle-track { opacity: .45; filter: grayscale(
 
 /* Toolbar de acciones del modal de carga masiva (descargar/refrescar/validar) */
 
-/* Tabla de carga masiva: columnas = campos, ancho segun el contenido del encabezado */
+/* Tabla de carga masiva: columnas = campos, ancho dinamico segun el contenido
+   (no fixed como el resto de tablas: aqui cada columna puede ser muy distinta,
+   de un ID corto a un texto largo de pregunta). overflow-wrap evita que una
+   celda larga fuerce scroll horizontal. */
 .tabla-masiva { table-layout: auto; }
-.tabla-masiva th { white-space: nowrap; }
-.tabla-masiva td { overflow-wrap: break-word; }
+.tabla-masiva th, .tabla-masiva td { overflow-wrap: break-word; }
+.tabla-masiva td .badge { max-width: 100%; overflow-wrap: break-word; }
 .tabla-masiva .fila-notas td, .tabla-masiva .fila-tamano td { color: var(--fg-muted); font-style: italic; }
 .tabla-masiva .fila-error td { color: var(--danger); }
 .tabla-masiva th.th-error { color: var(--danger); }

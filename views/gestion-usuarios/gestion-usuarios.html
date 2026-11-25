@@ -56,7 +56,7 @@
       </div>
       <div class="filter-group">
         <label>Proyecto</label>
-        <select class="filter" id="filtro-proyecto-usuario" title="Filtrar por proyecto asignado">
+        <select class="filter min-w-210" id="filtro-proyecto-usuario" title="Filtrar por proyecto asignado">
           <option value="">Todos</option>
         </select>
       </div>
@@ -70,6 +70,7 @@
       </div>
     </div>
     <div class="toolbar-acciones">
+      <span class="conteo-resultados" id="conteo-usuarios">0 resultados</span>
       <button class="btn-icon btn-icon-lg inactivo" id="btn-reset-password-usuario" title="Reiniciar contraseña">
         <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="M11 11l7-7h3v3l-7 7"/><path d="M15 9l3 3"/></svg>
       </button>
@@ -101,7 +102,7 @@
 
 <!-- Modal carga masiva de usuarios -->
 <div class="modal-overlay hidden" id="modal-carga-masiva-usuario">
-  <div class="modal modal-w-900">
+  <div class="modal modal-w-900 modal-masiva">
     <div class="modal-head">
       <h3>Carga masiva de usuarios</h3>
       <div class="flex gap-6">
@@ -125,57 +126,18 @@
       <p id="nombre-archivo-masiva">Ninguno seleccionado</p>
       <input type="file" id="archivo-usuarios-masivo" accept=".xlsx,.xls,.csv" class="hidden">
     </div>
-    <div class="tabs">
-      <button type="button" class="tab-btn activo" data-tab-target="masiva-usuarios">Usuarios</button>
-      <button type="button" class="tab-btn" data-tab-target="masiva-proyectos">Proyectos</button>
-    </div>
-    <div class="tab-content activo" id="tab-masiva-usuarios">
-      <div class="table-wrap">
-        <table class="tabla-masiva" id="tabla-masiva-usuarios">
-          <thead id="masiva-usuarios-head">
-            <tr><th>nombre</th><th>apellido1</th><th>apellido2</th><th>correo</th><th>login</th><th>rol</th><th>activo</th></tr>
-          </thead>
-          <tbody id="masiva-usuarios-body">
-            <tr class="fila-notas">
-              <td>Nombre del usuario</td>
-              <td>Apellido 1 del usuario</td>
-              <td>Apellido 2 del usuario</td>
-              <td>Correo electrónico único</td>
-              <td>Único, sin espacios</td>
-              <td>ID del rol</td>
-              <td>1 = Activo, 0 = Inactivo</td>
-            </tr>
-            <tr class="fila-obligatorio">
-              <td><span class="badge badge-danger">Obligatorio</span></td>
-              <td><span class="badge badge-danger">Obligatorio</span></td>
-              <td><span class="badge badge-danger">Obligatorio</span></td>
-              <td><span class="badge badge-danger">Obligatorio</span></td>
-              <td><span class="badge badge-danger">Obligatorio</span></td>
-              <td><span class="badge badge-neutral">Opcional</span></td>
-              <td><span class="badge badge-danger">Obligatorio</span></td>
-            </tr>
-          </tbody>
-        </table>
+    <div class="mb-16">
+      <label>Tipo de carga</label>
+      <div class="radio-lista" id="masiva-tipo-usuario">
+        <label class="radio-item"><input type="radio" name="masiva-tipo-usuario-radio" value="usuarios" checked> Usuarios</label>
+        <label class="radio-item"><input type="radio" name="masiva-tipo-usuario-radio" value="proyectos"> Proyectos</label>
       </div>
     </div>
-    <div class="tab-content" id="tab-masiva-proyectos">
-      <div class="table-wrap">
-        <table class="tabla-masiva" id="tabla-masiva-proyectos">
-          <thead id="masiva-proyectos-head">
-            <tr><th>login</th><th>proyecto</th></tr>
-          </thead>
-          <tbody id="masiva-proyectos-body">
-            <tr class="fila-notas">
-              <td>Login ya existente, o de un usuario incluido en la pestaña Usuarios</td>
-              <td>ID del proyecto</td>
-            </tr>
-            <tr class="fila-obligatorio">
-              <td><span class="badge badge-danger">Obligatorio</span></td>
-              <td><span class="badge badge-danger">Obligatorio</span></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+    <div class="table-wrap">
+      <table class="tabla-masiva" id="tabla-masiva-usuario">
+        <thead id="masiva-head"></thead>
+        <tbody id="masiva-body"></tbody>
+      </table>
     </div>
   </div>
 </div>
@@ -219,7 +181,7 @@
       </div>
       <div class="form-group">
         <label>Correo <span class="text-danger">*</span></label>
-        <input type="email" id="u-correo" required placeholder="Ej. jperez@ld.co.cr">
+        <input type="email" id="u-correo" required maxlength="150" placeholder="Ej. jperez@ld.co.cr">
         <div id="u-correo-error" class="form-error hidden"></div>
       </div>
       <div class="form-group">
@@ -282,7 +244,7 @@
           </div>
           <div class="selector-dual-tabla">
             <table>
-              <thead><tr><th class="w-48">Id</th><th>Nombre</th></tr></thead>
+              <thead><tr><th class="w-48">Id</th><th>Nombre</th><th class="w-100">Estado</th></tr></thead>
               <tbody data-selector-agregados></tbody>
             </table>
           </div>

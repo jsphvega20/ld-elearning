@@ -156,9 +156,21 @@ function validarConfirmaciones() {
   return true;
 }
 
+// Siempre requerido: un valor vacío o 0 desactivaba el cierre por inactividad
+// para todo el sitio, sin ninguna advertencia. Rango 1-99 minutos.
+function validarTiempoInactividad() {
+  const valor = document.getElementById('p-tiempo_inactividad').value.trim();
+  if (!valor) return 'El tiempo de inactividad es requerido';
+  const n = Number(valor);
+  if (n < 1 || n > 99) return 'El tiempo de inactividad debe estar entre 1 y 99 minutos';
+  return null;
+}
+
 document.getElementById('btn-guardar-parametros').addEventListener('click', async () => {
   if (!tienePermiso(ACCION.EDITAR)) { avisarSinPermiso(); return; }
   if (!validarConfirmaciones()) { showToast('Las contraseñas no coinciden', 'warn'); return; }
+  const errorTiempo = validarTiempoInactividad();
+  if (errorTiempo) { showToast(errorTiempo, 'warn'); return; }
   try {
     await apiCall('POST', '/api/parametros', { parametros: recolectarValores() });
     showToast('Los parámetros se guardaron correctamente', 'ok');

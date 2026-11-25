@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -15,6 +15,7 @@ function avisarSinPermiso() { showToast('No tienes permisos para realizar esta a
 function activarTabCaso(target) {
   document.querySelectorAll('#modal-caso .tab-btn').forEach(b => b.classList.toggle('activo', b.dataset.tabTarget === target));
   document.getElementById('tab-general-caso').classList.toggle('activo', target === 'general-caso');
+  document.getElementById('tab-contexto-caso').classList.toggle('activo', target === 'contexto-caso');
   document.getElementById('tab-contenido-caso').classList.toggle('activo', target === 'contenido-caso');
 }
 document.querySelectorAll('#modal-caso .tab-btn').forEach(b => {
@@ -61,7 +62,7 @@ async function cargarProyectos() {
   proyectos = proyectosPermitidos(session, (d.proyectos || d.projects || []).filter(p => p.activo));
   const sel = document.getElementById('filtro-proyecto-caso');
   if (!marcarSinProyectosAsignados(sel, session, proyectos)) {
-    sel.innerHTML = '<option value="">Todos los proyectos</option>';
+    sel.innerHTML = '<option value="">Seleccione un proyecto</option>';
     proyectos.forEach(p => { sel.innerHTML += `<option value="${p.id}">${esc(p.nombre)}</option>`; });
   }
 }
@@ -75,11 +76,55 @@ function actualizarFiltroBloque(proyectoId) {
 
 function poblarBloquesModal(proyectoId) {
   const selM = document.getElementById('c-bloque');
-  selM.innerHTML = '<option value="">Seleccione...</option>';
+  selM.innerHTML = '<option value="">Seleccione el bloque...</option>';
   const lista = bloques.filter(b => b.activo && String(b.proyecto_id) === String(proyectoId));
   lista.forEach(b => { selM.innerHTML += `<option value="${b.id}">${esc(b.titulo)}</option>`; });
 }
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// Convierte el formato estilo WhatsApp usado en la columna "contenido" de la
+// carga masiva al HTML que espera el editor Trix: *texto* -> negrita,
+// _texto_ -> cursiva, una línea que inicia con "* " -> viñeta de punto, y una
+// línea que inicia con "1. " (número, punto, espacio) -> viñeta numerada.
+function formatoWhatsAppAHtml(texto) {
+  const original = String(texto ?? '');
+  if (!original.trim()) return '';
+  const lineas = original.split(/\r\n|\r|\n/);
+
+  function conFormatoEnLinea(linea) {
+    return esc(linea)
+      .replace(/\*(\S(?:[^*]*\S)?)\*/g, '<strong>$1</strong>')
+      .replace(/_(\S(?:[^_]*\S)?)_/g, '<em>$1</em>');
+  }
+
+  if (lineas.length === 1 && !/^\*\s+/.test(lineas[0]) && !/^\d+\.\s+/.test(lineas[0])) {
+    return conFormatoEnLinea(lineas[0]);
+  }
+
+  const bloques = [];
+  let listaActual = null; // { tipo: 'ul' | 'ol', items: [] }
+  function cerrarLista() {
+    if (!listaActual) return;
+    bloques.push(`<${listaActual.tipo}>${listaActual.items.map(i => `<li>${i}</li>`).join('')}</${listaActual.tipo}>`);
+    listaActual = null;
+  }
+  lineas.forEach(linea => {
+    const vineta = /^\*\s+(.*)$/.exec(linea);
+    const numerada = /^\d+\.\s+(.*)$/.exec(linea);
+    if (vineta) {
+      if (!listaActual || listaActual.tipo !== 'ul') { cerrarLista(); listaActual = { tipo: 'ul', items: [] }; }
+      listaActual.items.push(conFormatoEnLinea(vineta[1]));
+    } else if (numerada) {
+      if (!listaActual || listaActual.tipo !== 'ol') { cerrarLista(); listaActual = { tipo: 'ol', items: [] }; }
+      listaActual.items.push(conFormatoEnLinea(numerada[1]));
+    } else {
+      cerrarLista();
+      bloques.push(linea.trim() === '' ? '<br>' : `<div>${conFormatoEnLinea(linea)}</div>`);
+    }
+  });
+  cerrarLista();
+  return bloques.join('');
+}
 
 function filaCaso(c) {
   return `
@@ -97,11 +142,13 @@ function filtrarYRender() {
   const proy = proyectoSeleccionado();
   const q = document.getElementById('busqueda-casos').value.toLowerCase();
   const bloqueF = document.getElementById('filtro-bloque-caso').value;
+  const activoF = document.getElementById('filtro-activo-caso').value;
   if (!proy) {
     const selFProy = document.getElementById('filtro-proyecto-caso');
     const mensaje = selFProy.disabled ? 'Sin proyectos asignados' : 'Selecciona un proyecto para ver los casos.';
     document.getElementById('tabla-casos').innerHTML = `<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--fg-muted)">${mensaje}</td></tr>`;
     document.getElementById('paginador-casos').innerHTML = '';
+    renderConteoResultados(document.getElementById('conteo-casos'), 0);
     actualizarToolbar();
     return;
   }
@@ -109,12 +156,14 @@ function filtrarYRender() {
   const lista = casos.filter(c => {
     if (!bloquesProyecto.has(c.bloque_id)) return false;
     if (bloqueF && String(c.bloque_id) !== bloqueF) return false;
+    if (activoF !== '' && String(c.activo ? 1 : 0) !== activoF) return false;
     if (q && !c.titulo.toLowerCase().includes(q)) return false;
     return true;
   });
 
   if (casoSeleccionadoId != null && !lista.some(c => c.id === casoSeleccionadoId)) casoSeleccionadoId = null;
 
+  renderConteoResultados(document.getElementById('conteo-casos'), lista.length);
   bloquePorIdActual = Object.fromEntries(bloques.map(b => [b.id, b.titulo]));
   const { totalPaginas, paginaActual: pa } = paginarPorAltura(document.getElementById('tabla-casos'), lista, filaCaso, paginaActual);
   paginaActual = pa;
@@ -144,7 +193,13 @@ async function cargarCasos() {
 async function refrescarTablaCasos() {
   try {
     const d = await apiCall('GET', '/api/casos');
-    casos = (d.casos ?? []).sort((a, b) => a.titulo.localeCompare(b.titulo) || a.id - b.id);
+    const tituloPorBloque = new Map(bloques.map(b => [b.id, b.titulo]));
+    casos = (d.casos ?? []).sort((a, b) =>
+      (a.orden - b.orden)
+      || (tituloPorBloque.get(a.bloque_id) ?? '').localeCompare(tituloPorBloque.get(b.bloque_id) ?? '', 'es')
+      || a.titulo.localeCompare(b.titulo, 'es')
+      || a.id - b.id
+    );
     filtrarYRender();
   } catch (e) { showToast(e.message, 'error'); }
 }
@@ -155,6 +210,7 @@ document.getElementById('c-activo').addEventListener('change', e => {
 
 document.getElementById('busqueda-casos').addEventListener('input', () => { paginaActual = 1; filtrarYRender(); });
 document.getElementById('filtro-bloque-caso').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
+document.getElementById('filtro-activo-caso').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
 document.getElementById('filtro-proyecto-caso').addEventListener('change', async () => {
   const proy = proyectoSeleccionado();
   if (proy) actualizarFiltroBloque(proy.id);
@@ -204,23 +260,23 @@ document.getElementById('form-caso').addEventListener('submit', async e => {
   if (!document.getElementById('c-titulo').value.trim()) {
     showToast('El título es requerido.', 'warn'); return;
   }
-  if (!document.getElementById('c-tiempo-min').value.trim()) {
-    showToast('El tiempo es obligatorio.', 'warn'); return;
+  if (Number(document.getElementById('c-tiempo-min').value) < 1) {
+    showToast('El tiempo debe ser al menos 1 minuto.', 'warn'); return;
   }
   const contenidoEditor = document.getElementById('c-contenido-editor');
   if (contenidoEditor.editor.getDocument().isEmpty()) {
     showToast('El contenido es obligatorio.', 'warn'); return;
   }
   if (!document.getElementById('c-pregunta-final').value.trim()) {
-    showToast('La pregunta final es obligatoria.', 'warn'); return;
+    showToast('La pregunta es obligatoria.', 'warn'); return;
   }
   const payload = {
     bloque_id: Number(document.getElementById('c-bloque').value) || undefined,
-    titulo: document.getElementById('c-titulo').value,
-    subtitulo: document.getElementById('c-subtitulo').value,
-    contexto: document.getElementById('c-contexto').value,
+    titulo: document.getElementById('c-titulo').value.trim(),
+    subtitulo: document.getElementById('c-subtitulo').value.trim(),
+    contexto: document.getElementById('c-contexto').value.trim(),
     detalle: document.getElementById('c-contenido').value,
-    reflexion: document.getElementById('c-pregunta-final').value,
+    reflexion: document.getElementById('c-pregunta-final').value.trim(),
     tiempo: Number(document.getElementById('c-tiempo-min').value) || 0,
     orden: Number(document.getElementById('c-orden').value) || 0,
     activo: document.getElementById('c-activo').checked,
@@ -243,7 +299,8 @@ async function editarCaso(id) {
     const proy = proyectoSeleccionado();
     if (proy) poblarBloquesModal(proy.id);
     document.getElementById('caso-id').value = c.id;
-    document.getElementById('c-bloque').value = c.bloque_id || '';
+    const bloqueActivo = bloques.find(b => b.id === c.bloque_id && b.activo);
+    document.getElementById('c-bloque').value = bloqueActivo ? c.bloque_id : '';
     document.getElementById('c-titulo').value = c.titulo;
     document.getElementById('c-subtitulo').value = c.subtitulo || '';
     document.getElementById('c-contexto').value = c.contexto || '';
@@ -280,10 +337,10 @@ function eliminarCaso(id, titulo) {
 
 let archivoMasivaCasos = null;
 
-const CAMPOS_MASIVA_CASOS = ['bloque_id', 'titulo', 'subtitulo', 'contexto', 'detalle', 'reflexion', 'tiempo', 'orden', 'activo'];
-const NOTAS_MASIVA_CASOS = ['ID del bloque', 'Título del caso', 'Subtítulo del caso', 'Contexto del caso', 'Detalle del caso', 'Pregunta final al estudiante', 'Minutos estimados', 'Orden del caso', '1 = Activo, 0 = Inactivo'];
-const TAMANO_MASIVA_CASOS = ['-', 'Máx. 100 caracteres', 'Máx. 100 caracteres', 'Máx. 200 caracteres', 'Máx. 20000 caracteres', 'Máx. 200 caracteres', '-', '-', '-'];
-const OBLIGATORIO_MASIVA_CASOS = [true, true, false, false, true, false, false, false, true];
+const CAMPOS_MASIVA_CASOS = ['bloque', 'titulo', 'subtitulo', 'orden', 'tiempo', 'estado', 'contexto', 'pregunta', 'contenido'];
+const NOTAS_MASIVA_CASOS = ['ID del bloque', 'Título del caso', 'Subtítulo del caso', 'Orden del caso', 'Minutos estimados', '1 = Activo, 0 = Inactivo', 'Contexto del caso', 'Pregunta final al estudiante', 'Contenido del caso'];
+const TAMANO_MASIVA_CASOS = ['-', 'Máx. 100 caracteres', 'Máx. 100 caracteres', '-', '-', '-', 'Máx. 300 caracteres', 'Máx. 200 caracteres', '*texto* = negrita, _texto_ = cursiva, "* texto" = viñeta, "1. texto" = viñeta'];
+const OBLIGATORIO_MASIVA_CASOS = [true, true, false, false, false, true, false, true, true];
 
 async function cargarXLSX_casos() {
   if (window.XLSX) return;
@@ -390,24 +447,27 @@ function validarFilasCasosMasivo(filas) {
     const n = idx + 2;
     const errs = [];
     const titulo = String(fila.titulo ?? '').trim();
-    const bloqueIdStr = String(fila.bloque_id ?? '').trim();
+    const bloqueIdStr = String(fila.bloque ?? '').trim();
     const bloqueId = Number(bloqueIdStr);
     if (!bloqueIdStr || !Number.isInteger(bloqueId) || bloqueId <= 0) {
-      errs.push('bloque_id debe ser un número entero positivo');
+      errs.push('bloque debe ser un número entero positivo');
     } else if (!bloquesIds.has(bloqueId)) {
-      errs.push(`bloque_id ${bloqueId} no existe`);
+      errs.push(`bloque ${bloqueId} no existe`);
     }
     if (!titulo) errs.push('titulo es requerido');
     else if (titulo.length > 100) errs.push('titulo no debe superar los 100 caracteres');
     const subtitulo = String(fila.subtitulo ?? '').trim();
     if (subtitulo.length > 100) errs.push('subtitulo no debe superar los 100 caracteres');
     const contexto = String(fila.contexto ?? '').trim();
-    if (contexto.length > 200) errs.push('contexto no debe superar los 200 caracteres');
-    if (!String(fila.detalle ?? '').trim()) errs.push('detalle es obligatorio');
-    const reflexion = String(fila.reflexion ?? '').trim();
-    if (reflexion.length > 200) errs.push('reflexion no debe superar los 200 caracteres');
-    const activoStr = String(fila.activo ?? '').trim();
-    if (activoStr && !['0', '1'].includes(activoStr)) errs.push('activo debe ser 0 o 1');
+    if (contexto.length > 300) errs.push('contexto no debe superar los 300 caracteres');
+    if (!String(fila.contenido ?? '').trim()) errs.push('contenido es obligatorio');
+    const pregunta = String(fila.pregunta ?? '').trim();
+    if (!pregunta) errs.push('pregunta es obligatoria');
+    else if (pregunta.length > 200) errs.push('pregunta no debe superar los 200 caracteres');
+    const tiempoNum = Number(fila.tiempo);
+    if (!Number.isInteger(tiempoNum) || tiempoNum < 1) errs.push('tiempo debe ser un número entero de al menos 1 minuto');
+    const estadoStr = String(fila.estado ?? '').trim();
+    if (estadoStr && !['0', '1'].includes(estadoStr)) errs.push('estado debe ser 0 o 1');
     if (errs.length) errores.push({ fila: n, errores: errs });
   });
   return errores;
@@ -433,17 +493,17 @@ document.getElementById('btn-validar-cargar-casos').addEventListener('click', as
 
   body.innerHTML = `<tr><td colspan="${CAMPOS_MASIVA_CASOS.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Cargando registros...</td></tr>`;
   const filasPayload = archivoMasivaCasos.map((fila, idx) => {
-    const activoStr = String(fila.activo ?? '1').trim();
+    const estadoStr = String(fila.estado ?? '1').trim();
     return {
-      bloque_id: Number(fila.bloque_id),
+      bloque_id: Number(fila.bloque),
       titulo: String(fila.titulo ?? '').trim(),
       subtitulo: String(fila.subtitulo ?? '').trim(),
       contexto: String(fila.contexto ?? '').trim(),
-      detalle: String(fila.detalle ?? '').trim(),
-      reflexion: String(fila.reflexion ?? '').trim(),
+      detalle: formatoWhatsAppAHtml(fila.contenido),
+      reflexion: String(fila.pregunta ?? '').trim(),
       tiempo: Number(fila.tiempo) || 0,
       orden: Number(fila.orden) || idx + 1,
-      activo: activoStr === '0' ? false : true,
+      activo: estadoStr === '0' ? false : true,
     };
   });
 

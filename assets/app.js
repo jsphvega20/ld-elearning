@@ -206,6 +206,12 @@ export function showToast(msg, tipo = 'ok') {
     }, 6000);
 }
 
+// Etiqueta "N resultado(s)" que acompaña a la botonera de una tabla filtrable.
+export function renderConteoResultados(elemento, total) {
+    if (!elemento) return;
+    elemento.textContent = `${total} resultado${total === 1 ? '' : 's'}`;
+}
+
 export function renderPaginador(contenedor, totalPaginas, paginaActual, onCambiar) {
     if (!contenedor) return;
     if (totalPaginas <= 1) { contenedor.innerHTML = ''; return; }

@@ -4,11 +4,12 @@ import { handleLogin, handleLogout, handleChangePassword, handleMe } from './han
 import { handleRoles, handleRol, handleUsers, handleUser, handleUserResetPassword, handleUsersMasivo } from './handlers/usuarios/usuarios.js';
 import { handleProjects, handleProject } from './handlers/proyectos/proyectos.js';
 import { handleBlocks, handleBlock, handleQuestions, handleQuestion, handleCasos, handleCaso, handleBlocksMasivo, handleQuestionsMasivo, handleCasosMasivo } from './handlers/contenido/contenido.js';
-import { handleProgress, handleAsignaciones, handleAsignacionDetalle, handleCasoRespuesta, handleQuizSubmit } from './handlers/evaluaciones/evaluaciones.js';
-import { handleDashboard, handleReports, handleReporteProgreso, handleProgresoEstudiantes, handleUsuariosPorProyecto } from './handlers/reportes/reportes.js';
+import { handleAsignaciones, handleAsignacionDetalle, handleCasoRespuesta, handleQuizRespuesta } from './handlers/evaluaciones/evaluaciones.js';
+import { handleDashboard, handleReporteProgreso, handleProgresoEstudiantes, handleUsuariosPorProyecto } from './handlers/reportes/reportes.js';
 import { handleOpciones, handleOpcion, handleOpcionesXRol, handleMisOpciones, handleAcciones, handleAccionesXRol, handleMisAcciones, handleUsuariosXProyecto, handleUsuariosXProyectoMasivo } from './handlers/seguridad/seguridad.js';
 import { handleParametros } from './handlers/parametros/parametros.js';
 import { handleSugerencias, handleSugerencia } from './handlers/sugerencias/sugerencias.js';
+import { handleMonitorRespuestas, handleReiniciarRespuestas } from './handlers/respuestas/respuestas.js';
 
 // ============================================================
 // ROUTER
@@ -84,13 +85,11 @@ export default {
             if (path === '/api/projects')            return await handleProjects(request, env, session);
             if (path === '/api/blocks')              return await handleBlocks(request, env, session);
             if (path === '/api/questions')           return await handleQuestions(request, env, session);
-            if (path === '/api/progress')            return await handleProgress(request, env, session);
-            if (path === '/api/reports')             return await handleReports(request, env, session);
             if (path === '/api/dashboard')           return await handleDashboard(request, env, session);
             if (path === '/api/reporte-progreso')    return await handleReporteProgreso(request, env, session);
             if (path === '/api/asignaciones')        return await handleAsignaciones(request, env, session);
             if (path === '/api/caso-respuesta')      return await handleCasoRespuesta(request, env, session);
-            if (path === '/api/quiz-submit')         return await handleQuizSubmit(request, env, session);
+            if (path === '/api/quiz-respuesta')      return await handleQuizRespuesta(request, env, session);
             if (path === '/api/progreso-estudiantes') return await handleProgresoEstudiantes(request, env, session);
             if (path === '/api/reportes/usuarios-por-proyecto') return await handleUsuariosPorProyecto(request, env, session);
             if (path === '/api/opciones')            return await handleOpciones(request, env, session);
@@ -104,6 +103,8 @@ export default {
             if (path === '/api/casos')               return await handleCasos(request, env, session);
             if (path === '/api/parametros')          return await handleParametros(request, env, session);
             if (path === '/api/sugerencias')          return await handleSugerencias(request, env, session);
+            if (path === '/api/monitor-respuestas')   return await handleMonitorRespuestas(request, env, session);
+            if (path === '/api/respuestas/reiniciar')  return await handleReiniciarRespuestas(request, env, session);
             if (path === '/api/users/masivo')        return await handleUsersMasivo(request, env, session);
             if (path === '/api/blocks/masivo')        return await handleBlocksMasivo(request, env, session);
             if (path === '/api/questions/masivo')     return await handleQuestionsMasivo(request, env, session);

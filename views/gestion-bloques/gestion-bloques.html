@@ -46,8 +46,16 @@
     <div class="filtros-box">
       <div class="filter-group">
         <label>Proyecto</label>
-        <select class="filter" id="filtro-proyecto-contenido">
+        <select class="filter min-w-210" id="filtro-proyecto-contenido">
           <option value="">Sin proyecto</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Estado</label>
+        <select class="filter" id="filtro-activo-contenido" title="Filtrar por estado activo/inactivo">
+          <option value="">Todos</option>
+          <option value="1">Activos</option>
+          <option value="0">Inactivos</option>
         </select>
       </div>
       <div class="filter-group flex-1 min-w-160">
@@ -56,6 +64,7 @@
       </div>
     </div>
     <div class="toolbar-acciones">
+      <span class="conteo-resultados" id="conteo-bloques">0 resultados</span>
       <button class="btn-icon btn-icon-lg" id="btn-carga-masiva-contenido" title="Carga masiva de bloques desde Excel">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
       </button>
@@ -81,7 +90,7 @@
 
 <!-- Modal carga masiva contenido -->
 <div class="modal-overlay hidden" id="modal-carga-masiva-contenido">
-  <div class="modal modal-w-900">
+  <div class="modal modal-w-900 modal-masiva">
     <div class="modal-head">
       <h3>Carga masiva de bloques</h3>
       <div class="flex gap-6">
@@ -112,7 +121,7 @@
     <div class="table-wrap">
       <table class="tabla-masiva" id="tabla-masiva-contenido">
         <thead id="masiva-contenido-head">
-          <tr><th>titulo</th><th>descripcion</th><th>orden</th><th>activo</th></tr>
+          <tr><th>titulo</th><th>descripcion</th><th>orden</th><th>estado</th></tr>
         </thead>
         <tbody id="masiva-contenido-body">
           <tr class="fila-notas">
