@@ -213,7 +213,7 @@ function renderOpciones() {
   opcionesActuales.forEach((op, i) => {
     const row = document.createElement('div');
     row.className = 'opcion-row';
-    row.innerHTML = `<input type="text" value="${esc(op)}" maxlength="100" placeholder="Opción ${i+1} — Máx. 100 caracteres" data-idx="${i}">
+    row.innerHTML = `<input type="text" value="${esc(op)}" maxlength="150" placeholder="Opción ${i+1} — Máx. 150 caracteres" data-idx="${i}">
       <button type="button" data-idx="${i}" class="btn-marcar-correcta${i === respuestaCorrectaIdx ? ' activa' : ''}" title="Marcar como correcta">✓</button>
       <button type="button" data-idx="${i}" class="btn-quitar-op" title="Quitar opción">x</button>`;
     list.appendChild(row);
@@ -422,27 +422,27 @@ const ARCHIVO_PLANTILLA_PREG = {
 const REFERENCIA_MASIVA_PREG = {
   opcion_multiple: [
     ['bloque', 'ID del bloque', '*', '-'],
-    ['pregunta', 'Texto de la pregunta', '*', 'Máx. 200 caracteres'],
-    ['opcion1', 'Primera opción de respuesta', '*', 'Máx. 100 caracteres'],
-    ['opcion2', 'Segunda opción de respuesta', '*', 'Máx. 100 caracteres'],
-    ['opcion3', 'Tercera opción de respuesta', '', 'Máx. 100 caracteres'],
-    ['opcion4', 'Cuarta opción de respuesta', '', 'Máx. 100 caracteres'],
+    ['pregunta', 'Texto de la pregunta', '*', 'Máx. 250 caracteres'],
+    ['opcion1', 'Primera opción de respuesta', '*', 'Máx. 150 caracteres'],
+    ['opcion2', 'Segunda opción de respuesta', '*', 'Máx. 150 caracteres'],
+    ['opcion3', 'Tercera opción de respuesta', '', 'Máx. 150 caracteres'],
+    ['opcion4', 'Cuarta opción de respuesta', '', 'Máx. 150 caracteres'],
     ['respuesta', 'Número de la opción correcta', '*', '-'],
-    ['justificacion', 'Justificación de la respuesta correcta', '', 'Máx. 300 caracteres'],
+    ['justificacion', 'Justificación de la respuesta correcta', '', 'Máx. 500 caracteres'],
     ['orden', 'Orden de la pregunta', '', '-'],
     ['estado', '1 = Activo, 0 = Inactivo', '*', '-'],
   ],
   verdadero_falso: [
     ['bloque', 'ID del bloque', '*', '-'],
-    ['pregunta', 'Texto de la pregunta', '*', 'Máx. 200 caracteres'],
+    ['pregunta', 'Texto de la pregunta', '*', 'Máx. 250 caracteres'],
     ['respuesta', '1 = Verdadero, 0 = Falso', '*', '-'],
-    ['justificacion', 'Justificación de la respuesta correcta', '', 'Máx. 300 caracteres'],
+    ['justificacion', 'Justificación de la respuesta correcta', '', 'Máx. 500 caracteres'],
     ['orden', 'Orden de la pregunta', '', '-'],
     ['estado', '1 = Activo, 0 = Inactivo', '*', '-'],
   ],
   estrella: [
     ['bloque', 'ID del bloque', '*', '-'],
-    ['pregunta', 'Texto de la pregunta', '*', 'Máx. 200 caracteres'],
+    ['pregunta', 'Texto de la pregunta', '*', 'Máx. 250 caracteres'],
     ['escala', 'Cantidad de niveles de la escala', '*', 'Entero de 3 a 10'],
     ['etiqueta_min', 'Texto para el nivel mínimo', '*', 'Máx. 100 caracteres'],
     ['etiqueta_max', 'Texto para el nivel máximo', '*', 'Máx. 100 caracteres'],
@@ -467,10 +467,10 @@ const ETIQUETA_VISUAL_COLUMNA_PREG = {
 const REFERENCIA_VISUAL_MASIVA_PREG = {
   opcion_multiple: [
     ['bloque', 'ID del bloque', '*', '-'],
-    ['pregunta', 'Texto de la pregunta', '*', 'Máx. 200 caracteres'],
-    ['opciones', 'Opciones de respuesta (Hasta 4)', 'mixta', 'Máx. 100 caracteres (Cada opción)'],
+    ['pregunta', 'Texto de la pregunta', '*', 'Máx. 250 caracteres'],
+    ['opciones', 'Opciones de respuesta (Hasta 4)', 'mixta', 'Máx. 150 caracteres (Cada opción)'],
     ['respuesta', 'Número de la opción correcta', '*', '-'],
-    ['justificacion', 'Justificación de la respuesta correcta', '', 'Máx. 300 caracteres'],
+    ['justificacion', 'Justificación de la respuesta correcta', '', 'Máx. 500 caracteres'],
     ['orden', 'Orden de la pregunta', '', '-'],
     ['estado', '1 = Activo, 0 = Inactivo', '*', '-'],
   ],
@@ -630,9 +630,9 @@ function validarFilasPreguntasMasivo(filas, tipo) {
       else if (proyF && String(bloqueExiste.proyecto_id) !== proyF) errs.push(`bloque ${bloqueId} no pertenece al proyecto seleccionado`);
     }
     if (!texto) errs.push('pregunta es requerida');
-    else if (texto.length > 200) errs.push('pregunta no debe superar los 200 caracteres');
+    else if (texto.length > 250) errs.push('pregunta no debe superar los 250 caracteres');
     const justificacion = String(fila.justificacion ?? '').trim();
-    if (justificacion.length > 300) errs.push('justificacion no debe superar los 300 caracteres');
+    if (justificacion.length > 500) errs.push('justificacion no debe superar los 500 caracteres');
     const estadoStr = String(fila.estado ?? '').trim();
     if (estadoStr && !['0', '1'].includes(estadoStr)) errs.push('estado debe ser 0 o 1');
 
@@ -645,7 +645,7 @@ function validarFilasPreguntasMasivo(filas, tipo) {
         const op3 = String(fila.opcion3 ?? '').trim();
         const op4 = String(fila.opcion4 ?? '').trim();
         const opciones = [op1, op2, op3, op4].filter(Boolean);
-        if (opciones.some(o => o.length > 100)) errs.push('cada opción no debe superar los 100 caracteres');
+        if (opciones.some(o => o.length > 150)) errs.push('cada opción no debe superar los 150 caracteres');
         const respNum = Number(fila.respuesta);
         if (!Number.isInteger(respNum) || respNum < 1 || respNum > opciones.length) {
           errs.push(`respuesta debe ser un número del 1 al ${opciones.length}`);

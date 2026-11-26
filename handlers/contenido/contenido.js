@@ -198,10 +198,10 @@ export async function handleQuestions(request, env, session) {
         if (!bloque_id || esVacio(pregunta) || respuesta === undefined)
             return err('El bloque, la pregunta y la respuesta son obligatorios');
         const errorValidacion = [
-            validarTexto(pregunta, 200, 'La pregunta'),
-            validarTexto(detalle, 300, 'El detalle'),
+            validarTexto(pregunta, 250, 'La pregunta'),
+            validarTexto(detalle, 500, 'El detalle'),
             validarEnum(tipo, TIPOS_PREGUNTA, 'El tipo'),
-            validarOpciones(opciones, 20, 100, 'Las opciones', 2),
+            validarOpciones(opciones, 20, 150, 'Las opciones', 2),
             validarEntero(orden, 'El orden'),
             validarEntero(respuesta, 'La respuesta'),
             validarRespuestaEnRango(respuesta, opciones, tipo, 'La respuesta'),
@@ -235,10 +235,10 @@ export async function handleQuestionsMasivo(request, env, session) {
         if (!bloque_id || esVacio(pregunta) || respuesta === undefined)
             return err(`Fila ${n}: el bloque, la pregunta y la respuesta son obligatorios`);
         const errorValidacion = [
-            validarTexto(pregunta, 200, 'la pregunta'),
-            validarTexto(detalle, 300, 'el detalle'),
+            validarTexto(pregunta, 250, 'la pregunta'),
+            validarTexto(detalle, 500, 'el detalle'),
             validarEnum(tipo, TIPOS_PREGUNTA, 'el tipo'),
-            validarOpciones(opciones, 20, 100, 'las opciones', 2),
+            validarOpciones(opciones, 20, 150, 'las opciones', 2),
             validarEntero(orden, 'el orden'),
             validarEntero(respuesta, 'la respuesta'),
             validarRespuestaEnRango(respuesta, opciones, tipo, 'la respuesta'),
@@ -267,10 +267,10 @@ export async function handleQuestion(request, env, session, id) {
         if (pregunta !== undefined && esVacio(pregunta)) return err('La pregunta es requerida');
         if (respuesta !== undefined && (respuesta === null || respuesta === '')) return err('La respuesta es requerida');
         const errorValidacion = [
-            validarTexto(pregunta, 200, 'La pregunta'),
-            validarTexto(detalle, 300, 'El detalle'),
+            validarTexto(pregunta, 250, 'La pregunta'),
+            validarTexto(detalle, 500, 'El detalle'),
             validarEnum(tipo, TIPOS_PREGUNTA, 'El tipo'),
-            validarOpciones(opciones, 20, 100, 'Las opciones', 2),
+            validarOpciones(opciones, 20, 150, 'Las opciones', 2),
             validarEntero(orden, 'El orden'),
             validarEntero(respuesta, 'La respuesta'),
             validarRespuestaEnRango(respuesta, opciones, tipo, 'La respuesta'),
@@ -341,14 +341,14 @@ export async function handleCasos(request, env, session) {
         if (esVacio(detalle)) return err('El detalle es obligatorio');
         if (esVacio(reflexion)) return err('La pregunta es obligatoria');
         const errorValidacion = [
-            validarTexto(titulo, 100, 'El título'),
-            validarTexto(subtitulo, 100, 'El subtítulo'),
+            validarTexto(titulo, 150, 'El título'),
+            validarTexto(subtitulo, 150, 'El subtítulo'),
             validarEntero(orden, 'El orden'),
             validarOrdenNoNegativo(orden, 'El orden'),
             validarEntero(tiempo, 'El tiempo'),
             validarTiempoMinimo(tiempo, 'El tiempo'),
-            validarTexto(contexto, 300, 'El contexto'),
-            validarTexto(reflexion, 200, 'La reflexión'),
+            validarTexto(contexto, 400, 'El contexto'),
+            validarTexto(reflexion, 250, 'La reflexión'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
         const login = session.login || '';
@@ -384,14 +384,14 @@ export async function handleCasosMasivo(request, env, session) {
         if (esVacio(detalle)) return err(`Fila ${n}: el detalle es obligatorio`);
         if (esVacio(reflexion)) return err(`Fila ${n}: la pregunta es obligatoria`);
         const errorValidacion = [
-            validarTexto(titulo, 100, 'el título'),
-            validarTexto(subtitulo, 100, 'el subtítulo'),
+            validarTexto(titulo, 150, 'el título'),
+            validarTexto(subtitulo, 150, 'el subtítulo'),
             validarEntero(orden, 'el orden'),
             validarOrdenNoNegativo(orden, 'el orden'),
             validarEntero(tiempo, 'el tiempo'),
             validarTiempoMinimo(tiempo, 'el tiempo'),
-            validarTexto(contexto, 300, 'el contexto'),
-            validarTexto(reflexion, 200, 'la reflexión'),
+            validarTexto(contexto, 400, 'el contexto'),
+            validarTexto(reflexion, 250, 'la reflexión'),
         ].find(Boolean);
         if (errorValidacion) return err(`Fila ${n}: ${errorValidacion}`);
         const bloqueExiste = await new ConsultaSQL(env.DB, 'bloque').columnas('id').condicion('id = ?', Number(bloque_id)).obtenerUno();
@@ -425,14 +425,14 @@ export async function handleCaso(request, env, session, id) {
         if (detalle !== undefined && esVacio(detalle)) return err('El detalle es obligatorio');
         if (reflexion !== undefined && esVacio(reflexion)) return err('La pregunta es obligatoria');
         const errorValidacion = [
-            validarTexto(titulo, 100, 'El título'),
-            validarTexto(subtitulo, 100, 'El subtítulo'),
+            validarTexto(titulo, 150, 'El título'),
+            validarTexto(subtitulo, 150, 'El subtítulo'),
             validarEntero(orden, 'El orden'),
             validarOrdenNoNegativo(orden, 'El orden'),
             validarEntero(tiempo, 'El tiempo'),
             validarTiempoMinimo(tiempo, 'El tiempo'),
-            validarTexto(contexto, 300, 'El contexto'),
-            validarTexto(reflexion, 200, 'La reflexión'),
+            validarTexto(contexto, 400, 'El contexto'),
+            validarTexto(reflexion, 250, 'La reflexión'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
         const datos = {};

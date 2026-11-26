@@ -338,7 +338,7 @@ let archivoMasivaCasos = null;
 
 const CAMPOS_MASIVA_CASOS = ['bloque', 'titulo', 'subtitulo', 'orden', 'tiempo', 'estado', 'contexto', 'pregunta', 'contenido'];
 const NOTAS_MASIVA_CASOS = ['ID del bloque', 'Título del caso', 'Subtítulo del caso', 'Orden del caso', 'Minutos estimados', '1 = Activo, 0 = Inactivo', 'Contexto del caso', 'Pregunta final al estudiante', 'Contenido del caso'];
-const TAMANO_MASIVA_CASOS = ['-', 'Máx. 100 caracteres', 'Máx. 100 caracteres', '-', '-', '-', 'Máx. 300 caracteres', 'Máx. 200 caracteres', '*texto* = negrita, _texto_ = cursiva, "* texto" = viñeta, "1. texto" = viñeta'];
+const TAMANO_MASIVA_CASOS = ['-', 'Máx. 150 caracteres', 'Máx. 150 caracteres', '-', '-', '-', 'Máx. 400 caracteres', 'Máx. 250 caracteres', '*texto* = negrita, _texto_ = cursiva, "* texto" = viñeta, "1. texto" = viñeta'];
 const OBLIGATORIO_MASIVA_CASOS = [true, true, false, false, false, true, false, true, true];
 
 async function cargarXLSX_casos() {
@@ -454,15 +454,15 @@ function validarFilasCasosMasivo(filas) {
       errs.push(`bloque ${bloqueId} no existe`);
     }
     if (!titulo) errs.push('titulo es requerido');
-    else if (titulo.length > 100) errs.push('titulo no debe superar los 100 caracteres');
+    else if (titulo.length > 150) errs.push('titulo no debe superar los 150 caracteres');
     const subtitulo = String(fila.subtitulo ?? '').trim();
-    if (subtitulo.length > 100) errs.push('subtitulo no debe superar los 100 caracteres');
+    if (subtitulo.length > 150) errs.push('subtitulo no debe superar los 150 caracteres');
     const contexto = String(fila.contexto ?? '').trim();
-    if (contexto.length > 300) errs.push('contexto no debe superar los 300 caracteres');
+    if (contexto.length > 400) errs.push('contexto no debe superar los 400 caracteres');
     if (!String(fila.contenido ?? '').trim()) errs.push('contenido es obligatorio');
     const pregunta = String(fila.pregunta ?? '').trim();
     if (!pregunta) errs.push('pregunta es obligatoria');
-    else if (pregunta.length > 200) errs.push('pregunta no debe superar los 200 caracteres');
+    else if (pregunta.length > 250) errs.push('pregunta no debe superar los 250 caracteres');
     const tiempoNum = Number(fila.tiempo);
     if (!Number.isInteger(tiempoNum) || tiempoNum < 1) errs.push('tiempo debe ser un número entero de al menos 1 minuto');
     const estadoStr = String(fila.estado ?? '').trim();
