@@ -9,20 +9,23 @@ Documento vivo. Se actualiza a medida que se revisa y ajusta cada pantalla en la
 | 1.0 | 2026-11-13 | jvega@ld.co.cr | Auditoría original: metodología, barrido de las 13 pantallas activas, 5 problemas encontrados y corregidos. |
 | 1.1 | 2026-11-18 | jvega@ld.co.cr | Segunda revisión tras mezclar `main` a `Responsive`: barrido de 15 pantallas (13 + Dashboard + Monitor de Sugerencias), 3 problemas nuevos encontrados y corregidos. |
 | 1.2 | 2026-11-18 | jvega@ld.co.cr | Se agrega este historial de versiones y se renombra el archivo a `auditoria-responsive.md`. |
+| 1.3 | 2026-11-26 | jvega@ld.co.cr | Tercera revisión tras una segunda sincronización de `main` a `Responsive` (38 commits: jerarquía de roles, Dashboard promovido, 3 pantallas nuevas — Reportes, Progreso Estudiantes, Monitor de Respuestas —, rediseño de la evaluación de bloque del estudiante, CHECK de longitud en BD). Barrido de las 17 pantallas activas + login: 2 problemas nuevos encontrados y corregidos (menú hamburguesa faltante en las 3 pantallas nuevas, overflow invisible por `min-w-210` en 12 selects de 7 vistas); se confirmó además que la mezcla conservó correctamente los 5 ajustes de las revisiones 1.0/1.1 pese a que `main` traía versiones más viejas y conflictivas de esas mismas reglas. |
 
 ## Alcance
 
-13 pantallas activas (enrutadas en `_worker.js`):
+Estado actual (revisión 1.3): 17 pantallas activas (con entrada propia en el menú `seguridad_menu`, salvo Login/Actualizar contraseña/Evaluación-detalle que se llegan por flujo, no por menú):
 
 - `index.html` — Login
 - `views/actualizar-contrasena/` — Actualizar contraseña (cambio forzado)
 - `views/main/` — Panel principal
 - `views/gestion-usuarios/`, `gestion-roles/`, `gestion-proyectos/`, `gestion-bloques/`, `gestion-preguntas/`, `gestion-casos/` — las 6 pantallas de gestión (CRUD + carga masiva donde aplica)
 - `views/parametros/` — Parámetros Generales
-- `views/reportes/usuarios-por-proyecto.html` — Reporte Usuarios por Proyecto
-- `views/evaluaciones/asignaciones.html`, `detalle.html` — Evaluaciones
-
-Excluidos (no están enrutados, son borradores en `temp/`): `temp/view/reportes/dashboard.html`, `progreso-estudiantes.html`, `reportes.html`.
+- `views/reportes/dashboard.html` — Dashboard (agregada en la revisión 1.1)
+- `views/reportes/reportes.html`, `progreso-estudiantes.html` — Reportes y Progreso Estudiantes (nuevas en la revisión 1.3, venían de `main` sin pasar nunca por auditoría responsive)
+- `views/reportes/usuarios-por-proyecto.html` — Reporte Usuarios por Proyecto (wizard de 2 pasos, independiente de `reportes.html`)
+- `views/evaluaciones/asignaciones.html`, `detalle.html` — Evaluaciones (vista del estudiante: lista de bloques asignados y quiz de casos/preguntas)
+- `views/sugerencias/monitor-sugerencias.html` — Monitor de Sugerencias (agregada en la revisión 1.1)
+- `views/respuestas/monitor-respuestas.html` — Monitor de Respuestas (nueva en la revisión 1.3, misma situación que Reportes/Progreso Estudiantes)
 
 ## Metodología de prueba
 
@@ -109,3 +112,33 @@ Entre el cierre de la auditoría original y esta fecha, `main` acumuló mucho tr
 Las 15 pantallas activas (13 originales + Dashboard + Monitor de Sugerencias) se volvieron a barrer en los mismos anchos de la metodología tras traer todo el trabajo de `main`. Se encontraron y corrigieron 3 problemas reales nuevos (combo visual sin tope de ancho, flyout fuera de pantalla en móvil, hamburguesa faltante en las 2 pantallas nuevas) y se descartó como falso negativo el único punto que había quedado sin verificar (Trix). El resto de pantallas y elementos no mostró problemas nuevos: el toggle bloqueado "Requiere Proyecto" se ve correctamente atenuado en celular, el encabezado nuevo de "Asignar proyectos" cabe bien una vez resuelto el bug del combo, y el botón flotante de Sugerencias no se superpone con la hamburguesa en ninguna pantalla probada.
 
 Todavía no se ha mezclado nada a `main` ni publicado — queda pendiente de autorización explícita del usuario.
+
+## Tercera revisión (2026-11-26) — segunda sincronización de `main` a `Responsive`
+
+Entre la segunda revisión y esta fecha, `main` acumuló otros 38 commits nunca auditados: jerarquía de roles consolidada, Dashboard promovido a pantalla principal de Reportes, 3 pantallas nuevas (Reportes, Progreso Estudiantes, Monitor de Respuestas), rediseño completo de la evaluación de bloque del estudiante (numeración de casos/preguntas, insignia de "respondido", pregunta de calificación por estrellas), CHECK de longitud en varios campos de la base de datos, y documentación nueva (diccionario de datos, manual de validaciones). Se trajo todo ese trabajo a `Responsive` (merge) y se repitió el barrido de las 17 pantallas activas más login, con dos focos: (a) lo que `main` trae nuevo y nunca pasó por esta auditoría, y (b) si la mezcla conservó los ajustes de las revisiones 1.0/1.1 en los puntos donde `main` traía una versión distinta y conflictiva de la misma regla CSS.
+
+### Problemas nuevos encontrados y corregidos
+
+1. **Menú hamburguesa ausente en las 3 pantallas nuevas (Reportes, Progreso Estudiantes, Monitor de Respuestas).** Mismo bug ya corregido dos veces antes (revisión original y revisión 1.1), reaparecido porque estas 3 vistas se crearon en `main` después de esas correcciones y nunca pasaron por la auditoría. En celular, el sidebar quedaba oculto por CSS sin ninguna forma de reabrirlo.
+   - **Ajuste:** se agregó el mismo `<div class="sidebar-overlay" id="overlay">` y el botón `#btn-menu-toggle` que ya tienen las otras 14 pantallas; las 3 ya llaman a `initSidebar()`, así que no hizo falta tocar su JS.
+   - Verificado a 375px en las 3: el botón existe, abre y cierra el sidebar correctamente (confirmado con captura en Reportes).
+
+2. **Bug real encontrado: la clase `.min-w-210` rompía el mecanismo del combo visual en 12 selects de 7 pantallas.** El combo de `assets/combo.js` oculta el `<select>` nativo con `width: 1px` inline (técnica para que siga siendo el origen de verdad de `.value`/`.selectedIndex` sin mostrarse). La utilidad `.min-w-210 { min-width: 210px }`, aplicada directamente sobre ese mismo `<select>` oculto (no sobre su contenedor), ganaba por regla de CSS — `min-width` siempre gana sobre un `width` en conflicto, sin importar especificidad — y forzaba 210px de ancho invisible en el layout. Según qué tan a la derecha cae ese filtro dentro de `.filtros-box` (que depende del ancho exacto de la pantalla, no es monótono: un archivo podía estar limpio en 360px y desbordar en 430px), esto producía overflow horizontal de toda la página sin ningún indicio visual — el `<select>` real nunca se ve, así que no hay nada en pantalla que señale el problema.
+   - Archivos y selects afectados: `gestion-bloques.html` (filtro Proyecto), `gestion-casos.html` (Proyecto, Bloque), `gestion-preguntas.html` (Proyecto, Bloque, Tipo), `gestion-usuarios.html` (Proyecto), `reportes.html` (Proyecto), `progreso-estudiantes.html` (Proyecto), `monitor-respuestas.html` (Proyecto, Bloque, Usuario).
+   - **Ajuste:** se quitó la clase `.min-w-210` de los 12 selects. El ancho visual del combo no depende de esa clase — lo calcula `ajustarAncho()` a partir del texto de las opciones (ya con tope contra el contenedor desde la revisión 1.1) —, así que quitarla no cambia nada visible, solo elimina el ancho fantasma.
+   - Verificado en vivo: overflow de página = 0 en los 7 archivos, probados en 360px (Usuarios, Bloques) y 430px (Casos, Preguntas, Monitor de Respuestas — los anchos donde antes sí desbordaba).
+
+### Verificación de que la mezcla no perdió ajustes previos
+
+El diff entre ambas ramas antes de mezclar mostraba que `main` traía, para varias reglas de `assets/app.css`, una versión más vieja y distinta a la de `Responsive` (conflicto real de contenido, no solo de líneas cercanas): `.content` sin `max-width`/`min-width`, `.toast` con `max-width: 20vw` (el bug ilegible en celular de la revisión 1.0), y sin el bloque `@media (max-width: 900px)` que activa el scroll horizontal de tablas ni el colapso de `.grid-2`/`.modal` a 480px. Se confirmó leyendo el archivo ya mezclado que en los cuatro casos quedó la versión de `Responsive` (la correcta), no la de `main` — la resolución de conflictos de la sincronización anterior priorizó bien estos puntos.
+
+### Resto de la pantalla nueva/rediseñada: sin problemas encontrados
+
+- **Vista de evaluación del estudiante (rediseñada por `main`):** probada de punta a punta como estudiante real (`mrojas`) en 360px y 1920px, con un bloque que tiene caso + pregunta de opción múltiple + verdadero/falso (bloque 1) y otro con pregunta de calificación por estrellas de 4 niveles con etiquetas largas ("Nada clara"/"Muy clara", bloque 2): la numeración circular, la insignia de caso, y la fila de calificación (`.calificacion-row`, ya con `flex-wrap` propio de `main`) se acomodan sin desbordar la página en ningún ancho probado.
+- **`selector-dual-tabla` (selector de proyectos en Usuarios → Asignar proyectos, y en Usuarios por Proyecto):** sigue usando `table-layout: fixed` sin el mismo `@media 900px` que las tablas de listado, pero probado con datos reales a 360px no se desborda — solo tiene 2-3 columnas y el texto largo se ajusta con `overflow-wrap: break-word` en vez de superponerse. No se encontró necesario tocarlo.
+- **Barras de progreso de Dashboard y Progreso Estudiantes** (ancho fijo de 80px dentro de una celda, o `min-width: 140px` en la celda): decisión de diseño razonable, no un bug — la tabla ya tiene el fallback de scroll horizontal por debajo de 900px si hiciera falta.
+- **Fila de acciones (`.toolbar-acciones`) e íconos de pestañas (`.tabs`) en los modales de Casos/Preguntas:** caben sin desbordar a 360px.
+
+### Resumen de la tercera revisión
+
+Se encontraron y corrigieron 2 problemas reales (menú hamburguesa faltante en 3 pantallas nuevas, overflow invisible por `min-w-210`), se confirmó que la mezcla no perdió ninguno de los 5 ajustes anteriores pese a que `main` traía versiones conflictivas de esas mismas reglas, y se revisó a fondo todo lo nuevo que trajo `main` (vista de evaluación rediseñada, selector de proyectos, barras de progreso) sin encontrar nada adicional que ajustar. No se mezcló nada a `main` ni se publicó — commit y push quedaron solo en `Responsive`, pendiente de autorización explícita del usuario para el siguiente paso.
