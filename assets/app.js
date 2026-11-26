@@ -106,11 +106,14 @@ export async function apiCall(method, path, body) {
     return data;
 }
 
+// Devuelve la lista plana de claves de acción otorgadas al rol de la sesión
+// (ver ACCION_ID en handlers/seguridad/seguridad.js). Antes devolvía un objeto
+// agrupado por opcion_id; con las claves de texto ya no hace falta agrupar.
 export async function cargarMisAcciones() {
     try {
         const d = await apiCall('GET', '/api/mis-acciones');
-        return d.acciones ?? {};
-    } catch { return {}; }
+        return d.acciones ?? [];
+    } catch { return []; }
 }
 
 // El rol, requiere_proyecto y proyectos asignados de la sesión se cargan una

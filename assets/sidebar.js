@@ -61,7 +61,7 @@ export function renderNavMenu(nav, opciones, currentPath) {
 
   const inicio = document.createElement('a');
   const enInicio = currentPath === '/views/main/main.html' || currentPath === '/views/main/main';
-  inicio.className = 'nav-item' + (enInicio ? ' active' : '');
+  inicio.className = 'nav-item nav-item-inicio' + (enInicio ? ' active' : '');
   inicio.href = '/views/main/main.html';
   inicio.innerHTML = '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Inicio</span>';
   nav.appendChild(inicio);

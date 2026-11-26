@@ -6,8 +6,7 @@ if (!session) throw new Error('auth');
 
 initSidebar(session, logout);
 
-const OPCION_ID = 20; // Monitor de Sugerencias
-const ACCION = { ATENDER: 26 };
+const ACCION = { ATENDER: 'MON_SUG_ATEND' };
 let misAcciones = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
 
@@ -91,6 +90,6 @@ async function cargarSugerencias() {
 }
 
 (async () => {
-  misAcciones = (await cargarMisAcciones())[OPCION_ID] ?? [];
+  misAcciones = await cargarMisAcciones();
   cargarSugerencias();
 })();

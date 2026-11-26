@@ -126,6 +126,9 @@ CREATE TABLE bloque_caso (
 
 CREATE INDEX idx_bloque_caso_bloque_id ON bloque_caso(bloque_id);
 
+-- `clave` es el identificador estable de cada opción de menú (ej. 'SEG_USR'):
+-- el codigo (handlers/seguridad/seguridad.js, assets/views/*) la usa en vez del
+-- `id` autoincremental, que cambia si la tabla se reordena o se reconstruye.
 CREATE TABLE "seguridad_menu" (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     padre_id   INTEGER REFERENCES "seguridad_menu"(id),
@@ -133,6 +136,7 @@ CREATE TABLE "seguridad_menu" (
     icono      TEXT,
     ruta       TEXT,
     orden      INTEGER NOT NULL DEFAULT 0,
+    clave      TEXT    UNIQUE,
     activo     INTEGER NOT NULL DEFAULT 1,
     creado_en  TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
     creado_por TEXT    NOT NULL DEFAULT 'system'
@@ -148,12 +152,15 @@ CREATE TABLE seguridad_menu_x_rol (
 );
 
 -- Catálogo de acciones (botones) dentro de una opción de menú: Crear/Editar/
--- Eliminar/Carga masiva/Opciones de menú, según la ventana. Se identifican por
--- id (no hay columna "clave"), igual que seguridad_menu.
+-- Eliminar/Carga masiva/Opciones de menú, según la ventana. `clave` (ej.
+-- 'SEG_USR_CREAR') es el identificador estable que usa el código
+-- (ver ACCION_ID en handlers/seguridad/seguridad.js); el `id` autoincremental
+-- puede cambiar si la tabla se reordena o se reconstruye.
 CREATE TABLE seguridad_menu_accion (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     opcion_id  INTEGER NOT NULL REFERENCES seguridad_menu(id),
     nombre     TEXT    NOT NULL,
+    clave      TEXT    UNIQUE,
     activo     INTEGER NOT NULL DEFAULT 1,
     creado_en  TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
     creado_por TEXT    NOT NULL DEFAULT 'system'

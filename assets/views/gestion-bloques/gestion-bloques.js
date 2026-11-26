@@ -6,8 +6,7 @@ if (!session) throw new Error('auth');
 
 initSidebar(session, logout);
 
-const OPCION_ID = 7; // Bloques
-const ACCION = { CREAR: 12, EDITAR: 13, ELIMINAR: 14, CARGA_MASIVA: 15 };
+const ACCION = { CREAR: 'CAT_BLQ_CREAR', EDITAR: 'CAT_BLQ_EDIT', ELIMINAR: 'CAT_BLQ_ELIM', CARGA_MASIVA: 'CAT_BLQ_CARGA' };
 let misAcciones = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
 function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
@@ -211,7 +210,7 @@ function eliminarBloque(id, titulo) {
 
 (async () => {
   await refrescarSesion(session);
-  misAcciones = (await cargarMisAcciones())[OPCION_ID] ?? [];
+  misAcciones = await cargarMisAcciones();
   actualizarToolbar();
   cargarContenido();
 })();

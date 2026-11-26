@@ -6,8 +6,7 @@ if (!session) throw new Error('auth');
 
 initSidebar(session, logout);
 
-const OPCION_ID = 5; // Roles
-const ACCION = { CREAR: 4, EDITAR: 5, ELIMINAR: 6, OPCIONES_MENU: 7 };
+const ACCION = { CREAR: 'SEG_ROL_CREAR', EDITAR: 'SEG_ROL_EDIT', ELIMINAR: 'SEG_ROL_ELIM', OPCIONES_MENU: 'SEG_ROL_MENU' };
 let misAcciones = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
 function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
@@ -477,7 +476,7 @@ window.abrirOpciones = async (rolId) => {
 };
 
 (async () => {
-  misAcciones = (await cargarMisAcciones())[OPCION_ID] ?? [];
+  misAcciones = await cargarMisAcciones();
   actualizarToolbar();
   cargarRoles();
 })();

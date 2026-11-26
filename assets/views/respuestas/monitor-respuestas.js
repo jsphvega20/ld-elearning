@@ -6,8 +6,7 @@ if (!session) throw new Error('auth');
 
 initSidebar(session, logout);
 
-const OPCION_ID = 21; // Monitor de Respuestas
-const ACCION = { REINICIAR: 28 };
+const ACCION = { REINICIAR: 'MON_RESP_REIN' };
 let misAcciones = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
 function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
@@ -163,7 +162,7 @@ async function cargarBloques() {
 }
 
 (async () => {
-  misAcciones = (await cargarMisAcciones())[OPCION_ID] ?? [];
+  misAcciones = await cargarMisAcciones();
   actualizarToolbar();
   await Promise.all([cargarProyectos(), cargarBloques()]);
   filtrarYRender();

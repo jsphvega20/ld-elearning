@@ -85,7 +85,7 @@ h1,h2,h3,h4 { font-family: 'Poppins', sans-serif; }
 .sidebar-nav::-webkit-scrollbar-thumb:hover { background: rgba(0,212,255,.55); }
 .nav-group-title {
   font-size: .7rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase;
-  color: rgba(176,184,204,.5); padding: 15px 20px; cursor: pointer;
+  color: #b0b8cc; padding: 15px 20px; cursor: pointer;
   display: flex; align-items: center; justify-content: space-between; user-select: none;
 }
 .nav-group-title:hover { background: rgba(255,255,255,.05); }
@@ -97,6 +97,12 @@ h1,h2,h3,h4 { font-family: 'Poppins', sans-serif; }
   display: flex; align-items: center; gap: 10px; position: relative;
   padding: 10px 20px; color: #b0b8cc; font-size: .855rem;
   cursor: pointer; text-decoration: none; transition: background .15s, color .15s;
+}
+/* Inicio es un .nav-item (no un grupo), pero debe verse con el mismo formato
+   tipografico que los titulos de grupo (Seguridad, Catalogo, etc.): mayuscula,
+   letra mas pequeña y con el mismo letter-spacing. */
+.nav-item-inicio span:last-child {
+  font-size: .7rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase;
 }
 .nav-item:hover { background: rgba(255,255,255,.06); color: #fff; }
 .nav-item.active { background: rgba(0,212,255,.1); color: #fff; font-weight: 500; }

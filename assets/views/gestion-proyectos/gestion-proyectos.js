@@ -6,8 +6,7 @@ if (!session) throw new Error('auth');
 
 initSidebar(session, logout);
 
-const OPCION_ID = 6; // Proyectos
-const ACCION = { CREAR: 1, EDITAR: 2, ELIMINAR: 3 };
+const ACCION = { CREAR: 'CAT_PROY_CREAR', EDITAR: 'CAT_PROY_EDIT', ELIMINAR: 'CAT_PROY_ELIM' };
 let misAcciones = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
 function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
@@ -154,7 +153,7 @@ function eliminarProyecto(id, nombre) {
 }
 
 (async () => {
-  misAcciones = (await cargarMisAcciones())[OPCION_ID] ?? [];
+  misAcciones = await cargarMisAcciones();
   actualizarToolbar();
   cargarProyectos();
 })();

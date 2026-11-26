@@ -6,8 +6,7 @@ if (!session) throw new Error('auth');
 
 initSidebar(session, logout);
 
-const OPCION_ID = 10; // Preguntas
-const ACCION = { CREAR: 16, EDITAR: 17, ELIMINAR: 18, CARGA_MASIVA: 19 };
+const ACCION = { CREAR: 'CAT_PREG_CREAR', EDITAR: 'CAT_PREG_EDIT', ELIMINAR: 'CAT_PREG_ELIM', CARGA_MASIVA: 'CAT_PREG_CARGA' };
 let misAcciones = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
 function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
@@ -398,7 +397,7 @@ function eliminarPregunta(id, texto) {
 
 (async () => {
   await refrescarSesion(session);
-  misAcciones = (await cargarMisAcciones())[OPCION_ID] ?? [];
+  misAcciones = await cargarMisAcciones();
   actualizarToolbar();
   cargarPreguntas();
 })();

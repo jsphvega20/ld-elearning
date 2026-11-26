@@ -7,8 +7,7 @@ if (!session) throw new Error('auth');
 
 initSidebar(session, logout);
 
-const OPCION_ID = 4; // Usuarios
-const ACCION = { CREAR: 8, EDITAR: 9, ELIMINAR: 10, CARGA_MASIVA: 11, RESET_PASSWORD: 24, ASIGNAR_PROYECTOS: 27 };
+const ACCION = { CREAR: 'SEG_USR_CREAR', EDITAR: 'SEG_USR_EDIT', ELIMINAR: 'SEG_USR_ELIM', CARGA_MASIVA: 'SEG_USR_CARGA', RESET_PASSWORD: 'SEG_USR_RESET', ASIGNAR_PROYECTOS: 'SEG_USR_ASIGN' };
 let misAcciones = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
 function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
@@ -684,7 +683,7 @@ document.getElementById('btn-validar-cargar-usuarios').addEventListener('click',
 });
 
 await refrescarSesion(session);
-misAcciones = (await cargarMisAcciones())[OPCION_ID] ?? [];
+misAcciones = await cargarMisAcciones();
 actualizarToolbar();
 await cargarFiltros();
 cargarUsuarios();

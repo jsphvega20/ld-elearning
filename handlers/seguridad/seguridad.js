@@ -2,28 +2,45 @@
 import { ok, err, esVacio, AHORA_CR } from '../lib.js';
 import { ConsultaSQL, insertar, actualizar, eliminarDonde, transaccion, expresion, ErrorSQL, ejecutar } from '../db/sql.js';
 
-// id de cada opción de menú (seguridad_menu) que corresponde a una de las 6 ventanas de gestión.
-// IMPORTANTE: estos numeros son los id reales de seguridad_menu/seguridad_menu_accion.
-// Si esas tablas se vuelven a reordenar o reconstruir (reset de datos, nueva
-// semilla, etc.), estas constantes se tienen que actualizar a mano para que
-// coincidan — de lo contrario, todas las verificaciones de permiso fallan en
-// silencio (se ve como "sin permisos" para todo, sin ningun error explicito).
-// Actualizado el 26/11/2026 tras el reordenamiento de seguridad_menu y
-// seguridad_menu_accion documentado en schema/0001_seed_datos.sql.
-export const OPCION_ID = { PROYECTOS: 5, ROLES: 2, USUARIOS: 3, BLOQUES: 6, PREGUNTAS: 7, CASOS: 8 };
-
+// Claves estables (columna `clave` de seguridad_menu_accion), NUNCA el `id`
+// autoincremental: el id depende del orden de inserción y cambia cada vez que
+// la tabla se reordena o se reconstruye (reset de datos, nueva semilla, etc.);
+// la clave de texto no, así que tieneAccion()/handleMisAcciones() siempre
+// encuentran la fila correcta sin importar qué número le tocó hoy al `id`.
+// Ver documentacion/diccionario-datos.html (seguridad_menu / seguridad_menu_accion)
+// para la convención de nombres (<GRUPO>_<OPCION>_<ACCION>).
+// Los nombres de estas constantes (la izquierda) no cambiaron — solo el
+// valor, de un id numérico a la clave de texto — para no tener que tocar los
+// ~29 lugares que ya llaman tieneAccion(..., ACCION_ID.ALGO) en otros handlers.
 export const ACCION_ID = {
-    ROLES_CREAR: 1, ROLES_EDITAR: 2, ROLES_ELIMINAR: 3, ROLES_OPCIONES_MENU: 4,
-    USUARIOS_CREAR: 5, USUARIOS_EDITAR: 6, USUARIOS_ELIMINAR: 7, USUARIOS_CARGA_MASIVA: 8,
-    USUARIOS_RESET_PASSWORD: 9,
-    USUARIOS_ASIGNAR_PROYECTOS: 10,
-    PROYECTOS_CREAR: 11, PROYECTOS_EDITAR: 12, PROYECTOS_ELIMINAR: 13,
-    BLOQUES_CREAR: 14, BLOQUES_EDITAR: 15, BLOQUES_ELIMINAR: 16, BLOQUES_CARGA_MASIVA: 17,
-    PREGUNTAS_CREAR: 18, PREGUNTAS_EDITAR: 19, PREGUNTAS_ELIMINAR: 20, PREGUNTAS_CARGA_MASIVA: 21,
-    CASOS_CREAR: 22, CASOS_EDITAR: 23, CASOS_ELIMINAR: 24, CASOS_CARGA_MASIVA: 25,
-    PARAMETROS_EDITAR: 26,
-    SUGERENCIAS_ATENDER: 27,
-    RESPUESTAS_REINICIAR: 28,
+    ROLES_CREAR: 'SEG_ROL_CREAR',
+    ROLES_EDITAR: 'SEG_ROL_EDIT',
+    ROLES_ELIMINAR: 'SEG_ROL_ELIM',
+    ROLES_OPCIONES_MENU: 'SEG_ROL_MENU',
+    USUARIOS_CREAR: 'SEG_USR_CREAR',
+    USUARIOS_EDITAR: 'SEG_USR_EDIT',
+    USUARIOS_ELIMINAR: 'SEG_USR_ELIM',
+    USUARIOS_CARGA_MASIVA: 'SEG_USR_CARGA',
+    USUARIOS_RESET_PASSWORD: 'SEG_USR_RESET',
+    USUARIOS_ASIGNAR_PROYECTOS: 'SEG_USR_ASIGN',
+    PROYECTOS_CREAR: 'CAT_PROY_CREAR',
+    PROYECTOS_EDITAR: 'CAT_PROY_EDIT',
+    PROYECTOS_ELIMINAR: 'CAT_PROY_ELIM',
+    BLOQUES_CREAR: 'CAT_BLQ_CREAR',
+    BLOQUES_EDITAR: 'CAT_BLQ_EDIT',
+    BLOQUES_ELIMINAR: 'CAT_BLQ_ELIM',
+    BLOQUES_CARGA_MASIVA: 'CAT_BLQ_CARGA',
+    PREGUNTAS_CREAR: 'CAT_PREG_CREAR',
+    PREGUNTAS_EDITAR: 'CAT_PREG_EDIT',
+    PREGUNTAS_ELIMINAR: 'CAT_PREG_ELIM',
+    PREGUNTAS_CARGA_MASIVA: 'CAT_PREG_CARGA',
+    CASOS_CREAR: 'CAT_CASO_CREAR',
+    CASOS_EDITAR: 'CAT_CASO_EDIT',
+    CASOS_ELIMINAR: 'CAT_CASO_ELIM',
+    CASOS_CARGA_MASIVA: 'CAT_CASO_CARGA',
+    PARAMETROS_EDITAR: 'GEN_PARAM_EDIT',
+    SUGERENCIAS_ATENDER: 'MON_SUG_ATEND',
+    RESPUESTAS_REINICIAR: 'MON_RESP_REIN',
 };
 
 export async function handleOpciones(request, env, session) {
@@ -171,28 +188,32 @@ export async function handleAccionesXRol(request, env, session) {
     return err('Method Not Allowed', 405);
 }
 
-// Acciones que tiene otorgadas el rol de la sesión actual, agrupadas por opción de menú.
+// Acciones que tiene otorgadas el rol de la sesión actual: lista plana de
+// claves (ver ACCION_ID arriba). Ya no se agrupa por opcion_id — la clave es
+// autodescriptiva (incluye el grupo y la opción), así que el frontend solo
+// necesita `misAcciones.includes('SEG_USR_CREAR')`.
 export async function handleMisAcciones(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
-    const rows = await new ConsultaSQL(env.DB, 'seguridad_menu_accion_x_rol')
-        .columnas('opcion_id', 'accion_id')
-        .condicion('rol_id = ?', session.rolId)
+    const rows = await new ConsultaSQL(env.DB, 'seguridad_menu_accion_x_rol axr')
+        .columnas('a.clave')
+        .unir('INNER', 'seguridad_menu_accion a', 'a.id = axr.accion_id')
+        .condicion('axr.rol_id = ?', session.rolId)
         .obtenerTodos();
-    const acciones = {};
-    rows.forEach(r => { (acciones[r.opcion_id] ??= []).push(r.accion_id); });
-    return ok({ acciones });
+    return ok({ acciones: rows.map(r => r.clave) });
 }
 
 // Helper de autorización: ¿el rol tiene otorgada alguna de estas acciones?
 // Usado por los handlers de cada módulo antes de crear/editar/eliminar o
 // aceptar una carga masiva. Las acciones que comparten el mismo endpoint
 // (crear y carga_masiva) se pasan juntas: basta con tener una de las dos.
-export async function tieneAccion(env, rolId, ...accionIds) {
-    const placeholders = accionIds.map(() => '?').join(',');
-    const row = await new ConsultaSQL(env.DB, 'seguridad_menu_accion_x_rol')
-        .columnas('id')
-        .condicion('rol_id = ?', rolId)
-        .condicion(`accion_id IN (${placeholders})`, accionIds)
+// Recibe claves de texto (ACCION_ID.*), no ids — ver nota junto a ACCION_ID.
+export async function tieneAccion(env, rolId, ...accionClaves) {
+    const placeholders = accionClaves.map(() => '?').join(',');
+    const row = await new ConsultaSQL(env.DB, 'seguridad_menu_accion_x_rol axr')
+        .columnas('axr.id')
+        .unir('INNER', 'seguridad_menu_accion a', 'a.id = axr.accion_id')
+        .condicion('axr.rol_id = ?', rolId)
+        .condicion(`a.clave IN (${placeholders})`, accionClaves)
         .obtenerUno();
     return !!row;
 }

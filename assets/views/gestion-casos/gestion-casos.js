@@ -6,8 +6,7 @@ if (!session) throw new Error('auth');
 
 initSidebar(session, logout);
 
-const OPCION_ID = 11; // Casos
-const ACCION = { CREAR: 20, EDITAR: 21, ELIMINAR: 22, CARGA_MASIVA: 23 };
+const ACCION = { CREAR: 'CAT_CASO_CREAR', EDITAR: 'CAT_CASO_EDIT', ELIMINAR: 'CAT_CASO_ELIM', CARGA_MASIVA: 'CAT_CASO_CARGA' };
 let misAcciones = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
 function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
@@ -330,7 +329,7 @@ function eliminarCaso(id, titulo) {
 
 (async () => {
   await refrescarSesion(session);
-  misAcciones = (await cargarMisAcciones())[OPCION_ID] ?? [];
+  misAcciones = await cargarMisAcciones();
   actualizarToolbar();
   cargarCasos();
 })();

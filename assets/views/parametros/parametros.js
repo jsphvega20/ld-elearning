@@ -6,8 +6,7 @@ if (!session) throw new Error('auth');
 
 initSidebar(session, logout);
 
-const OPCION_ID = 18; // Parámetros
-const ACCION = { EDITAR: 25 };
+const ACCION = { EDITAR: 'GEN_PARAM_EDIT' };
 let misAcciones = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
 function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
@@ -184,7 +183,7 @@ initSiNo();
 initSoloNumeros();
 
 (async () => {
-  misAcciones = (await cargarMisAcciones())[OPCION_ID] ?? [];
+  misAcciones = await cargarMisAcciones();
   document.getElementById('btn-guardar-parametros').classList.toggle('inactivo', !tienePermiso(ACCION.EDITAR));
   cargarParametros();
 })();
