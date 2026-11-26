@@ -1,11 +1,12 @@
--- Snapshot del esquema real de la D1 (LD-DB-elearning), tomado por consulta directa
--- a sqlite_master. Es material de referencia para reconstruir una base nueva desde
--- cero; no se re-ejecuta contra la base real (ya existe). Cambios de esquema futuros
--- van como archivos nuevos en schema/migrations/.
+-- Esquema completo de la D1 (LD-DB-elearning) para la versión 1 del sistema.
+-- Este archivo es siempre el primero en ejecutarse (prefijo 0000): crea todas
+-- las tablas desde cero. Reemplaza a schema.sql, 0006_tabla_correo_enviado.sql
+-- y schema/migrations/001_check_longitud_campos.sql (consolidados aquí); esos
+-- tres archivos ya no existen, su contenido quedó integrado en este.
 --
--- Las tablas con prefijo "X_" están marcadas como pendientes de revisión propia:
--- siguen en uso real por la aplicación, solo se les puso el prefijo como señal de
--- que su estructura todavía no pasó por el repaso de columnas/nombres.
+-- Todavía no hay un esquema de migraciones versionado (eso es trabajo de una
+-- futura versión 2). Mientras se siga construyendo la versión 1, cualquier
+-- cambio de estructura se hace directamente aquí.
 
 CREATE TABLE "proyecto" (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -41,7 +42,7 @@ CREATE TABLE "seguridad_usuario" (
   apellido1           TEXT    NOT NULL DEFAULT '' CHECK (length(apellido1) <= 50),
   apellido2           TEXT    NOT NULL DEFAULT '' CHECK (length(apellido2) <= 50),
   login               TEXT    UNIQUE CHECK (login IS NULL OR length(login) <= 20),
-  correo              TEXT    UNIQUE,
+  correo              TEXT    UNIQUE CHECK (correo IS NULL OR length(correo) <= 150),
   password            TEXT    NOT NULL,
   rol_id              INTEGER REFERENCES seguridad_rol(id),
   activo              INTEGER NOT NULL DEFAULT 1,
@@ -210,18 +211,16 @@ CREATE TABLE bloque_pregunta_respuesta (
   UNIQUE(usuario_id, pregunta_id)
 );
 
--- Pendientes de revisión propia (ver nota del encabezado):
-
--- Cola de correos del futuro método de envío de correos; todavía sin código
--- que la use (handlers/assets). Creada en producción, sin datos.
-CREATE TABLE "X_correo_enviado" (
-  id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  destinatario TEXT   NOT NULL,
-  asunto      TEXT    NOT NULL DEFAULT '',
-  cuerpo      TEXT    NOT NULL DEFAULT '',
-  estado      TEXT    NOT NULL DEFAULT 'pendiente',
-  error       TEXT,
-  enviado_en  TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
-  enviado_por TEXT    NOT NULL DEFAULT ''
+-- Bitácora de cada intento de envío de correo (handlers/correo/correo.js).
+-- Todavía sin pantalla ni menú propio: el handler existe como cascarón, no
+-- está conectado a ninguna ruta de _worker.js todavía.
+CREATE TABLE correo_enviado (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  destinatario TEXT    NOT NULL,
+  asunto       TEXT    NOT NULL DEFAULT '',
+  cuerpo       TEXT    NOT NULL DEFAULT '',
+  estado       TEXT    NOT NULL DEFAULT 'pendiente',
+  error        TEXT,
+  enviado_en   TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
+  enviado_por  TEXT    NOT NULL DEFAULT ''
 );
-

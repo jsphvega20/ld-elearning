@@ -3,20 +3,26 @@ import { ok, err, esVacio, AHORA_CR } from '../lib.js';
 import { ConsultaSQL, insertar, actualizar, eliminarDonde, transaccion, expresion, ErrorSQL, ejecutar } from '../db/sql.js';
 
 // id de cada opción de menú (seguridad_menu) que corresponde a una de las 6 ventanas de gestión.
-export const OPCION_ID = { PROYECTOS: 6, ROLES: 5, USUARIOS: 4, BLOQUES: 7, PREGUNTAS: 10, CASOS: 11 };
+// IMPORTANTE: estos numeros son los id reales de seguridad_menu/seguridad_menu_accion.
+// Si esas tablas se vuelven a reordenar o reconstruir (reset de datos, nueva
+// semilla, etc.), estas constantes se tienen que actualizar a mano para que
+// coincidan — de lo contrario, todas las verificaciones de permiso fallan en
+// silencio (se ve como "sin permisos" para todo, sin ningun error explicito).
+// Actualizado el 26/11/2026 tras el reordenamiento de seguridad_menu y
+// seguridad_menu_accion documentado en schema/0001_seed_datos.sql.
+export const OPCION_ID = { PROYECTOS: 5, ROLES: 2, USUARIOS: 3, BLOQUES: 6, PREGUNTAS: 7, CASOS: 8 };
 
-// id de cada acción (seguridad_menu_accion) — fijos según la migración 001, no se recalculan.
 export const ACCION_ID = {
-    PROYECTOS_CREAR: 1, PROYECTOS_EDITAR: 2, PROYECTOS_ELIMINAR: 3,
-    ROLES_CREAR: 4, ROLES_EDITAR: 5, ROLES_ELIMINAR: 6, ROLES_OPCIONES_MENU: 7,
-    USUARIOS_CREAR: 8, USUARIOS_EDITAR: 9, USUARIOS_ELIMINAR: 10, USUARIOS_CARGA_MASIVA: 11,
-    BLOQUES_CREAR: 12, BLOQUES_EDITAR: 13, BLOQUES_ELIMINAR: 14, BLOQUES_CARGA_MASIVA: 15,
-    PREGUNTAS_CREAR: 16, PREGUNTAS_EDITAR: 17, PREGUNTAS_ELIMINAR: 18, PREGUNTAS_CARGA_MASIVA: 19,
-    CASOS_CREAR: 20, CASOS_EDITAR: 21, CASOS_ELIMINAR: 22, CASOS_CARGA_MASIVA: 23,
-    USUARIOS_RESET_PASSWORD: 24,
-    PARAMETROS_EDITAR: 25,
-    SUGERENCIAS_ATENDER: 26,
-    USUARIOS_ASIGNAR_PROYECTOS: 27,
+    ROLES_CREAR: 1, ROLES_EDITAR: 2, ROLES_ELIMINAR: 3, ROLES_OPCIONES_MENU: 4,
+    USUARIOS_CREAR: 5, USUARIOS_EDITAR: 6, USUARIOS_ELIMINAR: 7, USUARIOS_CARGA_MASIVA: 8,
+    USUARIOS_RESET_PASSWORD: 9,
+    USUARIOS_ASIGNAR_PROYECTOS: 10,
+    PROYECTOS_CREAR: 11, PROYECTOS_EDITAR: 12, PROYECTOS_ELIMINAR: 13,
+    BLOQUES_CREAR: 14, BLOQUES_EDITAR: 15, BLOQUES_ELIMINAR: 16, BLOQUES_CARGA_MASIVA: 17,
+    PREGUNTAS_CREAR: 18, PREGUNTAS_EDITAR: 19, PREGUNTAS_ELIMINAR: 20, PREGUNTAS_CARGA_MASIVA: 21,
+    CASOS_CREAR: 22, CASOS_EDITAR: 23, CASOS_ELIMINAR: 24, CASOS_CARGA_MASIVA: 25,
+    PARAMETROS_EDITAR: 26,
+    SUGERENCIAS_ATENDER: 27,
     RESPUESTAS_REINICIAR: 28,
 };
 

@@ -145,7 +145,7 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
         <div class="toc-h">Configuración y soporte</div>
         <a href="#t-parametro">8.1 parametro</a>
         <a href="#t-sugerencia">8.2 sugerencia</a>
-        <a href="#t-correo_enviado">8.3 X_correo_enviado</a>
+        <a href="#t-correo_enviado">8.3 correo_enviado</a>
       </div>
     </div>
   </div>
@@ -214,7 +214,7 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
 <section id="notas-fuente">
   <h2>3. Notas sobre la fuente de este documento</h2>
   <div class="note note-info"><span class="note-ic">ℹ️</span><div>
-    La estructura de cada tabla se tomó directamente de la base de datos real en producción (Cloudflare D1, base <code>LD-DB-elearning</code>), consultando su catálogo interno (<code>sqlite_master</code>), no del archivo <code>schema/schema.sql</code> del repositorio — ese archivo es solo un snapshot de referencia y puede quedar desactualizado respecto a cambios aplicados directamente en producción. La tabla <code>X_correo_enviado</code> (renombrada con el prefijo <code>X_</code> por seguir pendiente de revisión propia) ya está documentada en <code>schema/schema.sql</code>.
+    La estructura de cada tabla se tomó directamente de la base de datos real en producción (Cloudflare D1, base <code>LD-DB-elearning</code>), consultando su catálogo interno (<code>sqlite_master</code>), no del archivo <code>schema/0000_schema.sql</code> del repositorio — ese archivo es el esquema canónico de la versión 1 (se ejecuta siempre primero, de ahí el prefijo <code>0000</code>), pero puede quedar desactualizado respecto a cambios aplicados directamente en producción hasta que se vuelva a sincronizar. <strong>Nota (26/11/2026):</strong> se hizo un reinicio completo de datos de prueba en producción, tabla por tabla, documentado en <code>schema/0001_seed_datos.sql</code> — quedó un único usuario real (<code>admin</code>, rol Administrador) y el catálogo de menú/acciones reordenado por grupo padre-hijos; además la tabla de correo (bitácora de envíos, usada por <code>handlers/correo/correo.js</code>) se renombró de <code>X_correo_enviado</code> a su nombre definitivo <code>correo_enviado</code>, coincidiendo ya con el nombre que usa el código.
   </div></div>
   <div class="note note-warn"><span class="note-ic">⚠️</span><div>
     La tabla interna <code>_cf_KV</code> (usada por la infraestructura de Cloudflare, no por la aplicación) se excluyó de este documento por no ser un dato de negocio.
@@ -667,10 +667,10 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
   </div>
 
   <div class="tabla-entidad" id="t-correo_enviado">
-    <div class="te-head"><div><code>X_correo_enviado</code></div><div class="te-tag">8.3 · Bitácora de correos (sin uso todavía)</div></div>
+    <div class="te-head"><div><code>correo_enviado</code></div><div class="te-tag">8.3 · Bitácora de correos (sin uso todavía)</div></div>
     <div class="te-body">
       <div class="note note-warn"><span class="note-ic">⚠️</span><div>
-        Esta tabla existe en la base de datos real, pero al momento de este documento <strong>ningún código de la aplicación la lee ni la escribe</strong>. Corresponde a una funcionalidad de envío de correos que está planeada pero todavía no se ha implementado. Se documenta su estructura tal cual existe, sin inventar un uso que todavía no es real.
+        Esta tabla existe en la base de datos real, pero al momento de este documento <strong>ningún código de la aplicación la lee ni la escribe todavía desde una ruta alcanzable</strong>: existe <code>handlers/correo/correo.js</code> (función <code>enviarCorreo</code>, pensada para que otro handler la importe), pero <code>_worker.js</code> no la conecta a ninguna ruta, así que hoy no se ejecuta en el uso real del sistema. Corresponde a una funcionalidad de envío de correos que está planeada pero todavía no se ha terminado de integrar. Se documenta su estructura tal cual existe, sin inventar un uso que todavía no es real. <strong>Nota (26/11/2026):</strong> esta tabla se llamó <code>X_correo_enviado</code> hasta esa fecha; se renombró a <code>correo_enviado</code> para que coincida con el nombre que ya usaba el código.
       </div></div>
       <h4>Columnas</h4>
       <div class="tbl-wrap"><table class="coltable">
@@ -685,10 +685,10 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
         <tr><td>enviado_por</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td></td></tr>
       </table></div>
       <h4>Validaciones</h4>
-      <p>Ninguna todavía — no hay código de aplicación que escriba en esta tabla.</p>
+      <p>Ninguna — <code>enviarCorreo()</code> inserta el registro tal cual recibe los datos, sin validar longitud ni formato de ningún campo antes de guardarlo.</p>
       <h4>Dónde se usa</h4>
       <div class="crud">
-        <div class="cc c-i"><b>Insertar</b>— (pendiente de implementar)</div>
+        <div class="cc c-i"><b>Insertar</b>— <code>handlers/correo/correo.js</code> (<code>enviarCorreo()</code>), pero esa función no está conectada a ninguna ruta de <code>_worker.js</code> todavía, así que en el uso real del sistema nunca se llama</div>
         <div class="cc c-u"><b>Modificar</b>— (pendiente de implementar)</div>
         <div class="cc c-s"><b>Consultar</b>— (pendiente de implementar)</div>
         <div class="cc c-d"><b>Eliminar</b>— (pendiente de implementar)</div>
