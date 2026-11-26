@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, activarTablaResponsiva } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -40,10 +40,10 @@ function exigirSeleccion() {
 function filaProyecto(p) {
   return `
     <tr class="fila-seleccionable${p.id === proyectoSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${p.id}" onclick="seleccionarFilaProyecto(${p.id})">
-      <td style="color:var(--fg-muted);font-size:.85rem">${p.id}</td>
-      <td><strong>${esc(p.nombre)}</strong></td>
-      <td style="color:var(--fg-muted)">${esc(p.descripcion || '-')}</td>
-      <td><span class="estado-pill ${p.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${p.activo ? 'Activo' : 'Inactivo'}</span></td>
+      <td data-label="ID" style="color:var(--fg-muted);font-size:.85rem">${p.id}</td>
+      <td data-label="Nombre"><strong>${esc(p.nombre)}</strong></td>
+      <td data-label="Descripción" style="color:var(--fg-muted)">${esc(p.descripcion || '-')}</td>
+      <td data-label="Estado"><span class="estado-pill ${p.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${p.activo ? 'Activo' : 'Inactivo'}</span></td>
     </tr>`;
 }
 
@@ -156,4 +156,5 @@ function eliminarProyecto(id, nombre) {
   misAcciones = await cargarMisAcciones();
   actualizarToolbar();
   cargarProyectos();
+  activarTablaResponsiva(document.getElementById('tabla-proyectos').closest('.table-wrap'));
 })();

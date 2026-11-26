@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, activarTablaResponsiva } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -36,9 +36,9 @@ async function cargarDashboard() {
     } else {
       tbody.innerHTML = d.usuarios_recientes.map(u => `
         <tr>
-          <td>${esc(u.nombre)}</td>
-          <td>${esc(u.proyecto_nombre || '-')}</td>
-          <td>
+          <td data-label="Nombre">${esc(u.nombre)}</td>
+          <td data-label="Proyecto">${esc(u.proyecto_nombre || '-')}</td>
+          <td data-label="Progreso">
             <div style="display:flex;align-items:center;gap:6px">
               <div class="progress-bar" style="width:80px"><div class="progress-fill" style="width:${u.progreso}%"></div></div>
               <span style="font-size:.8rem">${u.progreso}%</span>
@@ -50,3 +50,4 @@ async function cargarDashboard() {
 }
 
 cargarDashboard();
+activarTablaResponsiva(document.getElementById('tabla-progreso-usuarios').closest('.table-wrap'));

@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, renderPaginador, paginarPorAltura, cargarMisAcciones } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, renderPaginador, paginarPorAltura, cargarMisAcciones, activarTablaResponsiva } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -25,10 +25,10 @@ function formatearFecha(f) {
 function filaSugerencia(s) {
   return `
     <tr data-id="${s.id}">
-      <td>${esc(s.login)}</td>
-      <td>${esc(s.comentario)}</td>
-      <td style="color:var(--fg-muted)">${formatearFecha(s.creado_en)}</td>
-      <td>
+      <td data-label="Usuario">${esc(s.login)}</td>
+      <td data-label="Detalle">${esc(s.comentario)}</td>
+      <td data-label="Fecha y hora" style="color:var(--fg-muted)">${formatearFecha(s.creado_en)}</td>
+      <td data-label="Atendido">
         <label class="status-toggle">
           <input type="checkbox" class="chk-atendido" data-id="${s.id}" ${s.atendido ? 'checked' : ''} ${tienePermiso(ACCION.ATENDER) ? '' : 'disabled'}>
           <span class="toggle-track"></span>
@@ -92,4 +92,5 @@ async function cargarSugerencias() {
 (async () => {
   misAcciones = await cargarMisAcciones();
   cargarSugerencias();
+  activarTablaResponsiva(document.getElementById('tabla-sugerencias').closest('.table-wrap'));
 })();

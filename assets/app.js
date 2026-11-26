@@ -215,15 +215,61 @@ export function renderConteoResultados(elemento, total) {
     elemento.textContent = `${total} resultado${total === 1 ? '' : 's'}`;
 }
 
+const ICONO_PAG_PRIMERO = '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/></svg>';
+const ICONO_PAG_ANTERIOR = '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>';
+const ICONO_PAG_SIGUIENTE = '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>';
+const ICONO_PAG_ULTIMO = '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg>';
+
 export function renderPaginador(contenedor, totalPaginas, paginaActual, onCambiar) {
     if (!contenedor) return;
     if (totalPaginas <= 1) { contenedor.innerHTML = ''; return; }
-    contenedor.innerHTML = Array.from({ length: totalPaginas }, (_, i) => i + 1)
+
+    const VENTANA = 3;
+    let inicio = Math.max(1, paginaActual - Math.floor(VENTANA / 2));
+    const fin = Math.min(totalPaginas, inicio + VENTANA - 1);
+    inicio = Math.max(1, fin - VENTANA + 1);
+
+    const numeros = Array.from({ length: fin - inicio + 1 }, (_, i) => inicio + i)
         .map(p => `<button type="button" class="pag-btn${p === paginaActual ? ' activo' : ''}" data-pagina="${p}">${p}</button>`)
         .join('');
-    contenedor.querySelectorAll('.pag-btn').forEach(btn => {
+
+    const flecha = (icono, pagina, deshabilitado, titulo) =>
+        `<button type="button" class="pag-btn" data-pagina="${pagina}" title="${titulo}" ${deshabilitado ? 'disabled' : ''}>${icono}</button>`;
+
+    contenedor.innerHTML =
+        flecha(ICONO_PAG_PRIMERO, 1, paginaActual === 1, 'Primera página') +
+        flecha(ICONO_PAG_ANTERIOR, paginaActual - 1, paginaActual === 1, 'Página anterior') +
+        numeros +
+        flecha(ICONO_PAG_SIGUIENTE, paginaActual + 1, paginaActual === totalPaginas, 'Página siguiente') +
+        flecha(ICONO_PAG_ULTIMO, totalPaginas, paginaActual === totalPaginas, 'Última página');
+
+    contenedor.querySelectorAll('.pag-btn:not(:disabled)').forEach(btn => {
         btn.addEventListener('click', () => onCambiar(Number(btn.dataset.pagina)));
     });
+}
+
+// Convierte una tabla en tarjetas apiladas cuando el contenedor ya no da
+// espacio suficiente para mostrar sus columnas con comodidad (en vez de un
+// punto de quiebre fijo de pantalla), usando los atributos data-label que
+// cada vista pone en sus <td> al renderizar las filas.
+// No se compara scrollWidth de la tabla porque toda tabla usa
+// table-layout:fixed (se ajusta siempre al 100% del contenedor y nunca
+// desborda por si sola); en vez de eso se calcula un ancho minimo razonable
+// a partir de la cantidad de columnas (thead th) y se compara contra el
+// ancho real disponible. Se llama una sola vez por tabla al iniciar la
+// vista: el ResizeObserver reacciona a cambios de ancho de pantalla o del
+// sidebar.
+export function activarTablaResponsiva(wrap, anchoPorColumna = 120) {
+    if (!wrap) return;
+    const tabla = wrap.querySelector('table');
+    if (!tabla) return;
+    const columnas = tabla.querySelectorAll('thead th').length || 1;
+    const anchoMinimo = columnas * anchoPorColumna;
+    const verificar = () => {
+        wrap.classList.toggle('tabla-tarjetas', wrap.clientWidth < anchoMinimo);
+    };
+    new ResizeObserver(verificar).observe(wrap);
+    verificar();
 }
 
 // Pagina una lista por altura real renderizada (en vez de una cantidad fija

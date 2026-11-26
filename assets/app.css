@@ -104,6 +104,9 @@ h1,h2,h3,h4 { font-family: 'Poppins', sans-serif; }
 .nav-item-inicio span:last-child {
   font-size: .7rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase;
 }
+/* Mismo padding vertical que .nav-group-title (15px) para que el espacio
+   entre "Inicio" y el primer grupo sea igual al espacio entre dos grupos. */
+.nav-item-inicio { padding-top: 15px; padding-bottom: 15px; }
 .nav-item:hover { background: rgba(255,255,255,.06); color: #fff; }
 .nav-item.active { background: rgba(0,212,255,.1); color: #fff; font-weight: 500; }
 .nav-item.active::before {
@@ -138,7 +141,7 @@ h1,h2,h3,h4 { font-family: 'Poppins', sans-serif; }
 .btn-logout-side {
   display: flex; align-items: center; gap: 8px; margin-top: 4px; padding: 10px 10px;
   width: 100%; background: none; border: none; border-radius: 6px;
-  color: rgba(176,184,204,.5); font-size: .7rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase;
+  color: #b0b8cc; font-size: .7rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase;
   cursor: pointer; transition: background .15s, color .15s; text-align: left;
 }
 .btn-logout-side:hover { background: rgba(255,255,255,.05); color: #fff; }
@@ -168,6 +171,8 @@ h1,h2,h3,h4 { font-family: 'Poppins', sans-serif; }
 .btn-add-opcion:hover { border-color: var(--primary); color: var(--primary-text); }
 
 /* Asignaciones: bloques, casos y quiz del estudiante */
+.topbar-back { display: none; align-items: center; justify-content: center; cursor: pointer; background: none; border: none; color: var(--fg-muted); padding: 8px; border-radius: 6px; transition: background .15s, color .15s; }
+.topbar-back:hover { background: var(--surface-hover); color: var(--fg); }
 .proyecto-seccion { margin-bottom: 32px; }
 .proyecto-titulo { font-size: 1.1rem; font-weight: 700; margin-bottom: 16px; color: var(--fg); cursor: pointer; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .proyecto-titulo.expandido { white-space: normal; overflow-wrap: break-word; }
@@ -219,7 +224,7 @@ h1,h2,h3,h4 { font-family: 'Poppins', sans-serif; }
 .item-footer { display: flex; justify-content: flex-end; margin-top: 14px; }
 .pregunta-item { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 18px; margin-bottom: 14px; }
 .pregunta-header { display: flex; align-items: flex-start; gap: 10px; }
-.pregunta-item .texto { font-size: .9rem; font-weight: 500; margin-bottom: 12px; overflow-wrap: break-word; min-width: 0; }
+.pregunta-item .texto { font-size: .9rem; font-weight: 500; margin-bottom: 20px; overflow-wrap: break-word; min-width: 0; }
 .opciones-lista { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .opciones-lista.opciones-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .opciones-lista.opciones-grid > li { min-width: 0; }
@@ -236,17 +241,18 @@ h1,h2,h3,h4 { font-family: 'Poppins', sans-serif; }
 .quiz-resultado { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 24px; text-align: center; margin-bottom: 20px; }
 .quiz-nota { font-size: 2.5rem; font-weight: 700; color: var(--primary-text); }
 .quiz-nota-label { font-size: .85rem; color: var(--fg-muted); }
-/* gap (no margin fijo) evita que la etiqueta mayor se desborde del cuadro:
-   con flex:1 1 0 y min-width:0 ambas etiquetas comparten el espacio libre y
-   se ajustan al ancho real de la fila, igual que el resto de preguntas.
-   La escala es configurable (3 a 10 niveles): flex-wrap en la fila y en los
-   botones evita cualquier scroll horizontal cuando no caben en una sola
-   linea (pantallas angostas con muchos niveles). */
-.calificacion-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; width: 100%; }
-.calificacion-etiqueta { flex: 1 1 100px; min-width: 0; overflow-wrap: break-word; font-size: .78rem; color: var(--fg-muted); }
+/* Las etiquetas ya no usan flex-grow: en vez de repartirse todo el ancho de
+   la fila (lo que las alejaba mucho de los botones), se agrupan pegadas a
+   los botones con el mismo gap, y todo el bloque se centra en la fila.
+   min-width:0 + overflow-wrap siguen evitando que una etiqueta larga
+   desborde el cuadro en pantallas angostas. La escala es configurable
+   (3 a 10 niveles): flex-wrap en la fila y en los botones evita cualquier
+   scroll horizontal cuando no caben en una sola linea. */
+.calificacion-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; width: 100%; }
+.calificacion-etiqueta { flex: 0 1 auto; min-width: 0; max-width: 140px; overflow-wrap: break-word; font-size: .8rem; color: var(--fg-muted); }
 .calificacion-etiqueta-max { text-align: right; }
-.calificacion-botones { flex: 1 1 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.calificacion-btn { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--fg); font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
+.calificacion-botones { flex: 0 1 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.calificacion-btn { flex: 0 0 auto; width: 48px; height: 48px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--fg); font-weight: 600; font-size: 1rem; cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
 .calificacion-btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary-text); }
 .calificacion-btn.seleccionado { background: var(--primary); border-color: var(--primary); color: #04303d; }
 .calificacion-btn:disabled { cursor: default; opacity: .7; }
@@ -347,9 +353,29 @@ tr.fila-seleccionada:hover td { background: rgba(0,212,255,.12); }
 
 /* Paginador */
 .paginador { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
-.pag-btn { min-width: 32px; height: 32px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--fg); cursor: pointer; font-size: .8rem; font-weight: 600; }
+.pag-btn { min-width: 32px; height: 32px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--fg); cursor: pointer; font-size: .8rem; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
 .pag-btn:hover { border-color: var(--primary); color: var(--primary-text); }
 .pag-btn.activo { background: var(--primary); border-color: var(--primary); color: #04303d; }
+.pag-btn:disabled { opacity: .35; cursor: not-allowed; }
+.pag-btn:disabled:hover { border-color: var(--border); color: var(--fg); }
+
+/* Tablas responsivas: cuando la tabla real ya no tiene espacio comodo para
+   mostrar sus columnas, app.js le agrega la clase .tabla-tarjetas y cada
+   <tr> pasa a verse como una tarjeta vertical, con cada <td> mostrando su
+   columna (via data-label, puesto por cada vista al renderizar sus filas)
+   como etiqueta arriba y el valor debajo (en bloque, no lado a lado: un
+   valor largo sin espacios -un correo, una descripcion- no se puede encoger
+   como flex item y se saldria de la tarjeta). thead se oculta porque las
+   etiquetas ya cumplen ese rol. */
+.table-wrap.tabla-tarjetas { overflow-x: visible; }
+.table-wrap.tabla-tarjetas table { display: block; table-layout: auto; }
+.table-wrap.tabla-tarjetas thead { display: none; }
+.table-wrap.tabla-tarjetas tbody { display: flex; flex-direction: column; gap: 10px; }
+.table-wrap.tabla-tarjetas tr { display: block; border: 1px solid var(--border); border-radius: 10px; padding: 4px 14px; background: var(--surface); }
+.table-wrap.tabla-tarjetas td { display: block; padding: 8px 0; border-bottom: 1px dashed var(--border); text-align: left; }
+.table-wrap.tabla-tarjetas td:last-child { border-bottom: none; }
+.table-wrap.tabla-tarjetas td::before { content: attr(data-label); display: block; color: var(--fg-muted); font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 3px; }
+.table-wrap.tabla-tarjetas td:not([data-label])::before { content: none; }
 
 /* Tablas */
 .table-wrap { overflow-x: auto; }

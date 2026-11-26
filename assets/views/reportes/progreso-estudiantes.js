@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, renderConteoResultados, proyectosPermitidos } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, renderConteoResultados, proyectosPermitidos, activarTablaResponsiva } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -98,17 +98,17 @@ function renderTabla(d) {
       <td><button class="expand-btn" data-idx="${idx}" title="Ver respuestas">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
       </button></td>
-      <td>${esc(est.nombre)} ${esc(est.apellido ?? '')}</td>
-      <td>${esc(est.login)}</td>
-      <td>${esc(est.proyecto_nombre ?? '-')}</td>
-      <td style="text-align:center">${est.bloques_completados ?? 0}/${est.total_bloques ?? 0}</td>
-      <td style="min-width:140px">
+      <td data-label="Estudiante">${esc(est.nombre)} ${esc(est.apellido ?? '')}</td>
+      <td data-label="Login">${esc(est.login)}</td>
+      <td data-label="Proyecto">${esc(est.proyecto_nombre ?? '-')}</td>
+      <td data-label="Bloques" style="text-align:center">${est.bloques_completados ?? 0}/${est.total_bloques ?? 0}</td>
+      <td data-label="Progreso" style="min-width:140px">
         <div style="display:flex;align-items:center;gap:8px">
           <div class="progress-bar-wrap" style="flex:1"><div class="progress-bar-fill ${cls}" style="width:${pct}%"></div></div>
           <span class="badge-pct ${cls}">${pct}%</span>
         </div>
       </td>
-      <td>${est.activo ? '<span style="color:#22c55e;font-size:.75rem">Activo</span>' : '<span style="color:#64748b;font-size:.75rem">Inactivo</span>'}</td>`;
+      <td data-label="Estado">${est.activo ? '<span style="color:#22c55e;font-size:.75rem">Activo</span>' : '<span style="color:#64748b;font-size:.75rem">Inactivo</span>'}</td>`;
 
     tbody.appendChild(tr);
 
@@ -124,7 +124,7 @@ function renderTabla(d) {
 
   wrap.innerHTML = '';
   const tableWrap = document.createElement('div');
-  tableWrap.style.overflowX = 'auto';
+  tableWrap.className = 'table-wrap';
   const table = document.createElement('table');
   table.innerHTML = `<thead><tr>
     <th style="width:36px"></th>
@@ -133,6 +133,7 @@ function renderTabla(d) {
   table.appendChild(tbody);
   tableWrap.appendChild(table);
   wrap.appendChild(tableWrap);
+  activarTablaResponsiva(tableWrap);
 }
 
 function toggleDetalle(idx, est, respuestas) {

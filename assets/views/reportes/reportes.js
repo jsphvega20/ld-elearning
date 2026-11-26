@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, renderPaginador, paginarPorAltura, renderConteoResultados, proyectosPermitidos } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, renderPaginador, paginarPorAltura, renderConteoResultados, proyectosPermitidos, activarTablaResponsiva } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -14,17 +14,17 @@ function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&
 function filaReporte(u) {
   return `
     <tr>
-      <td>${esc(u.nombre)}</td>
-      <td style="font-family:monospace;font-size:.85rem">${esc(u.login || '-')}</td>
-      <td><span class="badge badge-info">${esc(u.rol || '-')}</span></td>
-      <td>${esc(u.proyecto_nombre || '-')}</td>
-      <td>
+      <td data-label="Nombre">${esc(u.nombre)}</td>
+      <td data-label="Login" style="font-family:monospace;font-size:.85rem">${esc(u.login || '-')}</td>
+      <td data-label="Rol"><span class="badge badge-info">${esc(u.rol || '-')}</span></td>
+      <td data-label="Proyecto">${esc(u.proyecto_nombre || '-')}</td>
+      <td data-label="Progreso">
         <div style="display:flex;align-items:center;gap:6px">
           <div class="progress-bar" style="width:80px"><div class="progress-fill" style="width:${u.progreso}%"></div></div>
           <span style="font-size:.8rem">${u.progreso}%</span>
         </div>
       </td>
-      <td><span class="badge ${u.activo ? 'badge-success' : 'badge-danger'}">${u.activo ? 'Activo' : 'Inactivo'}</span></td>
+      <td data-label="Estado"><span class="badge ${u.activo ? 'badge-success' : 'badge-danger'}">${u.activo ? 'Activo' : 'Inactivo'}</span></td>
     </tr>`;
 }
 
@@ -72,4 +72,5 @@ document.getElementById('reporte-activo').addEventListener('change', () => { pag
 (async () => {
   await cargarFiltros();
   cargarReporte();
+  activarTablaResponsiva(document.getElementById('tabla-reporte').closest('.table-wrap'));
 })();

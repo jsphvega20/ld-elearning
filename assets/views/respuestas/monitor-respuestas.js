@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, renderConteoResultados, cargarMisAcciones } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, renderConteoResultados, cargarMisAcciones, activarTablaResponsiva } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -31,10 +31,10 @@ function filaRespuesta(r) {
   const clave = claveFila(r);
   return `
     <tr data-clave="${clave}" class="${filaSeleccionada && claveFila(filaSeleccionada) === clave ? 'fila-seleccionada' : ''}">
-      <td>${esc(r.proyecto_nombre)}</td>
-      <td>${esc(r.bloque_titulo)}</td>
-      <td>${esc(r.usuario_nombre)}</td>
-      <td style="color:var(--fg-muted)">${formatearFecha(r.fecha)}</td>
+      <td data-label="Proyecto">${esc(r.proyecto_nombre)}</td>
+      <td data-label="Bloque">${esc(r.bloque_titulo)}</td>
+      <td data-label="Usuario">${esc(r.usuario_nombre)}</td>
+      <td data-label="Fecha" style="color:var(--fg-muted)">${formatearFecha(r.fecha)}</td>
     </tr>`;
 }
 
@@ -166,4 +166,5 @@ async function cargarBloques() {
   actualizarToolbar();
   await Promise.all([cargarProyectos(), cargarBloques()]);
   filtrarYRender();
+  activarTablaResponsiva(document.getElementById('tabla-respuestas').closest('.table-wrap'));
 })();

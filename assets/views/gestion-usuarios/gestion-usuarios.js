@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados, activarTablaResponsiva } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 import { crearSelectorDual } from '/assets/widgets.js';
 
@@ -96,12 +96,12 @@ function poblarSelectRol() {
 function filaUsuario(u) {
   return `
     <tr class="fila-seleccionable${u.id === usuarioSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${u.id}" onclick="seleccionarFilaUsuario(${u.id})">
-      <td style="color:var(--fg-muted);font-size:.85rem">${u.id}</td>
-      <td><strong>${esc(nombreCompleto(u))}</strong></td>
-      <td><span style="font-size:.8rem;color:var(--fg-muted)">${esc(u.login ?? '-')}</span></td>
-      <td>${esc(u.correo ?? '-')}</td>
-      <td>${esc(displayRol(u.rol))}</td>
-      <td><span class="estado-pill ${u.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${u.activo ? 'Activo' : 'Inactivo'}</span></td>
+      <td data-label="ID" style="color:var(--fg-muted);font-size:.85rem">${u.id}</td>
+      <td data-label="Nombre"><strong>${esc(nombreCompleto(u))}</strong></td>
+      <td data-label="Login"><span style="font-size:.8rem;color:var(--fg-muted)">${esc(u.login ?? '-')}</span></td>
+      <td data-label="Correo">${esc(u.correo ?? '-')}</td>
+      <td data-label="Rol">${esc(displayRol(u.rol))}</td>
+      <td data-label="Estado"><span class="estado-pill ${u.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${u.activo ? 'Activo' : 'Inactivo'}</span></td>
     </tr>`;
 }
 
@@ -687,3 +687,4 @@ misAcciones = await cargarMisAcciones();
 actualizarToolbar();
 await cargarFiltros();
 cargarUsuarios();
+activarTablaResponsiva(document.getElementById('tabla-usuarios').closest('.table-wrap'));

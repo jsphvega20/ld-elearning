@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados, activarTablaResponsiva } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -128,12 +128,12 @@ function formatoWhatsAppAHtml(texto) {
 function filaCaso(c) {
   return `
     <tr class="fila-seleccionable${c.id === casoSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${c.id}" onclick="seleccionarFilaCaso(${c.id})">
-      <td>${esc(bloquePorIdActual[c.bloque_id] || '-')}</td>
-      <td>${esc(c.titulo)}</td>
-      <td style="color:var(--fg-muted)">${esc(c.contexto || '-')}</td>
-      <td>${c.tiempo ?? 0} min</td>
-      <td>${c.orden}</td>
-      <td><span class="estado-pill ${c.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${c.activo ? 'Activo' : 'Inactivo'}</span></td>
+      <td data-label="Bloque">${esc(bloquePorIdActual[c.bloque_id] || '-')}</td>
+      <td data-label="Título">${esc(c.titulo)}</td>
+      <td data-label="Contexto" style="color:var(--fg-muted)">${esc(c.contexto || '-')}</td>
+      <td data-label="Tiempo">${c.tiempo ?? 0} min</td>
+      <td data-label="Orden">${c.orden}</td>
+      <td data-label="Estado"><span class="estado-pill ${c.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${c.activo ? 'Activo' : 'Inactivo'}</span></td>
     </tr>`;
 }
 
@@ -332,6 +332,7 @@ function eliminarCaso(id, titulo) {
   misAcciones = await cargarMisAcciones();
   actualizarToolbar();
   cargarCasos();
+  activarTablaResponsiva(document.getElementById('tabla-casos').closest('.table-wrap'));
 })();
 
 let archivoMasivaCasos = null;

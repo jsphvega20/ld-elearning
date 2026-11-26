@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados, activarTablaResponsiva } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -67,11 +67,11 @@ function exigirSeleccion() {
 function filaPregunta(p) {
   return `
     <tr class="fila-seleccionable${p.id === preguntaSeleccionadaId ? ' fila-seleccionada' : ''}" data-id="${p.id}" onclick="seleccionarFilaPregunta(${p.id})">
-      <td>${esc(bloquePorIdActual[p.bloque_id] || '-')}</td>
-      <td style="max-width:320px;white-space:normal">${esc(p.pregunta)}</td>
-      <td>${esc(tipoLabel(p.tipo))}</td>
-      <td>${p.orden}</td>
-      <td><span class="estado-pill ${p.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${p.activo ? 'Activo' : 'Inactivo'}</span></td>
+      <td data-label="Bloque">${esc(bloquePorIdActual[p.bloque_id] || '-')}</td>
+      <td data-label="Pregunta" style="max-width:320px;white-space:normal">${esc(p.pregunta)}</td>
+      <td data-label="Tipo">${esc(tipoLabel(p.tipo))}</td>
+      <td data-label="Orden">${p.orden}</td>
+      <td data-label="Estado"><span class="estado-pill ${p.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${p.activo ? 'Activo' : 'Inactivo'}</span></td>
     </tr>`;
 }
 
@@ -400,6 +400,7 @@ function eliminarPregunta(id, texto) {
   misAcciones = await cargarMisAcciones();
   actualizarToolbar();
   cargarPreguntas();
+  activarTablaResponsiva(document.getElementById('tabla-preguntas').closest('.table-wrap'));
 })();
 
 let archivoMasivaPreguntas = null;

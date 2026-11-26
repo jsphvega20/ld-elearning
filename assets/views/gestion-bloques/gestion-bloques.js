@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados, activarTablaResponsiva } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -41,12 +41,12 @@ function exigirSeleccion() {
 function filaBloque(b) {
   return `
     <tr class="fila-seleccionable${b.id === bloqueSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${b.id}" onclick="seleccionarFilaBloque(${b.id})">
-      <td style="color:var(--fg-muted);font-size:.85rem">${b.id}</td>
-      <td><strong>${esc(b.titulo)}</strong></td>
-      <td>${esc(b.proyecto_nombre || '-')}</td>
-      <td style="color:var(--fg-muted)">${esc(b.descripcion || '-')}</td>
-      <td style="text-align:center;color:var(--fg-muted)">${b.orden ?? 0}</td>
-      <td><span class="estado-pill ${b.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${b.activo ? 'Activo' : 'Inactivo'}</span></td>
+      <td data-label="ID" style="color:var(--fg-muted);font-size:.85rem">${b.id}</td>
+      <td data-label="Título"><strong>${esc(b.titulo)}</strong></td>
+      <td data-label="Proyecto">${esc(b.proyecto_nombre || '-')}</td>
+      <td data-label="Descripción" style="color:var(--fg-muted)">${esc(b.descripcion || '-')}</td>
+      <td data-label="Orden" style="text-align:center;color:var(--fg-muted)">${b.orden ?? 0}</td>
+      <td data-label="Estado"><span class="estado-pill ${b.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${b.activo ? 'Activo' : 'Inactivo'}</span></td>
     </tr>`;
 }
 
@@ -213,6 +213,7 @@ function eliminarBloque(id, titulo) {
   misAcciones = await cargarMisAcciones();
   actualizarToolbar();
   cargarContenido();
+  activarTablaResponsiva(document.getElementById('tabla-contenido').closest('.table-wrap'));
 })();
 
 let archivoMasivoContenido = null;
