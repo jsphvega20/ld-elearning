@@ -6,6 +6,12 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["wrangler", "dev", "--local"],
       "port": 8787
+    },
+    {
+      "name": "ld-elearning-dev-remote",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["wrangler", "dev", "--remote"],
+      "port": 8787
     }
   ]
 }

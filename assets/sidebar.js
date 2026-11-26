@@ -103,8 +103,12 @@ export function renderNavMenu(nav, opciones, currentPath) {
       wrap.classList.add('activo');
       flyout.innerHTML = items.innerHTML;
       const r = title.getBoundingClientRect();
+      const ANCHO_FLYOUT = 200; // debe coincidir con el width fijo de #flyout-menu en app.css
       flyout.style.top = Math.min(r.top, window.innerHeight - 160) + 'px';
-      flyout.style.left = (r.right + 4) + 'px';
+      // En pantallas angostas (sidebar abierto en móvil) el flyout no cabe a
+      // la derecha del grupo: se recorre hacia la izquierda lo necesario
+      // para quedar siempre dentro del viewport, nunca fuera de pantalla.
+      flyout.style.left = Math.max(8, Math.min(r.right + 4, window.innerWidth - ANCHO_FLYOUT - 8)) + 'px';
       flyout.classList.add('visible');
     });
 
@@ -179,6 +183,18 @@ export function initSidebar(session, logoutFn) {
     sessionStorage.removeItem('fromLogin');
     sessionStorage.setItem('fromMain', '1');
     window.location.href = '/views/actualizar-contrasena/actualizar-contrasena.html';
+  });
+
+  // Menú hamburguesa / overlay (vista móvil)
+  const sidebarEl = document.getElementById('sidebar');
+  const overlayEl = document.getElementById('overlay');
+  document.getElementById('btn-menu-toggle')?.addEventListener('click', () => {
+    sidebarEl.classList.toggle('open');
+    overlayEl?.classList.toggle('open');
+  });
+  overlayEl?.addEventListener('click', () => {
+    sidebarEl.classList.remove('open');
+    overlayEl.classList.remove('open');
   });
 
   const nav = document.getElementById('sidebar-nav');

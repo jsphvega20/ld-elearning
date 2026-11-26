@@ -10,6 +10,8 @@
 </head>
 <body>
 
+<div class="sidebar-overlay" id="overlay"></div>
+
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-logo"><div class="sidebar-logo-row"><a href="/views/main/main.html"><img src="/assets/img/ld-icon.png" alt="Logical Data"></a><div class="sidebar-logo-text"><h2>Logical Data</h2><span>E-Learning</span></div></div></div>
   <nav class="sidebar-nav" id="sidebar-nav">
@@ -37,18 +39,22 @@
 </aside>
 
 <div class="main-wrap">
-  <header class="topbar"><h1>Casos</h1></header>
+  <header class="topbar"><button class="btn-menu-toggle" id="btn-menu-toggle" aria-label="Menu">
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+      </svg>
+    </button><h1>Casos</h1></header>
   <div class="content">
     <div class="filtros-box">
       <div class="filter-group">
         <label>Proyecto</label>
-        <select class="filter min-w-210" id="filtro-proyecto-caso">
+        <select class="filter" id="filtro-proyecto-caso">
           <option value="">Seleccione un proyecto</option>
         </select>
       </div>
       <div class="filter-group">
         <label>Bloque</label>
-        <select class="filter min-w-210" id="filtro-bloque-caso">
+        <select class="filter" id="filtro-bloque-caso">
           <option value="">Todos</option>
         </select>
       </div>
