@@ -834,4 +834,8 @@ input[type=checkbox]:disabled + .toggle-track { opacity: .45; filter: grayscale(
   .stats-grid { grid-template-columns: 1fr; }
   .grid-2 { grid-template-columns: 1fr; }
   .modal { padding: 20px; }
+  /* Cambiar contraseña: Cancelar/Aceptar lado a lado con padding fijo (btn-compact)
+     no caben en una tarjeta de login angosta y desbordan la pagina; se apilan. */
+  .login-page .modal-actions { flex-direction: column; }
+  .login-page .modal-actions .btn-compact { width: 100%; }
 }
