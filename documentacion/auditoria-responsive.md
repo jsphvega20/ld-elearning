@@ -10,6 +10,7 @@ Documento vivo. Se actualiza a medida que se revisa y ajusta cada pantalla en la
 | 1.1 | 2026-11-18 | jvega@ld.co.cr | Segunda revisión tras mezclar `main` a `Responsive`: barrido de 15 pantallas (13 + Dashboard + Monitor de Sugerencias), 3 problemas nuevos encontrados y corregidos. |
 | 1.2 | 2026-11-18 | jvega@ld.co.cr | Se agrega este historial de versiones y se renombra el archivo a `auditoria-responsive.md`. |
 | 1.3 | 2026-11-26 | jvega@ld.co.cr | Tercera revisión tras una segunda sincronización de `main` a `Responsive` (38 commits: jerarquía de roles, Dashboard promovido, 3 pantallas nuevas — Reportes, Progreso Estudiantes, Monitor de Respuestas —, rediseño de la evaluación de bloque del estudiante, CHECK de longitud en BD). Barrido de las 17 pantallas activas + login: 2 problemas nuevos encontrados y corregidos (menú hamburguesa faltante en las 3 pantallas nuevas, overflow invisible por `min-w-210` en 12 selects de 7 vistas); se confirmó además que la mezcla conservó correctamente los 5 ajustes de las revisiones 1.0/1.1 pese a que `main` traía versiones más viejas y conflictivas de esas mismas reglas. |
+| 1.4 | 2026-11-26 | jvega@ld.co.cr | Certificación completa: las 17 pantallas activas + login se barrieron en los 8 anchos de la metodología (celular vertical/horizontal, celular grande, plegable, tablet, 3 anchos de escritorio). 1 problema nuevo encontrado y corregido (botones Cancelar/Aceptar de Cambiar Contraseña desbordaban la página a 360px). Ninguna otra pantalla presentó overflow en ningún ancho. |
 
 ## Alcance
 
@@ -142,3 +143,21 @@ El diff entre ambas ramas antes de mezclar mostraba que `main` traía, para vari
 ### Resumen de la tercera revisión
 
 Se encontraron y corrigieron 2 problemas reales (menú hamburguesa faltante en 3 pantallas nuevas, overflow invisible por `min-w-210`), se confirmó que la mezcla no perdió ninguno de los 5 ajustes anteriores pese a que `main` traía versiones conflictivas de esas mismas reglas, y se revisó a fondo todo lo nuevo que trajo `main` (vista de evaluación rediseñada, selector de proyectos, barras de progreso) sin encontrar nada adicional que ajustar. No se mezcló nada a `main` ni se publicó — commit y push quedaron solo en `Responsive`, pendiente de autorización explícita del usuario para el siguiente paso.
+
+## Certificación completa (2026-11-26) — las 17 pantallas en los 8 anchos de la metodología
+
+A solicitud explícita del usuario, se certificaron las 17 pantallas activas + login contra los ajustes responsive acumulados en todas las revisiones anteriores: cada una se cargó y se midió `document.documentElement.scrollWidth - document.documentElement.clientWidth` (0 = no desborda) en los 8 anchos de la tabla de metodología — 360×800, 800×360 (celular, vertical y horizontal), 430×930 (celular grande), 840×1150 (plegable abierto), 820×1180 (tablet), 1280×800, 1440×900 y 1920×1080 (escritorio) — usando sesiones reales (admin y una estudiante, `mrojas`) contra el servidor local.
+
+### Pantallas certificadas, sin overflow en ningún ancho
+
+Login (`index.html`), Panel Principal, Usuarios, Roles, Proyectos, Bloques, Preguntas, Casos (incluye modal de "Nuevo caso" con pestañas), Parámetros, Dashboard, Reportes, Progreso Estudiantes, Usuarios por Proyecto (wizard + selector dual), Monitor de Sugerencias, Monitor de Respuestas, Asignaciones y Evaluación de bloque (`detalle.html`, probada con un bloque con casos + opción múltiple + verdadero/falso, y otro con pregunta de calificación por estrellas).
+
+### 1 problema nuevo encontrado y corregido
+
+**Actualizar contraseña (cambio forzado): los botones Cancelar/Aceptar desbordaban la página a 360px.** Esta pantalla solo se alcanza cuando el servidor obliga a cambiar la contraseña al iniciar sesión (`cambiar_contrasena = 1`), por lo que ninguna revisión anterior la había probado con ese flujo real — quedaba fuera del barrido general de "pantallas con sidebar" porque no tiene sidebar, es una variante de la pantalla de login. Los dos botones (`.btn-compact`: `width:auto`, `padding:10px 40px` cada uno) viven en `.modal-actions` (`display:flex`, sin `flex-wrap`) dentro de la tarjeta de login; a 360px el contenido de ambos botones con su padding fijo no cabe en el ancho disponible de la tarjeta (~248px) y el contenedor se desborda. El síntoma fue el mismo patrón de overflow "invisible" ya visto con `min-w-210`: en vez de aparecer un scroll horizontal, el navegador ensanchó el viewport lógico completo a 418px (confirmado leyendo `window.innerWidth`, que pasó de 360 a 418 en esta pantalla y solo en esta pantalla).
+- **Ajuste:** por debajo de 480px, `.login-page .modal-actions` pasa a columna y los botones (`.btn-compact`) a `width:100%`, igual que ya hace el botón "Ingresar" del login normal. Es el único lugar del código que usa `.modal-actions`/`.btn-compact` en un contexto de ancho angosto, así que el cambio no afecta ninguna otra pantalla.
+- Verificado en vivo: a 360px los botones quedan apilados y a todo el ancho, overflow = 0; a 600px (por encima del breakpoint) siguen lado a lado como antes, sin cambios.
+
+### Resumen de la certificación
+
+De las 17 pantallas + login, 16 ya cumplían completamente; se encontró y corrigió 1 problema real en la única pantalla que ninguna revisión anterior había alcanzado con su flujo real (cambio de contraseña forzado). Commit y push quedaron en `Responsive`; no se mezcló nada a `main` ni se publicó.
