@@ -224,11 +224,12 @@ const TAMANO_MASIVA_CONTENIDO = ['Máx. 100 caracteres', 'Máx. 200 caracteres',
 const OBLIGATORIO_MASIVA_CONTENIDO = [true, false, false, true];
 
 function cargarXLSX_contenido() {
-  return new Promise(resolve => {
+  return new Promise((resolve, reject) => {
     if (window.XLSX) { resolve(); return; }
     const s = document.createElement('script');
     s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
     s.onload = resolve;
+    s.onerror = () => reject(new Error('No se pudo cargar la librería de Excel.'));
     document.head.appendChild(s);
   });
 }
@@ -388,9 +389,11 @@ document.getElementById('btn-validar-contenido').addEventListener('click', async
 });
 
 document.getElementById('btn-plantilla-contenido').addEventListener('click', async () => {
-  await cargarXLSX_contenido();
-  const ws = XLSX.utils.aoa_to_sheet([['titulo', 'descripcion', 'orden', 'estado']]);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Bloques');
-  XLSX.writeFile(wb, 'plantilla_bloques.xlsx');
+  try {
+    await cargarXLSX_contenido();
+    const ws = XLSX.utils.aoa_to_sheet([['titulo', 'descripcion', 'orden', 'estado']]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Bloques');
+    XLSX.writeFile(wb, 'plantilla_bloques.xlsx');
+  } catch (err) { showToast(err.message, 'error'); }
 });
