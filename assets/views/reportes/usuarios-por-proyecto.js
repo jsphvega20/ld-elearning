@@ -108,9 +108,12 @@ async function generarReporte() {
 function filaResultado(r) {
   const nombreCompleto = [r.usuario_nombre, r.usuario_apellido, r.usuario_apellido2].filter(Boolean).join(' ');
   return `<tr data-proyecto-id="${r.proyecto_id ?? ''}" data-rol-id="${r.rol_id ?? ''}">
-        <td>${r.proyecto_id ?? 0} | ${esc(r.proyecto_nombre || 'Sin proyecto')}</td>
-        <td>${r.rol_id ?? 0} | ${esc(r.rol_nombre || 'Sin rol')}</td>
-        <td>${r.usuario_id} | ${esc(nombreCompleto)}</td>
+        <td>${r.proyecto_id ?? 0}</td>
+        <td>${esc(r.proyecto_nombre || 'Sin proyecto')}</td>
+        <td>${r.rol_id ?? 0}</td>
+        <td>${esc(r.rol_nombre || 'Sin rol')}</td>
+        <td>${r.usuario_id}</td>
+        <td>${esc(nombreCompleto)}</td>
         <td>${esc(r.login)}</td>
         <td>${esc(r.correo)}</td>
         <td><span class="estado-pill ${r.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${r.activo ? 'Activo' : 'Inactivo'}</span></td>
@@ -121,13 +124,17 @@ function filaResultado(r) {
 // Fusiona verticalmente (rowspan) las celdas de una columna cuando filas
 // consecutivas comparten el mismo grupo, para no repetir el mismo valor.
 function fusionarColumnas(filas, colIndices, mismoGrupo) {
+  // Procesar de mayor a menor índice: `.remove()` desplaza los índices de las
+  // celdas restantes de la fila, así que fusionar primero una de menor índice
+  // invalidaría el `tr.children[ci]` de la siguiente columna a fusionar.
+  const indices = [...colIndices].sort((a, b) => b - a);
   let inicio = 0;
   while (inicio < filas.length) {
     let fin = inicio + 1;
     while (fin < filas.length && mismoGrupo(filas[inicio], filas[fin])) fin++;
     const span = fin - inicio;
     if (span > 1) {
-      colIndices.forEach(ci => {
+      indices.forEach(ci => {
         const celdas = filas.slice(inicio, fin).map(tr => tr.children[ci]);
         celdas[0].rowSpan = span;
         celdas[0].style.verticalAlign = 'middle';
@@ -142,12 +149,12 @@ function fusionarFilasResultado(tbody) {
   const filas = Array.from(tbody.children).filter(tr => tr.dataset.proyectoId !== undefined);
   if (!filas.length) return;
   // Importante: fusionar de mayor a menor índice de columna. `fusionarColumnas`
-  // elimina celdas del DOM, así que si se fusiona primero una columna de
-  // índice menor (Proyecto=0), las filas afectadas pierden una celda y
-  // `tr.children[1]` deja de apuntar a Rol (apunta a Usuario, la siguiente
-  // celda que quedó en su lugar).
-  fusionarColumnas(filas, [1], (a, b) => a.dataset.proyectoId === b.dataset.proyectoId && a.dataset.rolId === b.dataset.rolId);
-  fusionarColumnas(filas, [0], (a, b) => a.dataset.proyectoId === b.dataset.proyectoId);
+  // elimina celdas del DOM, así que si se fusiona primero un par de columnas de
+  // índice menor (ID Proyecto/Proyecto=0,1), las filas afectadas pierden celdas y
+  // los índices 2,3 dejan de apuntar a ID Rol/Rol (apuntan a las celdas que
+  // quedaron en su lugar).
+  fusionarColumnas(filas, [2, 3], (a, b) => a.dataset.proyectoId === b.dataset.proyectoId && a.dataset.rolId === b.dataset.rolId);
+  fusionarColumnas(filas, [0, 1], (a, b) => a.dataset.proyectoId === b.dataset.proyectoId);
 }
 
 // Arma el cuerpo para jspdf-autotable replicando la misma fusión (rowSpan)
@@ -167,10 +174,17 @@ function construirCuerpoPDF() {
         const r = resultado[k];
         const nombreCompleto = [r.usuario_nombre, r.usuario_apellido, r.usuario_apellido2].filter(Boolean).join(' ');
         const fila = [];
-        if (k === i) fila.push({ content: `${r.proyecto_id ?? 0} | ${r.proyecto_nombre || 'Sin proyecto'}`, rowSpan: finProyecto - i });
-        if (k === j) fila.push({ content: `${r.rol_id ?? 0} | ${r.rol_nombre || 'Sin rol'}`, rowSpan: finRol - j });
+        if (k === i) {
+          fila.push({ content: String(r.proyecto_id ?? 0), rowSpan: finProyecto - i });
+          fila.push({ content: r.proyecto_nombre || 'Sin proyecto', rowSpan: finProyecto - i });
+        }
+        if (k === j) {
+          fila.push({ content: String(r.rol_id ?? 0), rowSpan: finRol - j });
+          fila.push({ content: r.rol_nombre || 'Sin rol', rowSpan: finRol - j });
+        }
         fila.push(
-          `${r.usuario_id} | ${nombreCompleto}`,
+          String(r.usuario_id),
+          nombreCompleto,
           r.login,
           r.correo,
           r.activo ? 'Activo' : 'Inactivo',
@@ -192,7 +206,7 @@ function renderTablaResultado() {
     ({ totalPaginas, paginaActual } = paginarPorAltura(tbody, resultado, filaResultado, paginaActual));
     fusionarFilasResultado(tbody);
   } else {
-    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--fg-muted)">No se encontraron registros</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;color:var(--fg-muted)">No se encontraron registros</td></tr>`;
   }
 
   renderPaginador(document.getElementById('paginador-resultado'), totalPaginas, paginaActual, p => { paginaActual = p; renderTablaResultado(); });
@@ -233,7 +247,7 @@ document.getElementById('btn-exportar-pdf').addEventListener('click', () => {
       `Generado por: ${session.login} - ${session.nombre} ${session.apellido}`,
       `Fecha de generación: ${new Date().toLocaleString('es-CR')}`,
     ],
-    columnas: ['Proyecto', 'Rol', 'Usuario', 'Login', 'Correo Electrónico', 'Estado', 'Última Actualización'],
+    columnas: ['ID', 'Proyecto', 'ID', 'Rol', 'ID', 'Usuario', 'Login', 'Correo Electrónico', 'Estado', 'Última Actualización'],
     filas: construirCuerpoPDF(),
     nombreArchivo: 'usuarios-por-proyecto.pdf',
   });
