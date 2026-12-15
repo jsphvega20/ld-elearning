@@ -166,7 +166,7 @@ function renderPregunta(p, idx) {
   if (respondido && esCalificable) {
     const correcto = !!p.correcto;
     feedback = `<div class="feedback ${correcto ? 'correcto' : 'incorrecto'}">
-      ${correcto ? '&#10003; Correcto' : '&#10007; Incorrecto &mdash; la respuesta correcta es: <strong>' + esc(p.opciones[Number(p.respuesta_correcta) - 1] ?? '') + '</strong>'}
+      <span class="feedback-estado">${correcto ? '&#10003; Correcto' : '&#10007; Incorrecto'}</span>${correcto ? '' : ' &mdash; la respuesta correcta es: <strong>' + esc(p.opciones[Number(p.respuesta_correcta) - 1] ?? '') + '</strong>'}
       ${p.detalle ? '<br><span style="margin-top:4px;display:block;opacity:.85">' + esc(p.detalle) + '</span>' : ''}
     </div>`;
   }

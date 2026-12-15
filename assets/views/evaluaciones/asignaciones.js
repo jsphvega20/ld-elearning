@@ -29,10 +29,6 @@ function crearTarjetaBloque(b) {
       <span>${b.total_preguntas || 0} preguntas</span>
       <span style="margin-left:auto;font-weight:600;color:var(--primary)">${pct}%</span>
     </div>`;
-  card.querySelector('.bloque-titulo').addEventListener('click', (e) => {
-    e.stopPropagation();
-    e.currentTarget.classList.toggle('expandido');
-  });
   card.addEventListener('click', () => {
     window.location.href = `/views/evaluaciones/detalle.html?bloque_id=${b.id}`;
   });
