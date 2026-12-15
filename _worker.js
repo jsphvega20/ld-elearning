@@ -4,7 +4,7 @@ import { handleLogin, handleLogout, handleChangePassword, handleMe } from './han
 import { handleRoles, handleRol, handleUsers, handleUser, handleUserResetPassword, handleUsersMasivo } from './handlers/usuarios/usuarios.js';
 import { handleProjects, handleProject } from './handlers/proyectos/proyectos.js';
 import { handleBlocks, handleBlock, handleQuestions, handleQuestion, handleCasos, handleCaso, handleBlocksMasivo, handleQuestionsMasivo, handleCasosMasivo } from './handlers/contenido/contenido.js';
-import { handleAsignaciones, handleAsignacionDetalle, handleCasoRespuesta, handleQuizRespuesta } from './handlers/evaluaciones/evaluaciones.js';
+import { handleAsignaciones, handleAsignacionDetalle, handleBloqueRespuestas } from './handlers/evaluaciones/evaluaciones.js';
 import { handleDashboard, handleReporteProgreso, handleProgresoEstudiantes, handleUsuariosPorProyecto } from './handlers/reportes/reportes.js';
 import { handleOpciones, handleOpcion, handleOpcionesXRol, handleMisOpciones, handleAcciones, handleAccionesXRol, handleMisAcciones, handleUsuariosXProyecto, handleUsuariosXProyectoMasivo } from './handlers/seguridad/seguridad.js';
 import { handleParametros } from './handlers/parametros/parametros.js';
@@ -88,8 +88,7 @@ export default {
             if (path === '/api/dashboard')           return await handleDashboard(request, env, session);
             if (path === '/api/reporte-progreso')    return await handleReporteProgreso(request, env, session);
             if (path === '/api/asignaciones')        return await handleAsignaciones(request, env, session);
-            if (path === '/api/caso-respuesta')      return await handleCasoRespuesta(request, env, session);
-            if (path === '/api/quiz-respuesta')      return await handleQuizRespuesta(request, env, session);
+            if (path === '/api/bloque-respuestas')   return await handleBloqueRespuestas(request, env, session);
             if (path === '/api/progreso-estudiantes') return await handleProgresoEstudiantes(request, env, session);
             if (path === '/api/reportes/usuarios-por-proyecto') return await handleUsuariosPorProyecto(request, env, session);
             if (path === '/api/opciones')            return await handleOpciones(request, env, session);

@@ -2,7 +2,7 @@
 // Una sola oportunidad por caso/pregunta: no se controlan intentos ni se
 // permite reintentar una vez respondido.
 import { ok, err, AHORA_CR } from '../lib.js';
-import { ConsultaSQL, insertar, expresion, ejecutar, ErrorSQL } from '../db/sql.js';
+import { ConsultaSQL, armarInsert, expresion, ejecutar, transaccion, ErrorSQL } from '../db/sql.js';
 
 async function obtenerBloquesDeProyecto(env, userId, proyectoId) {
     return ejecutar(env.DB,
@@ -112,83 +112,90 @@ export async function handleAsignacionDetalle(request, env, session, bloqueId) {
     return ok({ bloque, casos: casosRows, preguntas });
 }
 
-export async function handleCasoRespuesta(request, env, session) {
-    if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
-
-    const url = new URL(request.url);
-    const casoId = url.searchParams.get('caso_id') ? Number(url.searchParams.get('caso_id')) : null;
-
-    if (request.method === 'GET') {
-        if (!casoId) return err('El caso es obligatorio');
-        const row = await new ConsultaSQL(env.DB, 'bloque_caso_respuesta')
-            .columnas('respuesta', 'creado_en')
-            .condicion('usuario_id = ?', session.userId).condicion('caso_id = ?', casoId)
-            .obtenerUno();
-        return ok({ respuesta: row ?? null });
-    }
-
-    if (request.method === 'POST') {
-        const body = await request.json().catch(() => ({}));
-        const { caso_id, respuesta } = body;
-        if (!caso_id || !respuesta) return err('El caso y la respuesta son obligatorios');
-        const existing = await new ConsultaSQL(env.DB, 'bloque_caso_respuesta')
-            .columnas('id').condicion('usuario_id = ?', session.userId).condicion('caso_id = ?', Number(caso_id))
-            .obtenerUno();
-        if (existing) return err('Ya respondiste este caso', 409);
-        try {
-            await insertar(env.DB, 'bloque_caso_respuesta', {
-                usuario_id: session.userId, caso_id: Number(caso_id), respuesta, creado_en: expresion(AHORA_CR),
-            });
-            return ok({ message: 'Respuesta guardada' }, 201);
-        } catch (e) {
-            if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('Ya respondiste este caso', 409);
-            throw e;
-        }
-    }
-
-    return err('Method Not Allowed', 405);
-}
-
-// Guarda la respuesta de UNA pregunta (no de todo el quiz del bloque): cada
-// pregunta tiene su propio botón de enviar y su propia oportunidad única.
-export async function handleQuizRespuesta(request, env, session) {
+// Guarda de una sola vez todas las respuestas pendientes de un bloque (los
+// casos y preguntas que el usuario ya respondio antes no se vuelven a
+// enviar: el frontend solo manda lo que falta). Todo o nada: si una sola
+// fila falla, no se guarda ninguna (transaccion() sobre el batch() nativo
+// de D1), para no dejar el bloque a medio guardar.
+export async function handleBloqueRespuestas(request, env, session) {
     if (request.method !== 'POST') return err('Method Not Allowed', 405);
     if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
 
     const body = await request.json().catch(() => ({}));
-    const { pregunta_id, respuesta } = body;
-    if (!pregunta_id || respuesta === undefined || respuesta === null || respuesta === '') {
-        return err('La pregunta y la respuesta son obligatorias');
+    const casos = Array.isArray(body.casos) ? body.casos : [];
+    const preguntas = Array.isArray(body.preguntas) ? body.preguntas : [];
+    if (!casos.length && !preguntas.length) return err('No hay respuestas para guardar');
+
+    for (const c of casos) {
+        if (!c?.caso_id || c.respuesta === undefined || c.respuesta === null) {
+            return err('Cada caso debe traer su respuesta');
+        }
+        if (!String(c.respuesta).trim()) return err('Todos los casos deben tener una respuesta');
+    }
+    for (const p of preguntas) {
+        if (!p?.pregunta_id || p.respuesta === undefined || p.respuesta === null || p.respuesta === '') {
+            return err('Todas las preguntas deben tener una respuesta seleccionada');
+        }
     }
 
-    const pregunta = await new ConsultaSQL(env.DB, 'bloque_pregunta')
-        .columnas('tipo', 'respuesta', 'detalle')
-        .condicion('id = ?', Number(pregunta_id)).condicion('activo = 1').obtenerUno();
-    if (!pregunta) return err('Pregunta no encontrada', 404);
+    const casoIds = casos.map(c => Number(c.caso_id));
+    const preguntaIds = preguntas.map(p => Number(p.pregunta_id));
 
-    const existing = await new ConsultaSQL(env.DB, 'bloque_pregunta_respuesta')
-        .columnas('id').condicion('usuario_id = ?', session.userId).condicion('pregunta_id = ?', Number(pregunta_id))
-        .obtenerUno();
-    if (existing) return err('Ya respondiste esta pregunta', 409);
+    const [casosYaRespondidos, preguntasInfo] = await Promise.all([
+        casoIds.length
+            ? new ConsultaSQL(env.DB, 'bloque_caso_respuesta').columnas('caso_id')
+                .condicion('usuario_id = ?', session.userId)
+                .condicion(`caso_id IN (${casoIds.map(() => '?').join(',')})`, casoIds)
+                .obtenerTodos()
+            : [],
+        preguntaIds.length
+            ? new ConsultaSQL(env.DB, 'bloque_pregunta').columnas('id', 'tipo', 'respuesta', 'detalle')
+                .condicion(`id IN (${preguntaIds.map(() => '?').join(',')})`, preguntaIds)
+                .condicion('activo = 1')
+                .obtenerTodos()
+            : [],
+    ]);
+    if (casosYaRespondidos.length) return err('Ya respondiste al menos uno de estos casos', 409);
 
-    // Las preguntas de calificación (estrella) no tienen respuesta correcta.
-    const esCalificable = pregunta.tipo !== 'estrella';
-    const correcto = esCalificable && Number(respuesta) === Number(pregunta.respuesta) ? 1 : 0;
+    const preguntasPorId = Object.fromEntries(preguntasInfo.map(p => [p.id, p]));
+    for (const id of preguntaIds) {
+        if (!preguntasPorId[id]) return err('Una de las preguntas no existe', 404);
+    }
+    const yaRespondidas = preguntaIds.length
+        ? await new ConsultaSQL(env.DB, 'bloque_pregunta_respuesta').columnas('pregunta_id')
+            .condicion('usuario_id = ?', session.userId)
+            .condicion(`pregunta_id IN (${preguntaIds.map(() => '?').join(',')})`, preguntaIds)
+            .obtenerTodos()
+        : [];
+    if (yaRespondidas.length) return err('Ya respondiste al menos una de estas preguntas', 409);
+
+    const statements = casos.map(c => armarInsert('bloque_caso_respuesta', {
+        usuario_id: session.userId, caso_id: Number(c.caso_id), respuesta: String(c.respuesta).trim(),
+        creado_en: expresion(AHORA_CR),
+    }));
+
+    const resultadoPreguntas = {};
+    for (const p of preguntas) {
+        const pregunta = preguntasPorId[Number(p.pregunta_id)];
+        const esCalificable = pregunta.tipo !== 'estrella';
+        const correcto = esCalificable && Number(p.respuesta) === Number(pregunta.respuesta) ? 1 : 0;
+        statements.push(armarInsert('bloque_pregunta_respuesta', {
+            usuario_id: session.userId, pregunta_id: Number(p.pregunta_id), respuesta: String(p.respuesta),
+            correcto, creado_en: expresion(AHORA_CR),
+        }));
+        resultadoPreguntas[p.pregunta_id] = {
+            correcto: esCalificable ? correcto === 1 : null,
+            respuesta_correcta: esCalificable ? pregunta.respuesta : null,
+            detalle: pregunta.detalle || '',
+        };
+    }
 
     try {
-        await insertar(env.DB, 'bloque_pregunta_respuesta', {
-            usuario_id: session.userId, pregunta_id: Number(pregunta_id), respuesta: String(respuesta),
-            correcto, creado_en: expresion(AHORA_CR),
-        });
+        await transaccion(env.DB, statements);
     } catch (e) {
-        if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('Ya respondiste esta pregunta', 409);
+        if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('Ya respondiste alguno de estos casos o preguntas', 409);
         throw e;
     }
 
-    return ok({
-        message: 'Respuesta guardada',
-        correcto: esCalificable ? correcto === 1 : null,
-        respuesta_correcta: esCalificable ? pregunta.respuesta : null,
-        detalle: pregunta.detalle || '',
-    }, 201);
+    return ok({ message: 'Respuestas guardadas', preguntas: resultadoPreguntas }, 201);
 }

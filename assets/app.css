@@ -155,6 +155,13 @@ h1,h2,h3,h4 { font-family: 'Poppins', sans-serif; }
 }
 .topbar h1 { font-size: 1rem; font-weight: 700; flex: 1; }
 .topbar-title { font-size: .95rem; font-weight: 600; flex: 1; color: var(--fg); }
+/* Deja libre, a la derecha de la topbar, el espacio fijo donde flota el
+   boton de Sugerencias (.btn-sugerencias-wrap, position:fixed), para que
+   el cluster de progreso/enviar de abajo no quede debajo de ese icono. */
+.topbar-evaluacion { padding-right: 76px; }
+.eval-progreso-wrap { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.eval-progreso-texto { font-size: .78rem; font-weight: 600; color: var(--fg-muted); min-width: 32px; text-align: right; }
+.eval-progreso-wrap .progress-bar { width: 90px; flex-shrink: 0; }
 .content { flex: 1; min-width: 0; padding: 24px; max-width: 1600px; width: 100%; margin: 0 auto; }
 
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -200,7 +207,10 @@ h1,h2,h3,h4 { font-family: 'Poppins', sans-serif; }
 .caso-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 14px; }
 .caso-card h4 { font-size: .95rem; font-weight: 600; margin-bottom: 4px; overflow-wrap: break-word; min-width: 0; }
 .caso-contexto { font-size: .85rem; color: var(--fg-muted); margin-bottom: 12px; overflow-wrap: break-word; }
-.caso-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.caso-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+/* Subtitulo de cada seccion de un caso (Contexto, Detalle, Pregunta): un
+   span (no un <p>) para no chocar con el margin/font-weight de .caso-pregunta p. */
+.caso-subtitulo { display: block; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--primary-text); margin-bottom: 6px; }
 .caso-header h4 { margin-bottom: 0; }
 .caso-titulo-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
 /* Numero llamativo que identifica el consecutivo de cada caso o pregunta */
