@@ -24,11 +24,9 @@ function crearTarjetaBloque(b) {
   card.className = 'bloque-card';
   card.innerHTML = `
     <h3 class="bloque-titulo" title="${esc(b.titulo)}">${esc(b.titulo)}</h3>
-    <p>${esc(b.agrupacion || '')}</p>
-    <div class="progreso-bar"><div class="progreso-fill" style="width:${pct}%"></div></div>
     <div class="bloque-stats">
-      <span>${(b.casos_completados || 0)}/${b.total_casos || 0} casos</span>
-      <span>${(b.preguntas_completadas || 0)}/${b.total_preguntas || 0} preguntas</span>
+      <span>${b.total_casos || 0} casos</span>
+      <span>${b.total_preguntas || 0} preguntas</span>
       <span style="margin-left:auto;font-weight:600;color:var(--primary)">${pct}%</span>
     </div>`;
   card.querySelector('.bloque-titulo').addEventListener('click', (e) => {
@@ -39,6 +37,22 @@ function crearTarjetaBloque(b) {
     window.location.href = `/views/evaluaciones/detalle.html?bloque_id=${b.id}`;
   });
   return card;
+}
+
+// Agrupa respetando el orden en que ya vienen los bloques (por "orden" de
+// bloque), sin reordenar alfabeticamente las etiquetas de agrupacion.
+function agruparBloques(bloques) {
+  const grupos = [];
+  const indice = new Map();
+  bloques.forEach(b => {
+    const clave = (b.agrupacion || '').trim();
+    if (!indice.has(clave)) {
+      indice.set(clave, { etiqueta: clave, bloques: [] });
+      grupos.push(indice.get(clave));
+    }
+    indice.get(clave).bloques.push(b);
+  });
+  return grupos;
 }
 
 async function cargar() {
@@ -59,7 +73,7 @@ async function cargar() {
       cuadro.className = 'card parametro-cuadro';
       cuadro.innerHTML = `
         <div class="parametro-cuadro-titulo${sinBloques ? ' colapsado' : ''}">
-          <h3 class="wizard-paso-titulo proyecto-cuadro-titulo-texto" title="${esc(proyecto.nombre)}">${esc(proyecto.nombre)}</h3>
+          <h3 class="wizard-paso-titulo proyecto-cuadro-titulo-texto" title="${esc(proyecto.nombre)}"><span class="text-primary">Proyecto:</span> ${esc(proyecto.nombre)}</h3>
           ${CHEVRON_SVG}
         </div>
         <div class="parametro-cuadro-body-libre${sinBloques ? ' hidden' : ''}"></div>`;
@@ -74,10 +88,19 @@ async function cargar() {
       if (sinBloques) {
         body.innerHTML = '<div style="text-align:center;color:var(--fg-muted);padding:40px">Por el momento no hay bloques disponibles.</div>';
       } else {
-        const grid = document.createElement('div');
-        grid.className = 'bloques-grid';
-        bloques.forEach(b => grid.appendChild(crearTarjetaBloque(b)));
-        body.appendChild(grid);
+        const grupos = agruparBloques(bloques);
+        grupos.forEach(g => {
+          if (g.etiqueta || grupos.length > 1) {
+            const etiquetaEl = document.createElement('div');
+            etiquetaEl.className = 'bloque-grupo-titulo';
+            etiquetaEl.textContent = g.etiqueta || 'Sin agrupación';
+            body.appendChild(etiquetaEl);
+          }
+          const grid = document.createElement('div');
+          grid.className = 'bloques-grid';
+          g.bloques.forEach(b => grid.appendChild(crearTarjetaBloque(b)));
+          body.appendChild(grid);
+        });
       }
 
       contenedor.appendChild(cuadro);
