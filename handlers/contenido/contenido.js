@@ -60,7 +60,7 @@ export async function handleBlocks(request, env, session) {
         if (esVacio(titulo)) return err('El título es requerido');
         const errorValidacion = [
             validarTexto(titulo, 100, 'El título'),
-            validarTexto(agrupacion, 50, 'La agrupación'),
+            validarTexto(agrupacion, 100, 'La agrupación'),
             validarEntero(orden, 'El orden'),
             validarOrdenNoNegativo(orden, 'El orden'),
         ].find(Boolean);
@@ -98,7 +98,7 @@ export async function handleBlocksMasivo(request, env, session) {
         if (esVacio(titulo)) return err(`Fila ${n}: el título es requerido`);
         const errorValidacion = [
             validarTexto(titulo, 100, 'el título'),
-            validarTexto(agrupacion, 50, 'la agrupación'),
+            validarTexto(agrupacion, 100, 'la agrupación'),
             validarEntero(orden, 'el orden'),
             validarOrdenNoNegativo(orden, 'el orden'),
         ].find(Boolean);
@@ -128,7 +128,7 @@ export async function handleBlock(request, env, session, id) {
         if (titulo !== undefined && esVacio(titulo)) return err('El título es requerido');
         const errorValidacion = [
             validarTexto(titulo, 100, 'El título'),
-            validarTexto(agrupacion, 50, 'La agrupación'),
+            validarTexto(agrupacion, 100, 'La agrupación'),
             validarEntero(orden, 'El orden'),
             validarOrdenNoNegativo(orden, 'El orden'),
         ].find(Boolean);

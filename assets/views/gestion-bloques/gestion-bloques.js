@@ -221,7 +221,7 @@ let filasMasivasContenido = [];
 
 const CAMPOS_MASIVA_CONTENIDO = ['titulo', 'agrupacion', 'orden', 'estado'];
 const NOTAS_MASIVA_CONTENIDO = ['Título del bloque', 'Agrupación del bloque', 'Número de orden', '1 = Activo, 0 = Inactivo'];
-const TAMANO_MASIVA_CONTENIDO = ['Máx. 100 caracteres', 'Máx. 50 caracteres', '-', '-'];
+const TAMANO_MASIVA_CONTENIDO = ['Máx. 100 caracteres', 'Máx. 100 caracteres', '-', '-'];
 const OBLIGATORIO_MASIVA_CONTENIDO = [true, false, false, true];
 
 function cargarXLSX_contenido() {
@@ -333,7 +333,7 @@ function validarFilasContenidoMasivo(filas) {
     if (!titulo) errs.push('titulo es requerido');
     else if (titulo.length > 100) errs.push('titulo no debe superar los 100 caracteres');
     const agrupacion = String(f.agrupacion ?? '').trim();
-    if (agrupacion.length > 50) errs.push('agrupacion no debe superar los 50 caracteres');
+    if (agrupacion.length > 100) errs.push('agrupacion no debe superar los 100 caracteres');
     const estadoStr = String(f.estado ?? '').trim();
     if (estadoStr && !['0', '1'].includes(estadoStr)) errs.push('estado debe ser 0 o 1');
     if (errs.length) errores.push({ fila: i + 2, errores: errs });

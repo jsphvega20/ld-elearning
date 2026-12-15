@@ -74,7 +74,7 @@ CREATE TABLE seguridad_usuario_x_proyecto (
 CREATE TABLE bloque (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
   titulo          TEXT    NOT NULL CHECK (length(titulo) <= 100),
-  agrupacion      TEXT    NOT NULL DEFAULT '' CHECK (length(agrupacion) <= 50),
+  agrupacion      TEXT    NOT NULL DEFAULT '' CHECK (length(agrupacion) <= 100),
   orden           INTEGER NOT NULL DEFAULT 0,
   activo          INTEGER NOT NULL DEFAULT 1,
   proyecto_id     INTEGER,
