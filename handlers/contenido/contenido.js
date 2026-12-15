@@ -31,7 +31,7 @@ export async function handleBlocks(request, env, session) {
         let rows;
         try {
             const consulta = new ConsultaSQL(env.DB, 'bloque b')
-                .columnas('b.id', 'b.titulo', 'b.descripcion', 'b.orden', 'b.activo', 'b.proyecto_id',
+                .columnas('b.id', 'b.titulo', 'b.agrupacion', 'b.orden', 'b.activo', 'b.proyecto_id',
                           'pr.nombre AS proyecto_nombre', 'b.creado_en', 'b.actualizado_en',
                           'b.creado_por AS creado_por_nombre', 'b.actualizado_por AS actualizado_por_nombre')
                 .unir('LEFT', 'proyecto pr', 'pr.id = b.proyecto_id')
@@ -43,7 +43,7 @@ export async function handleBlocks(request, env, session) {
             rows = await consulta.obtenerTodos();
         } catch (_) {
             rows = await new ConsultaSQL(env.DB, 'bloque')
-                .columnas('id', 'titulo', 'descripcion', 'orden', 'activo',
+                .columnas('id', 'titulo', 'agrupacion', 'orden', 'activo',
                           'NULL AS proyecto_id', 'NULL AS proyecto_nombre',
                           'creado_en', 'actualizado_en', 'NULL AS creado_por_nombre', 'NULL AS actualizado_por_nombre')
                 .ordenarPor('orden, titulo')
@@ -56,11 +56,11 @@ export async function handleBlocks(request, env, session) {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         if (!await tieneAccion(env, session.rolId, ACCION_ID.BLOQUES_CREAR, ACCION_ID.BLOQUES_CARGA_MASIVA)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
-        const { titulo, descripcion = '', orden = 0, proyecto_id, activo = 1 } = body;
+        const { titulo, agrupacion = '', orden = 0, proyecto_id, activo = 1 } = body;
         if (esVacio(titulo)) return err('El título es requerido');
         const errorValidacion = [
             validarTexto(titulo, 100, 'El título'),
-            validarTexto(descripcion, 200, 'La descripción'),
+            validarTexto(agrupacion, 50, 'La agrupación'),
             validarEntero(orden, 'El orden'),
             validarOrdenNoNegativo(orden, 'El orden'),
         ].find(Boolean);
@@ -72,7 +72,7 @@ export async function handleBlocks(request, env, session) {
             finalPId = Number(proyecto_id);
         }
         const result = await insertar(env.DB, 'bloque', {
-            titulo, descripcion, orden, proyecto_id: finalPId, activo: activo ? 1 : 0,
+            titulo, agrupacion, orden, proyecto_id: finalPId, activo: activo ? 1 : 0,
             creado_en: expresion(AHORA_CR), creado_por: session.login ?? '',
             actualizado_en: expresion(AHORA_CR), actualizado_por: session.login ?? '',
         });
@@ -94,11 +94,11 @@ export async function handleBlocksMasivo(request, env, session) {
     const statements = [];
     for (let i = 0; i < filas.length; i++) {
         const n = i + 2;
-        const { titulo, descripcion = '', orden = 0, proyecto_id, activo = 1 } = filas[i] ?? {};
+        const { titulo, agrupacion = '', orden = 0, proyecto_id, activo = 1 } = filas[i] ?? {};
         if (esVacio(titulo)) return err(`Fila ${n}: el título es requerido`);
         const errorValidacion = [
             validarTexto(titulo, 100, 'el título'),
-            validarTexto(descripcion, 200, 'la descripción'),
+            validarTexto(agrupacion, 50, 'la agrupación'),
             validarEntero(orden, 'el orden'),
             validarOrdenNoNegativo(orden, 'el orden'),
         ].find(Boolean);
@@ -110,7 +110,7 @@ export async function handleBlocksMasivo(request, env, session) {
             finalPId = Number(proyecto_id);
         }
         statements.push(armarInsert('bloque', {
-            titulo, descripcion, orden, proyecto_id: finalPId, activo: activo ? 1 : 0,
+            titulo, agrupacion, orden, proyecto_id: finalPId, activo: activo ? 1 : 0,
             creado_en: expresion(AHORA_CR), creado_por: session.login ?? '',
             actualizado_en: expresion(AHORA_CR), actualizado_por: session.login ?? '',
         }));
@@ -124,18 +124,18 @@ export async function handleBlock(request, env, session, id) {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         if (!await tieneAccion(env, session.rolId, ACCION_ID.BLOQUES_EDITAR)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
-        const { titulo, descripcion, orden, activo, proyecto_id } = body;
+        const { titulo, agrupacion, orden, activo, proyecto_id } = body;
         if (titulo !== undefined && esVacio(titulo)) return err('El título es requerido');
         const errorValidacion = [
             validarTexto(titulo, 100, 'El título'),
-            validarTexto(descripcion, 200, 'La descripción'),
+            validarTexto(agrupacion, 50, 'La agrupación'),
             validarEntero(orden, 'El orden'),
             validarOrdenNoNegativo(orden, 'El orden'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
         const datos = {};
         if (titulo !== undefined) datos.titulo = titulo;
-        if (descripcion !== undefined) datos.descripcion = descripcion;
+        if (agrupacion !== undefined) datos.agrupacion = agrupacion;
         if (orden !== undefined) datos.orden = orden;
         if (activo !== undefined) datos.activo = activo ? 1 : 0;
         if (proyecto_id !== undefined) {

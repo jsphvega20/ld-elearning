@@ -482,7 +482,7 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
         <tr><th>Columna</th><th>Tipo</th><th>Llave</th><th>Nulo</th><th>Por defecto</th><th>Notas</th></tr>
         <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
         <tr><td>titulo</td><td>TEXT</td><td>—</td><td>No</td><td>—</td><td></td></tr>
-        <tr><td>descripcion</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td></td></tr>
+        <tr><td>agrupacion</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td>Opcional; máx. 50 caracteres.</td></tr>
         <tr><td>orden</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td>Posición dentro del listado del proyecto.</td></tr>
         <tr><td>activo</td><td>INTEGER</td><td>—</td><td>No</td><td>1</td><td></td></tr>
         <tr><td>proyecto_id</td><td>INTEGER</td><td><span class="fk">FK → proyecto.id</span></td><td>Sí (en la BD; obligatorio por la app)</td><td>—</td><td></td></tr>

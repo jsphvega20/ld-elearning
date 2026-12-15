@@ -29,7 +29,7 @@ INSERT INTO seguridad_menu (id, padre_id, nombre, icono, ruta, orden, clave, act
 (3,  1,    'Usuarios',               '/assets/icons/users.svg',      '/views/gestion-usuarios/gestion-usuarios.html', 2, 'SEG_USR',   1, '1900-01-01 00:00:00', 'system'),
 (4,  NULL, 'Catálogo',               '/assets/icons/book.svg',       '',                                               1, 'CAT',       1, '1900-01-01 00:00:00', 'system'),
 (5,  4,    'Proyectos',              '/assets/icons/project.svg',    '/views/gestion-proyectos/gestion-proyectos.html', 1, 'CAT_PROY', 1, '1900-01-01 00:00:00', 'system'),
-(6,  4,    'Bloque',                 '/assets/icons/book.svg',       '/views/gestion-bloques/gestion-bloques.html',   2, 'CAT_BLQ',   1, '1900-01-01 00:00:00', 'system'),
+(6,  4,    'Bloques',                '/assets/icons/book.svg',       '/views/gestion-bloques/gestion-bloques.html',   2, 'CAT_BLQ',   1, '1900-01-01 00:00:00', 'system'),
 (7,  4,    'Preguntas',              '/assets/icons/help.svg',       '/views/gestion-preguntas/gestion-preguntas.html', 3, 'CAT_PREG', 1, '1900-01-01 00:00:00', 'system'),
 (8,  4,    'Casos',                  '/assets/icons/file.svg',       '/views/gestion-casos/gestion-casos.html',       4, 'CAT_CASO',  1, '1900-01-01 00:00:00', 'system'),
 (9,  NULL, 'Generales',              '/assets/icons/settings.svg',   '',                                               5, 'GEN',       1, '1900-01-01 00:00:00', 'system'),

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Bloque - Logical Data</title>
+<title>Bloques - Logical Data</title>
 <link rel="stylesheet" href="/assets/app.css">
 </head>
 <body>
@@ -41,7 +41,7 @@
       <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
         <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
       </svg>
-    </button><h1>Bloque</h1></header>
+    </button><h1>Bloques</h1></header>
   <div class="content">
     <div class="filtros-box">
       <div class="filter-group">
@@ -80,7 +80,7 @@
     </div>
     <div class="card">
       <div class="table-wrap"><table>
-        <thead><tr><th style="width:5%">ID</th><th style="width:18%">Título</th><th style="width:15%">Proyecto</th><th style="width:42%">Descripción</th><th style="width:8%">Orden</th><th style="width:12%">Estado</th></tr></thead>
+        <thead><tr><th style="width:5%">ID</th><th style="width:25%">Título</th><th style="width:18%">Proyecto</th><th style="width:22%">Agrupación</th><th style="width:10%">Orden</th><th style="width:20%">Estado</th></tr></thead>
         <tbody id="tabla-contenido"></tbody>
       </table></div>
     </div>
@@ -121,12 +121,12 @@
     <div class="table-wrap">
       <table class="tabla-masiva" id="tabla-masiva-contenido">
         <thead id="masiva-contenido-head">
-          <tr><th>titulo</th><th>descripcion</th><th>orden</th><th>estado</th></tr>
+          <tr><th>titulo</th><th>agrupacion</th><th>orden</th><th>estado</th></tr>
         </thead>
         <tbody id="masiva-contenido-body">
           <tr class="fila-notas">
             <td>Título del bloque</td>
-            <td>Descripción del bloque</td>
+            <td>Agrupación del bloque</td>
             <td>Número de orden</td>
             <td>1 = Activo, 0 = Inactivo</td>
           </tr>
@@ -160,10 +160,9 @@
       <input type="hidden" id="bloque-id">
       <div class="form-group"><label>Título <span class="text-danger">*</span></label><textarea id="b-titulo" required rows="2" maxlength="100" placeholder="Ej. Introducción al sistema — Máx. 100 caracteres"></textarea></div>
       <input type="hidden" id="b-proyecto-id">
-      <div class="form-group"><label>Descripción</label><textarea id="b-descripcion" rows="3" maxlength="200" placeholder="Ej. Conceptos básicos antes de iniciar el módulo — Máx. 200 caracteres"></textarea></div>
-      <div class="form-group">
-        <label>Orden</label>
-        <input type="number" id="b-orden" value="0" min="0" class="max-w-quarter">
+      <div class="form-group flex gap-12">
+        <div style="flex:2"><label>Agrupación</label><input type="text" id="b-agrupacion" maxlength="50" placeholder="Ej. Módulo 1 — Máx. 50 caracteres"></div>
+        <div style="flex:1"><label>Orden</label><input type="number" id="b-orden" value="0" min="0"></div>
       </div>
       <div class="form-group">
         <label>Estado</label>

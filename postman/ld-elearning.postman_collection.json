@@ -407,7 +407,7 @@
               { "key": "Content-Type", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{token}}" }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"titulo\": \"Bloque de prueba\",\n  \"descripcion\": \"\",\n  \"orden\": 0,\n  \"proyecto_id\": {{projectId}},\n  \"activo\": true\n}" },
+            "body": { "mode": "raw", "raw": "{\n  \"titulo\": \"Bloque de prueba\",\n  \"agrupacion\": \"\",\n  \"orden\": 0,\n  \"proyecto_id\": {{projectId}},\n  \"activo\": true\n}" },
             "url": { "raw": "{{baseUrl}}/api/blocks", "host": ["{{baseUrl}}"], "path": ["api", "blocks"] }
           }
         },
@@ -439,7 +439,7 @@
               { "key": "Content-Type", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{token}}" }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"filas\": [\n    {\n      \"titulo\": \"Bloque de prueba\",\n      \"descripcion\": \"\",\n      \"orden\": 0,\n      \"proyecto_id\": {{projectId}},\n      \"activo\": 1\n    }\n  ]\n}" },
+            "body": { "mode": "raw", "raw": "{\n  \"filas\": [\n    {\n      \"titulo\": \"Bloque de prueba\",\n      \"agrupacion\": \"\",\n      \"orden\": 0,\n      \"proyecto_id\": {{projectId}},\n      \"activo\": 1\n    }\n  ]\n}" },
             "url": { "raw": "{{baseUrl}}/api/blocks/masivo", "host": ["{{baseUrl}}"], "path": ["api", "blocks", "masivo"] },
             "description": "Todo o nada: si una fila falla, no se guarda ninguna."
           }

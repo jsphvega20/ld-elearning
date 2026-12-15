@@ -44,7 +44,7 @@ function filaBloque(b) {
       <td data-label="ID" style="color:var(--fg-muted);font-size:.85rem">${b.id}</td>
       <td data-label="Título"><strong>${esc(b.titulo)}</strong></td>
       <td data-label="Proyecto">${esc(b.proyecto_nombre || '-')}</td>
-      <td data-label="Descripción" style="color:var(--fg-muted)">${esc(b.descripcion || '-')}</td>
+      <td data-label="Agrupación" style="color:var(--fg-muted)">${esc(b.agrupacion || '-')}</td>
       <td data-label="Orden" style="text-align:center;color:var(--fg-muted)">${b.orden ?? 0}</td>
       <td data-label="Estado"><span class="estado-pill ${b.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${b.activo ? 'Activo' : 'Inactivo'}</span></td>
     </tr>`;
@@ -166,7 +166,7 @@ document.getElementById('form-bloque').addEventListener('submit', async e => {
   const payload = {
     titulo: document.getElementById('b-titulo').value.trim(),
     proyecto_id: modalProyectoId || undefined,
-    descripcion: document.getElementById('b-descripcion').value.trim(),
+    agrupacion: document.getElementById('b-agrupacion').value.trim(),
     orden: Number(document.getElementById('b-orden').value) || 0,
     activo: document.getElementById('b-activo').checked,
   };
@@ -187,7 +187,7 @@ async function editarBloque(id) {
     document.getElementById('bloque-id').value = b.id;
     document.getElementById('b-titulo').value = b.titulo;
     modalProyectoId = b.proyecto_id || 0;
-    document.getElementById('b-descripcion').value = b.descripcion || '';
+    document.getElementById('b-agrupacion').value = b.agrupacion || '';
     document.getElementById('b-orden').value = b.orden ?? 0;
     document.getElementById('b-activo').checked = !!b.activo;
     document.getElementById('b-activo-texto').textContent = b.activo ? 'Activo' : 'Inactivo';
@@ -219,9 +219,9 @@ function eliminarBloque(id, titulo) {
 let archivoMasivoContenido = null;
 let filasMasivasContenido = [];
 
-const CAMPOS_MASIVA_CONTENIDO = ['titulo', 'descripcion', 'orden', 'estado'];
-const NOTAS_MASIVA_CONTENIDO = ['Título del bloque', 'Descripción del bloque', 'Número de orden', '1 = Activo, 0 = Inactivo'];
-const TAMANO_MASIVA_CONTENIDO = ['Máx. 100 caracteres', 'Máx. 200 caracteres', '-', '-'];
+const CAMPOS_MASIVA_CONTENIDO = ['titulo', 'agrupacion', 'orden', 'estado'];
+const NOTAS_MASIVA_CONTENIDO = ['Título del bloque', 'Agrupación del bloque', 'Número de orden', '1 = Activo, 0 = Inactivo'];
+const TAMANO_MASIVA_CONTENIDO = ['Máx. 100 caracteres', 'Máx. 50 caracteres', '-', '-'];
 const OBLIGATORIO_MASIVA_CONTENIDO = [true, false, false, true];
 
 function cargarXLSX_contenido() {
@@ -332,8 +332,8 @@ function validarFilasContenidoMasivo(filas) {
     const titulo = String(f.titulo || '').trim();
     if (!titulo) errs.push('titulo es requerido');
     else if (titulo.length > 100) errs.push('titulo no debe superar los 100 caracteres');
-    const descripcion = String(f.descripcion ?? '').trim();
-    if (descripcion.length > 200) errs.push('descripcion no debe superar los 200 caracteres');
+    const agrupacion = String(f.agrupacion ?? '').trim();
+    if (agrupacion.length > 50) errs.push('agrupacion no debe superar los 50 caracteres');
     const estadoStr = String(f.estado ?? '').trim();
     if (estadoStr && !['0', '1'].includes(estadoStr)) errs.push('estado debe ser 0 o 1');
     if (errs.length) errores.push({ fila: i + 2, errores: errs });
@@ -366,7 +366,7 @@ document.getElementById('btn-validar-contenido').addEventListener('click', async
     return {
       titulo: String(f.titulo || '').trim(),
       proyecto_id: masivaProyectoId,
-      descripcion: String(f.descripcion || '').trim(),
+      agrupacion: String(f.agrupacion || '').trim(),
       orden: Number(f.orden) || 0,
       activo: estadoStr === '0' ? false : true,
     };
@@ -392,7 +392,7 @@ document.getElementById('btn-validar-contenido').addEventListener('click', async
 document.getElementById('btn-plantilla-contenido').addEventListener('click', async () => {
   try {
     await cargarXLSX_contenido();
-    const ws = XLSX.utils.aoa_to_sheet([['titulo', 'descripcion', 'orden', 'estado']]);
+    const ws = XLSX.utils.aoa_to_sheet([['titulo', 'agrupacion', 'orden', 'estado']]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Bloques');
     XLSX.writeFile(wb, 'plantilla_bloques.xlsx');

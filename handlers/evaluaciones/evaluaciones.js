@@ -6,7 +6,7 @@ import { ConsultaSQL, armarInsert, expresion, ejecutar, transaccion, ErrorSQL } 
 
 async function obtenerBloquesDeProyecto(env, userId, proyectoId) {
     return ejecutar(env.DB,
-        `SELECT b.id, b.titulo, b.descripcion, b.orden,
+        `SELECT b.id, b.titulo, b.agrupacion, b.orden,
                 (SELECT COUNT(*) FROM bloque_caso bc WHERE bc.bloque_id = b.id AND bc.activo = 1) AS total_casos,
                 (SELECT COUNT(*) FROM bloque_caso_respuesta bcr
                  JOIN bloque_caso bc ON bc.id = bcr.caso_id
@@ -68,7 +68,7 @@ export async function handleAsignacionDetalle(request, env, session, bloqueId) {
     if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
 
     const bloque = await new ConsultaSQL(env.DB, 'bloque')
-        .columnas('id', 'titulo', 'descripcion').condicion('id = ?', bloqueId).condicion('activo = 1').obtenerUno();
+        .columnas('id', 'titulo').condicion('id = ?', bloqueId).condicion('activo = 1').obtenerUno();
     if (!bloque) return err('Bloque no encontrado', 404);
 
     const [casosRows, preguntasRows] = await Promise.all([

@@ -24,7 +24,7 @@ function crearTarjetaBloque(b) {
   card.className = 'bloque-card';
   card.innerHTML = `
     <h3 class="bloque-titulo" title="${esc(b.titulo)}">${esc(b.titulo)}</h3>
-    <p>${esc(b.descripcion || '')}</p>
+    <p>${esc(b.agrupacion || '')}</p>
     <div class="progreso-bar"><div class="progreso-fill" style="width:${pct}%"></div></div>
     <div class="bloque-stats">
       <span>${(b.casos_completados || 0)}/${b.total_casos || 0} casos</span>

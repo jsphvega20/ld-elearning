@@ -52,19 +52,33 @@ function valorSeleccionado(p) {
   return sel?.value ?? null;
 }
 
-// Barra de progreso (% de casos/preguntas con los que ya hubo interaccion,
-// una vez contabilizado se mantiene aunque se borre el texto de un caso) y
-// habilitacion del boton de enviar (en cambio, este SI exige que en este
-// momento todo este completo: ningun caso vacio, ninguna pregunta sin
-// seleccionar).
+// Un caso cuenta como completo si ya quedo respondido antes, o si en este
+// momento su cuadro de texto tiene algo escrito (si se borra, deja de
+// contar: el porcentaje refleja el estado actual, no si alguna vez se
+// escribio algo).
+function estaCasoCompleto(c) {
+  if (c.respondido_en) return true;
+  const ta = document.getElementById(`resp-caso-${c.id}`);
+  return !!ta && ta.value.trim().length > 0;
+}
+
+// Una pregunta cuenta como completa si ya quedo respondida antes, o si en
+// este momento tiene una opcion/calificacion seleccionada.
+function estaPreguntaCompleta(p) {
+  return p.respondido_en != null || valorSeleccionado(p) != null;
+}
+
+// Barra de progreso: % de casos/preguntas completos en este momento (ver
+// estaCasoCompleto/estaPreguntaCompleta). El boton de enviar nunca se
+// deshabilita por esto; en vez de bloquear, al presionarlo con algo
+// pendiente se avisa cuales casos/preguntas faltan (ver mas abajo).
 function actualizarBarra() {
   const wrap = document.getElementById('eval-progreso-wrap');
   const total = casos.length + preguntas.length;
   if (!total) { wrap.style.display = 'none'; return; }
   wrap.style.display = 'flex';
 
-  const hechos = casos.filter(c => c.respondido_en || c._tocado).length
-    + preguntas.filter(p => p.respondido_en != null || p._tocado).length;
+  const hechos = casos.filter(estaCasoCompleto).length + preguntas.filter(estaPreguntaCompleta).length;
   const pct = Math.round((hechos / total) * 100);
   document.getElementById('eval-progreso-texto').textContent = `${pct}%`;
   document.getElementById('eval-progreso-fill').style.width = `${pct}%`;
@@ -72,15 +86,7 @@ function actualizarBarra() {
   const btn = document.getElementById('btn-enviar-bloque');
   const casosPendientes = casos.filter(c => !c.respondido_en);
   const preguntasPendientes = preguntas.filter(p => p.respondido_en == null);
-  if (!casosPendientes.length && !preguntasPendientes.length) {
-    btn.style.display = 'none';
-    return;
-  }
-  btn.style.display = '';
-  const todoCompleto =
-    casosPendientes.every(c => (document.getElementById(`resp-caso-${c.id}`)?.value ?? '').trim().length > 0) &&
-    preguntasPendientes.every(p => valorSeleccionado(p) != null);
-  btn.disabled = !todoCompleto;
+  btn.style.display = (!casosPendientes.length && !preguntasPendientes.length) ? 'none' : '';
 }
 
 // ============================================================
@@ -113,10 +119,7 @@ function renderCaso(c, idx) {
 
   if (!respondido) {
     const ta = div.querySelector(`#resp-caso-${c.id}`);
-    ta.addEventListener('input', () => {
-      if (ta.value.length > 0) c._tocado = true;
-      actualizarBarra();
-    });
+    ta.addEventListener('input', actualizarBarra);
   }
   return div;
 }
@@ -181,16 +184,12 @@ function renderPregunta(p, idx) {
         b.addEventListener('click', () => {
           div.querySelectorAll('.calificacion-btn').forEach(x => x.classList.remove('seleccionado'));
           b.classList.add('seleccionado');
-          p._tocado = true;
           actualizarBarra();
         });
       });
     } else {
       div.querySelectorAll(`input[name="preg-${p.id}"]`).forEach(r => {
-        r.addEventListener('change', () => {
-          p._tocado = true;
-          actualizarBarra();
-        });
+        r.addEventListener('change', actualizarBarra);
       });
     }
   }
@@ -205,7 +204,7 @@ function renderListas() {
     const grupoCasos = document.createElement('div');
     grupoCasos.className = 'proyecto-seccion';
     grupoCasos.innerHTML = '<h2 class="proyecto-titulo">Casos</h2>';
-    casos.forEach((c, i) => grupoCasos.appendChild(renderCaso(c, i)));
+    casos.forEach((c, i) => { c._numero = i + 1; grupoCasos.appendChild(renderCaso(c, i)); });
     contenedor.appendChild(grupoCasos);
   }
 
@@ -213,7 +212,7 @@ function renderListas() {
     const grupoPreguntas = document.createElement('div');
     grupoPreguntas.className = 'proyecto-seccion';
     grupoPreguntas.innerHTML = '<h2 class="proyecto-titulo">Preguntas</h2>';
-    preguntas.forEach((p, i) => grupoPreguntas.appendChild(renderPregunta(p, i)));
+    preguntas.forEach((p, i) => { p._numero = i + 1; grupoPreguntas.appendChild(renderPregunta(p, i)); });
     contenedor.appendChild(grupoPreguntas);
   }
 
@@ -229,6 +228,16 @@ document.getElementById('btn-enviar-bloque').addEventListener('click', async e =
   const casosPendientes = casos.filter(c => !c.respondido_en);
   const preguntasPendientes = preguntas.filter(p => p.respondido_en == null);
   if (!casosPendientes.length && !preguntasPendientes.length) return;
+
+  const casosFaltantes = casosPendientes.filter(c => !estaCasoCompleto(c));
+  const preguntasFaltantes = preguntasPendientes.filter(p => !estaPreguntaCompleta(p));
+  if (casosFaltantes.length || preguntasFaltantes.length) {
+    const partes = [];
+    if (casosFaltantes.length) partes.push(`Caso ${casosFaltantes.map(c => c._numero).join(', ')}`);
+    if (preguntasFaltantes.length) partes.push(`Pregunta ${preguntasFaltantes.map(p => p._numero).join(', ')}`);
+    showToast(`Falta responder: ${partes.join(' y ')}`, 'warn');
+    return;
+  }
 
   const payloadCasos = casosPendientes.map(c => ({
     caso_id: c.id, respuesta: document.getElementById(`resp-caso-${c.id}`).value.trim(),
