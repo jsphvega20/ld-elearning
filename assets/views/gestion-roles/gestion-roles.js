@@ -206,7 +206,17 @@ async function cargarProyectosRol(rolId) {
   } catch (err) { showToast(err.message, 'error'); }
 }
 
-document.getElementById('r-req-proyecto').addEventListener('change', actualizarTabProyectosRol);
+document.getElementById('r-req-proyecto').addEventListener('change', () => {
+  actualizarTabProyectosRol();
+  // Si se activa "Requiere Proyecto" a mitad de una edición (se abrió el modal
+  // con el campo desactivado, por lo que cargarProyectosRol nunca corrió), hay
+  // que cargar el selector ahora; si no, queda sin inicializar y "Guardar" no
+  // sincroniza nada aunque la pestaña ya se vea habilitada.
+  const rolId = document.getElementById('rol-id').value;
+  if (rolId && document.getElementById('r-req-proyecto').checked && !selectorProyectosRol) {
+    cargarProyectosRol(rolId);
+  }
+});
 
 document.getElementById('btn-nuevo-rol').addEventListener('click', () => {
   if (!tienePermiso(ACCION.CREAR)) { avisarSinPermiso(); return; }
