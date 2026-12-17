@@ -5,17 +5,6 @@ if (existing && !existing.cambiar_contrasena) {
   redirectByRole(existing.rol, existing.rolId);
 }
 
-document.querySelectorAll('.tab').forEach(tab => {
-  tab.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    tab.classList.add('active');
-    const which = tab.dataset.tab;
-    document.getElementById('form-ingreso').classList.toggle('hidden', which !== 'ingreso');
-    document.getElementById('form-admin').classList.toggle('hidden', which !== 'admin');
-    clearError();
-  });
-});
-
 document.querySelectorAll('.toggle-password').forEach(btn => {
   btn.addEventListener('click', () => {
     const input = document.getElementById(btn.dataset.target);
@@ -59,24 +48,14 @@ async function doLogin(payload, btn) {
 
 document.getElementById('form-ingreso').addEventListener('submit', async e => {
   e.preventDefault();
-  const correo = document.getElementById('correo').value.trim();
-  const password = document.getElementById('password').value;
-  if (!correo) { showError('El correo electrónico es requerido'); return; }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) { showError('Ingresa un correo electrónico válido'); return; }
-  if (!password) { showError('La contraseña es requerida'); return; }
-  await doLogin(
-    { correo, password },
-    document.getElementById('btn-ingresar')
-  );
-});
-
-document.getElementById('form-admin').addEventListener('submit', async e => {
-  e.preventDefault();
   const usuario = document.getElementById('usuario').value.trim();
-  const password = document.getElementById('password-admin').value;
+  const password = document.getElementById('password').value;
   if (!usuario) { showError('El usuario es requerido'); return; }
   if (!password) { showError('La contraseña es requerida'); return; }
-  await doLogin({ usuario, password }, document.getElementById('btn-admin'));
+  await doLogin(
+    { usuario, password },
+    document.getElementById('btn-ingresar')
+  );
 });
 
 function redirectByRole(rol, rolId) {

@@ -5,29 +5,19 @@ import { ConsultaSQL, actualizar, expresion } from '../db/sql.js';
 export async function handleLogin(request, env) {
     if (request.method !== 'POST') return err('Method Not Allowed', 405);
     const body = await request.json().catch(() => ({}));
-    const { correo, usuario, password } = body;
+    const { usuario, password } = body;
+    if (!usuario) return err('Usuario requerido');
     if (!password) return err('Contraseña requerida');
 
-    const identificador = (usuario ?? correo ?? '').toLowerCase();
+    const identificador = usuario.toLowerCase();
     const espera = await esperaLoginPendiente(env.SESSIONS, identificador);
     if (espera > 0) return err(`Demasiados intentos. Espera ${espera} segundos antes de volver a intentar.`, 429);
 
-    let row;
-    if (usuario) {
-        row = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
-            .columnas('u.*', 'r.nombre AS rol', 'r.id AS rol_id', 'r.requiere_proyecto')
-            .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
-            .condicion('u.login = ?', usuario)
-            .obtenerUno();
-    } else if (correo) {
-        row = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
-            .columnas('u.*', 'r.nombre AS rol', 'r.id AS rol_id', 'r.requiere_proyecto')
-            .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
-            .condicion('u.correo = ?', correo)
-            .obtenerUno();
-    } else {
-        return err('Correo o usuario requerido');
-    }
+    const row = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
+        .columnas('u.*', 'r.nombre AS rol', 'r.id AS rol_id', 'r.requiere_proyecto')
+        .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
+        .condicion('u.login = ?', usuario)
+        .obtenerUno();
 
     if (!row) {
         await registrarIntentoFallido(env.SESSIONS, identificador);
