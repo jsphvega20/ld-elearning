@@ -408,6 +408,56 @@ export async function handleUsuariosXProyectoMasivo(request, env, session) {
     return ok({ insertados: filas.length, message: `${filas.length} asignación(es) de proyecto creada(s) correctamente` }, 201);
 }
 
+export async function handleRolesXProyecto(request, env, session) {
+    if (request.method === 'GET') {
+        const url = new URL(request.url);
+        const rolId = url.searchParams.get('rol_id');
+        if (rolId) {
+            const alcance = await rolesEnMiAlcance(env, session);
+            if (!alcance.includes(Number(rolId))) return err('Rol no encontrado', 404);
+        }
+        const consulta = new ConsultaSQL(env.DB, 'seguridad_rol_x_proyecto rxp')
+            .columnas('rxp.id', 'rxp.rol_id', 'rxp.proyecto_id', 'p.nombre AS proyecto_nombre')
+            .unir('INNER', 'proyecto p', 'p.id = rxp.proyecto_id')
+            .ordenarPor('p.nombre');
+        if (rolId) consulta.condicion('rxp.rol_id = ?', Number(rolId));
+        const rows = await consulta.obtenerTodos();
+        return ok({ asignaciones: rows });
+    }
+
+    if (request.method === 'POST') {
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.ROLES_EDITAR)) return err('No tienes permisos para realizar esta acción', 403);
+        const body = await request.json().catch(() => ({}));
+        const { rol_id, proyecto_id } = body;
+        if (!rol_id || !proyecto_id) return err('El rol y el proyecto son obligatorios');
+        const alcance = await rolesEnMiAlcance(env, session);
+        if (!alcance.includes(Number(rol_id))) return err('Rol no encontrado', 404);
+        try {
+            const result = await insertar(env.DB, 'seguridad_rol_x_proyecto', {
+                rol_id: Number(rol_id), proyecto_id: Number(proyecto_id),
+                creado_en: expresion(AHORA_CR), creado_por: session.login ?? '',
+            });
+            return ok({ id: result.meta.last_row_id, message: 'Asignación creada' }, 201);
+        } catch (e) {
+            if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('Ese proyecto ya está asignado a ese rol', 409);
+            throw e;
+        }
+    }
+
+    if (request.method === 'DELETE') {
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.ROLES_EDITAR)) return err('No tienes permisos para realizar esta acción', 403);
+        const body = await request.json().catch(() => ({}));
+        const { rol_id, proyecto_id } = body;
+        if (!rol_id || !proyecto_id) return err('El rol y el proyecto son obligatorios');
+        const alcance = await rolesEnMiAlcance(env, session);
+        if (!alcance.includes(Number(rol_id))) return err('Rol no encontrado', 404);
+        await eliminarDonde(env.DB, 'seguridad_rol_x_proyecto', 'rol_id = ? AND proyecto_id = ?', [Number(rol_id), Number(proyecto_id)]);
+        return ok({ message: 'Asignación eliminada' });
+    }
+
+    return err('Method Not Allowed', 405);
+}
+
 export async function handleMisOpciones(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
 

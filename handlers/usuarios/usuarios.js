@@ -139,6 +139,10 @@ export async function handleRol(request, env, session, id) {
                         `UPDATE seguridad_rol SET requiere_proyecto = 1, actualizado_en = ${AHORA_CR}, actualizado_por = ? WHERE id IN (${placeholders})`,
                         [session.login ?? '', ...descendientes], 'run');
                 }
+            } else if (datos.requiere_proyecto === 0) {
+                // Al dejar de requerir proyecto, sus asignaciones de proyecto quedan
+                // sin sentido: se eliminan en vez de dejarlas huérfanas en la BD.
+                await ejecutar(env.DB, 'DELETE FROM seguridad_rol_x_proyecto WHERE rol_id = ?', [id], 'run');
             }
             return ok({ message: 'Rol actualizado' });
         } catch (e) {
@@ -160,6 +164,7 @@ export async function handleRol(request, env, session, id) {
         await transaccion(env.DB, [
             { sql: 'DELETE FROM seguridad_menu_x_rol WHERE rol_id = ?', valores: [id] },
             { sql: 'DELETE FROM seguridad_menu_accion_x_rol WHERE rol_id = ?', valores: [id] },
+            { sql: 'DELETE FROM seguridad_rol_x_proyecto WHERE rol_id = ?', valores: [id] },
             { sql: 'DELETE FROM seguridad_rol WHERE id = ?', valores: [id] },
         ]);
         return ok({ message: 'Rol eliminado' });

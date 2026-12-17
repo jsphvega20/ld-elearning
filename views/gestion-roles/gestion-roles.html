@@ -84,7 +84,7 @@
 
 <!-- Modal crear/editar rol -->
 <div class="modal-overlay hidden" id="modal-rol">
-  <div class="modal">
+  <div class="modal modal-w-900">
     <div class="modal-head">
       <h3 id="modal-rol-titulo">Nuevo rol</h3>
       <div class="flex gap-6">
@@ -96,27 +96,75 @@
         </button>
       </div>
     </div>
+    <div class="tabs">
+      <button type="button" class="tab-btn activo" data-tab-target="detalle-rol">Detalle</button>
+      <button type="button" class="tab-btn" data-tab-target="proyectos-rol" id="tab-btn-proyectos-rol">Proyectos</button>
+    </div>
     <form id="form-rol" novalidate>
       <input type="hidden" id="rol-id">
-      <div class="form-group">
-        <label>Nombre <span class="text-danger">*</span></label>
-        <input type="text" id="r-nombre" required maxlength="50" placeholder="Ej. Coordinador — Máx. 50 caracteres">
-      </div>
-      <div class="form-group">
-        <label>Rol padre <span class="text-danger">*</span></label>
-        <select id="r-padre" required></select>
-      </div>
-      <div class="form-group flex gap-12">
-        <div class="flex-1">
-          <label>Estado</label>
-          <label class="status-toggle"><input type="checkbox" id="r-activo" checked><span class="toggle-track"></span><span id="r-activo-texto">Activo</span></label>
+      <div class="tab-content activo" id="tab-detalle-rol">
+        <div class="form-group">
+          <label>Nombre <span class="text-danger">*</span></label>
+          <input type="text" id="r-nombre" required maxlength="50" placeholder="Ej. Coordinador — Máx. 50 caracteres">
         </div>
-        <div class="flex-1">
-          <label>Requiere Proyecto</label>
-          <label class="status-toggle"><input type="checkbox" id="r-req-proyecto" checked><span class="toggle-track"></span><span id="r-req-proyecto-texto">Si requiere</span></label>
+        <div class="form-group">
+          <label>Rol padre <span class="text-danger">*</span></label>
+          <select id="r-padre" required></select>
+        </div>
+        <div class="form-group flex gap-12">
+          <div class="flex-1">
+            <label>Estado</label>
+            <label class="status-toggle"><input type="checkbox" id="r-activo" checked><span class="toggle-track"></span><span id="r-activo-texto">Activo</span></label>
+          </div>
+          <div class="flex-1">
+            <label>Requiere Proyecto</label>
+            <label class="status-toggle"><input type="checkbox" id="r-req-proyecto" checked><span class="toggle-track"></span><span id="r-req-proyecto-texto">Si requiere</span></label>
+          </div>
         </div>
       </div>
     </form>
+    <div class="tab-content" id="tab-proyectos-rol">
+      <p class="selector-dual-vacio" id="proyectos-rol-aviso" hidden>Guarda el rol primero para poder asignarle proyectos.</p>
+      <div class="selector-dual" id="selector-proyectos-rol">
+        <div class="selector-dual-busqueda">
+          <input type="search" data-selector-busqueda placeholder="Buscar por id o nombre...">
+        </div>
+        <div class="selector-dual-paneles">
+          <div class="selector-dual-panel">
+            <div class="selector-dual-encabezado">
+              <label>Proyectos Disponibles</label>
+              <div class="selector-dual-acciones">
+                <button type="button" class="btn-icon btn-icon-primary" data-selector-agregar-todos title="Agregar todos los resultados">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="selector-dual-tabla">
+              <table>
+                <thead><tr><th class="w-48">Id</th><th>Nombre</th></tr></thead>
+                <tbody data-selector-disponibles></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="selector-dual-panel">
+            <div class="selector-dual-encabezado">
+              <label>Proyectos Asignados</label>
+              <div class="selector-dual-acciones">
+                <button type="button" class="btn-icon danger" data-selector-quitar-todos title="Quitar todos">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="selector-dual-tabla">
+              <table>
+                <thead><tr><th class="w-48">Id</th><th>Nombre</th><th class="w-100">Estado</th></tr></thead>
+                <tbody data-selector-agregados></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 

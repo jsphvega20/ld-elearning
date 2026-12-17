@@ -1,5 +1,6 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, activarTablaResponsiva } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, proyectosPermitidos, activarTablaResponsiva } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
+import { crearSelectorDual } from '/assets/widgets.js';
 
 const session = checkAuth();
 if (!session) throw new Error('auth');
@@ -156,6 +157,57 @@ function aplicarBloqueoRequiereProyecto() {
 
 document.getElementById('r-padre').addEventListener('change', aplicarBloqueoRequiereProyecto);
 
+// Pestañas Detalle/Proyectos del modal de roles. "Proyectos" solo tiene
+// sentido si el rol ya existe (necesita un rol_id para guardar asignaciones)
+// y si "Requiere Proyecto" está activo; en cualquier otro caso se deshabilita
+// (y si estaba activa, se regresa a Detalle).
+function activarTabRol(target) {
+  document.querySelectorAll('#modal-rol .tab-btn').forEach(b => b.classList.toggle('activo', b.dataset.tabTarget === target));
+  document.querySelectorAll('#modal-rol .tab-content').forEach(c => c.classList.toggle('activo', c.id === `tab-${target}`));
+}
+
+function actualizarTabProyectosRol() {
+  const tabBtn = document.getElementById('tab-btn-proyectos-rol');
+  const hayRolId = !!document.getElementById('rol-id').value;
+  const habilitado = hayRolId && document.getElementById('r-req-proyecto').checked;
+  tabBtn.classList.toggle('inactivo', !habilitado);
+  document.getElementById('proyectos-rol-aviso').hidden = habilitado;
+  document.getElementById('selector-proyectos-rol').classList.toggle('hidden', !habilitado);
+  if (!habilitado && tabBtn.classList.contains('activo')) activarTabRol('detalle-rol');
+}
+
+document.querySelectorAll('#modal-rol .tab-btn').forEach(b => {
+  b.addEventListener('click', () => activarTabRol(b.dataset.tabTarget));
+});
+
+let originalProyRol = new Set();
+let selectorProyectosRol = null;
+
+async function cargarProyectosRol(rolId) {
+  selectorProyectosRol = null;
+  try {
+    const [dProy, dAsig] = await Promise.all([
+      apiCall('GET', '/api/projects'),
+      apiCall('GET', `/api/roles-x-proyecto?rol_id=${rolId}`),
+    ]);
+    const asignados = (dAsig.asignaciones ?? []).map(a => a.proyecto_id);
+    originalProyRol = new Set(asignados);
+
+    const relevantes = (dProy.proyectos ?? []).filter(p => p.activo || asignados.includes(p.id));
+    const todosProy = proyectosPermitidos(session, relevantes)
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+
+    selectorProyectosRol = crearSelectorDual({
+      contenedor: document.getElementById('selector-proyectos-rol'),
+      datos: todosProy,
+      seleccionadosIniciales: asignados,
+      colEstadoAgregados: true,
+    });
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+document.getElementById('r-req-proyecto').addEventListener('change', actualizarTabProyectosRol);
+
 document.getElementById('btn-nuevo-rol').addEventListener('click', () => {
   if (!tienePermiso(ACCION.CREAR)) { avisarSinPermiso(); return; }
   document.getElementById('rol-id').value = '';
@@ -166,6 +218,10 @@ document.getElementById('btn-nuevo-rol').addEventListener('click', () => {
   document.getElementById('r-req-proyecto').checked = true;
   document.getElementById('r-req-proyecto-texto').textContent = 'Si requiere';
   aplicarBloqueoRequiereProyecto();
+  originalProyRol = new Set();
+  selectorProyectosRol = null;
+  activarTabRol('detalle-rol');
+  actualizarTabProyectosRol();
   document.getElementById('modal-rol-titulo').textContent = 'Nuevo rol';
   document.getElementById('modal-rol').classList.remove('hidden');
   setTimeout(() => document.getElementById('r-nombre').focus(), 50);
@@ -207,6 +263,20 @@ document.getElementById('form-rol').addEventListener('submit', async e => {
   try {
     if (id) await apiCall('PUT', `/api/roles/${id}`, payload);
     else await apiCall('POST', '/api/roles', payload);
+
+    // Las asignaciones de proyecto solo se sincronizan si la pestaña Proyectos
+    // llegó a cargarse (rol existente + requiere proyecto) y sigue requiriendo
+    // proyecto al guardar; si se desactivó, el backend ya las borró todas.
+    if (id && payload.requiere_proyecto && selectorProyectosRol) {
+      const currentProy = new Set(selectorProyectosRol.getSeleccionados().map(p => p.id));
+      const toAdd = [...currentProy].filter(pid => !originalProyRol.has(pid));
+      const toRemove = [...originalProyRol].filter(pid => !currentProy.has(pid));
+      await Promise.all([
+        ...toAdd.map(pid => apiCall('POST', '/api/roles-x-proyecto', { rol_id: Number(id), proyecto_id: pid })),
+        ...toRemove.map(pid => apiCall('DELETE', '/api/roles-x-proyecto', { rol_id: Number(id), proyecto_id: pid })),
+      ]);
+    }
+
     document.getElementById('modal-rol').classList.add('hidden');
     showToast(id ? 'El rol se actualizó correctamente' : 'El rol se creó correctamente', 'ok');
     cargarRoles();
@@ -225,6 +295,11 @@ function editarRol(id) {
   document.getElementById('r-req-proyecto').checked = !!r.requiere_proyecto;
   document.getElementById('r-req-proyecto-texto').textContent = r.requiere_proyecto ? 'Si requiere' : 'No requiere';
   aplicarBloqueoRequiereProyecto();
+  originalProyRol = new Set();
+  selectorProyectosRol = null;
+  activarTabRol('detalle-rol');
+  actualizarTabProyectosRol();
+  if (document.getElementById('r-req-proyecto').checked) cargarProyectosRol(r.id);
   document.getElementById('modal-rol-titulo').textContent = 'Editar rol';
   document.getElementById('modal-rol').classList.remove('hidden');
   setTimeout(() => document.getElementById('r-nombre').focus(), 50);
@@ -393,7 +468,7 @@ window.abrirOpciones = async (rolId) => {
         const accionesDeH = (accionesPorOpcion[h.id] ?? []).filter(a => !techoAcc || techoAcc.has(a.id));
         if (accionesDeH.length) {
           const accionesDiv = document.createElement('div');
-          accionesDiv.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;padding:0 10px 8px 36px';
+          accionesDiv.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);gap:4px 10px;padding:0 10px 8px 36px';
           accionesDeH.forEach(accion => {
             const accLbl = document.createElement('label');
             accLbl.style.cssText = 'display:flex;align-items:center;gap:6px;cursor:pointer;font-size:.78rem;color:var(--fg-muted)';

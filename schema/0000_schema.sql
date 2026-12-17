@@ -71,6 +71,18 @@ CREATE TABLE seguridad_usuario_x_proyecto (
     UNIQUE(usuario_id, proyecto_id)
 );
 
+-- Proyectos asignados a un rol (pestaña "Proyectos" en Roles). Solo aplica
+-- cuando el rol tiene requiere_proyecto = 1; al pasar a 0 se borran todas las
+-- filas de ese rol.
+CREATE TABLE seguridad_rol_x_proyecto (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    rol_id      INTEGER NOT NULL REFERENCES seguridad_rol(id),
+    proyecto_id INTEGER NOT NULL REFERENCES proyecto(id),
+    creado_en   TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
+    creado_por  TEXT    NOT NULL DEFAULT 'system',
+    UNIQUE(rol_id, proyecto_id)
+);
+
 CREATE TABLE bloque (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
   titulo          TEXT    NOT NULL CHECK (length(titulo) <= 100),

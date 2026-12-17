@@ -6,7 +6,7 @@ import { handleProjects, handleProject } from './handlers/proyectos/proyectos.js
 import { handleBlocks, handleBlock, handleQuestions, handleQuestion, handleCasos, handleCaso, handleBlocksMasivo, handleQuestionsMasivo, handleCasosMasivo } from './handlers/contenido/contenido.js';
 import { handleAsignaciones, handleAsignacionDetalle, handleBloqueRespuestas } from './handlers/evaluaciones/evaluaciones.js';
 import { handleDashboard, handleReporteProgreso, handleProgresoEstudiantes, handleUsuariosPorProyecto } from './handlers/reportes/reportes.js';
-import { handleOpciones, handleOpcion, handleOpcionesXRol, handleMisOpciones, handleAcciones, handleAccionesXRol, handleMisAcciones, handleUsuariosXProyecto, handleUsuariosXProyectoMasivo } from './handlers/seguridad/seguridad.js';
+import { handleOpciones, handleOpcion, handleOpcionesXRol, handleMisOpciones, handleAcciones, handleAccionesXRol, handleMisAcciones, handleUsuariosXProyecto, handleUsuariosXProyectoMasivo, handleRolesXProyecto } from './handlers/seguridad/seguridad.js';
 import { handleParametros } from './handlers/parametros/parametros.js';
 import { handleSugerencias, handleSugerencia } from './handlers/sugerencias/sugerencias.js';
 import { handleMonitorRespuestas, handleReiniciarRespuestas } from './handlers/respuestas/respuestas.js';
@@ -99,6 +99,7 @@ export default {
             if (path === '/api/mis-acciones')        return await handleMisAcciones(request, env, session);
             if (path === '/api/usuarios-x-proyecto/masivo') return await handleUsuariosXProyectoMasivo(request, env, session);
             if (path === '/api/usuarios-x-proyecto') return await handleUsuariosXProyecto(request, env, session);
+            if (path === '/api/roles-x-proyecto')    return await handleRolesXProyecto(request, env, session);
             if (path === '/api/casos')               return await handleCasos(request, env, session);
             if (path === '/api/parametros')          return await handleParametros(request, env, session);
             if (path === '/api/sugerencias')          return await handleSugerencias(request, env, session);
