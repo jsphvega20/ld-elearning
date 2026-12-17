@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados, activarTablaResponsiva } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, actualizarBotonAccion, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados, activarTablaResponsiva } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -8,7 +8,9 @@ initSidebar(session, logout);
 
 const ACCION = { CREAR: 'CAT_BLQ_CREAR', EDITAR: 'CAT_BLQ_EDIT', ELIMINAR: 'CAT_BLQ_ELIM', CARGA_MASIVA: 'CAT_BLQ_CARGA' };
 let misAcciones = [];
+let accionesActivas = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
+function accionActiva(accionId) { return accionesActivas.includes(accionId); }
 function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
 
 let bloques = [], proyectos = [], proyectosCargados = false, modalProyectoId = 0, masivaProyectoId = 0;
@@ -18,10 +20,10 @@ function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt
 
 function actualizarToolbar() {
   const hay = bloqueSeleccionadoId != null;
-  document.getElementById('btn-carga-masiva-contenido').classList.toggle('inactivo', !tienePermiso(ACCION.CARGA_MASIVA));
-  document.getElementById('btn-nuevo-bloque').classList.toggle('inactivo', !tienePermiso(ACCION.CREAR));
-  document.getElementById('btn-editar-bloque').classList.toggle('inactivo', !tienePermiso(ACCION.EDITAR) || !hay);
-  document.getElementById('btn-eliminar-bloque').classList.toggle('inactivo', !tienePermiso(ACCION.ELIMINAR) || !hay);
+  actualizarBotonAccion('btn-carga-masiva-contenido', accionActiva(ACCION.CARGA_MASIVA), tienePermiso(ACCION.CARGA_MASIVA));
+  actualizarBotonAccion('btn-nuevo-bloque', accionActiva(ACCION.CREAR), tienePermiso(ACCION.CREAR));
+  actualizarBotonAccion('btn-editar-bloque', accionActiva(ACCION.EDITAR), tienePermiso(ACCION.EDITAR) && hay);
+  actualizarBotonAccion('btn-eliminar-bloque', accionActiva(ACCION.ELIMINAR), tienePermiso(ACCION.ELIMINAR) && hay);
 }
 
 function seleccionarFila(id) {
@@ -210,7 +212,7 @@ function eliminarBloque(id, titulo) {
 
 (async () => {
   await refrescarSesion(session);
-  misAcciones = await cargarMisAcciones();
+  ({ propias: misAcciones, activas: accionesActivas } = await cargarMisAcciones());
   actualizarToolbar();
   cargarContenido();
   activarTablaResponsiva(document.getElementById('tabla-contenido').closest('.table-wrap'));

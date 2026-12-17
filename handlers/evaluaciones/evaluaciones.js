@@ -32,8 +32,8 @@ export async function handleAsignaciones(request, env, session) {
 
     // El rol decide el alcance: si no requiere proyecto, se ven todos los
     // proyectos activos; si lo requiere (o el usuario no tiene rol), solo los
-    // proyectos que tenga asignados en Asignar proyectos (ninguno si no
-    // tiene ninguno asignado).
+    // proyectos que tenga asignados ESE ROL (ninguno si el rol no tiene
+    // ninguno asignado).
     let proyectos;
     if (usuario?.requiere_proyecto === 0) {
         proyectos = await new ConsultaSQL(env.DB, 'proyecto')
@@ -44,8 +44,8 @@ export async function handleAsignaciones(request, env, session) {
     } else {
         proyectos = await new ConsultaSQL(env.DB, 'proyecto p')
             .columnas('p.id', 'p.nombre')
-            .unir('INNER', 'seguridad_usuario_x_proyecto uxp', 'uxp.proyecto_id = p.id')
-            .condicion('uxp.usuario_id = ?', session.userId)
+            .unir('INNER', 'seguridad_rol_x_proyecto rxp', 'rxp.proyecto_id = p.id')
+            .condicion('rxp.rol_id = ?', session.rolId)
             .condicion('p.activo = 1')
             .ordenarPor('p.nombre')
             .obtenerTodos();

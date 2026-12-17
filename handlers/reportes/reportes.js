@@ -19,7 +19,7 @@ export async function handleUsuariosPorProyecto(request, env, session) {
             'u.id AS usuario_id', 'u.nombre AS usuario_nombre', 'u.apellido1 AS usuario_apellido', 'u.apellido2 AS usuario_apellido2',
             'u.login', 'u.correo', 'u.activo', 'u.actualizado_en',
         )
-        .unir('LEFT', 'seguridad_usuario_x_proyecto uxp', 'uxp.usuario_id = u.id')
+        .unir('LEFT', 'seguridad_rol_x_proyecto uxp', 'uxp.rol_id = u.rol_id')
         .unir('LEFT', 'proyecto p', 'p.id = uxp.proyecto_id')
         .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
         .ordenarPor('p.nombre, r.nombre, u.nombre, u.apellido1, u.apellido2')
@@ -105,19 +105,19 @@ export async function handleDashboard(request, env, session) {
                   END
                 ), 0), 1) AS promedio
          FROM proyecto p
-         LEFT JOIN seguridad_usuario_x_proyecto uxp ON uxp.proyecto_id = p.id
-         LEFT JOIN seguridad_usuario u ON u.id = uxp.usuario_id AND u.activo = 1
+         LEFT JOIN seguridad_rol_x_proyecto rxp ON rxp.proyecto_id = p.id
+         LEFT JOIN seguridad_usuario u ON u.rol_id = rxp.rol_id AND u.activo = 1
          WHERE p.activo = 1 ${restriccionProyectoDash}
          GROUP BY p.id
          ORDER BY p.nombre`,
         [totalPreguntasCount, totalPreguntasCount, ...(misProyectos ?? [])], 'all');
 
     const restriccionUsuarioDash = misProyectos !== null
-        ? `AND u.id IN (SELECT usuario_id FROM seguridad_usuario_x_proyecto WHERE proyecto_id IN (${misProyectos.map(() => '?').join(',')}))`
+        ? `AND u.rol_id IN (SELECT rol_id FROM seguridad_rol_x_proyecto WHERE proyecto_id IN (${misProyectos.map(() => '?').join(',')}))`
         : '';
     const usuariosRecientes = await ejecutar(env.DB,
         `SELECT u.nombre,
-                COALESCE((SELECT GROUP_CONCAT(p.nombre, ', ') FROM seguridad_usuario_x_proyecto uxp JOIN proyecto p ON p.id = uxp.proyecto_id WHERE uxp.usuario_id = u.id), '') AS proyecto_nombre,
+                COALESCE((SELECT GROUP_CONCAT(p.nombre, ', ') FROM seguridad_rol_x_proyecto rxp JOIN proyecto p ON p.id = rxp.proyecto_id WHERE rxp.rol_id = u.rol_id), '') AS proyecto_nombre,
                 ROUND(COALESCE(
                   CASE WHEN ? = 0 THEN 0 ELSE
                     CAST(COUNT(DISTINCT CASE WHEN qr.correcto = 1 THEN qr.pregunta_id END) AS REAL) / ? * 100
@@ -160,20 +160,20 @@ export async function handleReporteProgreso(request, env, session) {
     const valores = [totalPreguntasCount, totalPreguntasCount];
     let joinProyecto = '';
     if (proyectoId) {
-        joinProyecto = 'INNER JOIN seguridad_usuario_x_proyecto uxp_f ON uxp_f.usuario_id = u.id AND uxp_f.proyecto_id = ?';
+        joinProyecto = 'INNER JOIN seguridad_rol_x_proyecto uxp_f ON uxp_f.rol_id = u.rol_id AND uxp_f.proyecto_id = ?';
         valores.push(Number(proyectoId));
     }
     if (activo !== null && activo !== '') { condiciones.push('u.activo = ?'); valores.push(Number(activo)); }
     if (misProyectos !== null) {
         const placeholders = misProyectos.map(() => '?').join(',');
-        condiciones.push(`u.id IN (SELECT usuario_id FROM seguridad_usuario_x_proyecto WHERE proyecto_id IN (${placeholders}))`);
+        condiciones.push(`u.rol_id IN (SELECT rol_id FROM seguridad_rol_x_proyecto WHERE proyecto_id IN (${placeholders}))`);
         valores.push(...misProyectos);
     }
     const whereExtra = condiciones.length ? `AND ${condiciones.join(' AND ')}` : '';
 
     const rows = await ejecutar(env.DB,
         `SELECT u.nombre, u.login, r.nombre AS rol,
-                COALESCE((SELECT GROUP_CONCAT(p.nombre, ', ') FROM seguridad_usuario_x_proyecto uxp JOIN proyecto p ON p.id = uxp.proyecto_id WHERE uxp.usuario_id = u.id), '') AS proyecto_nombre,
+                COALESCE((SELECT GROUP_CONCAT(p.nombre, ', ') FROM seguridad_rol_x_proyecto rxp JOIN proyecto p ON p.id = rxp.proyecto_id WHERE rxp.rol_id = u.rol_id), '') AS proyecto_nombre,
                 ROUND(COALESCE(
                   CASE WHEN ? = 0 THEN 0 ELSE
                     CAST(COUNT(DISTINCT CASE WHEN qr.correcto = 1 THEN qr.pregunta_id END) AS REAL) / ? * 100
@@ -208,13 +208,13 @@ export async function handleProgresoEstudiantes(request, env, session) {
     const valoresEst = [];
     let joinProyectoEst = '';
     if (proyectoId) {
-        joinProyectoEst = 'INNER JOIN seguridad_usuario_x_proyecto uxp_f ON uxp_f.usuario_id = u.id AND uxp_f.proyecto_id = ?';
+        joinProyectoEst = 'INNER JOIN seguridad_rol_x_proyecto uxp_f ON uxp_f.rol_id = u.rol_id AND uxp_f.proyecto_id = ?';
         valoresEst.push(Number(proyectoId));
     }
     if (activo !== null && activo !== '') { condicionesEst.push('u.activo = ?'); valoresEst.push(Number(activo)); }
     if (misProyectos !== null) {
         const placeholders = misProyectos.map(() => '?').join(',');
-        condicionesEst.push(`u.id IN (SELECT usuario_id FROM seguridad_usuario_x_proyecto WHERE proyecto_id IN (${placeholders}))`);
+        condicionesEst.push(`u.rol_id IN (SELECT rol_id FROM seguridad_rol_x_proyecto WHERE proyecto_id IN (${placeholders}))`);
         valoresEst.push(...misProyectos);
     }
     const whereEst = condicionesEst.length ? `WHERE ${condicionesEst.join(' AND ')}` : '';
@@ -223,14 +223,14 @@ export async function handleProgresoEstudiantes(request, env, session) {
     // bloque (sin tabla de intento, se calcula al vuelo).
     const estudiantes = await ejecutar(env.DB,
         `SELECT u.id AS usuario_id, u.nombre, u.apellido1 AS apellido, u.login, u.activo,
-                COALESCE((SELECT GROUP_CONCAT(p.nombre, ', ') FROM seguridad_usuario_x_proyecto uxp JOIN proyecto p ON p.id = uxp.proyecto_id WHERE uxp.usuario_id = u.id), '') AS proyecto_nombre,
+                COALESCE((SELECT GROUP_CONCAT(p.nombre, ', ') FROM seguridad_rol_x_proyecto rxp JOIN proyecto p ON p.id = rxp.proyecto_id WHERE rxp.rol_id = u.rol_id), '') AS proyecto_nombre,
                 (SELECT COUNT(*) FROM bloque b
                  WHERE b.activo = 1
                    AND (SELECT COUNT(*) FROM bloque_pregunta bp WHERE bp.bloque_id = b.id AND bp.activo = 1) > 0
                    AND (SELECT COUNT(*) FROM bloque_pregunta bp WHERE bp.bloque_id = b.id AND bp.activo = 1) =
                        (SELECT COUNT(*) FROM bloque_pregunta_respuesta qr JOIN bloque_pregunta bp2 ON bp2.id = qr.pregunta_id WHERE bp2.bloque_id = b.id AND qr.usuario_id = u.id)
                 ) AS bloques_completados,
-                (SELECT COUNT(*) FROM bloque b WHERE b.activo = 1 AND b.proyecto_id IN (SELECT proyecto_id FROM seguridad_usuario_x_proyecto WHERE usuario_id = u.id)) AS total_bloques,
+                (SELECT COUNT(*) FROM bloque b WHERE b.activo = 1 AND b.proyecto_id IN (SELECT proyecto_id FROM seguridad_rol_x_proyecto WHERE rol_id = u.rol_id)) AS total_bloques,
                 ROUND(COALESCE(
                   CASE WHEN ? = 0 THEN 0 ELSE
                     CAST(COUNT(DISTINCT CASE WHEN qr.correcto = 1 THEN qr.pregunta_id END) AS REAL) / ? * 100

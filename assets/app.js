@@ -106,14 +106,29 @@ export async function apiCall(method, path, body) {
     return data;
 }
 
-// Devuelve la lista plana de claves de acción otorgadas al rol de la sesión
-// (ver ACCION_ID en handlers/seguridad/seguridad.js). Antes devolvía un objeto
-// agrupado por opcion_id; con las claves de texto ya no hace falta agrupar.
+// Devuelve { propias, activas }: `propias` son las claves de acción otorgadas
+// al rol de la sesión (ver ACCION_ID en handlers/seguridad/seguridad.js);
+// `activas` son TODAS las claves con activo = 1, sin importar el rol — sirve
+// para ocultar por completo un botón cuya acción fue desactivada del catálogo,
+// a diferencia de solo atenuarlo quito por simple falta de permiso.
 export async function cargarMisAcciones() {
     try {
         const d = await apiCall('GET', '/api/mis-acciones');
-        return d.acciones ?? [];
-    } catch { return []; }
+        return { propias: d.acciones ?? [], activas: d.activas ?? [] };
+    } catch { return { propias: [], activas: [] }; }
+}
+
+// Aplica el estado de un botón de acción a partir de activa/permiso:
+// - activa=false (acción desactivada del catálogo): el botón se OCULTA por
+//   completo, para cualquier rol.
+// - activa=true y permiso=false (el rol no tiene la acción otorgada, o falta
+//   otra condición como "hay selección"): el botón queda visible pero
+//   atenuado/deshabilitado (igual que antes).
+export function actualizarBotonAccion(id, activa, permiso) {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.classList.toggle('hidden', !activa);
+    btn.classList.toggle('inactivo', activa && !permiso);
 }
 
 // El rol, requiere_proyecto y proyectos asignados de la sesión se cargan una
@@ -134,8 +149,8 @@ export async function refrescarSesion(session) {
 }
 
 // Si el rol de la sesión no exige proyecto, ve todos (sin restricción). Si lo
-// exige, solo ve los proyectos que tenga asignados en "Asignar proyectos"
-// (seguridad_usuario_x_proyecto); si no tiene ninguno asignado, no ve ninguno.
+// exige, solo ve los proyectos que tenga asignados ESE ROL (en Gestión de
+// Roles, pestaña Proyectos); si el rol no tiene ninguno asignado, no ve ninguno.
 export function proyectosPermitidos(session, proyectos) {
     if (!session?.requiere_proyecto) return proyectos;
     const permitidos = new Set((session.proyectos ?? []).map(Number));

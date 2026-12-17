@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, renderConteoResultados, cargarMisAcciones, activarTablaResponsiva } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, paginarPorAltura, renderConteoResultados, cargarMisAcciones, actualizarBotonAccion, activarTablaResponsiva } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -8,7 +8,9 @@ initSidebar(session, logout);
 
 const ACCION = { REINICIAR: 'MON_RESP_REIN' };
 let misAcciones = [];
+let accionesActivas = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
+function accionActiva(accionId) { return accionesActivas.includes(accionId); }
 function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
 
 let bloques = [];
@@ -39,7 +41,7 @@ function filaRespuesta(r) {
 }
 
 function actualizarToolbar() {
-  document.getElementById('btn-reiniciar-respuesta').classList.toggle('inactivo', !tienePermiso(ACCION.REINICIAR) || !filaSeleccionada);
+  actualizarBotonAccion('btn-reiniciar-respuesta', accionActiva(ACCION.REINICIAR), tienePermiso(ACCION.REINICIAR) && !!filaSeleccionada);
 }
 
 function seleccionarFila(clave) {
@@ -162,7 +164,7 @@ async function cargarBloques() {
 }
 
 (async () => {
-  misAcciones = await cargarMisAcciones();
+  ({ propias: misAcciones, activas: accionesActivas } = await cargarMisAcciones());
   actualizarToolbar();
   await Promise.all([cargarProyectos(), cargarBloques()]);
   filtrarYRender();

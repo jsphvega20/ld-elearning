@@ -201,13 +201,13 @@ export async function handleUsers(request, env, session) {
         const proyecto = url.searchParams.get('proyecto_id');
         const rolFilter = url.searchParams.get('rol');
         const consulta = new ConsultaSQL(env.DB, 'seguridad_usuario u')
-            .columnas('u.id', 'u.nombre', 'u.apellido1', 'u.apellido2', 'u.correo', 'u.login', 'r.nombre AS rol',
+            .columnas('u.id', 'u.nombre', 'u.apellido1', 'u.apellido2', 'u.correo', 'u.login', 'u.rol_id', 'r.nombre AS rol',
                       'u.activo', 'u.cambiar_contrasena')
             .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
             .condicion('(r.id IS NULL OR r.id != 1)')
             .ordenarPor('u.nombre');
         if (proyecto) {
-            consulta.unir('INNER', 'seguridad_usuario_x_proyecto uxp_f', 'uxp_f.usuario_id = u.id AND uxp_f.proyecto_id = ?', Number(proyecto));
+            consulta.unir('INNER', 'seguridad_rol_x_proyecto rxp_f', 'rxp_f.rol_id = u.rol_id AND rxp_f.proyecto_id = ?', Number(proyecto));
         }
         if (rolFilter) consulta.condicion('r.nombre = ?', rolFilter);
 
@@ -215,7 +215,7 @@ export async function handleUsers(request, env, session) {
         if (misProyectos !== null) {
             if (!misProyectos.length) return ok({ usuarios: [] });
             const placeholders = misProyectos.map(() => '?').join(',');
-            consulta.condicion(`u.id IN (SELECT usuario_id FROM seguridad_usuario_x_proyecto WHERE proyecto_id IN (${placeholders}))`, misProyectos);
+            consulta.condicion(`u.rol_id IN (SELECT rol_id FROM seguridad_rol_x_proyecto WHERE proyecto_id IN (${placeholders}))`, misProyectos);
         }
 
         // Igual que con proyectos: un rol restringido (todos menos Administrador)
@@ -231,13 +231,15 @@ export async function handleUsers(request, env, session) {
         const usuarios = await consulta.obtenerTodos();
 
         if (usuarios.length > 0) {
-            const asignaciones = await new ConsultaSQL(env.DB, 'seguridad_usuario_x_proyecto uxp')
-                .columnas('uxp.usuario_id', 'uxp.proyecto_id', 'p.nombre AS proyecto_nombre')
-                .unir('INNER', 'proyecto p', 'p.id = uxp.proyecto_id')
+            // Los proyectos ya no se asignan por usuario: se muestran los que
+            // tiene asignados el ROL de cada usuario.
+            const asignaciones = await new ConsultaSQL(env.DB, 'seguridad_rol_x_proyecto rxp')
+                .columnas('rxp.rol_id', 'rxp.proyecto_id', 'p.nombre AS proyecto_nombre')
+                .unir('INNER', 'proyecto p', 'p.id = rxp.proyecto_id')
                 .obtenerTodos();
-            const proyectosPorUsuario = {};
-            asignaciones.forEach(a => { (proyectosPorUsuario[a.usuario_id] ??= []).push({ id: a.proyecto_id, nombre: a.proyecto_nombre }); });
-            usuarios.forEach(u => { u.proyectos = proyectosPorUsuario[u.id] ?? []; });
+            const proyectosPorRol = {};
+            asignaciones.forEach(a => { (proyectosPorRol[a.rol_id] ??= []).push({ id: a.proyecto_id, nombre: a.proyecto_nombre }); });
+            usuarios.forEach(u => { u.proyectos = proyectosPorRol[u.rol_id] ?? []; });
         }
 
         const progresoMap = {};
@@ -451,7 +453,6 @@ export async function handleUser(request, env, session, id) {
         await transaccion(env.DB, [
             { sql: 'DELETE FROM bloque_pregunta_respuesta WHERE usuario_id = ?', valores: [id] },
             { sql: 'DELETE FROM bloque_caso_respuesta WHERE usuario_id = ?', valores: [id] },
-            { sql: 'DELETE FROM seguridad_usuario_x_proyecto WHERE usuario_id = ?', valores: [id] },
             { sql: 'DELETE FROM seguridad_usuario WHERE id = ?', valores: [id] },
         ]);
         return ok({ message: 'Usuario eliminado' });

@@ -6,7 +6,7 @@ import { handleProjects, handleProject } from './handlers/proyectos/proyectos.js
 import { handleBlocks, handleBlock, handleQuestions, handleQuestion, handleCasos, handleCaso, handleBlocksMasivo, handleQuestionsMasivo, handleCasosMasivo } from './handlers/contenido/contenido.js';
 import { handleAsignaciones, handleAsignacionDetalle, handleBloqueRespuestas } from './handlers/evaluaciones/evaluaciones.js';
 import { handleDashboard, handleReporteProgreso, handleProgresoEstudiantes, handleUsuariosPorProyecto } from './handlers/reportes/reportes.js';
-import { handleOpciones, handleOpcion, handleOpcionesXRol, handleMisOpciones, handleAcciones, handleAccionesXRol, handleMisAcciones, handleUsuariosXProyecto, handleUsuariosXProyectoMasivo, handleRolesXProyecto } from './handlers/seguridad/seguridad.js';
+import { handleOpciones, handleOpcion, handleOpcionesXRol, handleMisOpciones, handleAcciones, handleAccionesXRol, handleMisAcciones, handleRolesXProyecto, rolPuedeVerRuta } from './handlers/seguridad/seguridad.js';
 import { handleParametros } from './handlers/parametros/parametros.js';
 import { handleSugerencias, handleSugerencia } from './handlers/sugerencias/sugerencias.js';
 import { handleMonitorRespuestas, handleReiniciarRespuestas } from './handlers/respuestas/respuestas.js';
@@ -18,21 +18,14 @@ const PUBLIC_PATHS = ['/api/auth/login'];
 
 // ============================================================
 // PAGE AUTH GUARD
-// ENFORCE_PAGE_AUTH = false -> codigo presente pero inactivo
-// Cambiar a true cuando las ventanas esten auditadas y aprobadas
+// Antes de servir cualquier /views/*.html, valida contra seguridad_menu +
+// seguridad_menu_x_rol (la misma fuente que arma el sidebar) si el rol de la
+// sesión puede ver esa ruta. Una ruta que no corresponde a ninguna opción de
+// menú (login, Panel Principal, actualizar contraseña) no está gestionada por
+// este sistema de permisos y se sirve sin restricción.
 // ============================================================
-const ENFORCE_PAGE_AUTH = false;
-
-const PAGE_ROLES = {
-    '/views/actualizar-contrasena/actualizar-contrasena.html':       ['admin', 'coordinador', 'gestor', 'estudiante'],
-};
-
-const ROLE_HOME = {
-    admin:       '/views/main/main.html',
-    coordinador: '/views/main/main.html',
-    gestor:      '/views/main/main.html',
-    estudiante:  '/views/main/main.html',
-};
+const ENFORCE_PAGE_AUTH = true;
+const PAGINA_INICIO = '/views/main/main.html';
 
 export default {
     async fetch(request, env, ctx) {
@@ -43,7 +36,7 @@ export default {
         if (request.method === 'OPTIONS') return cors();
 
         if (!path.startsWith('/api/')) {
-            if (ENFORCE_PAGE_AUTH && path in PAGE_ROLES) {
+            if (ENFORCE_PAGE_AUTH && path.startsWith('/views/') && path.endsWith('.html')) {
                 const cookieToken = tokenFromCookie(request);
                 if (!cookieToken) {
                     return Response.redirect(new URL('/', request.url).href, 302);
@@ -58,9 +51,9 @@ export default {
                         },
                     });
                 }
-                if (!PAGE_ROLES[path].includes(pageSession.rol)) {
-                    const home = ROLE_HOME[pageSession.rol] ?? '/';
-                    return Response.redirect(new URL(home, request.url).href, 302);
+                const permitido = await rolPuedeVerRuta(env, pageSession.rolId, path);
+                if (!permitido) {
+                    return Response.redirect(new URL(PAGINA_INICIO, request.url).href, 302);
                 }
             }
             return env.ASSETS.fetch(request);
@@ -97,8 +90,6 @@ export default {
             if (path === '/api/acciones')            return await handleAcciones(request, env, session);
             if (path === '/api/acciones-x-rol')      return await handleAccionesXRol(request, env, session);
             if (path === '/api/mis-acciones')        return await handleMisAcciones(request, env, session);
-            if (path === '/api/usuarios-x-proyecto/masivo') return await handleUsuariosXProyectoMasivo(request, env, session);
-            if (path === '/api/usuarios-x-proyecto') return await handleUsuariosXProyecto(request, env, session);
             if (path === '/api/roles-x-proyecto')    return await handleRolesXProyecto(request, env, session);
             if (path === '/api/casos')               return await handleCasos(request, env, session);
             if (path === '/api/parametros')          return await handleParametros(request, env, session);

@@ -22,7 +22,6 @@ export const ACCION_ID = {
     USUARIOS_ELIMINAR: 'SEG_USR_ELIM',
     USUARIOS_CARGA_MASIVA: 'SEG_USR_CARGA',
     USUARIOS_RESET_PASSWORD: 'SEG_USR_RESET',
-    USUARIOS_ASIGNAR_PROYECTOS: 'SEG_USR_ASIGN',
     PROYECTOS_CREAR: 'CAT_PROY_CREAR',
     PROYECTOS_EDITAR: 'CAT_PROY_EDIT',
     PROYECTOS_ELIMINAR: 'CAT_PROY_ELIM',
@@ -192,14 +191,21 @@ export async function handleAccionesXRol(request, env, session) {
 // claves (ver ACCION_ID arriba). Ya no se agrupa por opcion_id — la clave es
 // autodescriptiva (incluye el grupo y la opción), así que el frontend solo
 // necesita `misAcciones.includes('SEG_USR_CREAR')`.
+// También manda `activas`: todas las claves con activo = 1, sin importar el
+// rol. El frontend la usa para OCULTAR por completo un botón cuyo catálogo
+// fue desactivado (distinto de "atenuado" por simple falta de permiso).
 export async function handleMisAcciones(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
-    const rows = await new ConsultaSQL(env.DB, 'seguridad_menu_accion_x_rol axr')
-        .columnas('a.clave')
-        .unir('INNER', 'seguridad_menu_accion a', 'a.id = axr.accion_id')
-        .condicion('axr.rol_id = ?', session.rolId)
-        .obtenerTodos();
-    return ok({ acciones: rows.map(r => r.clave) });
+    const [otorgadas, activas] = await Promise.all([
+        new ConsultaSQL(env.DB, 'seguridad_menu_accion_x_rol axr')
+            .columnas('a.clave')
+            .unir('INNER', 'seguridad_menu_accion a', 'a.id = axr.accion_id')
+            .condicion('axr.rol_id = ?', session.rolId)
+            .obtenerTodos(),
+        new ConsultaSQL(env.DB, 'seguridad_menu_accion')
+            .columnas('clave').condicion('activo = 1').obtenerTodos(),
+    ]);
+    return ok({ acciones: otorgadas.map(r => r.clave), activas: activas.map(r => r.clave) });
 }
 
 // Helper de autorización: ¿el rol tiene otorgada alguna de estas acciones?
@@ -226,7 +232,7 @@ export async function proyectosDeSesion(env, session) {
     if (!session?.rolId) return null;
     const rol = await new ConsultaSQL(env.DB, 'seguridad_rol').columnas('requiere_proyecto').condicion('id = ?', session.rolId).obtenerUno();
     if (!rol?.requiere_proyecto) return null;
-    const asignaciones = await new ConsultaSQL(env.DB, 'seguridad_usuario_x_proyecto').columnas('proyecto_id').condicion('usuario_id = ?', session.userId).obtenerTodos();
+    const asignaciones = await new ConsultaSQL(env.DB, 'seguridad_rol_x_proyecto').columnas('proyecto_id').condicion('rol_id = ?', session.rolId).obtenerTodos();
     return asignaciones.map(a => a.proyecto_id);
 }
 
@@ -321,93 +327,6 @@ export async function handleOpcionesXRol(request, env, session) {
     return err('Method Not Allowed', 405);
 }
 
-// Asignación de proyectos a usuarios (quién puede ver/trabajar en cada proyecto).
-export async function handleUsuariosXProyecto(request, env, session) {
-    if (request.method === 'GET') {
-        const url = new URL(request.url);
-        const usuarioId = url.searchParams.get('usuario_id');
-        const consulta = new ConsultaSQL(env.DB, 'seguridad_usuario_x_proyecto uxp')
-            .columnas('uxp.id', 'uxp.usuario_id', 'uxp.proyecto_id', 'p.nombre AS proyecto_nombre')
-            .unir('INNER', 'proyecto p', 'p.id = uxp.proyecto_id')
-            .ordenarPor('p.nombre');
-        if (usuarioId) consulta.condicion('uxp.usuario_id = ?', Number(usuarioId));
-        const rows = await consulta.obtenerTodos();
-        return ok({ asignaciones: rows });
-    }
-
-    if (request.method === 'POST') {
-        if (!await tieneAccion(env, session.rolId, ACCION_ID.USUARIOS_ASIGNAR_PROYECTOS)) return err('No tienes permisos para realizar esta acción', 403);
-        const body = await request.json().catch(() => ({}));
-        const { usuario_id, proyecto_id } = body;
-        if (!usuario_id || !proyecto_id) return err('El usuario y el proyecto son obligatorios');
-        try {
-            const result = await insertar(env.DB, 'seguridad_usuario_x_proyecto', {
-                usuario_id: Number(usuario_id), proyecto_id: Number(proyecto_id),
-                creado_en: expresion(AHORA_CR), creado_por: session.login ?? '',
-            });
-            return ok({ id: result.meta.last_row_id, message: 'Asignación creada' }, 201);
-        } catch (e) {
-            if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('Ese proyecto ya está asignado a ese usuario', 409);
-            throw e;
-        }
-    }
-
-    if (request.method === 'DELETE') {
-        if (!await tieneAccion(env, session.rolId, ACCION_ID.USUARIOS_ASIGNAR_PROYECTOS)) return err('No tienes permisos para realizar esta acción', 403);
-        const body = await request.json().catch(() => ({}));
-        const { usuario_id, proyecto_id } = body;
-        if (!usuario_id || !proyecto_id) return err('El usuario y el proyecto son obligatorios');
-        await eliminarDonde(env.DB, 'seguridad_usuario_x_proyecto', 'usuario_id = ? AND proyecto_id = ?', [Number(usuario_id), Number(proyecto_id)]);
-        return ok({ message: 'Asignación eliminada' });
-    }
-
-    return err('Method Not Allowed', 405);
-}
-
-export async function handleUsuariosXProyectoMasivo(request, env, session) {
-    if (request.method !== 'POST') return err('Method Not Allowed', 405);
-    if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
-    if (!await tieneAccion(env, session.rolId, ACCION_ID.USUARIOS_CARGA_MASIVA)) return err('No tienes permisos para realizar esta acción', 403);
-    const body = await request.json().catch(() => ({}));
-    const filas = Array.isArray(body.filas) ? body.filas : [];
-    if (!filas.length) return err('No hay filas para cargar');
-
-    const usuariosDB = await new ConsultaSQL(env.DB, 'seguridad_usuario').columnas('id', 'login', 'rol_id').obtenerTodos();
-    const usuarioPorLogin = new Map(usuariosDB.map(u => [String(u.login ?? '').trim().toLowerCase(), u]));
-    const rolesDB = await new ConsultaSQL(env.DB, 'seguridad_rol').columnas('id', 'requiere_proyecto').obtenerTodos();
-    const rolPorId = new Map(rolesDB.map(r => [r.id, r]));
-    const proyectosDB = await new ConsultaSQL(env.DB, 'proyecto').columnas('id', 'activo').obtenerTodos();
-    const proyectoPorId = new Map(proyectosDB.map(p => [p.id, p]));
-    const asignacionesDB = await new ConsultaSQL(env.DB, 'seguridad_usuario_x_proyecto')
-        .columnas('usuario_id', 'proyecto_id').obtenerTodos();
-    const yaAsignados = new Set(asignacionesDB.map(a => `${a.usuario_id}|${a.proyecto_id}`));
-
-    const statements = [];
-    for (let i = 0; i < filas.length; i++) {
-        const n = i + 2;
-        const { login, proyecto_id } = filas[i] ?? {};
-        if (esVacio(login)) return err(`Fila ${n}: el login es requerido`);
-        const usuario = usuarioPorLogin.get(String(login).trim().toLowerCase());
-        if (!usuario) return err(`Fila ${n}: el login "${login}" no existe`);
-        const usuarioId = usuario.id;
-        const rol = rolPorId.get(usuario.rol_id);
-        if (!rol?.requiere_proyecto) return err(`Fila ${n}: el usuario "${login}" tiene un rol que no requiere proyecto`);
-        if (!proyecto_id) return err(`Fila ${n}: el proyecto es requerido`);
-        const proy = proyectoPorId.get(Number(proyecto_id));
-        if (!proy) return err(`Fila ${n}: el proyecto ${proyecto_id} no existe`);
-        if (!proy.activo) return err(`Fila ${n}: el proyecto ${proyecto_id} no está activo`);
-        if (yaAsignados.has(`${usuarioId}|${Number(proyecto_id)}`)) return err(`Fila ${n}: el usuario "${login}" ya tiene asignado el proyecto ${proyecto_id}`);
-
-        statements.push({
-            sql: `INSERT OR IGNORE INTO seguridad_usuario_x_proyecto (usuario_id, proyecto_id, creado_en, creado_por) VALUES (?, ?, ${AHORA_CR}, ?)`,
-            valores: [usuarioId, Number(proyecto_id), session.login ?? ''],
-        });
-    }
-
-    await transaccion(env.DB, statements);
-    return ok({ insertados: filas.length, message: `${filas.length} asignación(es) de proyecto creada(s) correctamente` }, 201);
-}
-
 export async function handleRolesXProyecto(request, env, session) {
     if (request.method === 'GET') {
         const url = new URL(request.url);
@@ -482,4 +401,21 @@ export async function handleMisOpciones(request, env, session) {
     }
 
     return ok({ opciones: [...n1, ...n2Rows] });
+}
+
+// Guard de página (ver _worker.js): ¿el rol puede cargar esta ruta? Se basa
+// en la misma fuente que arma el sidebar (seguridad_menu + seguridad_menu_x_rol),
+// así que queda consistente y 100% administrable desde "Asignar opciones" —
+// nada de listas fijas por rol en el código.
+// Una ruta que no corresponde a ninguna opción de menú (login, inicio,
+// actualizar contraseña, etc.) no está gestionada por este sistema de
+// permisos, así que se permite sin restricción.
+export async function rolPuedeVerRuta(env, rolId, ruta) {
+    const opcion = await new ConsultaSQL(env.DB, 'seguridad_menu')
+        .columnas('id', 'activo').condicion('ruta = ?', ruta).obtenerUno();
+    if (!opcion) return true;
+    if (!opcion.activo) return false;
+    const asignado = await new ConsultaSQL(env.DB, 'seguridad_menu_x_rol')
+        .columnas('id').condicion('rol_id = ?', rolId).condicion('opcion_id = ?', opcion.id).obtenerUno();
+    return !!asignado;
 }

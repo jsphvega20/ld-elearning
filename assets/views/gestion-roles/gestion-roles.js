@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, proyectosPermitidos, activarTablaResponsiva } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, actualizarBotonAccion, proyectosPermitidos, activarTablaResponsiva } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 import { crearSelectorDual } from '/assets/widgets.js';
 
@@ -9,7 +9,9 @@ initSidebar(session, logout);
 
 const ACCION = { CREAR: 'SEG_ROL_CREAR', EDITAR: 'SEG_ROL_EDIT', ELIMINAR: 'SEG_ROL_ELIM', OPCIONES_MENU: 'SEG_ROL_MENU' };
 let misAcciones = [];
+let accionesActivas = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
+function accionActiva(accionId) { return accionesActivas.includes(accionId); }
 function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
 
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -20,10 +22,10 @@ let paginaActual = 1;
 
 function actualizarToolbar() {
   const hay = rolSeleccionadoId != null;
-  document.getElementById('btn-nuevo-rol').classList.toggle('inactivo', !tienePermiso(ACCION.CREAR));
-  document.getElementById('btn-editar-rol').classList.toggle('inactivo', !tienePermiso(ACCION.EDITAR) || !hay);
-  document.getElementById('btn-eliminar-rol').classList.toggle('inactivo', !tienePermiso(ACCION.ELIMINAR) || !hay);
-  document.getElementById('btn-opciones-rol').classList.toggle('inactivo', !tienePermiso(ACCION.OPCIONES_MENU) || !hay);
+  actualizarBotonAccion('btn-nuevo-rol', accionActiva(ACCION.CREAR), tienePermiso(ACCION.CREAR));
+  actualizarBotonAccion('btn-editar-rol', accionActiva(ACCION.EDITAR), tienePermiso(ACCION.EDITAR) && hay);
+  actualizarBotonAccion('btn-eliminar-rol', accionActiva(ACCION.ELIMINAR), tienePermiso(ACCION.ELIMINAR) && hay);
+  actualizarBotonAccion('btn-opciones-rol', accionActiva(ACCION.OPCIONES_MENU), tienePermiso(ACCION.OPCIONES_MENU) && hay);
 }
 
 function seleccionarFila(id) {
@@ -223,6 +225,7 @@ document.getElementById('btn-nuevo-rol').addEventListener('click', () => {
   document.getElementById('rol-id').value = '';
   document.getElementById('form-rol').reset();
   poblarSelectPadre();
+  document.getElementById('r-padre').disabled = false;
   document.getElementById('r-activo').checked = true;
   document.getElementById('r-activo-texto').textContent = 'Activo';
   document.getElementById('r-req-proyecto').checked = true;
@@ -300,6 +303,9 @@ function editarRol(id) {
   document.getElementById('r-nombre').value = r.nombre;
   poblarSelectPadre(descendientesDeRol(r.id), r.padre_id ?? null, r.padre_nombre ?? null);
   document.getElementById('r-padre').value = r.padre_id ?? '';
+  // El rol padre solo se define al crear el rol; una vez creado, la jerarquía
+  // queda fija y no se puede reasignar desde este formulario.
+  document.getElementById('r-padre').disabled = true;
   document.getElementById('r-activo').checked = !!r.activo;
   document.getElementById('r-activo-texto').textContent = r.activo ? 'Activo' : 'Inactivo';
   document.getElementById('r-req-proyecto').checked = !!r.requiere_proyecto;
@@ -561,7 +567,7 @@ window.abrirOpciones = async (rolId) => {
 };
 
 (async () => {
-  misAcciones = await cargarMisAcciones();
+  ({ propias: misAcciones, activas: accionesActivas } = await cargarMisAcciones());
   actualizarToolbar();
   cargarRoles();
   activarTablaResponsiva(document.getElementById('tabla-roles').closest('.table-wrap'));

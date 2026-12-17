@@ -1,15 +1,16 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados, activarTablaResponsiva } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, actualizarBotonAccion, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados, activarTablaResponsiva } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
-import { crearSelectorDual } from '/assets/widgets.js';
 
 const session = checkAuth();
 if (!session) throw new Error('auth');
 
 initSidebar(session, logout);
 
-const ACCION = { CREAR: 'SEG_USR_CREAR', EDITAR: 'SEG_USR_EDIT', ELIMINAR: 'SEG_USR_ELIM', CARGA_MASIVA: 'SEG_USR_CARGA', RESET_PASSWORD: 'SEG_USR_RESET', ASIGNAR_PROYECTOS: 'SEG_USR_ASIGN' };
+const ACCION = { CREAR: 'SEG_USR_CREAR', EDITAR: 'SEG_USR_EDIT', ELIMINAR: 'SEG_USR_ELIM', CARGA_MASIVA: 'SEG_USR_CARGA', RESET_PASSWORD: 'SEG_USR_RESET' };
 let misAcciones = [];
+let accionesActivas = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
+function accionActiva(accionId) { return accionesActivas.includes(accionId); }
 function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
 
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -22,21 +23,13 @@ let proyectosDisponibles = [];
 let usuarioSeleccionadoId = null;
 let paginaActual = 1;
 
-function rolDeUsuarioRequiereProyecto(u) {
-  const rol = rolesDisponibles.find(r => r.nombre === u?.rol);
-  return !!rol?.requiere_proyecto;
-}
-
 function actualizarToolbar() {
   const hay = usuarioSeleccionadoId != null;
-  const u = hay ? usuarios.find(x => x.id === usuarioSeleccionadoId) : null;
-  document.getElementById('btn-carga-masiva-usuario').classList.toggle('inactivo', !tienePermiso(ACCION.CARGA_MASIVA));
-  document.getElementById('btn-nuevo-usuario').classList.toggle('inactivo', !tienePermiso(ACCION.CREAR));
-  document.getElementById('btn-editar-usuario').classList.toggle('inactivo', !tienePermiso(ACCION.EDITAR) || !hay);
-  document.getElementById('btn-eliminar-usuario').classList.toggle('inactivo', !tienePermiso(ACCION.ELIMINAR) || !hay);
-  document.getElementById('btn-reset-password-usuario').classList.toggle('inactivo', !tienePermiso(ACCION.RESET_PASSWORD) || !hay);
-  document.getElementById('btn-asignar-proyectos-usuario').classList.toggle('inactivo',
-    !tienePermiso(ACCION.ASIGNAR_PROYECTOS) || !hay || !rolDeUsuarioRequiereProyecto(u));
+  actualizarBotonAccion('btn-carga-masiva-usuario', accionActiva(ACCION.CARGA_MASIVA), tienePermiso(ACCION.CARGA_MASIVA));
+  actualizarBotonAccion('btn-nuevo-usuario', accionActiva(ACCION.CREAR), tienePermiso(ACCION.CREAR));
+  actualizarBotonAccion('btn-editar-usuario', accionActiva(ACCION.EDITAR), tienePermiso(ACCION.EDITAR) && hay);
+  actualizarBotonAccion('btn-eliminar-usuario', accionActiva(ACCION.ELIMINAR), tienePermiso(ACCION.ELIMINAR) && hay);
+  actualizarBotonAccion('btn-reset-password-usuario', accionActiva(ACCION.RESET_PASSWORD), tienePermiso(ACCION.RESET_PASSWORD) && hay);
 }
 
 function seleccionarFila(id) {
@@ -198,17 +191,6 @@ document.getElementById('btn-reset-password-usuario').addEventListener('click', 
   if (u) reiniciarPasswordUsuario(u.id, nombreCompleto(u));
 });
 
-document.getElementById('btn-asignar-proyectos-usuario').addEventListener('click', () => {
-  if (!tienePermiso(ACCION.ASIGNAR_PROYECTOS)) { avisarSinPermiso(); return; }
-  const u = exigirSeleccion();
-  if (!u) return;
-  if (!rolDeUsuarioRequiereProyecto(u)) {
-    showToast('El rol de este usuario no requiere proyecto', 'warn');
-    return;
-  }
-  abrirAsignarProyectos(u.id);
-});
-
 function reiniciarPasswordUsuario(id, nombre) {
   showConfirm(`¿Reiniciar la contraseña de "${nombre}" a la contraseña por defecto (12345678)?`, async () => {
     try {
@@ -299,71 +281,6 @@ function eliminarUsuario(id, nombre) {
   }, 'Eliminar');
 }
 
-let usuarioProyectosActivo = null;
-let originalProy = new Set();
-let selectorAsignarProyectos = null;
-
-async function abrirAsignarProyectos(usuarioId) {
-  usuarioProyectosActivo = usuarioId;
-  originalProy = new Set();
-  document.getElementById('modal-asignar-proyectos-titulo').textContent = 'Asignar proyectos';
-  document.getElementById('modal-asignar-proyectos').classList.remove('hidden');
-
-  try {
-    const [dProy, dAsig] = await Promise.all([
-      apiCall('GET', '/api/projects'),
-      apiCall('GET', `/api/usuarios-x-proyecto?usuario_id=${usuarioId}`),
-    ]);
-    const asignados = (dAsig.asignaciones ?? []).map(a => a.proyecto_id);
-    originalProy = new Set(asignados);
-
-    // El selector necesita los proyectos activos (para la lista de disponibles)
-    // más los inactivos ya asignados a este usuario (para que sigan viéndose en
-    // la lista de asignados, con su Estado); un inactivo que no está asignado
-    // no debe aparecer en ningún lado.
-    const relevantes = (dProy.proyectos ?? []).filter(p => p.activo || asignados.includes(p.id));
-    const todosProy = proyectosPermitidos(session, relevantes)
-      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-
-    selectorAsignarProyectos = crearSelectorDual({
-      contenedor: document.getElementById('selector-asignar-proyectos'),
-      datos: todosProy,
-      seleccionadosIniciales: asignados,
-      colEstadoAgregados: true,
-    });
-  } catch (err) {
-    showToast(err.message, 'error');
-    document.getElementById('modal-asignar-proyectos').classList.add('hidden');
-  }
-}
-
-document.getElementById('btn-cerrar-asignar-proyectos').addEventListener('click', () => {
-  document.getElementById('modal-asignar-proyectos').classList.add('hidden');
-});
-
-document.getElementById('btn-guardar-asignar-proyectos').addEventListener('click', async () => {
-  if (!usuarioProyectosActivo || !selectorAsignarProyectos) return;
-  const btn = document.getElementById('btn-guardar-asignar-proyectos');
-  btn.disabled = true;
-  try {
-    const currentProy = new Set(selectorAsignarProyectos.getSeleccionados().map(p => p.id));
-    const toAdd = [...currentProy].filter(id => !originalProy.has(id));
-    const toRemove = [...originalProy].filter(id => !currentProy.has(id));
-    await Promise.all([
-      ...toAdd.map(id => apiCall('POST', '/api/usuarios-x-proyecto', { usuario_id: usuarioProyectosActivo, proyecto_id: id })),
-      ...toRemove.map(id => apiCall('DELETE', '/api/usuarios-x-proyecto', { usuario_id: usuarioProyectosActivo, proyecto_id: id })),
-    ]);
-    showToast('Los proyectos se asignaron correctamente', 'ok');
-    document.getElementById('modal-asignar-proyectos').classList.add('hidden');
-    cargarUsuarios();
-  } catch (err) { showToast(err.message, 'warn'); }
-  finally { btn.disabled = false; }
-});
-
-// Carga masiva de Usuarios y de Proyectos por usuario: son dos operaciones
-// totalmente independientes (cada una con su propia plantilla, su propio
-// archivo y sus propias validaciones), seleccionadas con un radio button.
-// Nunca comparten un mismo archivo ni se procesan a la vez.
 function getTipoMasivaUsuario() {
   return document.querySelector('input[name="masiva-tipo-usuario-radio"]:checked')?.value ?? 'usuarios';
 }
@@ -379,15 +296,6 @@ const REFERENCIA_MASIVA_USUARIO = {
     hoja: 'Usuarios',
     nombrePlantilla: 'plantilla_usuarios.xlsx',
     etiquetaConteo: 'usuario(s)',
-  },
-  proyectos: {
-    campos: ['login', 'proyecto'],
-    notas: ['Login de un usuario ya existente en el sistema', 'ID del proyecto'],
-    tamanos: ['Máx. 20 caracteres', '-'],
-    obligatorios: [true, true],
-    hoja: 'Proyectos',
-    nombrePlantilla: 'plantilla_proyectos_por_usuario.xlsx',
-    etiquetaConteo: 'asignación(es) de proyecto',
   },
 };
 
@@ -565,62 +473,6 @@ function validarFilasMasiva(filas) {
   return errores;
 }
 
-// Rol del usuario para saber si requiere proyecto. /api/users no devuelve
-// rol_id, solo el nombre del rol (u.rol) — por eso se busca por nombre,
-// igual que rolDeUsuarioRequiereProyecto().
-function rolRequiereProyectoPorLogin(login) {
-  const existente = usuarios.find(u => (u.login ?? '').toLowerCase() === login);
-  return existente ? rolDeUsuarioRequiereProyecto(existente) : true;
-}
-
-// La carga masiva de Proyectos solo inserta: si el login ya tiene ese
-// proyecto asignado en la base de datos, la fila se rechaza en vez de
-// insertar una asociación duplicada.
-function proyectoYaAsignado(login, proyId) {
-  const u = usuarios.find(u => (u.login ?? '').toLowerCase() === login);
-  return !!u?.proyectos?.some(p => Number(p.id) === proyId);
-}
-
-// El login debe pertenecer a un usuario ya existente: esta carga es
-// independiente de la de Usuarios, nunca referencia un usuario del mismo archivo.
-function validarFilasMasivaProyecto(filas) {
-  const errores = [];
-  const vistos = new Set();
-  filas.forEach((fila, idx) => {
-    const n = idx + 2;
-    const errs = [];
-    const login = String(fila.login ?? '').trim().toLowerCase();
-    if (!login) {
-      errs.push('login requerido');
-    } else if (!usuarios.some(u => (u.login ?? '').toLowerCase() === login)) {
-      errs.push(`el login "${login}" no existe`);
-    } else if (!rolRequiereProyectoPorLogin(login)) {
-      errs.push(`el usuario "${login}" tiene un rol que no requiere proyecto`);
-    }
-    const proyIdStr = String(fila.proyecto ?? '').trim();
-    if (!proyIdStr) {
-      errs.push('proyecto requerido');
-    } else {
-      const proyId = Number(proyIdStr);
-      if (!Number.isInteger(proyId) || proyId <= 0) {
-        errs.push(`proyecto "${proyIdStr}" debe ser un número entero positivo`);
-      } else {
-        const proy = proyectosDisponibles.find(p => Number(p.id) === proyId);
-        if (!proy) errs.push(`proyecto ${proyId} no existe`);
-        else if (!proy.activo) errs.push(`proyecto ${proyId} no está activo`);
-        else if (login && proyectoYaAsignado(login, proyId)) errs.push(`el usuario "${login}" ya tiene asignado el proyecto ${proyId}`);
-      }
-    }
-    if (login && proyIdStr) {
-      const clave = `${login}|${proyIdStr}`;
-      if (vistos.has(clave)) errs.push('login y proyecto duplicados en el archivo');
-      else vistos.add(clave);
-    }
-    if (errs.length) errores.push({ fila: n, errores: errs });
-  });
-  return errores;
-}
-
 document.getElementById('btn-validar-cargar-usuarios').addEventListener('click', async () => {
   const filas = archivoMasivaFilas ?? [];
   if (!filas.length) return;
@@ -633,7 +485,7 @@ document.getElementById('btn-validar-cargar-usuarios').addEventListener('click',
   btn.disabled = true;
   body.innerHTML = `<tr><td colspan="${campos.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Validando...</td></tr>`;
 
-  const errores = tipo === 'usuarios' ? validarFilasMasiva(filas) : validarFilasMasivaProyecto(filas);
+  const errores = validarFilasMasiva(filas);
   if (errores.length) {
     head.innerHTML = '<tr><th class="th-error">Error</th></tr>';
     body.innerHTML = '';
@@ -645,29 +497,20 @@ document.getElementById('btn-validar-cargar-usuarios').addEventListener('click',
 
   body.innerHTML = `<tr><td colspan="${campos.length}" style="color:var(--fg-muted);font-style:italic;text-align:center">Cargando registros...</td></tr>`;
   try {
-    let d;
-    if (tipo === 'usuarios') {
-      const filasPayload = filas.map(fila => {
-        const rolIdStr = String(fila.rol ?? '').trim();
-        const estadoStr = String(fila.estado ?? '1').trim();
-        return {
-          nombre: String(fila.nombre ?? '').trim(),
-          apellido1: String(fila.apellido1 ?? '').trim(),
-          apellido2: String(fila.apellido2 ?? '').trim(),
-          correo: String(fila.correo ?? '').trim(),
-          login: String(fila.login ?? '').trim(),
-          rol_id: rolIdStr !== '' ? Number(rolIdStr) : null,
-          activo: estadoStr === '0' ? false : true,
-        };
-      });
-      d = await apiCall('POST', '/api/users/masivo', { filas: filasPayload });
-    } else {
-      const filasPayload = filas.map(fila => ({
+    const filasPayload = filas.map(fila => {
+      const rolIdStr = String(fila.rol ?? '').trim();
+      const estadoStr = String(fila.estado ?? '1').trim();
+      return {
+        nombre: String(fila.nombre ?? '').trim(),
+        apellido1: String(fila.apellido1 ?? '').trim(),
+        apellido2: String(fila.apellido2 ?? '').trim(),
+        correo: String(fila.correo ?? '').trim(),
         login: String(fila.login ?? '').trim(),
-        proyecto_id: Number(String(fila.proyecto ?? '').trim()),
-      }));
-      d = await apiCall('POST', '/api/usuarios-x-proyecto/masivo', { filas: filasPayload });
-    }
+        rol_id: rolIdStr !== '' ? Number(rolIdStr) : null,
+        activo: estadoStr === '0' ? false : true,
+      };
+    });
+    const d = await apiCall('POST', '/api/users/masivo', { filas: filasPayload });
     head.innerHTML = '<tr>' + campos.map(c => `<th>${c}</th>`).join('') + '</tr>';
     body.innerHTML = '';
     filas.forEach(fila => body.appendChild(filaMasiva(campos.map(c => esc(fila[c] ?? '')))));
@@ -683,7 +526,7 @@ document.getElementById('btn-validar-cargar-usuarios').addEventListener('click',
 });
 
 await refrescarSesion(session);
-misAcciones = await cargarMisAcciones();
+({ propias: misAcciones, activas: accionesActivas } = await cargarMisAcciones());
 actualizarToolbar();
 await cargarFiltros();
 cargarUsuarios();

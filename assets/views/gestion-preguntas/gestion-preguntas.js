@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados, activarTablaResponsiva } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, actualizarBotonAccion, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados, activarTablaResponsiva } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -8,7 +8,9 @@ initSidebar(session, logout);
 
 const ACCION = { CREAR: 'CAT_PREG_CREAR', EDITAR: 'CAT_PREG_EDIT', ELIMINAR: 'CAT_PREG_ELIM', CARGA_MASIVA: 'CAT_PREG_CARGA' };
 let misAcciones = [];
+let accionesActivas = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
+function accionActiva(accionId) { return accionesActivas.includes(accionId); }
 function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
 
 let preguntas = [], bloques = [], bloquesCargados = false, proyectos = [], proyectosCargados = false;
@@ -44,10 +46,10 @@ function tipoLabel(t) {
 
 function actualizarToolbar() {
   const hay = preguntaSeleccionadaId != null;
-  document.getElementById('btn-carga-masiva-pregunta').classList.toggle('inactivo', !tienePermiso(ACCION.CARGA_MASIVA));
-  document.getElementById('btn-nueva-pregunta').classList.toggle('inactivo', !tienePermiso(ACCION.CREAR));
-  document.getElementById('btn-editar-pregunta').classList.toggle('inactivo', !tienePermiso(ACCION.EDITAR) || !hay);
-  document.getElementById('btn-eliminar-pregunta').classList.toggle('inactivo', !tienePermiso(ACCION.ELIMINAR) || !hay);
+  actualizarBotonAccion('btn-carga-masiva-pregunta', accionActiva(ACCION.CARGA_MASIVA), tienePermiso(ACCION.CARGA_MASIVA));
+  actualizarBotonAccion('btn-nueva-pregunta', accionActiva(ACCION.CREAR), tienePermiso(ACCION.CREAR));
+  actualizarBotonAccion('btn-editar-pregunta', accionActiva(ACCION.EDITAR), tienePermiso(ACCION.EDITAR) && hay);
+  actualizarBotonAccion('btn-eliminar-pregunta', accionActiva(ACCION.ELIMINAR), tienePermiso(ACCION.ELIMINAR) && hay);
 }
 
 function seleccionarFila(id) {
@@ -397,7 +399,7 @@ function eliminarPregunta(id, texto) {
 
 (async () => {
   await refrescarSesion(session);
-  misAcciones = await cargarMisAcciones();
+  ({ propias: misAcciones, activas: accionesActivas } = await cargarMisAcciones());
   actualizarToolbar();
   cargarPreguntas();
   activarTablaResponsiva(document.getElementById('tabla-preguntas').closest('.table-wrap'));

@@ -8,7 +8,9 @@ initSidebar(session, logout);
 
 const ACCION = { ATENDER: 'MON_SUG_ATEND' };
 let misAcciones = [];
+let accionesActivas = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
+function accionActiva(accionId) { return accionesActivas.includes(accionId); }
 
 let sugerencias = [];
 let paginaActual = 1;
@@ -23,18 +25,21 @@ function formatearFecha(f) {
 }
 
 function filaSugerencia(s) {
+  // Si la acción está desactivada del catálogo, no tiene sentido mostrar un
+  // control interactivo para nadie: se oculta el toggle y queda solo el texto.
+  const estadoAtendido = accionActiva(ACCION.ATENDER)
+    ? `<label class="status-toggle">
+          <input type="checkbox" class="chk-atendido" data-id="${s.id}" ${s.atendido ? 'checked' : ''} ${tienePermiso(ACCION.ATENDER) ? '' : 'disabled'}>
+          <span class="toggle-track"></span>
+          <span>${s.atendido ? 'Atendida' : 'Sin atender'}</span>
+        </label>`
+    : `<span>${s.atendido ? 'Atendida' : 'Sin atender'}</span>`;
   return `
     <tr data-id="${s.id}">
       <td data-label="Usuario">${esc(s.login)}</td>
       <td data-label="Detalle">${esc(s.comentario)}</td>
       <td data-label="Fecha y hora" style="color:var(--fg-muted)">${formatearFecha(s.creado_en)}</td>
-      <td data-label="Atendido">
-        <label class="status-toggle">
-          <input type="checkbox" class="chk-atendido" data-id="${s.id}" ${s.atendido ? 'checked' : ''} ${tienePermiso(ACCION.ATENDER) ? '' : 'disabled'}>
-          <span class="toggle-track"></span>
-          <span>${s.atendido ? 'Atendida' : 'Sin atender'}</span>
-        </label>
-      </td>
+      <td data-label="Atendido">${estadoAtendido}</td>
     </tr>`;
 }
 
@@ -90,7 +95,7 @@ async function cargarSugerencias() {
 }
 
 (async () => {
-  misAcciones = await cargarMisAcciones();
+  ({ propias: misAcciones, activas: accionesActivas } = await cargarMisAcciones());
   cargarSugerencias();
   activarTablaResponsiva(document.getElementById('tabla-sugerencias').closest('.table-wrap'));
 })();

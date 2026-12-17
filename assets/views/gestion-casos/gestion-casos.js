@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados, activarTablaResponsiva } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, actualizarBotonAccion, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados, activarTablaResponsiva } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -8,7 +8,9 @@ initSidebar(session, logout);
 
 const ACCION = { CREAR: 'CAT_CASO_CREAR', EDITAR: 'CAT_CASO_EDIT', ELIMINAR: 'CAT_CASO_ELIM', CARGA_MASIVA: 'CAT_CASO_CARGA' };
 let misAcciones = [];
+let accionesActivas = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
+function accionActiva(accionId) { return accionesActivas.includes(accionId); }
 function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
 
 function activarTabCaso(target) {
@@ -28,10 +30,10 @@ let paginaActual = 1;
 
 function actualizarToolbar() {
   const hay = casoSeleccionadoId != null;
-  document.getElementById('btn-carga-masiva-caso').classList.toggle('inactivo', !tienePermiso(ACCION.CARGA_MASIVA));
-  document.getElementById('btn-nuevo-caso').classList.toggle('inactivo', !tienePermiso(ACCION.CREAR));
-  document.getElementById('btn-editar-caso').classList.toggle('inactivo', !tienePermiso(ACCION.EDITAR) || !hay);
-  document.getElementById('btn-eliminar-caso').classList.toggle('inactivo', !tienePermiso(ACCION.ELIMINAR) || !hay);
+  actualizarBotonAccion('btn-carga-masiva-caso', accionActiva(ACCION.CARGA_MASIVA), tienePermiso(ACCION.CARGA_MASIVA));
+  actualizarBotonAccion('btn-nuevo-caso', accionActiva(ACCION.CREAR), tienePermiso(ACCION.CREAR));
+  actualizarBotonAccion('btn-editar-caso', accionActiva(ACCION.EDITAR), tienePermiso(ACCION.EDITAR) && hay);
+  actualizarBotonAccion('btn-eliminar-caso', accionActiva(ACCION.ELIMINAR), tienePermiso(ACCION.ELIMINAR) && hay);
 }
 
 function seleccionarFila(id) {
@@ -329,7 +331,7 @@ function eliminarCaso(id, titulo) {
 
 (async () => {
   await refrescarSesion(session);
-  misAcciones = await cargarMisAcciones();
+  ({ propias: misAcciones, activas: accionesActivas } = await cargarMisAcciones());
   actualizarToolbar();
   cargarCasos();
   activarTablaResponsiva(document.getElementById('tabla-casos').closest('.table-wrap'));

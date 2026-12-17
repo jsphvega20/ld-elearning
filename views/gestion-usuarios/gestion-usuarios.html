@@ -71,22 +71,19 @@
     </div>
     <div class="toolbar-acciones">
       <span class="conteo-resultados" id="conteo-usuarios">0 resultados</span>
-      <button class="btn-icon btn-icon-lg inactivo" id="btn-reset-password-usuario" title="Reiniciar contraseña">
+      <button class="btn-icon btn-icon-lg inactivo" id="btn-reset-password-usuario" title="Reiniciar la contraseña del usuario seleccionado">
         <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="M11 11l7-7h3v3l-7 7"/><path d="M15 9l3 3"/></svg>
       </button>
-      <button class="btn-icon btn-icon-lg inactivo" id="btn-asignar-proyectos-usuario" title="Asignar proyectos">
-        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-      </button>
-      <button class="btn-icon btn-icon-lg" id="btn-carga-masiva-usuario" title="Carga masiva Usuarios">
+      <button class="btn-icon btn-icon-lg" id="btn-carga-masiva-usuario" title="Cargar usuarios de forma masiva desde Excel">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
       </button>
-      <button class="btn-icon btn-icon-lg btn-icon-nuevo" id="btn-nuevo-usuario" title="Crear Usuario">
+      <button class="btn-icon btn-icon-lg btn-icon-nuevo" id="btn-nuevo-usuario" title="Crear un nuevo usuario">
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </button>
-      <button class="btn-icon btn-icon-lg inactivo" id="btn-editar-usuario" title="Editar Usuario">
+      <button class="btn-icon btn-icon-lg inactivo" id="btn-editar-usuario" title="Editar el usuario seleccionado">
         <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
       </button>
-      <button class="btn-icon btn-icon-lg danger inactivo" id="btn-eliminar-usuario" title="Eliminar Usuario">
+      <button class="btn-icon btn-icon-lg danger inactivo" id="btn-eliminar-usuario" title="Eliminar el usuario seleccionado">
         <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
       </button>
     </div>
@@ -130,7 +127,6 @@
       <label>Tipo de carga</label>
       <div class="radio-lista" id="masiva-tipo-usuario">
         <label class="radio-item"><input type="radio" name="masiva-tipo-usuario-radio" value="usuarios" checked> Usuarios</label>
-        <label class="radio-item"><input type="radio" name="masiva-tipo-usuario-radio" value="proyectos"> Proyectos</label>
       </div>
     </div>
     <div class="table-wrap">
@@ -180,77 +176,23 @@
         </div>
       </div>
       <div class="form-group">
-        <label>Correo <span class="text-danger">*</span></label>
-        <input type="email" id="u-correo" required maxlength="150" placeholder="Ej. jperez@ld.co.cr">
-        <div id="u-correo-error" class="form-error hidden"></div>
-      </div>
-      <div class="form-group">
         <label>Rol <span class="text-danger">*</span></label>
         <select id="u-rol" required>
           <option value="">Seleccione un rol...</option>
         </select>
       </div>
-      <div class="form-group">
-        <label>Estado</label>
-        <label class="status-toggle"><input type="checkbox" id="u-activo" checked><span class="toggle-track"></span><span id="u-activo-texto">Activo</span></label>
+      <div class="grid-2 gap-12">
+        <div class="form-group">
+          <label>Correo <span class="text-danger">*</span></label>
+          <input type="email" id="u-correo" required maxlength="150" placeholder="Ej. jperez@ld.co.cr">
+          <div id="u-correo-error" class="form-error hidden"></div>
+        </div>
+        <div class="form-group">
+          <label>Estado</label>
+          <label class="status-toggle"><input type="checkbox" id="u-activo" checked><span class="toggle-track"></span><span id="u-activo-texto">Activo</span></label>
+        </div>
       </div>
     </form>
-  </div>
-</div>
-
-<!-- Modal asignar proyectos -->
-<div class="modal-overlay hidden" id="modal-asignar-proyectos">
-  <div class="modal modal-w-900">
-    <div class="modal-head">
-      <h3 id="modal-asignar-proyectos-titulo">Asignar proyectos</h3>
-      <div class="flex gap-6">
-        <button type="button" class="btn-icon btn-icon-primary" id="btn-guardar-asignar-proyectos" title="Guardar">
-          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-        </button>
-        <button type="button" class="btn-icon" id="btn-cerrar-asignar-proyectos" title="Cerrar">
-          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-    </div>
-    <div class="selector-dual" id="selector-asignar-proyectos">
-      <div class="selector-dual-busqueda">
-        <input type="search" data-selector-busqueda placeholder="Buscar por id o nombre...">
-      </div>
-      <div class="selector-dual-paneles">
-        <div class="selector-dual-panel">
-          <div class="selector-dual-encabezado">
-            <label>Proyectos Disponibles</label>
-            <div class="selector-dual-acciones">
-              <button type="button" class="btn-icon btn-icon-primary" data-selector-agregar-todos title="Agregar todos los resultados">
-                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
-              </button>
-            </div>
-          </div>
-          <div class="selector-dual-tabla">
-            <table>
-              <thead><tr><th class="w-48">Id</th><th>Nombre</th></tr></thead>
-              <tbody data-selector-disponibles></tbody>
-            </table>
-          </div>
-        </div>
-        <div class="selector-dual-panel">
-          <div class="selector-dual-encabezado">
-            <label>Proyectos Asignados</label>
-            <div class="selector-dual-acciones">
-              <button type="button" class="btn-icon danger" data-selector-quitar-todos title="Quitar todos">
-                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
-              </button>
-            </div>
-          </div>
-          <div class="selector-dual-tabla">
-            <table>
-              <thead><tr><th class="w-48">Id</th><th>Nombre</th><th class="w-100">Estado</th></tr></thead>
-              <tbody data-selector-agregados></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
   </div>
 </div>
 

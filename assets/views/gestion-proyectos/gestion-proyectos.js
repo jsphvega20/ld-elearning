@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, activarTablaResponsiva } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, actualizarBotonAccion, activarTablaResponsiva } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -8,7 +8,9 @@ initSidebar(session, logout);
 
 const ACCION = { CREAR: 'CAT_PROY_CREAR', EDITAR: 'CAT_PROY_EDIT', ELIMINAR: 'CAT_PROY_ELIM' };
 let misAcciones = [];
+let accionesActivas = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
+function accionActiva(accionId) { return accionesActivas.includes(accionId); }
 function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
 
 let proyectos = [];
@@ -18,9 +20,9 @@ function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt
 
 function actualizarToolbar() {
   const hay = proyectoSeleccionadoId != null;
-  document.getElementById('btn-nuevo-proyecto').classList.toggle('inactivo', !tienePermiso(ACCION.CREAR));
-  document.getElementById('btn-editar-proyecto').classList.toggle('inactivo', !tienePermiso(ACCION.EDITAR) || !hay);
-  document.getElementById('btn-eliminar-proyecto').classList.toggle('inactivo', !tienePermiso(ACCION.ELIMINAR) || !hay);
+  actualizarBotonAccion('btn-nuevo-proyecto', accionActiva(ACCION.CREAR), tienePermiso(ACCION.CREAR));
+  actualizarBotonAccion('btn-editar-proyecto', accionActiva(ACCION.EDITAR), tienePermiso(ACCION.EDITAR) && hay);
+  actualizarBotonAccion('btn-eliminar-proyecto', accionActiva(ACCION.ELIMINAR), tienePermiso(ACCION.ELIMINAR) && hay);
 }
 
 function seleccionarFila(id) {
@@ -153,7 +155,7 @@ function eliminarProyecto(id, nombre) {
 }
 
 (async () => {
-  misAcciones = await cargarMisAcciones();
+  ({ propias: misAcciones, activas: accionesActivas } = await cargarMisAcciones());
   actualizarToolbar();
   cargarProyectos();
   activarTablaResponsiva(document.getElementById('tabla-proyectos').closest('.table-wrap'));

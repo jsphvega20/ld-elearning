@@ -8,6 +8,10 @@ ALLOWED_ORIGIN = "https://ld-elearning.jvega-e03.workers.dev"
 [assets]
 directory = "."
 binding = "ASSETS"
+# Por defecto, Cloudflare sirve un archivo estático existente sin pasar por
+# el Worker. El guard de /views/*.html necesita interceptar esa ruta antes
+# de que se sirva, así que se fuerza a pasar primero por el Worker.
+run_worker_first = ["/views/*"]
 
 [[d1_databases]]
 binding = "DB"

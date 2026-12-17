@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, cargarMisAcciones } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, cargarMisAcciones, actualizarBotonAccion } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -8,7 +8,9 @@ initSidebar(session, logout);
 
 const ACCION = { EDITAR: 'GEN_PARAM_EDIT' };
 let misAcciones = [];
+let accionesActivas = [];
 function tienePermiso(accionId) { return misAcciones.includes(accionId); }
+function accionActiva(accionId) { return accionesActivas.includes(accionId); }
 function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
 
 function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -183,7 +185,7 @@ initSiNo();
 initSoloNumeros();
 
 (async () => {
-  misAcciones = await cargarMisAcciones();
-  document.getElementById('btn-guardar-parametros').classList.toggle('inactivo', !tienePermiso(ACCION.EDITAR));
+  ({ propias: misAcciones, activas: accionesActivas } = await cargarMisAcciones());
+  actualizarBotonAccion('btn-guardar-parametros', accionActiva(ACCION.EDITAR), tienePermiso(ACCION.EDITAR));
   cargarParametros();
 })();
