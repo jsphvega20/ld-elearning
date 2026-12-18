@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "ld-elearning API",
-    "description": "Coleccion para probar el backend de ld-elearning (Proyectos, Roles, Usuarios, Bloques, Preguntas, Casos) y el nuevo sistema de permisos por accion. El request 'Login' guarda el token automaticamente en la variable {{token}}; todos los demas lo usan de ahi, no hay que copiarlo a mano.",
+    "description": "Coleccion para probar el backend de ld-elearning (Proyectos, Grupos, Roles, Usuarios, Bloques, Preguntas, Casos, Reportes, Sugerencias, Monitor de Respuestas) y el sistema de permisos por accion. El request 'Login' guarda el token automaticamente en la variable {{token}}; todos los demas lo usan de ahi, no hay que copiarlo a mano.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -11,6 +11,7 @@
     { "key": "correo", "value": "" },
     { "key": "password", "value": "" },
     { "key": "projectId", "value": "1" },
+    { "key": "grupoId", "value": "1" },
     { "key": "rolId", "value": "1" },
     { "key": "userId", "value": "1" },
     { "key": "blockId", "value": "1" },
@@ -99,6 +100,19 @@
             "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
             "url": { "raw": "{{baseUrl}}/api/me", "host": ["{{baseUrl}}"], "path": ["api", "me"] }
           }
+        },
+        {
+          "name": "Cambiar modo (coordinador / estudiante)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"modo\": \"estudiante\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/auth/cambiar-modo", "host": ["{{baseUrl}}"], "path": ["api", "auth", "cambiar-modo"] },
+            "description": "Solo para un usuario con 'Es coordinador' y 'Es estudiante' activos a la vez: alterna la sesión actual entre ambos modos sin volver a iniciar sesión. 'modo' es 'coordinador' o 'estudiante'."
+          }
         }
       ]
     },
@@ -143,6 +157,45 @@
             "method": "DELETE",
             "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
             "url": { "raw": "{{baseUrl}}/api/projects/{{projectId}}", "host": ["{{baseUrl}}"], "path": ["api", "projects", "{{projectId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Grupos",
+      "item": [
+        {
+          "name": "Listar grupos de un proyecto",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/grupos?proyecto_id={{projectId}}",
+              "host": ["{{baseUrl}}"], "path": ["api", "grupos"],
+              "query": [{ "key": "proyecto_id", "value": "{{projectId}}" }]
+            },
+            "description": "Sin proyecto_id devuelve una lista vacía."
+          }
+        },
+        {
+          "name": "Crear grupo (permiso: editar proyectos)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"proyecto_id\": {{projectId}},\n  \"nombre\": \"Grupo de prueba\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/grupos", "host": ["{{baseUrl}}"], "path": ["api", "grupos"] }
+          }
+        },
+        {
+          "name": "Eliminar grupo (permiso: editar proyectos)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/grupos/{{grupoId}}", "host": ["{{baseUrl}}"], "path": ["api", "grupos", "{{grupoId}}"] },
+            "description": "Falla si el grupo tiene bloques asignados."
           }
         }
       ]
@@ -263,6 +316,49 @@
             "body": { "mode": "raw", "raw": "{\n  \"rol_id\": {{rolId}},\n  \"accion_id\": {{accionId}}\n}" },
             "url": { "raw": "{{baseUrl}}/api/acciones-x-rol", "host": ["{{baseUrl}}"], "path": ["api", "acciones-x-rol"] }
           }
+        },
+        {
+          "name": "Roles x Proyecto",
+          "item": [
+            {
+              "name": "Proyectos asignados a un rol",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": {
+                  "raw": "{{baseUrl}}/api/roles-x-proyecto?rol_id={{rolId}}",
+                  "host": ["{{baseUrl}}"], "path": ["api", "roles-x-proyecto"],
+                  "query": [{ "key": "rol_id", "value": "{{rolId}}" }]
+                },
+                "description": "Sin rol_id devuelve las asignaciones de todos los roles dentro del alcance de la sesión."
+              }
+            },
+            {
+              "name": "Asignar proyecto a un rol (permiso: editar)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": { "mode": "raw", "raw": "{\n  \"rol_id\": {{rolId}},\n  \"proyecto_id\": {{projectId}}\n}" },
+                "url": { "raw": "{{baseUrl}}/api/roles-x-proyecto", "host": ["{{baseUrl}}"], "path": ["api", "roles-x-proyecto"] },
+                "description": "Define el alcance de proyectos de coordinadores/staff; equivalente a 'Usuarios x Proyecto' pero para estudiantes reales."
+              }
+            },
+            {
+              "name": "Quitar proyecto a un rol (permiso: editar)",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": { "mode": "raw", "raw": "{\n  \"rol_id\": {{rolId}},\n  \"proyecto_id\": {{projectId}}\n}" },
+                "url": { "raw": "{{baseUrl}}/api/roles-x-proyecto", "host": ["{{baseUrl}}"], "path": ["api", "roles-x-proyecto"] }
+              }
+            }
+          ]
         }
       ]
     },
@@ -285,9 +381,9 @@
               { "key": "Content-Type", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{token}}" }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Ana\",\n  \"apellido1\": \"Prueba\",\n  \"apellido2\": \"Prueba\",\n  \"correo\": \"ana.prueba@correo.com\",\n  \"login\": \"anaprueba\",\n  \"rol_id\": null,\n  \"activo\": true\n}" },
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Ana\",\n  \"apellido1\": \"Prueba\",\n  \"apellido2\": \"Prueba\",\n  \"correo\": \"ana.prueba@correo.com\",\n  \"login\": \"anaprueba\",\n  \"es_coordinador\": false,\n  \"es_estudiante\": true,\n  \"rol_id\": null,\n  \"activo\": true\n}" },
             "url": { "raw": "{{baseUrl}}/api/users", "host": ["{{baseUrl}}"], "path": ["api", "users"] },
-            "description": "El proyecto ya no se asigna aquí: ahora un usuario puede tener varios proyectos, vía 'Asignar proyectos' (ver carpeta Usuarios x Proyecto)."
+            "description": "Ejemplo de estudiante puro (es_coordinador=false): rol_id va en null. Si es_coordinador=true, rol_id (o rol) es obligatorio. El proyecto ya no se asigna aquí: se asigna aparte vía 'Usuarios x Proyecto' (estudiante) o 'Roles x Proyecto' (coordinador)."
           }
         },
         {
@@ -429,6 +525,19 @@
             "method": "DELETE",
             "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
             "url": { "raw": "{{baseUrl}}/api/blocks/{{blockId}}", "host": ["{{baseUrl}}"], "path": ["api", "blocks", "{{blockId}}"] }
+          }
+        },
+        {
+          "name": "Habilitar/deshabilitar bloque (Control de Bloques)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"habilitado\": true\n}" },
+            "url": { "raw": "{{baseUrl}}/api/blocks/{{blockId}}/habilitar", "host": ["{{baseUrl}}"], "path": ["api", "blocks", "{{blockId}}", "habilitar"] },
+            "description": "Solo requiere sesión activa, sin un permiso de acción propio. Un bloque deshabilitado no aparece para los estudiantes aunque esté activo."
           }
         },
         {
@@ -653,35 +762,16 @@
           }
         },
         {
-          "name": "Reportes (resumen general)",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
-            "url": { "raw": "{{baseUrl}}/api/reports", "host": ["{{baseUrl}}"], "path": ["api", "reports"] }
-          }
-        },
-        {
-          "name": "Reporte de progreso",
+          "name": "Progreso por Estudiante",
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
             "url": {
-              "raw": "{{baseUrl}}/api/reporte-progreso?proyecto_id={{projectId}}&activo=1",
-              "host": ["{{baseUrl}}"], "path": ["api", "reporte-progreso"],
-              "query": [{ "key": "proyecto_id", "value": "{{projectId}}" }, { "key": "activo", "value": "1" }]
-            }
-          }
-        },
-        {
-          "name": "Progreso de estudiantes",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
-            "url": {
-              "raw": "{{baseUrl}}/api/progreso-estudiantes?proyecto_id={{projectId}}",
-              "host": ["{{baseUrl}}"], "path": ["api", "progreso-estudiantes"],
+              "raw": "{{baseUrl}}/api/reportes/progreso-por-estudiante?proyecto_id={{projectId}}",
+              "host": ["{{baseUrl}}"], "path": ["api", "reportes", "progreso-por-estudiante"],
               "query": [{ "key": "proyecto_id", "value": "{{projectId}}" }]
-            }
+            },
+            "description": "Wizard de 4 pasos: proyecto_id, estudiante_id y bloque_id son opcionales y cada uno acota al siguiente (todos aceptan varios ids separados por coma). Sin parámetros, trae todo dentro del alcance de proyecto de la sesión."
           }
         },
         {
@@ -703,89 +793,43 @@
       "name": "Evaluaciones (estudiante)",
       "item": [
         {
-          "name": "Progreso (propio, de equipo o global según el rol)",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
-            "url": { "raw": "{{baseUrl}}/api/progress", "host": ["{{baseUrl}}"], "path": ["api", "progress"] }
-          }
-        },
-        {
-          "name": "Responder pregunta de quiz suelta",
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
-            ],
-            "body": { "mode": "raw", "raw": "{\n  \"pregunta_id\": {{questionId}},\n  \"respuesta\": 1\n}" },
-            "url": { "raw": "{{baseUrl}}/api/progress", "host": ["{{baseUrl}}"], "path": ["api", "progress"] }
-          }
-        },
-        {
           "name": "Mis proyectos y bloques asignados",
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
-            "url": { "raw": "{{baseUrl}}/api/asignaciones", "host": ["{{baseUrl}}"], "path": ["api", "asignaciones"] }
+            "url": { "raw": "{{baseUrl}}/api/asignaciones", "host": ["{{baseUrl}}"], "path": ["api", "asignaciones"] },
+            "description": "En modo estudiante trae solo los proyectos asignados directamente (seguridad_usuario_x_proyecto); en modo coordinador, los del alcance del rol."
           }
         },
         {
-          "name": "Detalle de un bloque asignado",
+          "name": "Detalle de un bloque asignado (resolver y responder)",
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
-            "url": { "raw": "{{baseUrl}}/api/asignaciones/{{blockId}}", "host": ["{{baseUrl}}"], "path": ["api", "asignaciones", "{{blockId}}"] }
+            "url": { "raw": "{{baseUrl}}/api/asignaciones/{{blockId}}", "host": ["{{baseUrl}}"], "path": ["api", "asignaciones", "{{blockId}}"] },
+            "description": "Trae los casos y preguntas del bloque junto con la respuesta ya dada por el usuario de la sesión (si existe)."
           }
         },
         {
-          "name": "Ver mi respuesta a un caso",
+          "name": "Detalle de un bloque asignado (vista coordinador)",
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
-            "url": {
-              "raw": "{{baseUrl}}/api/caso-respuesta?caso_id={{casoId}}",
-              "host": ["{{baseUrl}}"], "path": ["api", "caso-respuesta"],
-              "query": [{ "key": "caso_id", "value": "{{casoId}}" }]
-            }
+            "url": { "raw": "{{baseUrl}}/api/asignaciones-vista/{{blockId}}", "host": ["{{baseUrl}}"], "path": ["api", "asignaciones-vista", "{{blockId}}"] },
+            "description": "Igual al detalle anterior pero sin respuestas de usuario; no disponible en modo estudiante (403)."
           }
         },
         {
-          "name": "Responder un caso",
+          "name": "Guardar respuestas de un bloque (casos y preguntas)",
           "request": {
             "method": "POST",
             "header": [
               { "key": "Content-Type", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{token}}" }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"caso_id\": {{casoId}},\n  \"respuesta\": \"Mi respuesta de prueba\"\n}" },
-            "url": { "raw": "{{baseUrl}}/api/caso-respuesta", "host": ["{{baseUrl}}"], "path": ["api", "caso-respuesta"] },
-            "description": "Solo se puede responder una vez por caso (409 si ya existe)."
-          }
-        },
-        {
-          "name": "Ver mi intento de quiz de un bloque",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
-            "url": {
-              "raw": "{{baseUrl}}/api/quiz-submit?bloque_id={{blockId}}",
-              "host": ["{{baseUrl}}"], "path": ["api", "quiz-submit"],
-              "query": [{ "key": "bloque_id", "value": "{{blockId}}" }]
-            }
-          }
-        },
-        {
-          "name": "Enviar quiz de un bloque",
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
-            ],
-            "body": { "mode": "raw", "raw": "{\n  \"bloque_id\": {{blockId}},\n  \"respuestas\": [\n    { \"pregunta_id\": {{questionId}}, \"respuesta_dada\": 1 }\n  ]\n}" },
-            "url": { "raw": "{{baseUrl}}/api/quiz-submit", "host": ["{{baseUrl}}"], "path": ["api", "quiz-submit"] },
-            "description": "Solo se puede enviar una vez por bloque (409 si ya existe)."
+            "body": { "mode": "raw", "raw": "{\n  \"casos\": [\n    { \"caso_id\": {{casoId}}, \"respuesta\": \"Mi respuesta de prueba\" }\n  ],\n  \"preguntas\": [\n    { \"pregunta_id\": {{questionId}}, \"respuesta\": 1 }\n  ]\n}" },
+            "url": { "raw": "{{baseUrl}}/api/bloque-respuestas", "host": ["{{baseUrl}}"], "path": ["api", "bloque-respuestas"] },
+            "description": "Al menos uno de los dos arreglos (casos/preguntas) debe traer datos; cada item debe traer su respuesta."
           }
         }
       ]
@@ -835,7 +879,7 @@
               { "key": "Content-Type", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{token}}" }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"titulo\": \"Sugerencia de prueba\",\n  \"comentario\": \"Comentario de prueba\"\n}" },
+            "body": { "mode": "raw", "raw": "{\n  \"comentario\": \"Comentario de prueba\"\n}" },
             "url": { "raw": "{{baseUrl}}/api/sugerencias", "host": ["{{baseUrl}}"], "path": ["api", "sugerencias"] },
             "description": "Disponible para cualquier usuario logueado, sin permiso especial."
           }
@@ -850,6 +894,41 @@
             ],
             "body": { "mode": "raw", "raw": "{\n  \"atendido\": true\n}" },
             "url": { "raw": "{{baseUrl}}/api/sugerencias/{{sugerenciaId}}", "host": ["{{baseUrl}}"], "path": ["api", "sugerencias", "{{sugerenciaId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Monitor de Respuestas",
+      "item": [
+        {
+          "name": "Listar respuestas (por proyecto, bloque y/o usuario)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/monitor-respuestas?proyecto_id={{projectId}}",
+              "host": ["{{baseUrl}}"], "path": ["api", "monitor-respuestas"],
+              "query": [
+                { "key": "proyecto_id", "value": "{{projectId}}" },
+                { "key": "bloque_id", "value": "{{blockId}}", "disabled": true },
+                { "key": "usuario_id", "value": "{{userId}}", "disabled": true }
+              ]
+            },
+            "description": "Una fila por usuario+bloque con la fecha más reciente entre sus respuestas de casos y de preguntas."
+          }
+        },
+        {
+          "name": "Reiniciar evaluación de un usuario en un bloque (permiso: reiniciar)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"usuario_id\": {{userId}},\n  \"bloque_id\": {{blockId}}\n}" },
+            "url": { "raw": "{{baseUrl}}/api/respuestas/reiniciar", "host": ["{{baseUrl}}"], "path": ["api", "respuestas", "reiniciar"] },
+            "description": "Borra las respuestas de casos y preguntas de ese usuario en ese bloque, para que pueda repetir la evaluación."
           }
         }
       ]
