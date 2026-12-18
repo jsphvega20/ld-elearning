@@ -8,9 +8,13 @@ import { tieneAccion, ACCION_ID } from '../seguridad/seguridad.js';
 export async function handleSugerencias(request, env, session) {
     if (request.method === 'GET') {
         if (!await tieneAccion(env, session.rolId, ACCION_ID.SUGERENCIAS_ATENDER)) return err('No tienes permisos para realizar esta acción', 403);
-        const rows = await new ConsultaSQL(env.DB, 'sugerencia')
-            .columnas('id', 'login', 'comentario', 'atendido', 'creado_en')
-            .ordenarPor('creado_en DESC, id DESC')
+        const rows = await new ConsultaSQL(env.DB, 'sugerencia s')
+            .columnas(
+                's.id', 's.login', 's.comentario', 's.atendido', 's.creado_en',
+                "TRIM(COALESCE(u.nombre || ' ' || u.apellido1 || ' ' || u.apellido2, s.login)) AS usuario_nombre",
+            )
+            .unir('LEFT', 'seguridad_usuario u', 'u.login = s.login')
+            .ordenarPor('s.creado_en DESC, s.id DESC')
             .obtenerTodos();
         return ok({ sugerencias: rows });
     }

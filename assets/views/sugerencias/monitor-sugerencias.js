@@ -36,7 +36,7 @@ function filaSugerencia(s) {
     : `<span>${s.atendido ? 'Atendida' : 'Sin atender'}</span>`;
   return `
     <tr data-id="${s.id}">
-      <td data-label="Usuario">${esc(s.login)}</td>
+      <td data-label="Usuario">${esc(s.usuario_nombre)}</td>
       <td data-label="Detalle">${esc(s.comentario)}</td>
       <td data-label="Fecha y hora" style="color:var(--fg-muted)">${formatearFecha(s.creado_en)}</td>
       <td data-label="Atendido">${estadoAtendido}</td>
