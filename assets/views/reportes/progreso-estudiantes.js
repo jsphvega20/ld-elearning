@@ -1,4 +1,4 @@
-import { checkAuth, apiCall, logout, showToast, refrescarSesion, proyectosPermitidos } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, refrescarSesion, proyectosPermitidos, renderPaginador, paginarPorAltura } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
 import { initWizard, crearSelectorDual, exportarExcel, exportarPDF } from '/assets/widgets.js';
 
@@ -13,8 +13,9 @@ let proyectos = [];
 let estudiantesBase = []; // todos los es_estudiante = 1, con sus proyectos directos
 let bloquesBase = []; // todos los bloques activos, con su proyecto_id
 let resultado = []; // estudiantes del reporte ya generado
-let respuestasPorUsuario = {}; // usuario_id -> [{ tipo, item_id, bloque_nombre, resultado, creado_en }]
-let filaExpandida = null;
+let respuestasPorUsuario = {}; // usuario_id -> [{ tipo, pregunta, bloque_nombre, correcta, creado_en }]
+let filaExpandida = null; // usuario_id de la fila con el detalle abierto
+let paginaActual = 1;
 
 const pasos = [...document.querySelectorAll('.wizard-paso')];
 const wizard = initWizard({
@@ -28,8 +29,14 @@ const wizard = initWizard({
     document.getElementById('seccion-resultado').classList.toggle('hidden', !esResultado);
     document.getElementById('btn-exportar-excel').classList.toggle('hidden', !esResultado);
     document.getElementById('btn-exportar-pdf').classList.toggle('hidden', !esResultado);
-    if (i === 1) actualizarListaEstudiantes();
-    if (i === 2) actualizarListaBloques();
+    if (i === 1) {
+      actualizarListaEstudiantes();
+      if (proyectoIdsElegidos()?.length === 0) showToast('Selecciona al menos un proyecto en el paso anterior, o activa "Todos los Proyectos"', 'warn');
+    }
+    if (i === 2) {
+      actualizarListaBloques();
+      if (proyectoIdsElegidos()?.length === 0) showToast('Selecciona al menos un proyecto en el paso 1, o activa "Todos los Proyectos"', 'warn');
+    }
     if (i === pasos.length - 1) renderResumen();
   },
   onGenerar: generarReporte,
@@ -173,6 +180,7 @@ async function generarReporte() {
     respuestasPorUsuario = {};
     (d.respuestas ?? []).forEach(r => { (respuestasPorUsuario[r.usuario_id] ??= []).push(r); });
     filaExpandida = null;
+    paginaActual = 1;
     renderTablaResultado();
     wizard.avanzarAResultado();
   } catch (e) { showToast(e.message, 'error'); }
@@ -186,24 +194,24 @@ function clasePct(pct) {
 
 function detalleTablaHtml(respuestas) {
   if (!respuestas.length) return '<p style="font-size:.82rem;color:var(--fg-muted);padding:8px 0">Este estudiante no ha respondido ningún caso o pregunta todavía.</p>';
-  return `<div class="table-wrap"><table>
-    <thead><tr><th>ID</th><th>Tipo</th><th>Bloque</th><th>Resultado</th><th>Fecha</th></tr></thead>
+  return `<div class="table-wrap"><table class="tabla-detalle-respuestas">
+    <thead><tr><th>Tipo</th><th>Bloque</th><th>Pregunta</th><th>Correcta</th><th>Fecha</th></tr></thead>
     <tbody>${respuestas.map(r => `
       <tr>
-        <td>${r.item_id}</td>
         <td>${esc(r.tipo)}</td>
         <td>${esc(r.bloque_nombre)}</td>
-        <td>${esc(r.resultado)}</td>
+        <td>${esc(r.pregunta)}</td>
+        <td>${esc(r.correcta)}</td>
         <td>${esc(r.creado_en ?? '')}</td>
       </tr>`).join('')}</tbody>
   </table></div>`;
 }
 
-function toggleDetalle(idx) {
-  const trDet = document.getElementById(`det-${idx}`);
-  const btn = document.querySelector(`.expand-btn[data-idx="${idx}"] svg`);
+function toggleDetalle(usuarioId) {
+  const trDet = document.getElementById(`det-${usuarioId}`);
+  const btn = document.querySelector(`.expand-btn[data-usuario-id="${usuarioId}"] svg`);
 
-  if (filaExpandida === idx) {
+  if (filaExpandida === usuarioId) {
     trDet.style.display = 'none';
     btn.style.transform = '';
     filaExpandida = null;
@@ -212,49 +220,68 @@ function toggleDetalle(idx) {
 
   if (filaExpandida !== null) {
     const prev = document.getElementById(`det-${filaExpandida}`);
-    const prevBtn = document.querySelector(`.expand-btn[data-idx="${filaExpandida}"] svg`);
+    const prevBtn = document.querySelector(`.expand-btn[data-usuario-id="${filaExpandida}"] svg`);
     if (prev) prev.style.display = 'none';
     if (prevBtn) prevBtn.style.transform = '';
   }
 
   btn.style.transform = 'rotate(180deg)';
-  filaExpandida = idx;
+  filaExpandida = usuarioId;
   trDet.style.display = '';
+}
+
+// La fila principal se identifica por usuario_id (no por índice de arreglo):
+// paginarPorAltura puede re-renderizar solo la página actual, así que el
+// índice dentro de `resultado.map()` no es estable entre páginas.
+function filaPrincipal(e) {
+  const pct = e.progreso ?? 0;
+  const cls = clasePct(pct);
+  return `
+    <tr data-usuario-id="${e.usuario_id}">
+      <td><button class="expand-btn" data-usuario-id="${e.usuario_id}" title="Ver detalle">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+      </button></td>
+      <td>${esc(e.nombre)} ${esc(e.apellido ?? '')}</td>
+      <td>${esc(e.login)}</td>
+      <td>${esc(e.proyecto_nombre || '-')}</td>
+      <td style="text-align:center">${e.bloques_completados ?? 0}/${e.total_bloques ?? 0}</td>
+      <td style="min-width:140px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="progress-bar-wrap" style="flex:1"><div class="progress-bar-fill ${cls}" style="width:${pct}%"></div></div>
+          <span class="badge-pct ${cls}">${pct}%</span>
+        </div>
+      </td>
+      <td><span class="estado-pill ${e.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${e.activo ? 'Activo' : 'Inactivo'}</span></td>
+    </tr>`;
 }
 
 function renderTablaResultado() {
   const tbody = document.getElementById('tabla-resultado');
-  if (!resultado.length) {
+  let totalPaginas = 1;
+  if (resultado.length) {
+    ({ totalPaginas, paginaActual } = paginarPorAltura(tbody, resultado, filaPrincipal, paginaActual));
+
+    // `paginarPorAltura` solo conoce la fila principal; la fila de detalle
+    // (oculta) se inserta aparte para cada fila de la página mostrada.
+    tbody.querySelectorAll('tr[data-usuario-id]').forEach(tr => {
+      const usuarioId = Number(tr.dataset.usuarioId);
+      const det = document.createElement('tr');
+      det.className = 'detalle-row';
+      det.id = `det-${usuarioId}`;
+      det.style.display = usuarioId === filaExpandida ? '' : 'none';
+      det.innerHTML = `<td colspan="7"><div class="detalle-inner">${detalleTablaHtml(respuestasPorUsuario[usuarioId] ?? [])}</div></td>`;
+      tr.after(det);
+      if (usuarioId === filaExpandida) tr.querySelector('.expand-btn svg').style.transform = 'rotate(180deg)';
+    });
+  } else {
     tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--fg-muted)">No se encontraron registros</td></tr>';
-    return;
   }
 
-  tbody.innerHTML = resultado.map((e, idx) => {
-    const pct = e.progreso ?? 0;
-    const cls = clasePct(pct);
-    return `
-      <tr data-idx="${idx}">
-        <td><button class="expand-btn" data-idx="${idx}" title="Ver detalle">
-          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
-        </button></td>
-        <td>${esc(e.nombre)} ${esc(e.apellido ?? '')}</td>
-        <td>${esc(e.login)}</td>
-        <td>${esc(e.proyecto_nombre || '-')}</td>
-        <td style="text-align:center">${e.bloques_completados ?? 0}/${e.total_bloques ?? 0}</td>
-        <td style="min-width:140px">
-          <div style="display:flex;align-items:center;gap:8px">
-            <div class="progress-bar-wrap" style="flex:1"><div class="progress-bar-fill ${cls}" style="width:${pct}%"></div></div>
-            <span class="badge-pct ${cls}">${pct}%</span>
-          </div>
-        </td>
-        <td><span class="estado-pill ${e.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${e.activo ? 'Activo' : 'Inactivo'}</span></td>
-      </tr>
-      <tr class="detalle-row" id="det-${idx}" style="display:none"><td colspan="7"><div class="detalle-inner">${detalleTablaHtml(respuestasPorUsuario[e.usuario_id] ?? [])}</div></td></tr>`;
-  }).join('');
-
   tbody.querySelectorAll('.expand-btn').forEach(btn => {
-    btn.addEventListener('click', () => toggleDetalle(Number(btn.dataset.idx)));
+    btn.addEventListener('click', () => toggleDetalle(Number(btn.dataset.usuarioId)));
   });
+
+  renderPaginador(document.getElementById('paginador-resultado'), totalPaginas, paginaActual, p => { paginaActual = p; renderTablaResultado(); });
 }
 
 document.getElementById('btn-exportar-excel').addEventListener('click', () => {

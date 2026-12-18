@@ -259,15 +259,10 @@ export async function handleProgresoPorEstudiante(request, env, session) {
     const bloqueIds = bloques.map(b => b.id);
 
     const nombreEstudiante = e => ({ nombre: e.nombre, apellido: [e.apellido, e.apellido2].filter(Boolean).join(' ') });
-    if (!bloqueIds.length) {
-        return ok({
-            estudiantes: estudiantes.map(e => ({
-                usuario_id: e.id, ...nombreEstudiante(e), login: e.login, activo: e.activo,
-                proyecto_nombre: '', total_bloques: 0, bloques_completados: 0, progreso: 0,
-            })),
-            respuestas: [],
-        });
-    }
+    // Sin bloques en alcance no hay nada que nadie haya podido responder: el
+    // reporte solo muestra estudiantes con al menos una respuesta (ver más
+    // abajo), así que aquí ya se sabe que la lista va a salir vacía.
+    if (!bloqueIds.length) return ok({ estudiantes: [], respuestas: [] });
 
     // Proyectos asignados a cada estudiante: define la columna "Proyecto" y,
     // junto con bloquesPorProyecto, cuáles de los bloqueIds le aplican a
@@ -293,24 +288,25 @@ export async function handleProgresoPorEstudiante(request, env, session) {
     preguntasPorBloque.forEach(p => { totalItemsPorBloque[p.bloque_id] = (totalItemsPorBloque[p.bloque_id] ?? 0) + 1; });
 
     // Detalle de respuestas (casos y preguntas) para la tabla que se abre con
-    // la flecha de cada estudiante. Para preguntas calificables (todo menos
-    // "estrella", que es una calificación y no tiene correcta/incorrecta) el
-    // "resultado" es únicamente Correcta/Incorrecta, nunca el valor crudo.
+    // la flecha de cada estudiante. "Correcta/Incorrecta" solo aplica a
+    // preguntas de opción múltiple o verdadero/falso; para casos y preguntas
+    // de calificación ("estrella") no existe ese concepto, así que va "NA".
     const [casoRespuestas, preguntaRespuestas] = await Promise.all([
         new ConsultaSQL(env.DB, 'bloque_caso_respuesta bcr')
-            .columnas('bcr.usuario_id', 'bcr.caso_id AS item_id', 'bc.bloque_id', 'bcr.respuesta', 'bcr.creado_en')
+            .columnas('bcr.usuario_id', 'bc.bloque_id', 'bc.titulo AS pregunta', 'bcr.creado_en')
             .unir('INNER', 'bloque_caso bc', 'bc.id = bcr.caso_id')
             .condicion(`bcr.usuario_id IN (${phEst})`, estudianteIds)
             .condicion(`bc.bloque_id IN (${phBloques})`, bloqueIds)
             .obtenerTodos(),
         new ConsultaSQL(env.DB, 'bloque_pregunta_respuesta qr')
-            .columnas('qr.usuario_id', 'qr.pregunta_id AS item_id', 'bp.bloque_id', 'bp.tipo', 'qr.respuesta', 'qr.correcto', 'qr.creado_en')
+            .columnas('qr.usuario_id', 'bp.bloque_id', 'bp.pregunta', 'bp.tipo', 'qr.correcto', 'qr.creado_en')
             .unir('INNER', 'bloque_pregunta bp', 'bp.id = qr.pregunta_id')
             .condicion(`qr.usuario_id IN (${phEst})`, estudianteIds)
             .condicion(`bp.bloque_id IN (${phBloques})`, bloqueIds)
             .obtenerTodos(),
     ]);
 
+    const TIPOS_CALIFICABLES = ['opcion_multiple', 'verdadero_falso'];
     const bloqueNombre = Object.fromEntries(bloques.map(b => [b.id, b.titulo]));
     const respondidosPorUsuarioBloque = {};
     const marcarRespondido = (usuarioId, bloqueId) => {
@@ -321,21 +317,25 @@ export async function handleProgresoPorEstudiante(request, env, session) {
     casoRespuestas.forEach(r => {
         marcarRespondido(r.usuario_id, r.bloque_id);
         respuestas.push({
-            usuario_id: r.usuario_id, tipo: 'Caso', item_id: r.item_id,
-            bloque_nombre: bloqueNombre[r.bloque_id] ?? '', resultado: r.respuesta, creado_en: r.creado_en,
+            usuario_id: r.usuario_id, tipo: 'Caso', pregunta: r.pregunta,
+            bloque_nombre: bloqueNombre[r.bloque_id] ?? '', correcta: 'NA', creado_en: r.creado_en,
         });
     });
     preguntaRespuestas.forEach(r => {
         marcarRespondido(r.usuario_id, r.bloque_id);
-        const resultado = r.tipo === 'estrella' ? r.respuesta : (r.correcto ? 'Correcta' : 'Incorrecta');
+        const correcta = TIPOS_CALIFICABLES.includes(r.tipo) ? (r.correcto ? 'Correcta' : 'Incorrecta') : 'NA';
         respuestas.push({
-            usuario_id: r.usuario_id, tipo: 'Pregunta', item_id: r.item_id,
-            bloque_nombre: bloqueNombre[r.bloque_id] ?? '', resultado, creado_en: r.creado_en,
+            usuario_id: r.usuario_id, tipo: 'Pregunta', pregunta: r.pregunta,
+            bloque_nombre: bloqueNombre[r.bloque_id] ?? '', correcta, creado_en: r.creado_en,
         });
     });
     respuestas.sort((a, b) => (a.creado_en < b.creado_en ? -1 : a.creado_en > b.creado_en ? 1 : 0));
 
-    const resultado = estudiantes.map(e => {
+    // Solo interesan estudiantes con progreso real: al menos una pregunta o
+    // un caso respondido dentro del alcance elegido (proyectos/bloques). Un
+    // "0 de 40" para alguien que no ha empezado no aporta nada al reporte.
+    const idsConProgreso = new Set(Object.keys(respondidosPorUsuarioBloque).map(Number));
+    const resultado = estudiantes.filter(e => idsConProgreso.has(e.id)).map(e => {
         const proyectosEst = proyectosPorEstudiante[e.id] ?? [];
         const bloqueIdsEst = proyectosEst.flatMap(p => bloquesPorProyecto[p.proyecto_id] ?? []);
         const totalBloques = bloqueIdsEst.length;

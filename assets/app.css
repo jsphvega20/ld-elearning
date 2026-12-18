@@ -661,6 +661,11 @@ input[type=checkbox]:disabled + .toggle-track { opacity: .45; filter: grayscale(
 .respuesta-pregunta { font-weight: 500; margin-bottom: 4px; }
 .respuesta-texto { color: var(--fg-muted); }
 
+/* Tabla de detalle (Progreso por Estudiante): un poco mas de aire entre
+   filas que la tabla por defecto, porque el texto de la pregunta suele
+   partirse en varias lineas y se ve apretado con el padding estandar. */
+.tabla-detalle-respuestas th, .tabla-detalle-respuestas td { padding: 14px 16px; line-height: 1.4; }
+
 /* Medidor de fortaleza de contraseña */
 .strength-bar { height: 6px; border-radius: 3px; background: var(--border); margin-top: 6px; overflow: hidden; }
 .strength-fill { height: 100%; border-radius: 3px; transition: width .3s, background .3s; width: 0; }
