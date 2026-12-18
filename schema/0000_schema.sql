@@ -289,9 +289,11 @@ INSERT INTO seguridad_rol (id, nombre, activo, requiere_proyecto, padre_id, crea
 (1, 'Administrador', 1, 0, NULL, '1900-01-01 00:00:00', 'system', '1900-01-01 00:00:00', 'system');
 
 -- seguridad_usuario: solo la cuenta real id = 1 (Administrador / admin).
--- Depende de seguridad_rol (bloque anterior). Password preservado tal cual.
+-- Depende de seguridad_rol (bloque anterior). Password generico "admin" a
+-- proposito: cambiar_contrasena = 1 obliga a cambiarlo en el primer ingreso,
+-- asi ningun ambiente nuevo queda con una contrasena real conocida en el repo.
 INSERT INTO seguridad_usuario (id, nombre, apellido1, apellido2, login, correo, password, rol_id, es_coordinador, es_estudiante, activo, cambiar_contrasena, creado_en, creado_por, actualizado_en, actualizado_por) VALUES
-(1, 'Administrador', 'Logical', 'Data', 'admin', '', 'pbkdf2:FYOMmJqGGLrcBaZS+uFg4A==:FI+mWN0T/tbJLQdyMSAhw4msBgF3owojq34utLkvWAQ=', 1, 1, 0, 1, 0, '1900-01-01 00:00:00', 'system', '1900-01-01 00:00:00', 'system');
+(1, 'Administrador', 'Logical', 'Data', 'admin', '', 'pbkdf2:1pCHE7miyNXJ7ywa+e7pDw==:TUDls7hIgzk6UY8Iw2jfiGnaP7njsG9H5yFBevGqtko=', 1, 1, 0, 1, 1, '1900-01-01 00:00:00', 'system', '1900-01-01 00:00:00', 'system');
 
 -- seguridad_menu: catalogo completo (20 opciones), reordenado por grupo padre-hijos.
 -- Orden de IDs por grupo: Seguridad, Catalogo, Generales, Evaluaciones, Monitores,
