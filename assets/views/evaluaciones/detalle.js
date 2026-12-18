@@ -156,7 +156,8 @@ function renderPregunta(p, idx) {
           const valor = String(i + 1);
           const marcada = respondido && String(p.respuesta_usuario) === valor;
           return `<li><label class="opcion-radio ${marcada ? 'seleccionada' : ''}">
-              <input type="radio" name="preg-${p.id}" value="${valor}" ${marcada ? 'checked' : ''} ${respondido ? 'disabled' : ''}>&nbsp;${esc(op)}
+              <input type="radio" name="preg-${p.id}" value="${valor}" ${marcada ? 'checked' : ''} ${respondido ? 'disabled' : ''}>
+              <span>${esc(op)}</span>
             </label></li>`;
         }).join('')}
       </ul>`;

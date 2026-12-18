@@ -138,10 +138,44 @@ export function renderNavMenu(nav, opciones, currentPath, inicioHref = '/views/m
   });
 }
 
+const TEMA_KEY = 'ld-tema';
+const ICONO_LUNA = '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>';
+const ICONO_SOL = '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+
+function aplicarTema(tema) {
+  document.documentElement.setAttribute('data-theme', tema);
+  const btn = document.getElementById('btn-tema');
+  if (!btn) return;
+  btn.innerHTML = tema === 'dark' ? ICONO_SOL : ICONO_LUNA;
+  btn.title = tema === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+}
+
+// Botón de Tema (claro/oscuro): igual que Sugerencias, se inyecta por JS junto
+// a él para que aparezca en toda la app sin tocar el HTML de cada pantalla.
+// Por defecto el sitio siempre entra en claro; el oscuro solo se activa si la
+// persona lo elige aquí, y esa elección se recuerda en localStorage.
+function injectarBotonTema() {
+  if (document.getElementById('btn-tema')) return;
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+    <div class="btn-tema-wrap">
+      <button class="btn-icon btn-icon-lg" id="btn-tema" title="Cambiar a modo oscuro"></button>
+    </div>`;
+  document.body.append(...wrap.children);
+  document.getElementById('btn-tema').addEventListener('click', () => {
+    const actual = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    const nuevo = actual === 'dark' ? 'light' : 'dark';
+    localStorage.setItem(TEMA_KEY, nuevo);
+    aplicarTema(nuevo);
+  });
+  aplicarTema(localStorage.getItem(TEMA_KEY) === 'dark' ? 'dark' : 'light');
+}
+
 // Botón de Sugerencias: sin seguridad, igual que Actualizar contraseña / Cerrar
 // sesión. Se inyecta por JS (en vez de duplicar el markup en cada vista) para
 // que aparezca en toda la app admin sin tocar el HTML de cada pantalla.
 export function injectarBotonSugerencias(session) {
+  injectarBotonTema();
   if (document.getElementById('modal-sugerencia')) return;
   const wrap = document.createElement('div');
   wrap.innerHTML = `

@@ -81,7 +81,7 @@ function renderPregunta(p, idx) {
     cuerpo = `<ul class="opciones-lista opciones-grid" data-pid="${p.id}">
         ${p.opciones.map((op, i) => {
           const marcada = correctaIdx === i + 1;
-          return `<li><div class="opcion-vista ${marcada ? 'seleccionada' : ''}">${esc(op)}</div></li>`;
+          return `<li><div class="opcion-vista ${marcada ? 'seleccionada' : ''}"><span>${esc(op)}</span></div></li>`;
         }).join('')}
       </ul>
       ${p.detalle ? `<div class="feedback correcto"><span style="display:block;opacity:.85">${esc(p.detalle)}</span></div>` : ''}`;

@@ -31,21 +31,10 @@
   --trix-icon-filter: none;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0f1623;
-    --surface: #1a2235;
-    --surface-2: #242e47;
-    --border: #2a3550;
-    --fg: #e8ecf4;
-    --fg-muted: #8a96b0;
-    --success-bg: #0d2d1e;
-    --danger-bg: #2d1212;
-    --warn-bg: #2d2000;
-    --trix-icon-filter: invert(1);
-    color-scheme: dark;
-  }
-}
+/* El modo oscuro es siempre una eleccion explicita de la persona (boton
+   junto a Enviar sugerencia, guardada en localStorage) — nunca se activa
+   solo porque el sistema operativo este en oscuro; por defecto el sitio
+   siempre entra en claro. */
 :root[data-theme="dark"] {
   --bg: #0f1623;
   --surface: #1a2235;
@@ -155,10 +144,11 @@ h1,h2,h3,h4 { font-family: 'Poppins', sans-serif; }
 }
 .topbar h1 { font-size: 1rem; font-weight: 700; flex: 1; }
 .topbar-title { font-size: .95rem; font-weight: 600; flex: 1; color: var(--fg); }
-/* Deja libre, a la derecha de la topbar, el espacio fijo donde flota el
-   boton de Sugerencias (.btn-sugerencias-wrap, position:fixed), para que
-   el cluster de progreso/enviar de abajo no quede debajo de ese icono. */
-.topbar-evaluacion { padding-right: 76px; }
+/* Deja libre, a la derecha de la topbar, el espacio fijo donde flotan los
+   botones de Tema y Sugerencias (.btn-tema-wrap / .btn-sugerencias-wrap,
+   position:fixed), para que el cluster de progreso/enviar de abajo no
+   quede debajo de esos iconos. */
+.topbar-evaluacion { padding-right: 118px; }
 .eval-progreso-wrap { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 .eval-progreso-texto { font-size: .78rem; font-weight: 600; color: var(--fg-muted); min-width: 32px; text-align: right; }
 .eval-progreso-wrap .progress-bar { width: 270px; flex-shrink: 0; }
@@ -240,6 +230,12 @@ h1,h2,h3,h4 { font-family: 'Poppins', sans-serif; }
 @media (max-width: 480px) { .opciones-lista.opciones-grid { grid-template-columns: 1fr; } }
 .opcion-radio { display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; transition: border-color .15s, background .15s; font-size: .875rem; min-width: 0; overflow-wrap: break-word; }
 .opciones-grid .opcion-radio { height: 100%; }
+/* El texto de la opcion es un <span> propio (no texto suelto junto al radio):
+   como item de flex anonimo, el texto suelto no respeta min-width:0 ni
+   overflow-wrap del contenedor para el calculo del ancho minimo, y una
+   opcion sin espacios (una sola palabra larga) desbordaba toda la pagina
+   en vez de partirse. overflow-wrap:anywhere si afecta ese calculo. */
+.opcion-radio span, .opcion-vista span { min-width: 0; overflow-wrap: anywhere; }
 .opcion-radio:hover { border-color: var(--primary); background: rgba(0,212,255,.06); }
 .opcion-radio input[type=radio] { accent-color: var(--primary); width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; }
 /* La respuesta correcta se muestra como texto (.feedback) debajo de las
@@ -295,11 +291,6 @@ select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2357678c' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 10px center; background-size: 13px;
   padding-right: 30px !important;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) select {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a96b0' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-  }
 }
 :root[data-theme="dark"] select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a96b0' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
@@ -747,6 +738,9 @@ input[type=checkbox]:disabled + .toggle-track { opacity: .45; filter: grayscale(
 
 /* Botón global de Sugerencias (sin seguridad, inyectado por sidebar.js en toda la app admin) */
 .btn-sugerencias-wrap { position: fixed; top: 11px; right: max(24px, env(safe-area-inset-right, 0px)); z-index: 200; }
+
+/* Botón global de Tema claro/oscuro, inyectado junto al de Sugerencias (mismo tamaño, 42px a su izquierda) */
+.btn-tema-wrap { position: fixed; top: 11px; right: calc(max(24px, env(safe-area-inset-right, 0px)) + 42px); z-index: 200; }
 
 /* Evaluación de bloque (vista del estudiante): el botón Volver va flotante,
    junto al de Sugerencias, para que nunca queden superpuestos (antes el
