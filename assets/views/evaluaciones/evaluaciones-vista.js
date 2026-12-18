@@ -80,11 +80,8 @@ function renderPregunta(p, idx) {
     const correctaIdx = Number(p.respuesta);
     cuerpo = `<ul class="opciones-lista opciones-grid" data-pid="${p.id}">
         ${p.opciones.map((op, i) => {
-          const valor = String(i + 1);
           const marcada = correctaIdx === i + 1;
-          return `<li><label class="opcion-radio ${marcada ? 'seleccionada' : ''}">
-              <input type="radio" name="preg-${p.id}" value="${valor}" ${marcada ? 'checked' : ''} disabled>&nbsp;${esc(op)}
-            </label></li>`;
+          return `<li><div class="opcion-vista ${marcada ? 'seleccionada' : ''}">${esc(op)}</div></li>`;
         }).join('')}
       </ul>
       ${p.detalle ? `<div class="feedback correcto"><span style="display:block;opacity:.85">${esc(p.detalle)}</span></div>` : ''}`;

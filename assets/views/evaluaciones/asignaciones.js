@@ -10,16 +10,20 @@ setNombreUsuario();
 function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
 const CHEVRON_SVG = '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>';
+const CHECK_SVG = '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>';
 
-function calcularPorcentaje(b) {
+// Un bloque se envia todo de una vez (no se puede enviar parcial), asi que
+// solo hay dos estados: nada (en blanco) o resuelto (check azul). No tiene
+// sentido mostrar un porcentaje intermedio que nunca ocurre.
+function estaBloqueCompleto(b) {
   const total = (b.total_casos || 0) + (b.total_preguntas || 0);
-  if (total === 0) return 0;
+  if (total === 0) return false;
   const completados = (b.casos_completados || 0) + (b.preguntas_completadas || 0);
-  return Math.round((completados / total) * 100);
+  return completados >= total;
 }
 
 function crearTarjetaBloque(b) {
-  const pct = calcularPorcentaje(b);
+  const completo = estaBloqueCompleto(b);
   const card = document.createElement('div');
   card.className = 'bloque-card';
   card.innerHTML = `
@@ -27,7 +31,7 @@ function crearTarjetaBloque(b) {
     <div class="bloque-stats">
       <span>${b.total_casos || 0} casos</span>
       <span>${b.total_preguntas || 0} preguntas</span>
-      <span style="margin-left:auto;font-weight:600;color:var(--primary)">${pct}%</span>
+      <span style="margin-left:auto;color:var(--primary)">${completo ? CHECK_SVG : ''}</span>
     </div>`;
   card.addEventListener('click', () => {
     window.location.href = `/views/evaluaciones/detalle.html?bloque_id=${b.id}`;

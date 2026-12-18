@@ -53,6 +53,26 @@ function makeNavItem(o, currentPath) {
   return el;
 }
 
+// Menú fijo del Estudiante (Inicio + Asignaciones): a diferencia del
+// coordinador, no depende de seguridad_menu_x_rol (un estudiante no tiene
+// rol), asi que siempre son las mismas dos opciones en cualquier pantalla
+// donde se use initSidebar() en modo estudiante.
+function renderNavEstudiante(nav, currentPath) {
+  nav.innerHTML = '';
+  const items = [
+    { href: '/views/main/dashboard.html', clase: ' nav-item-inicio', icono: '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>', texto: 'Inicio' },
+    { href: '/views/evaluaciones/asignaciones.html', clase: '', icono: '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>', texto: 'Asignaciones' },
+  ];
+  items.forEach(it => {
+    const a = document.createElement('a');
+    const activo = currentPath === it.href || currentPath === it.href.replace(/\.html$/, '');
+    a.className = 'nav-item' + it.clase + (activo ? ' active' : '');
+    a.href = it.href;
+    a.innerHTML = `${it.icono}<span>${it.texto}</span>`;
+    nav.appendChild(a);
+  });
+}
+
 // Pinta el menú completo (Inicio + grupos) dentro de `nav`, ya con las
 // opciones del rol precargadas (ver precargarIconos). Usado por initSidebar()
 // y por el Panel Principal, que arma su propio nav con el mismo comportamiento.
@@ -218,24 +238,29 @@ export function initSidebar(session, logoutFn) {
   const nav = document.getElementById('sidebar-nav');
   const currentPath = window.location.pathname;
 
-  // El modo (coordinador/estudiante) decide tanto el boton de cambiar de
-  // identidad como a donde apunta "Inicio" en el menu; se consulta una sola
-  // vez aqui y se reusa para ambas cosas.
+  // El modo (coordinador/estudiante) decide el boton de cambiar de
+  // identidad y el menu completo: un estudiante no tiene rol, asi que su
+  // menu es fijo (Inicio/Asignaciones) en vez del armado por
+  // seguridad_menu_x_rol que usa el coordinador.
   const mePromise = apiCall('GET', '/api/me').then(d => d.usuario).catch(() => null);
   mePromise.then(usuario => { if (usuario) configurarCambioIdentidad(session, usuario); });
 
-  fetch('/api/mis-opciones', { headers: { 'Authorization': `Bearer ${session.token}` } })
-    .then(async r => {
-      if (redirigirSiSesionInvalida(r.status)) return null;
-      return r.json();
-    })
-    .then(async d => {
-      if (!d) return;
-      const opciones = d.ok ? d.opciones : [];
-      await precargarIconos(opciones.map(o => o.icono));
-      const usuario = await mePromise;
-      const inicioHref = usuario?.modo === 'estudiante' ? '/views/main/dashboard.html' : '/views/main/main.html';
-      renderNavMenu(nav, opciones, currentPath, inicioHref);
-    })
-    .catch(() => { nav.innerHTML = '<div style="padding:16px;color:rgba(255,255,255,.4);font-size:.8rem">Error al cargar</div>'; });
+  mePromise.then(usuario => {
+    if (usuario?.modo === 'estudiante') {
+      renderNavEstudiante(nav, currentPath);
+      return;
+    }
+    return fetch('/api/mis-opciones', { headers: { 'Authorization': `Bearer ${session.token}` } })
+      .then(async r => {
+        if (redirigirSiSesionInvalida(r.status)) return null;
+        return r.json();
+      })
+      .then(async d => {
+        if (!d) return;
+        const opciones = d.ok ? d.opciones : [];
+        await precargarIconos(opciones.map(o => o.icono));
+        renderNavMenu(nav, opciones, currentPath);
+      })
+      .catch(() => { nav.innerHTML = '<div style="padding:16px;color:rgba(255,255,255,.4);font-size:.8rem">Error al cargar</div>'; });
+  });
 }
