@@ -167,6 +167,34 @@ export function marcarSinProyectosAsignados(selectEl, session, permitidos) {
     return true;
 }
 
+// Botón "Cambiar a estudiante"/"Cambiar a coordinador" del sidebar: solo
+// visible si la cuenta es coordinador y estudiante a la vez (`usuario` viene
+// de /api/me). Cambia el modo de la sesión ya iniciada sin pedir credenciales
+// de nuevo.
+export function configurarCambioIdentidad(session, usuario) {
+    const btn = document.getElementById('btn-cambiar-modo');
+    if (!btn) return;
+    const ambos = !!usuario.es_coordinador && !!usuario.es_estudiante;
+    btn.classList.toggle('hidden', !ambos);
+    if (!ambos) return;
+
+    const modoDestino = usuario.modo === 'coordinador' ? 'estudiante' : 'coordinador';
+    const texto = btn.querySelector('span') ?? btn;
+    texto.textContent = modoDestino === 'estudiante' ? 'Cambiar a estudiante' : 'Cambiar a coordinador';
+
+    btn.onclick = async () => {
+        btn.disabled = true;
+        try {
+            const data = await apiCall('POST', '/api/auth/cambiar-modo', { modo: modoDestino });
+            saveSession({ ...session, ...data.usuario });
+            window.location.href = data.usuario.destino;
+        } catch (e) {
+            showToast(e.message || 'No se pudo cambiar de identidad', 'error');
+            btn.disabled = false;
+        }
+    };
+}
+
 export async function logout() {
     try { await apiCall('POST', '/api/auth/logout'); } catch {}
     clearSession();

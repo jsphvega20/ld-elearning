@@ -1,4 +1,4 @@
-import { checkAuth, saveSession, clearSession, redirigirSiSesionInvalida } from '/assets/app.js';
+import { checkAuth, saveSession, clearSession, redirigirSiSesionInvalida, configurarCambioIdentidad, showToast } from '/assets/app.js';
 import { precargarIconos, renderNavMenu, injectarBotonSugerencias } from '/assets/sidebar.js';
 
 const session = checkAuth();
@@ -6,12 +6,22 @@ if (!session) throw new Error('auth');
 
 injectarBotonSugerencias(session);
 
+// El guard de _worker.js manda aquí con ?sinAcceso=1 cuando una cuenta de
+// una sola identidad intenta entrar por URL directa al site del otro rol.
+const parametrosUrl = new URLSearchParams(window.location.search);
+if (parametrosUrl.get('sinAcceso') === '1') {
+  showToast('No tienes acceso a esa sección', 'warn');
+  parametrosUrl.delete('sinAcceso');
+  const resto = parametrosUrl.toString();
+  window.history.replaceState(null, '', window.location.pathname + (resto ? `?${resto}` : ''));
+}
+
 function initUser(u) {
   const initials = [u.nombre, u.apellido].filter(Boolean).map(w => w[0]).join('').toUpperCase() || '?';
   document.getElementById('user-avatar').textContent = initials;
   document.getElementById('user-name').textContent = u.nombre ?? '';
   document.getElementById('user-apellido').textContent = u.apellido ?? '';
-  document.getElementById('user-rol').textContent = u.rol ?? 'Sin rol asignado';
+  document.getElementById('user-rol').textContent = u.rol ?? (u.modo === 'estudiante' ? 'Estudiante' : 'Sin rol asignado');
   document.getElementById('welcome-heading').textContent = `Hola, ${[u.nombre, u.apellido].filter(Boolean).join(' ')}`;
 }
 
@@ -62,6 +72,7 @@ async function init() {
     if (meData.ok) {
       initUser(meData.usuario);
       saveSession({ ...session, ...meData.usuario });
+      configurarCambioIdentidad(session, meData.usuario);
     }
     buildMenu(opData.ok ? opData.opciones : []);
   } catch {

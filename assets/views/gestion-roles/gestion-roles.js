@@ -47,10 +47,7 @@ function filaRol(r) {
       <td data-label="ID" style="color:var(--fg-muted);font-size:.85rem">${r.id}</td>
       <td data-label="Nombre"><strong>${esc(r.nombre)}</strong></td>
       <td data-label="Rol padre">${esc(r.padre_nombre ?? '-')}</td>
-      <td data-label="Requiere Proyecto"><span class="si-no-pill ${r.requiere_proyecto ? 'si' : 'no'}">${r.requiere_proyecto
-        ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>'
-        : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
-      }${r.requiere_proyecto ? 'Sí' : 'No'}</span></td>
+      <td data-label="Requiere Proyecto"><span class="si-no-pill ${r.requiere_proyecto ? 'si' : 'no'}">${r.requiere_proyecto ? 'Sí' : 'No'}</span></td>
       <td data-label="Estado"><span class="estado-pill ${r.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${r.activo ? 'Activo' : 'Inactivo'}</span></td>
     </tr>`;
 }

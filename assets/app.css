@@ -491,6 +491,17 @@ trix-editor li { margin-bottom: 4px; }
 .modal h3 { font-size: 1.125rem; margin-bottom: 20px; }
 .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
 
+/* Elección de identidad (usuario/estudiante) en el login */
+.identidad-modal { max-width: 360px; text-align: center; }
+.identidad-opciones { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+.identidad-opcion {
+  padding: 14px; border: 2px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); color: var(--fg); font-size: .9375rem; font-weight: 500;
+  cursor: pointer; transition: all .15s;
+}
+.identidad-opcion:hover { border-color: var(--primary); }
+.identidad-opcion.activo { border-color: var(--primary); background: rgba(0,212,255,.08); }
+
 /* Toast */
 .toast {
   position: fixed; bottom: 24px; right: 24px;

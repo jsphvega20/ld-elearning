@@ -13,8 +13,8 @@ INSERT INTO seguridad_rol (id, nombre, activo, requiere_proyecto, padre_id, crea
 
 -- seguridad_usuario: solo la cuenta real id = 1 (Administrador / admin).
 -- Depende de seguridad_rol (bloque anterior). Password preservado tal cual.
-INSERT INTO seguridad_usuario (id, nombre, apellido1, apellido2, login, correo, password, rol_id, activo, cambiar_contrasena, creado_en, creado_por, actualizado_en, actualizado_por) VALUES
-(1, 'Administrador', 'Logical', 'Data', 'admin', '', 'pbkdf2:FYOMmJqGGLrcBaZS+uFg4A==:FI+mWN0T/tbJLQdyMSAhw4msBgF3owojq34utLkvWAQ=', 1, 1, 0, '1900-01-01 00:00:00', 'system', '1900-01-01 00:00:00', 'system');
+INSERT INTO seguridad_usuario (id, nombre, apellido1, apellido2, login, correo, password, rol_id, es_coordinador, es_estudiante, activo, cambiar_contrasena, creado_en, creado_por, actualizado_en, actualizado_por) VALUES
+(1, 'Administrador', 'Logical', 'Data', 'admin', '', 'pbkdf2:FYOMmJqGGLrcBaZS+uFg4A==:FI+mWN0T/tbJLQdyMSAhw4msBgF3owojq34utLkvWAQ=', 1, 1, 0, 1, 0, '1900-01-01 00:00:00', 'system', '1900-01-01 00:00:00', 'system');
 
 -- seguridad_menu: catalogo completo (20 opciones), reordenado por grupo padre-hijos.
 -- Orden de IDs por grupo: Seguridad, Catalogo, Generales, Evaluaciones, Monitores,
@@ -59,7 +59,6 @@ INSERT INTO seguridad_menu_accion (id, opcion_id, nombre, clave, activo, creado_
 (7,  3,  'Eliminar Usuario',      'SEG_USR_ELIM',    1, '1900-01-01 00:00:00', 'system'),
 (8,  3,  'Carga masiva Usuarios', 'SEG_USR_CARGA',   1, '1900-01-01 00:00:00', 'system'),
 (9,  3,  'Reiniciar contraseña',  'SEG_USR_RESET',   1, '1900-01-01 00:00:00', 'system'),
-(10, 3,  'Asignar proyectos',     'SEG_USR_ASIGN',   1, '1900-01-01 00:00:00', 'system'),
 (11, 5,  'Crear Proyecto',        'CAT_PROY_CREAR',  1, '1900-01-01 00:00:00', 'system'),
 (12, 5,  'Editar Proyecto',       'CAT_PROY_EDIT',   1, '1900-01-01 00:00:00', 'system'),
 (13, 5,  'Eliminar Proyecto',     'CAT_PROY_ELIM',   1, '1900-01-01 00:00:00', 'system'),
@@ -109,7 +108,6 @@ INSERT INTO seguridad_menu_accion_x_rol (rol_id, opcion_id, accion_id, creado_en
 (1, 3,  7,  '1900-01-01 00:00:00', 'system'),
 (1, 3,  8,  '1900-01-01 00:00:00', 'system'),
 (1, 3,  9,  '1900-01-01 00:00:00', 'system'),
-(1, 3,  10, '1900-01-01 00:00:00', 'system'),
 (1, 5,  11, '1900-01-01 00:00:00', 'system'),
 (1, 5,  12, '1900-01-01 00:00:00', 'system'),
 (1, 5,  13, '1900-01-01 00:00:00', 'system'),

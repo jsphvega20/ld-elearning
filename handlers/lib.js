@@ -67,9 +67,9 @@ export function cors() {
 // ============================================================
 export const SESSION_TTL = 86400;
 
-export async function createSession(kv, userId, rol, rolId, login) {
+export async function createSession(kv, userId, rol, rolId, login, modo = null) {
     const token = randomToken(32);
-    const data = { userId, rol, rolId: rolId ? Number(rolId) : null, login: login ?? '' };
+    const data = { userId, rol, rolId: rolId ? Number(rolId) : null, login: login ?? '', modo };
     await kv.put(`session:${token}`, JSON.stringify(data), { expirationTtl: SESSION_TTL });
     return token;
 }
@@ -78,6 +78,17 @@ export async function getSession(kv, token) {
     if (!token) return null;
     const raw = await kv.get(`session:${token}`);
     return raw ? JSON.parse(raw) : null;
+}
+
+// Actualiza una sesión ya creada (ej. cambio de identidad usuario/estudiante)
+// sin generar un token nuevo: la cookie y el Authorization del cliente siguen
+// siendo válidos. Devuelve null si el token ya no existe.
+export async function actualizarSesion(kv, token, cambios) {
+    const raw = await kv.get(`session:${token}`);
+    if (!raw) return null;
+    const data = { ...JSON.parse(raw), ...cambios };
+    await kv.put(`session:${token}`, JSON.stringify(data), { expirationTtl: SESSION_TTL });
+    return data;
 }
 
 export async function deleteSession(kv, token) {

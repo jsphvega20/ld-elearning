@@ -377,6 +377,54 @@ export async function handleRolesXProyecto(request, env, session) {
     return err('Method Not Allowed', 405);
 }
 
+// Asignación directa de proyectos a un usuario (pestaña "Proyectos" en
+// Usuarios, habilitada solo si es_estudiante = 1). Mismo patrón que
+// handleRolesXProyecto: POST/DELETE comparten el permiso de edición, sin una
+// acción separada de "asignar proyectos".
+export async function handleUsuariosXProyecto(request, env, session) {
+    if (request.method === 'GET') {
+        const url = new URL(request.url);
+        const usuarioId = url.searchParams.get('usuario_id');
+        const consulta = new ConsultaSQL(env.DB, 'seguridad_usuario_x_proyecto uxp')
+            .columnas('uxp.id', 'uxp.usuario_id', 'uxp.proyecto_id', 'p.nombre AS proyecto_nombre')
+            .unir('INNER', 'proyecto p', 'p.id = uxp.proyecto_id')
+            .ordenarPor('p.nombre');
+        if (usuarioId) consulta.condicion('uxp.usuario_id = ?', Number(usuarioId));
+        const rows = await consulta.obtenerTodos();
+        return ok({ asignaciones: rows });
+    }
+
+    if (request.method === 'POST') {
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.USUARIOS_EDITAR)) return err('No tienes permisos para realizar esta acción', 403);
+        const body = await request.json().catch(() => ({}));
+        const { usuario_id, proyecto_id } = body;
+        if (!usuario_id || !proyecto_id) return err('El usuario y el proyecto son obligatorios');
+        const existe = await new ConsultaSQL(env.DB, 'seguridad_usuario').columnas('id').condicion('id = ?', Number(usuario_id)).obtenerUno();
+        if (!existe) return err('Usuario no encontrado', 404);
+        try {
+            const result = await insertar(env.DB, 'seguridad_usuario_x_proyecto', {
+                usuario_id: Number(usuario_id), proyecto_id: Number(proyecto_id),
+                creado_en: expresion(AHORA_CR), creado_por: session.login ?? '',
+            });
+            return ok({ id: result.meta.last_row_id, message: 'Asignación creada' }, 201);
+        } catch (e) {
+            if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('Ese proyecto ya está asignado a ese usuario', 409);
+            throw e;
+        }
+    }
+
+    if (request.method === 'DELETE') {
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.USUARIOS_EDITAR)) return err('No tienes permisos para realizar esta acción', 403);
+        const body = await request.json().catch(() => ({}));
+        const { usuario_id, proyecto_id } = body;
+        if (!usuario_id || !proyecto_id) return err('El usuario y el proyecto son obligatorios');
+        await eliminarDonde(env.DB, 'seguridad_usuario_x_proyecto', 'usuario_id = ? AND proyecto_id = ?', [Number(usuario_id), Number(proyecto_id)]);
+        return ok({ message: 'Asignación eliminada' });
+    }
+
+    return err('Method Not Allowed', 405);
+}
+
 export async function handleMisOpciones(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
 

@@ -1,12 +1,12 @@
 // _worker.js - Router principal. La logica de cada dominio vive en handlers/
 import { initCORS, cors, err, getSession, tokenFromRequest, tokenFromCookie } from './handlers/lib.js';
-import { handleLogin, handleLogout, handleChangePassword, handleMe } from './handlers/auth/auth.js';
+import { handleLogin, handleLogout, handleChangePassword, handleMe, handleCambiarModo, verificarAccesoSite } from './handlers/auth/auth.js';
 import { handleRoles, handleRol, handleUsers, handleUser, handleUserResetPassword, handleUsersMasivo } from './handlers/usuarios/usuarios.js';
 import { handleProjects, handleProject } from './handlers/proyectos/proyectos.js';
 import { handleBlocks, handleBlock, handleQuestions, handleQuestion, handleCasos, handleCaso, handleBlocksMasivo, handleQuestionsMasivo, handleCasosMasivo } from './handlers/contenido/contenido.js';
 import { handleAsignaciones, handleAsignacionDetalle, handleBloqueRespuestas } from './handlers/evaluaciones/evaluaciones.js';
 import { handleDashboard, handleReporteProgreso, handleProgresoEstudiantes, handleUsuariosPorProyecto } from './handlers/reportes/reportes.js';
-import { handleOpciones, handleOpcion, handleOpcionesXRol, handleMisOpciones, handleAcciones, handleAccionesXRol, handleMisAcciones, handleRolesXProyecto, rolPuedeVerRuta } from './handlers/seguridad/seguridad.js';
+import { handleOpciones, handleOpcion, handleOpcionesXRol, handleMisOpciones, handleAcciones, handleAccionesXRol, handleMisAcciones, handleRolesXProyecto, handleUsuariosXProyecto, rolPuedeVerRuta } from './handlers/seguridad/seguridad.js';
 import { handleParametros } from './handlers/parametros/parametros.js';
 import { handleSugerencias, handleSugerencia } from './handlers/sugerencias/sugerencias.js';
 import { handleMonitorRespuestas, handleReiniciarRespuestas } from './handlers/respuestas/respuestas.js';
@@ -55,6 +55,10 @@ export default {
                 if (!permitido) {
                     return Response.redirect(new URL(PAGINA_INICIO, request.url).href, 302);
                 }
+                const destinoSiSinAcceso = await verificarAccesoSite(env, pageSession, path);
+                if (destinoSiSinAcceso) {
+                    return Response.redirect(new URL(`${destinoSiSinAcceso}?sinAcceso=1`, request.url).href, 302);
+                }
             }
             return env.ASSETS.fetch(request);
         }
@@ -72,6 +76,7 @@ export default {
             if (path === '/api/auth/login')          return await handleLogin(request, env);
             if (path === '/api/auth/logout')         return await handleLogout(request, env, session, token);
             if (path === '/api/auth/change-password') return await handleChangePassword(request, env, session);
+            if (path === '/api/auth/cambiar-modo')    return await handleCambiarModo(request, env, session, token);
             if (path === '/api/me')                  return await handleMe(request, env, session);
             if (path === '/api/roles')               return await handleRoles(request, env, session);
             if (path === '/api/users')               return await handleUsers(request, env, session);
@@ -91,6 +96,7 @@ export default {
             if (path === '/api/acciones-x-rol')      return await handleAccionesXRol(request, env, session);
             if (path === '/api/mis-acciones')        return await handleMisAcciones(request, env, session);
             if (path === '/api/roles-x-proyecto')    return await handleRolesXProyecto(request, env, session);
+            if (path === '/api/usuarios-x-proyecto') return await handleUsuariosXProyecto(request, env, session);
             if (path === '/api/casos')               return await handleCasos(request, env, session);
             if (path === '/api/parametros')          return await handleParametros(request, env, session);
             if (path === '/api/sugerencias')          return await handleSugerencias(request, env, session);

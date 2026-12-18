@@ -2,7 +2,7 @@ import { saveSession, getSession, clearSession, showToast } from '/assets/app.js
 
 const existing = getSession();
 if (existing && !existing.cambiar_contrasena) {
-  redirectByRole(existing.rol, existing.rolId);
+  irADestino(existing.destino);
 }
 
 document.querySelectorAll('.toggle-password').forEach(btn => {
@@ -18,10 +18,27 @@ document.querySelectorAll('.toggle-password').forEach(btn => {
 function clearError() {}
 function showError(msg, tipo = 'warn') { showToast(msg, tipo); }
 
-async function doLogin(payload, btn) {
+// Credenciales retenidas solo en memoria mientras se muestra la elección de
+// identidad (cuenta coordinador + estudiante a la vez). Nunca se persisten: un
+// refresh de la página las borra y vuelve a pedirlas.
+let credencialesPendientes = null;
+
+function finalizarLogin(data) {
+  saveSession({ token: data.token, ...data.usuario });
+  if (data.usuario.cambiar_contrasena) {
+    sessionStorage.removeItem('fromMain');
+    sessionStorage.setItem('fromLogin', '1');
+    window.location.href = '/views/actualizar-contrasena/actualizar-contrasena.html';
+  } else {
+    irADestino(data.usuario.destino);
+  }
+}
+
+async function doLogin(payload, btn, textoCargando) {
   clearError();
   btn.disabled = true;
-  btn.textContent = 'Ingresando...';
+  const textoOriginal = btn.textContent;
+  btn.textContent = textoCargando;
   try {
     const res = await fetch('/api/auth/login', {
       method: 'POST',
@@ -30,19 +47,17 @@ async function doLogin(payload, btn) {
     });
     const data = await res.json();
     if (!data.ok) { showError(data.error || 'Error al ingresar', 'error'); return; }
-    saveSession({ token: data.token, ...data.usuario });
-    if (data.usuario.cambiar_contrasena) {
-      sessionStorage.removeItem('fromMain');
-      sessionStorage.setItem('fromLogin', '1');
-      window.location.href = '/views/actualizar-contrasena/actualizar-contrasena.html';
-    } else {
-      redirectByRole(data.usuario.rol, data.usuario.rolId);
+    if (data.requiereEleccion) {
+      credencialesPendientes = payload;
+      mostrarEleccionIdentidad();
+      return;
     }
+    finalizarLogin(data);
   } catch {
     showError('No se pudo conectar con el servidor', 'error');
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Ingresar';
+    btn.textContent = textoOriginal;
   }
 }
 
@@ -54,10 +69,29 @@ document.getElementById('form-ingreso').addEventListener('submit', async e => {
   if (!password) { showError('La contraseña es requerida'); return; }
   await doLogin(
     { usuario, password },
-    document.getElementById('btn-ingresar')
+    document.getElementById('btn-ingresar'),
+    'Ingresando...'
   );
 });
 
-function redirectByRole(rol, rolId) {
-  window.location.href = '/views/main/main.html';
+function irADestino(destino) {
+  window.location.href = destino || '/views/main/main.html';
 }
+
+// ============================================================
+// Elección de identidad (cuenta coordinador + estudiante a la vez)
+// ============================================================
+const modalIdentidad = document.getElementById('modal-identidad');
+
+function mostrarEleccionIdentidad() {
+  modalIdentidad.querySelectorAll('.identidad-opcion').forEach(b => b.classList.remove('activo'));
+  modalIdentidad.classList.remove('hidden');
+}
+
+modalIdentidad.querySelectorAll('.identidad-opcion').forEach(boton => {
+  boton.addEventListener('click', async () => {
+    if (!credencialesPendientes) return;
+    modalIdentidad.querySelectorAll('.identidad-opcion').forEach(b => b.classList.toggle('activo', b === boton));
+    await doLogin({ ...credencialesPendientes, modo: boton.dataset.modo }, boton, 'Ingresando...');
+  });
+});

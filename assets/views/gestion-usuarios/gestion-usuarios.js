@@ -1,5 +1,6 @@
 import { checkAuth, apiCall, logout, showToast, showConfirm, renderPaginador, renderConteoResultados, paginarPorAltura, cargarMisAcciones, actualizarBotonAccion, refrescarSesion, proyectosPermitidos, marcarSinProyectosAsignados, activarTablaResponsiva } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
+import { crearSelectorDual } from '/assets/widgets.js';
 
 const session = checkAuth();
 if (!session) throw new Error('auth');
@@ -86,6 +87,78 @@ function poblarSelectRol() {
   });
 }
 
+// Pestañas Detalle/Rol/Proyectos del modal de usuarios. "Rol" solo aplica si
+// "Es coordinador" está activo; "Proyectos" solo si "Es estudiante" está activo y
+// el usuario ya existe (necesita un usuario_id para guardar asignaciones).
+function activarTabUsuario(target) {
+  document.querySelectorAll('#modal-usuario .tab-btn').forEach(b => b.classList.toggle('activo', b.dataset.tabTarget === target));
+  document.querySelectorAll('#modal-usuario .tab-content').forEach(c => c.classList.toggle('activo', c.id === `tab-${target}`));
+}
+
+function actualizarTabRolUsuario() {
+  const tabBtn = document.getElementById('tab-btn-rol-usuario');
+  const habilitado = document.getElementById('u-es-coordinador').checked;
+  tabBtn.classList.toggle('inactivo', !habilitado);
+  if (!habilitado && tabBtn.classList.contains('activo')) activarTabUsuario('detalle-usuario');
+}
+
+function actualizarTabProyectosUsuario() {
+  const tabBtn = document.getElementById('tab-btn-proyectos-usuario');
+  const hayUsuarioId = !!document.getElementById('usu-id').value;
+  const habilitado = hayUsuarioId && document.getElementById('u-es-estudiante').checked;
+  tabBtn.classList.toggle('inactivo', !habilitado);
+  document.getElementById('proyectos-usuario-aviso').hidden = habilitado;
+  document.getElementById('selector-proyectos-usuario').classList.toggle('hidden', !habilitado);
+  if (!habilitado && tabBtn.classList.contains('activo')) activarTabUsuario('detalle-usuario');
+}
+
+document.querySelectorAll('#modal-usuario .tab-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    if (b.classList.contains('inactivo')) return;
+    activarTabUsuario(b.dataset.tabTarget);
+  });
+});
+
+document.getElementById('u-es-coordinador').addEventListener('change', e => {
+  document.getElementById('u-es-coordinador-texto').textContent = e.target.checked ? 'Sí' : 'No';
+  actualizarTabRolUsuario();
+});
+
+let originalProyUsuario = new Set();
+let selectorProyectosUsuario = null;
+
+async function cargarProyectosUsuario(usuarioId) {
+  selectorProyectosUsuario = null;
+  try {
+    const [dProy, dAsig] = await Promise.all([
+      apiCall('GET', '/api/projects'),
+      apiCall('GET', `/api/usuarios-x-proyecto?usuario_id=${usuarioId}`),
+    ]);
+    const asignados = (dAsig.asignaciones ?? []).map(a => a.proyecto_id);
+    originalProyUsuario = new Set(asignados);
+
+    const relevantes = (dProy.proyectos ?? []).filter(p => p.activo || asignados.includes(p.id));
+    const todosProy = proyectosPermitidos(session, relevantes)
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+
+    selectorProyectosUsuario = crearSelectorDual({
+      contenedor: document.getElementById('selector-proyectos-usuario'),
+      datos: todosProy,
+      seleccionadosIniciales: asignados,
+      colEstadoAgregados: true,
+    });
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+document.getElementById('u-es-estudiante').addEventListener('change', () => {
+  document.getElementById('u-es-estudiante-texto').textContent = document.getElementById('u-es-estudiante').checked ? 'Sí' : 'No';
+  actualizarTabProyectosUsuario();
+  const usuarioId = document.getElementById('usu-id').value;
+  if (usuarioId && document.getElementById('u-es-estudiante').checked && !selectorProyectosUsuario) {
+    cargarProyectosUsuario(usuarioId);
+  }
+});
+
 function filaUsuario(u) {
   return `
     <tr class="fila-seleccionable${u.id === usuarioSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${u.id}" onclick="seleccionarFilaUsuario(${u.id})">
@@ -94,6 +167,8 @@ function filaUsuario(u) {
       <td data-label="Login"><span style="font-size:.8rem;color:var(--fg-muted)">${esc(u.login ?? '-')}</span></td>
       <td data-label="Correo">${esc(u.correo ?? '-')}</td>
       <td data-label="Rol">${esc(displayRol(u.rol))}</td>
+      <td data-label="Es coordinador"><span class="si-no-pill ${u.es_coordinador ? 'si' : 'no'}">${u.es_coordinador ? 'Sí' : 'No'}</span></td>
+      <td data-label="Es estudiante"><span class="si-no-pill ${u.es_estudiante ? 'si' : 'no'}">${u.es_estudiante ? 'Sí' : 'No'}</span></td>
       <td data-label="Estado"><span class="estado-pill ${u.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${u.activo ? 'Activo' : 'Inactivo'}</span></td>
     </tr>`;
 }
@@ -161,7 +236,16 @@ document.getElementById('btn-nuevo-usuario').addEventListener('click', () => {
   document.getElementById('form-usuario').reset();
   document.getElementById('u-activo').checked = true;
   document.getElementById('u-activo-texto').textContent = 'Activo';
+  document.getElementById('u-es-coordinador').checked = true;
+  document.getElementById('u-es-coordinador-texto').textContent = 'Sí';
+  document.getElementById('u-es-estudiante').checked = false;
+  document.getElementById('u-es-estudiante-texto').textContent = 'No';
   poblarSelectRol();
+  originalProyUsuario = new Set();
+  selectorProyectosUsuario = null;
+  activarTabUsuario('detalle-usuario');
+  actualizarTabRolUsuario();
+  actualizarTabProyectosUsuario();
   abrirModal(false);
 });
 
@@ -228,8 +312,11 @@ document.getElementById('form-usuario').addEventListener('submit', async e => {
 
   if (!await validarDuplicados(correo, login, id)) return;
 
+  const esCoordinador = document.getElementById('u-es-coordinador').checked;
+  const esEstudiante = document.getElementById('u-es-estudiante').checked;
   const rolValor = document.getElementById('u-rol').value;
-  if (!rolValor) { showToast('El rol es requerido', 'warn'); return; }
+  if (!esCoordinador && !esEstudiante) { showToast('Debe estar activo "Es coordinador" o "Es estudiante", o ambos', 'warn'); return; }
+  if (esCoordinador && !rolValor) { showToast('El rol es requerido', 'warn'); return; }
 
   const payload = {
     nombre: document.getElementById('u-nombre').value.trim(),
@@ -237,15 +324,31 @@ document.getElementById('form-usuario').addEventListener('submit', async e => {
     apellido2: document.getElementById('u-apellido2').value.trim(),
     correo,
     login,
-    rol: rolValor,
     activo: document.getElementById('u-activo').checked,
+    es_coordinador: esCoordinador,
+    es_estudiante: esEstudiante,
   };
+  if (esCoordinador) payload.rol = rolValor;
 
   const btn = document.getElementById('btn-guardar-usuario');
   btn.disabled = true;
   try {
     if (id) await apiCall('PUT', `/api/users/${id}`, payload);
     else await apiCall('POST', '/api/users', payload);
+
+    // Las asignaciones de proyecto solo se sincronizan si la pestaña
+    // Proyectos llegó a cargarse (usuario existente + es_estudiante) y sigue
+    // activa al guardar; si se desactivó, el backend ya las borró todas.
+    if (id && esEstudiante && selectorProyectosUsuario) {
+      const currentProy = new Set(selectorProyectosUsuario.getSeleccionados().map(p => p.id));
+      const toAdd = [...currentProy].filter(pid => !originalProyUsuario.has(pid));
+      const toRemove = [...originalProyUsuario].filter(pid => !currentProy.has(pid));
+      await Promise.all([
+        ...toAdd.map(pid => apiCall('POST', '/api/usuarios-x-proyecto', { usuario_id: Number(id), proyecto_id: pid })),
+        ...toRemove.map(pid => apiCall('DELETE', '/api/usuarios-x-proyecto', { usuario_id: Number(id), proyecto_id: pid })),
+      ]);
+    }
+
     document.getElementById('modal-usuario').classList.add('hidden');
     showToast(id ? 'El usuario se actualizó correctamente' : 'El usuario se creó correctamente', 'ok');
     cargarUsuarios();
@@ -267,6 +370,16 @@ function editarUsuario(id) {
   document.getElementById('u-rol').value = rolActivo ? u.rol : '';
   document.getElementById('u-activo').checked = !!u.activo;
   document.getElementById('u-activo-texto').textContent = u.activo ? 'Activo' : 'Inactivo';
+  document.getElementById('u-es-coordinador').checked = !!u.es_coordinador;
+  document.getElementById('u-es-coordinador-texto').textContent = u.es_coordinador ? 'Sí' : 'No';
+  document.getElementById('u-es-estudiante').checked = !!u.es_estudiante;
+  document.getElementById('u-es-estudiante-texto').textContent = u.es_estudiante ? 'Sí' : 'No';
+  originalProyUsuario = new Set();
+  selectorProyectosUsuario = null;
+  activarTabUsuario('detalle-usuario');
+  actualizarTabRolUsuario();
+  actualizarTabProyectosUsuario();
+  if (u.es_estudiante) cargarProyectosUsuario(u.id);
   abrirModal(true);
 }
 
@@ -289,10 +402,11 @@ let archivoMasivaFilas = null;
 
 const REFERENCIA_MASIVA_USUARIO = {
   usuarios: {
-    campos: ['nombre', 'apellido1', 'apellido2', 'correo', 'login', 'rol', 'estado'],
-    notas: ['Nombre del usuario', 'Apellido 1 del usuario', 'Apellido 2 del usuario', 'Correo único, sin espacios', 'Login único, sin espacios', 'ID del rol', '1 = Activo, 0 = Inactivo'],
-    tamanos: ['Máx. 50 caracteres', 'Máx. 50 caracteres', 'Máx. 50 caracteres', 'Máx. 150 caracteres', 'Máx. 20 caracteres', '-', '-'],
-    obligatorios: [true, true, true, true, true, true, true],
+    campos: ['nombre', 'apellido1', 'apellido2', 'correo', 'login', 'rol', 'es_coordinador', 'es_estudiante', 'estado'],
+    notas: ['Nombre del usuario', 'Apellido 1 del usuario', 'Apellido 2 del usuario', 'Correo único, sin espacios', 'Login único, sin espacios',
+            'ID del rol (requerido si es_coordinador = 1)', '1 = Es coordinador, 0 = No (por defecto 1)', '1 = Es estudiante, 0 = No (por defecto 0)', '1 = Activo, 0 = Inactivo'],
+    tamanos: ['Máx. 50 caracteres', 'Máx. 50 caracteres', 'Máx. 50 caracteres', 'Máx. 150 caracteres', 'Máx. 20 caracteres', '-', '-', '-', '-'],
+    obligatorios: [true, true, true, true, true, false, false, false, true],
     hoja: 'Usuarios',
     nombrePlantilla: 'plantilla_usuarios.xlsx',
     etiquetaConteo: 'usuario(s)',
@@ -453,17 +567,29 @@ function validarFilasMasiva(filas) {
       errs.push('login ya registrado en el sistema');
     }
     if (login) loginsVistos.add(login);
+
+    const esCoordinadorStr = String(fila.es_coordinador ?? '').trim().toLowerCase();
+    if (esCoordinadorStr && !['0', '1'].includes(esCoordinadorStr)) errs.push('es_coordinador debe ser 0 o 1');
+    const esCoordinador = esCoordinadorStr === '0' ? false : true;
+
+    const esEstudianteStr = String(fila.es_estudiante ?? '').trim().toLowerCase();
+    if (esEstudianteStr && !['0', '1'].includes(esEstudianteStr)) errs.push('es_estudiante debe ser 0 o 1');
+    const esEstudiante = esEstudianteStr === '1';
+    if (!esCoordinador && !esEstudiante) errs.push('debe estar activo es_coordinador o es_estudiante, o ambos');
+
     const rolIdStr = String(fila.rol ?? '').trim();
-    if (!rolIdStr) {
-      errs.push('rol requerido');
-    } else {
-      const rolId = Number(rolIdStr);
-      if (!Number.isInteger(rolId) || rolId <= 0) {
-        errs.push(`rol "${rolIdStr}" debe ser un número entero positivo`);
+    if (esCoordinador) {
+      if (!rolIdStr) {
+        errs.push('rol requerido cuando es_coordinador = 1');
       } else {
-        const rolObj = rolesDisponibles.find(r => Number(r.id) === rolId);
-        if (!rolObj) errs.push(`rol ${rolId} no existe o no tienes permisos para asignarlo`);
-        else if (!rolObj.activo) errs.push(`rol ${rolId} no está activo`);
+        const rolId = Number(rolIdStr);
+        if (!Number.isInteger(rolId) || rolId <= 0) {
+          errs.push(`rol "${rolIdStr}" debe ser un número entero positivo`);
+        } else {
+          const rolObj = rolesDisponibles.find(r => Number(r.id) === rolId);
+          if (!rolObj) errs.push(`rol ${rolId} no existe o no tienes permisos para asignarlo`);
+          else if (!rolObj.activo) errs.push(`rol ${rolId} no está activo`);
+        }
       }
     }
     const estadoStr = String(fila.estado ?? '').trim().toLowerCase();
@@ -500,6 +626,8 @@ document.getElementById('btn-validar-cargar-usuarios').addEventListener('click',
     const filasPayload = filas.map(fila => {
       const rolIdStr = String(fila.rol ?? '').trim();
       const estadoStr = String(fila.estado ?? '1').trim();
+      const esCoordinadorStr = String(fila.es_coordinador ?? '').trim();
+      const esEstudianteStr = String(fila.es_estudiante ?? '').trim();
       return {
         nombre: String(fila.nombre ?? '').trim(),
         apellido1: String(fila.apellido1 ?? '').trim(),
@@ -507,6 +635,8 @@ document.getElementById('btn-validar-cargar-usuarios').addEventListener('click',
         correo: String(fila.correo ?? '').trim(),
         login: String(fila.login ?? '').trim(),
         rol_id: rolIdStr !== '' ? Number(rolIdStr) : null,
+        es_coordinador: esCoordinadorStr === '0' ? false : true,
+        es_estudiante: esEstudianteStr === '1' ? true : false,
         activo: estadoStr === '0' ? false : true,
       };
     });

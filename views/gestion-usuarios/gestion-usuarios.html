@@ -89,7 +89,7 @@
     </div>
     <div class="card">
       <div class="table-wrap"><table>
-        <thead><tr><th style="width:5%">ID</th><th style="width:20%">Nombre</th><th style="width:15%">Login</th><th style="width:28%">Correo</th><th style="width:17%">Rol</th><th style="width:15%">Estado</th></tr></thead>
+        <thead><tr><th style="width:5%">ID</th><th style="width:16%">Nombre</th><th style="width:12%">Login</th><th style="width:20%">Correo</th><th style="width:12%">Rol</th><th style="width:11%">Es coordinador</th><th style="width:12%">Es estudiante</th><th style="width:12%">Estado</th></tr></thead>
         <tbody id="tabla-usuarios"></tbody>
       </table></div>
     </div>
@@ -152,47 +152,106 @@
         </button>
       </div>
     </div>
+    <div class="tabs">
+      <button type="button" class="tab-btn activo" data-tab-target="detalle-usuario">Detalle</button>
+      <button type="button" class="tab-btn" data-tab-target="rol-usuario" id="tab-btn-rol-usuario">Rol</button>
+      <button type="button" class="tab-btn" data-tab-target="proyectos-usuario" id="tab-btn-proyectos-usuario">Proyectos</button>
+    </div>
     <form id="form-usuario" novalidate>
       <input type="hidden" id="usu-id">
-      <div class="grid-2 gap-12">
-        <div class="form-group">
-          <label>Login <span class="text-danger">*</span></label>
-          <input type="text" id="u-login" required autocomplete="off" maxlength="20" placeholder="Ej. jperez — Máx. 20 caracteres">
-          <div id="u-login-error" class="form-error hidden"></div>
+      <div class="tab-content activo" id="tab-detalle-usuario">
+        <div class="grid-2 gap-12">
+          <div class="form-group">
+            <label>Login <span class="text-danger">*</span></label>
+            <input type="text" id="u-login" required autocomplete="off" maxlength="20" placeholder="Ej. jperez — Máx. 20 caracteres">
+            <div id="u-login-error" class="form-error hidden"></div>
+          </div>
+          <div class="form-group">
+            <label>Nombre <span class="text-danger">*</span></label>
+            <input type="text" id="u-nombre" required maxlength="50" placeholder="Ej. Juan — Máx. 50 caracteres">
+          </div>
         </div>
-        <div class="form-group">
-          <label>Nombre <span class="text-danger">*</span></label>
-          <input type="text" id="u-nombre" required maxlength="50" placeholder="Ej. Juan — Máx. 50 caracteres">
+        <div class="grid-2 gap-12">
+          <div class="form-group">
+            <label>Apellido 1 <span class="text-danger">*</span></label>
+            <input type="text" id="u-apellido1" required maxlength="50" placeholder="Ej. Pérez — Máx. 50 caracteres">
+          </div>
+          <div class="form-group">
+            <label>Apellido 2 <span class="text-danger">*</span></label>
+            <input type="text" id="u-apellido2" required maxlength="50" placeholder="Ej. Rojas — Máx. 50 caracteres">
+          </div>
         </div>
-      </div>
-      <div class="grid-2 gap-12">
-        <div class="form-group">
-          <label>Apellido 1 <span class="text-danger">*</span></label>
-          <input type="text" id="u-apellido1" required maxlength="50" placeholder="Ej. Pérez — Máx. 50 caracteres">
-        </div>
-        <div class="form-group">
-          <label>Apellido 2 <span class="text-danger">*</span></label>
-          <input type="text" id="u-apellido2" required maxlength="50" placeholder="Ej. Rojas — Máx. 50 caracteres">
-        </div>
-      </div>
-      <div class="form-group">
-        <label>Rol <span class="text-danger">*</span></label>
-        <select id="u-rol" required>
-          <option value="">Seleccione un rol...</option>
-        </select>
-      </div>
-      <div class="grid-2 gap-12">
         <div class="form-group">
           <label>Correo <span class="text-danger">*</span></label>
           <input type="email" id="u-correo" required maxlength="150" placeholder="Ej. jperez@ld.co.cr">
           <div id="u-correo-error" class="form-error hidden"></div>
+        </div>
+        <div class="form-group flex gap-12">
+          <div class="flex-1">
+            <label>Es coordinador</label>
+            <label class="status-toggle"><input type="checkbox" id="u-es-coordinador" checked><span class="toggle-track"></span><span id="u-es-coordinador-texto">Sí</span></label>
+          </div>
+          <div class="flex-1">
+            <label>Es estudiante</label>
+            <label class="status-toggle"><input type="checkbox" id="u-es-estudiante"><span class="toggle-track"></span><span id="u-es-estudiante-texto">No</span></label>
+          </div>
         </div>
         <div class="form-group">
           <label>Estado</label>
           <label class="status-toggle"><input type="checkbox" id="u-activo" checked><span class="toggle-track"></span><span id="u-activo-texto">Activo</span></label>
         </div>
       </div>
+      <div class="tab-content" id="tab-rol-usuario">
+        <div class="form-group">
+          <label>Rol <span class="text-danger">*</span></label>
+          <select id="u-rol">
+            <option value="">Seleccione un rol...</option>
+          </select>
+        </div>
+      </div>
     </form>
+    <div class="tab-content" id="tab-proyectos-usuario">
+      <p class="selector-dual-vacio" id="proyectos-usuario-aviso" hidden>Guarda el usuario primero para poder asignarle proyectos.</p>
+      <div class="selector-dual" id="selector-proyectos-usuario">
+        <div class="selector-dual-busqueda">
+          <input type="search" data-selector-busqueda placeholder="Buscar por id o nombre...">
+        </div>
+        <div class="selector-dual-paneles">
+          <div class="selector-dual-panel">
+            <div class="selector-dual-encabezado">
+              <label>Proyectos Disponibles</label>
+              <div class="selector-dual-acciones">
+                <button type="button" class="btn-icon btn-icon-primary" data-selector-agregar-todos title="Agregar todos los resultados">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="selector-dual-tabla">
+              <table>
+                <thead><tr><th class="w-48">Id</th><th>Nombre</th></tr></thead>
+                <tbody data-selector-disponibles></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="selector-dual-panel">
+            <div class="selector-dual-encabezado">
+              <label>Proyectos Asignados</label>
+              <div class="selector-dual-acciones">
+                <button type="button" class="btn-icon danger" data-selector-quitar-todos title="Quitar todos">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="selector-dual-tabla">
+              <table>
+                <thead><tr><th class="w-48">Id</th><th>Nombre</th><th class="w-100">Estado</th></tr></thead>
+                <tbody data-selector-agregados></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 

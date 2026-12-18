@@ -202,7 +202,7 @@ export async function handleUsers(request, env, session) {
         const rolFilter = url.searchParams.get('rol');
         const consulta = new ConsultaSQL(env.DB, 'seguridad_usuario u')
             .columnas('u.id', 'u.nombre', 'u.apellido1', 'u.apellido2', 'u.correo', 'u.login', 'u.rol_id', 'r.nombre AS rol',
-                      'u.activo', 'u.cambiar_contrasena')
+                      'u.es_coordinador', 'u.es_estudiante', 'u.activo', 'u.cambiar_contrasena')
             .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
             .condicion('(r.id IS NULL OR r.id != 1)')
             .ordenarPor('u.nombre');
@@ -231,8 +231,8 @@ export async function handleUsers(request, env, session) {
         const usuarios = await consulta.obtenerTodos();
 
         if (usuarios.length > 0) {
-            // Los proyectos ya no se asignan por usuario: se muestran los que
-            // tiene asignados el ROL de cada usuario.
+            // Proyectos del ROL (alcance de staff): se muestran los que tiene
+            // asignados el rol de cada usuario.
             const asignaciones = await new ConsultaSQL(env.DB, 'seguridad_rol_x_proyecto rxp')
                 .columnas('rxp.rol_id', 'rxp.proyecto_id', 'p.nombre AS proyecto_nombre')
                 .unir('INNER', 'proyecto p', 'p.id = rxp.proyecto_id')
@@ -240,6 +240,16 @@ export async function handleUsers(request, env, session) {
             const proyectosPorRol = {};
             asignaciones.forEach(a => { (proyectosPorRol[a.rol_id] ??= []).push({ id: a.proyecto_id, nombre: a.proyecto_nombre }); });
             usuarios.forEach(u => { u.proyectos = proyectosPorRol[u.rol_id] ?? []; });
+
+            // Proyectos directos del USUARIO (pestaña "Proyectos", solo
+            // relevante si es_estudiante = 1).
+            const asignacionesDirectas = await new ConsultaSQL(env.DB, 'seguridad_usuario_x_proyecto uxp')
+                .columnas('uxp.usuario_id', 'uxp.proyecto_id', 'p.nombre AS proyecto_nombre')
+                .unir('INNER', 'proyecto p', 'p.id = uxp.proyecto_id')
+                .obtenerTodos();
+            const proyectosPorUsuario = {};
+            asignacionesDirectas.forEach(a => { (proyectosPorUsuario[a.usuario_id] ??= []).push({ id: a.proyecto_id, nombre: a.proyecto_nombre }); });
+            usuarios.forEach(u => { u.proyectosDirectos = proyectosPorUsuario[u.id] ?? []; });
         }
 
         const progresoMap = {};
@@ -265,7 +275,8 @@ export async function handleUsers(request, env, session) {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         if (!await tieneAccion(env, session.rolId, ACCION_ID.USUARIOS_CREAR, ACCION_ID.USUARIOS_CARGA_MASIVA)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
-        const { nombre, apellido1 = '', apellido2 = '', correo, login, rol: newRol, rol_id: newRolId, activo = 1 } = body;
+        const { nombre, apellido1 = '', apellido2 = '', correo, login, rol: newRol, rol_id: newRolId, activo = 1,
+                es_coordinador = 1, es_estudiante = 0 } = body;
 
         if (esVacio(nombre)) return err('El nombre es requerido');
         if (esVacio(apellido1)) return err('El apellido 1 es requerido');
@@ -273,6 +284,7 @@ export async function handleUsers(request, env, session) {
         if (esVacio(correo)) return err('El correo es requerido');
         if (esVacio(login)) return err('El login es requerido');
         if (/\s/.test(login)) return err('El login no puede tener espacios');
+        if (!es_coordinador && !es_estudiante) return err('Debe estar activo "Es coordinador" o "Es estudiante", o ambos');
         const errorValidacion = [
             validarTexto(nombre, 50, 'El nombre'),
             validarTexto(apellido1, 50, 'El apellido 1'),
@@ -282,27 +294,32 @@ export async function handleUsers(request, env, session) {
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
 
-        if (esVacio(newRolId) && esVacio(newRol)) return err('El rol es requerido');
+        // El rol solo aplica (y es obligatorio) si "Es coordinador" está activo;
+        // si no, la cuenta nace sin rol (puro estudiante).
         let finalRolId = null;
-        if (!esVacio(newRolId)) {
-            const check = await new ConsultaSQL(env.DB, 'seguridad_rol')
-                .columnas('id').condicion('id = ?', Number(newRolId)).condicion('id != 1').obtenerUno();
-            if (!check) return err('Rol no encontrado');
-            finalRolId = Number(newRolId);
-        } else {
-            const rolRow = await new ConsultaSQL(env.DB, 'seguridad_rol')
-                .columnas('id').condicion('nombre = ?', newRol).condicion('id != 1').obtenerUno();
-            if (!rolRow) return err('Rol no encontrado');
-            finalRolId = rolRow.id;
+        if (es_coordinador) {
+            if (esVacio(newRolId) && esVacio(newRol)) return err('El rol es requerido');
+            if (!esVacio(newRolId)) {
+                const check = await new ConsultaSQL(env.DB, 'seguridad_rol')
+                    .columnas('id').condicion('id = ?', Number(newRolId)).condicion('id != 1').obtenerUno();
+                if (!check) return err('Rol no encontrado');
+                finalRolId = Number(newRolId);
+            } else {
+                const rolRow = await new ConsultaSQL(env.DB, 'seguridad_rol')
+                    .columnas('id').condicion('nombre = ?', newRol).condicion('id != 1').obtenerUno();
+                if (!rolRow) return err('Rol no encontrado');
+                finalRolId = rolRow.id;
+            }
+            const alcance = await rolesEnMiAlcance(env, session);
+            if (!alcance.includes(finalRolId)) return err('No tienes permisos para asignar ese rol', 403);
         }
-        const alcance = await rolesEnMiAlcance(env, session);
-        if (!alcance.includes(finalRolId)) return err('No tienes permisos para asignar ese rol', 403);
 
         const hash = await hashPassword('12345678');
         try {
             const result = await insertar(env.DB, 'seguridad_usuario', {
                 nombre, apellido1, apellido2, correo: correo ?? null, login: login ?? null, password: hash,
-                rol_id: finalRolId, activo: activo ? 1 : 0, cambiar_contrasena: 1,
+                rol_id: finalRolId, es_coordinador: es_coordinador ? 1 : 0, es_estudiante: es_estudiante ? 1 : 0,
+                activo: activo ? 1 : 0, cambiar_contrasena: 1,
                 creado_en: expresion(AHORA_CR), actualizado_en: expresion(AHORA_CR),
                 creado_por: session.login ?? '', actualizado_por: session.login ?? '',
             });
@@ -334,7 +351,8 @@ export async function handleUsersMasivo(request, env, session) {
     const statements = [];
     for (let i = 0; i < filas.length; i++) {
         const n = i + 2;
-        const { nombre, apellido1 = '', apellido2 = '', correo, login, rol_id, activo = 1 } = filas[i] ?? {};
+        const { nombre, apellido1 = '', apellido2 = '', correo, login, rol_id, activo = 1,
+                es_coordinador = 1, es_estudiante = 0 } = filas[i] ?? {};
 
         if (esVacio(nombre)) return err(`Fila ${n}: el nombre es requerido`);
         if (esVacio(apellido1)) return err(`Fila ${n}: el apellido 1 es requerido`);
@@ -342,6 +360,7 @@ export async function handleUsersMasivo(request, env, session) {
         if (esVacio(correo)) return err(`Fila ${n}: el correo es requerido`);
         if (esVacio(login)) return err(`Fila ${n}: el login es requerido`);
         if (/\s/.test(login)) return err(`Fila ${n}: el login no puede tener espacios`);
+        if (!es_coordinador && !es_estudiante) return err(`Fila ${n}: debe estar activo "es_coordinador" o "es_estudiante", o ambos`);
         const errorValidacion = [
             validarTexto(nombre, 50, 'el nombre'),
             validarTexto(apellido1, 50, 'el apellido 1'),
@@ -351,13 +370,18 @@ export async function handleUsersMasivo(request, env, session) {
         ].find(Boolean);
         if (errorValidacion) return err(`Fila ${n}: ${errorValidacion}`);
 
-        if (esVacio(rol_id)) return err(`Fila ${n}: el rol es requerido`);
-        if (!rolesPorId.has(Number(rol_id))) return err(`Fila ${n}: rol no encontrado o no tienes permisos para asignarlo`);
-        const finalRolId = Number(rol_id);
+        // El rol solo aplica (y es obligatorio) si "Es coordinador" está activo.
+        let finalRolId = null;
+        if (es_coordinador) {
+            if (esVacio(rol_id)) return err(`Fila ${n}: el rol es requerido`);
+            if (!rolesPorId.has(Number(rol_id))) return err(`Fila ${n}: rol no encontrado o no tienes permisos para asignarlo`);
+            finalRolId = Number(rol_id);
+        }
 
         statements.push(armarInsert('seguridad_usuario', {
             nombre, apellido1, apellido2, correo, login, password: hash,
-            rol_id: finalRolId, activo: activo ? 1 : 0, cambiar_contrasena: 1,
+            rol_id: finalRolId, es_coordinador: es_coordinador ? 1 : 0, es_estudiante: es_estudiante ? 1 : 0,
+            activo: activo ? 1 : 0, cambiar_contrasena: 1,
             creado_en: expresion(AHORA_CR), actualizado_en: expresion(AHORA_CR),
             creado_por: session.login ?? '', actualizado_por: session.login ?? '',
         }));
@@ -378,7 +402,7 @@ export async function handleUser(request, env, session, id) {
         if (!await tieneAccion(env, session.rolId, ACCION_ID.USUARIOS_EDITAR)) return err('No tienes permisos para realizar esta acción', 403);
         if (Number(id) === session.userId) return err('No puedes editar tu propio usuario', 403);
         const body = await request.json().catch(() => ({}));
-        const { nombre, apellido1, apellido2, correo, login, rol, activo } = body;
+        const { nombre, apellido1, apellido2, correo, login, rol, activo, es_coordinador, es_estudiante } = body;
         if (nombre !== undefined && esVacio(nombre)) return err('El nombre es requerido');
         if (apellido1 !== undefined && esVacio(apellido1)) return err('El apellido 1 es requerido');
         if (apellido2 !== undefined && esVacio(apellido2)) return err('El apellido 2 es requerido');
@@ -395,7 +419,7 @@ export async function handleUser(request, env, session, id) {
         if (errorValidacion) return err(errorValidacion);
 
         const existing = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
-            .columnas('u.id', 'r.nombre AS rol', 'r.id AS rol_id')
+            .columnas('u.id', 'r.nombre AS rol', 'r.id AS rol_id', 'u.es_coordinador', 'u.es_estudiante')
             .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
             .condicion('u.id = ?', id)
             .obtenerUno();
@@ -413,14 +437,30 @@ export async function handleUser(request, env, session, id) {
         if (correo !== undefined) datos.correo = correo;
         if (login !== undefined) datos.login = login || null;
 
-        if (rol !== undefined) {
-            if (esVacio(rol)) return err('El rol es requerido');
-            const rolRow = await new ConsultaSQL(env.DB, 'seguridad_rol')
-                .columnas('id').condicion('nombre = ?', rol).condicion('id != 1').obtenerUno();
-            if (!rolRow) return err('Rol no encontrado');
-            const alcance = await rolesEnMiAlcance(env, session);
-            if (!alcance.includes(rolRow.id)) return err('No tienes permisos para asignar ese rol', 403);
-            datos.rol_id = rolRow.id;
+        // "Es coordinador" y "Es estudiante" controlan, respectivamente, si la
+        // pestaña Rol y la pestaña Proyectos aplican. Al quedar en No se
+        // limpia lo asociado (rol, o proyectos asignados), sin importar lo
+        // que se haya mandado en el resto del payload.
+        const esCoordinadorFinal = es_coordinador !== undefined ? (es_coordinador ? 1 : 0) : existing.es_coordinador;
+        const esEstudianteFinal = es_estudiante !== undefined ? (es_estudiante ? 1 : 0) : existing.es_estudiante;
+        if (!esCoordinadorFinal && !esEstudianteFinal) return err('Debe estar activo "Es coordinador" o "Es estudiante", o ambos');
+        if (es_coordinador !== undefined) datos.es_coordinador = esCoordinadorFinal;
+        if (es_estudiante !== undefined) datos.es_estudiante = esEstudianteFinal;
+
+        if (esCoordinadorFinal) {
+            if (rol !== undefined) {
+                if (esVacio(rol)) return err('El rol es requerido');
+                const rolRow = await new ConsultaSQL(env.DB, 'seguridad_rol')
+                    .columnas('id').condicion('nombre = ?', rol).condicion('id != 1').obtenerUno();
+                if (!rolRow) return err('Rol no encontrado');
+                const alcance = await rolesEnMiAlcance(env, session);
+                if (!alcance.includes(rolRow.id)) return err('No tienes permisos para asignar ese rol', 403);
+                datos.rol_id = rolRow.id;
+            } else if (existing.rol_id == null) {
+                return err('El rol es requerido');
+            }
+        } else if (existing.rol_id != null) {
+            datos.rol_id = null;
         }
 
         if (activo !== undefined) datos.activo = activo ? 1 : 0;
@@ -430,6 +470,9 @@ export async function handleUser(request, env, session, id) {
 
         try {
             await actualizar(env.DB, 'seguridad_usuario', id, datos);
+            if (!esEstudianteFinal) {
+                await ejecutar(env.DB, 'DELETE FROM seguridad_usuario_x_proyecto WHERE usuario_id = ?', [id], 'run');
+            }
             return ok({ message: 'Usuario actualizado' });
         } catch (e) {
             if (e instanceof ErrorSQL && e.tipo === 'UNIQUE') return err('Ya existe un usuario con ese correo o ese login', 409);
@@ -453,6 +496,7 @@ export async function handleUser(request, env, session, id) {
         await transaccion(env.DB, [
             { sql: 'DELETE FROM bloque_pregunta_respuesta WHERE usuario_id = ?', valores: [id] },
             { sql: 'DELETE FROM bloque_caso_respuesta WHERE usuario_id = ?', valores: [id] },
+            { sql: 'DELETE FROM seguridad_usuario_x_proyecto WHERE usuario_id = ?', valores: [id] },
             { sql: 'DELETE FROM seguridad_usuario WHERE id = ?', valores: [id] },
         ]);
         return ok({ message: 'Usuario eliminado' });

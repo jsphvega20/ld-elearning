@@ -39,6 +39,19 @@
   </div>
 </div>
 
+<!-- Elección de identidad: solo aparece si la cuenta es usuario y estudiante
+     a la vez. No tiene "Cancelar" ni se cierra por fuera: recargar la
+     página vuelve a pedir las credenciales en vez de retomar la elección. -->
+<div class="modal-overlay hidden" id="modal-identidad">
+  <div class="modal identidad-modal">
+    <h3>¿Cómo quieres entrar?</h3>
+    <div class="identidad-opciones">
+      <button type="button" class="identidad-opcion" data-modo="coordinador">Soy coordinador</button>
+      <button type="button" class="identidad-opcion" data-modo="estudiante">Soy estudiante</button>
+    </div>
+  </div>
+</div>
+
 <script type="module" src="/assets/views/index/index.js"></script>
 </body>
 </html>

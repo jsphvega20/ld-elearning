@@ -45,6 +45,8 @@ CREATE TABLE "seguridad_usuario" (
   correo              TEXT    UNIQUE CHECK (correo IS NULL OR length(correo) <= 150),
   password            TEXT    NOT NULL,
   rol_id              INTEGER REFERENCES seguridad_rol(id),
+  es_coordinador      INTEGER NOT NULL DEFAULT 1,
+  es_estudiante       INTEGER NOT NULL DEFAULT 0,
   activo              INTEGER NOT NULL DEFAULT 1,
   cambiar_contrasena  INTEGER NOT NULL DEFAULT 1,
   creado_en           TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
@@ -60,8 +62,10 @@ CREATE INDEX idx_seguridad_usuario_rol_id ON seguridad_usuario(rol_id);
 CREATE UNIQUE INDEX idx_seguridad_usuario_login_nocase ON seguridad_usuario(login COLLATE NOCASE);
 CREATE UNIQUE INDEX idx_seguridad_usuario_correo_nocase ON seguridad_usuario(correo COLLATE NOCASE);
 
--- Un usuario puede tener varios proyectos asignados (reemplaza el antiguo
--- seguridad_usuario.proyecto_id, ya eliminado). "Asignar proyectos" en Usuarios.
+-- Proyectos asignados directamente a un usuario (pestaña "Proyectos" en
+-- Usuarios, habilitada solo si es_estudiante = 1; al pasar a 0 se borran
+-- todas las filas de ese usuario). Independiente de seguridad_rol_x_proyecto
+-- (que es el alcance de un rol de staff, no de un estudiante).
 CREATE TABLE seguridad_usuario_x_proyecto (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     usuario_id  INTEGER NOT NULL REFERENCES seguridad_usuario(id),
