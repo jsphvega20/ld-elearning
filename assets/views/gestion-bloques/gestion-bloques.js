@@ -46,7 +46,6 @@ function filaBloque(b) {
     <tr class="fila-seleccionable${b.id === bloqueSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${b.id}" onclick="seleccionarFilaBloque(${b.id})">
       <td data-label="ID" style="color:var(--fg-muted);font-size:.85rem">${b.id}</td>
       <td data-label="Título"><strong>${esc(b.titulo)}</strong></td>
-      <td data-label="Proyecto">${esc(b.proyecto_nombre || '-')}</td>
       <td data-label="Grupo" style="color:var(--fg-muted)">${esc(b.grupo_nombre || '-')}</td>
       <td data-label="Orden" style="text-align:center;color:var(--fg-muted)">${b.orden ?? 0}</td>
       <td data-label="Estado"><span class="estado-pill ${b.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${b.activo ? 'Activo' : 'Inactivo'}</span></td>
@@ -241,8 +240,8 @@ let archivoMasivoContenido = null;
 let filasMasivasContenido = [];
 
 const CAMPOS_MASIVA_CONTENIDO = ['titulo', 'grupo', 'orden', 'estado'];
-const NOTAS_MASIVA_CONTENIDO = ['Título del bloque', 'Nombre del grupo (debe existir ya en el proyecto)', 'Número de orden', '1 = Activo, 0 = Inactivo'];
-const TAMANO_MASIVA_CONTENIDO = ['Máx. 100 caracteres', 'Máx. 100 caracteres', '-', '-'];
+const NOTAS_MASIVA_CONTENIDO = ['Título del bloque', 'ID del grupo (opcional; debe existir y pertenecer al proyecto)', 'Número de orden', '1 = Activo, 0 = Inactivo'];
+const TAMANO_MASIVA_CONTENIDO = ['Máx. 100 caracteres', '-', '-', '-'];
 const OBLIGATORIO_MASIVA_CONTENIDO = [true, false, false, true];
 
 function cargarXLSX_contenido() {
@@ -355,8 +354,9 @@ function validarFilasContenidoMasivo(filas) {
     if (!titulo) errs.push('titulo es requerido');
     else if (titulo.length > 100) errs.push('titulo no debe superar los 100 caracteres');
     const grupo = String(f.grupo ?? '').trim();
-    if (grupo && !gruposCargaMasiva.some(g => g.nombre.toLowerCase() === grupo.toLowerCase())) {
-      errs.push(`el grupo "${grupo}" no existe en este proyecto`);
+    if (grupo) {
+      if (!/^\d+$/.test(grupo)) errs.push('grupo debe ser un ID numérico');
+      else if (!gruposCargaMasiva.some(g => String(g.id) === grupo)) errs.push(`el grupo ${grupo} no existe en este proyecto`);
     }
     const estadoStr = String(f.estado ?? '').trim();
     if (estadoStr && !['0', '1'].includes(estadoStr)) errs.push('estado debe ser 0 o 1');

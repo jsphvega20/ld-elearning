@@ -405,23 +405,17 @@ function eliminarUsuario(id, nombre) {
   }, 'Eliminar');
 }
 
-function getTipoMasivaUsuario() {
-  return document.querySelector('input[name="masiva-tipo-usuario-radio"]:checked')?.value ?? 'usuarios';
-}
-
 let archivoMasivaFilas = null;
 
 const REFERENCIA_MASIVA_USUARIO = {
-  usuarios: {
-    campos: ['nombre', 'apellido1', 'apellido2', 'correo', 'login', 'rol', 'es_coordinador', 'es_estudiante', 'estado'],
-    notas: ['Nombre del usuario', 'Apellido 1 del usuario', 'Apellido 2 del usuario', 'Correo único, sin espacios', 'Login único, sin espacios',
-            'ID del rol (requerido si es_coordinador = 1)', '1 = Es coordinador, 0 = No (por defecto 1)', '1 = Es estudiante, 0 = No (por defecto 0)', '1 = Activo, 0 = Inactivo'],
-    tamanos: ['Máx. 50 caracteres', 'Máx. 50 caracteres', 'Máx. 50 caracteres', 'Máx. 150 caracteres', 'Máx. 20 caracteres', '-', '-', '-', '-'],
-    obligatorios: [true, true, true, true, true, false, false, false, true],
-    hoja: 'Usuarios',
-    nombrePlantilla: 'plantilla_usuarios.xlsx',
-    etiquetaConteo: 'usuario(s)',
-  },
+  campos: ['nombre', 'apellido1', 'apellido2', 'correo', 'login', 'rol', 'coordinador', 'estudiante', 'estado'],
+  notas: ['Nombre del usuario', 'Apellido 1 del usuario', 'Apellido 2 del usuario', 'Correo único, sin espacios', 'Login único, sin espacios',
+          'ID del rol (requerido si coordinador = 1)', '1 = Sí<br>0 = No', '1 = Sí<br>0 = No', '1 = Activo, 0 = Inactivo'],
+  tamanos: ['Máx. 50 caracteres', 'Máx. 50 caracteres', 'Máx. 50 caracteres', 'Máx. 150 caracteres', 'Máx. 20 caracteres', '-', '-', '-', '-'],
+  obligatorios: [true, true, true, true, true, false, false, false, true],
+  hoja: 'Usuarios',
+  nombrePlantilla: 'plantilla_usuarios.xlsx',
+  etiquetaConteo: 'usuario(s)',
 };
 
 async function cargarXLSX() {
@@ -443,7 +437,7 @@ function filaMasiva(celdas, claseFila) {
 }
 
 function renderTablaReferenciaMasivaUsuario() {
-  const { campos, notas, tamanos, obligatorios } = REFERENCIA_MASIVA_USUARIO[getTipoMasivaUsuario()];
+  const { campos, notas, tamanos, obligatorios } = REFERENCIA_MASIVA_USUARIO;
   const head = document.getElementById('masiva-head');
   const body = document.getElementById('masiva-body');
   head.innerHTML = '<tr>' + campos.map(c => `<th>${c}</th>`).join('') + '</tr>';
@@ -455,8 +449,6 @@ function renderTablaReferenciaMasivaUsuario() {
     : '<span class="badge badge-opcional">Opcional</span>'), 'fila-obligatorio'));
 }
 
-// Cambiar de tipo obliga a volver a seleccionar el archivo: son dos Excel
-// totalmente distintos, nunca se reutiliza uno cargado para el otro tipo.
 function limpiarArchivoMasivaUsuario() {
   archivoMasivaFilas = null;
   document.getElementById('nombre-archivo-masiva').textContent = 'Ninguno seleccionado';
@@ -465,12 +457,7 @@ function limpiarArchivoMasivaUsuario() {
   renderTablaReferenciaMasivaUsuario();
 }
 
-document.querySelectorAll('input[name="masiva-tipo-usuario-radio"]').forEach(radio => {
-  radio.addEventListener('change', limpiarArchivoMasivaUsuario);
-});
-
 function estadoInicialMasivaUsuario() {
-  document.querySelector('input[name="masiva-tipo-usuario-radio"][value="usuarios"]').checked = true;
   limpiarArchivoMasivaUsuario();
 }
 
@@ -490,7 +477,7 @@ document.getElementById('btn-refrescar-masiva-usuario').addEventListener('click'
 document.getElementById('btn-descargar-plantilla-usuario').addEventListener('click', async () => {
   try {
     await cargarXLSX();
-    const { campos, hoja, nombrePlantilla } = REFERENCIA_MASIVA_USUARIO[getTipoMasivaUsuario()];
+    const { campos, hoja, nombrePlantilla } = REFERENCIA_MASIVA_USUARIO;
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.aoa_to_sheet([campos]);
     XLSX.utils.book_append_sheet(wb, ws, hoja);
@@ -524,7 +511,7 @@ async function procesarArchivoMasivo(archivo) {
     await cargarXLSX();
     const buffer = await archivo.arrayBuffer();
     const wb = XLSX.read(buffer, { type: 'array' });
-    const { hoja, etiquetaConteo } = REFERENCIA_MASIVA_USUARIO[getTipoMasivaUsuario()];
+    const { hoja, etiquetaConteo } = REFERENCIA_MASIVA_USUARIO;
     const ws = wb.Sheets[hoja] ?? wb.Sheets[wb.SheetNames[0]];
     const filas = ws ? XLSX.utils.sheet_to_json(ws, { defval: '' }) : [];
     archivoMasivaFilas = filas;
@@ -579,19 +566,19 @@ function validarFilasMasiva(filas) {
     }
     if (login) loginsVistos.add(login);
 
-    const esCoordinadorStr = String(fila.es_coordinador ?? '').trim().toLowerCase();
-    if (esCoordinadorStr && !['0', '1'].includes(esCoordinadorStr)) errs.push('es_coordinador debe ser 0 o 1');
+    const esCoordinadorStr = String(fila.coordinador ?? '').trim().toLowerCase();
+    if (esCoordinadorStr && !['0', '1'].includes(esCoordinadorStr)) errs.push('coordinador debe ser 0 o 1');
     const esCoordinador = esCoordinadorStr === '0' ? false : true;
 
-    const esEstudianteStr = String(fila.es_estudiante ?? '').trim().toLowerCase();
-    if (esEstudianteStr && !['0', '1'].includes(esEstudianteStr)) errs.push('es_estudiante debe ser 0 o 1');
+    const esEstudianteStr = String(fila.estudiante ?? '').trim().toLowerCase();
+    if (esEstudianteStr && !['0', '1'].includes(esEstudianteStr)) errs.push('estudiante debe ser 0 o 1');
     const esEstudiante = esEstudianteStr === '1';
-    if (!esCoordinador && !esEstudiante) errs.push('debe estar activo es_coordinador o es_estudiante, o ambos');
+    if (!esCoordinador && !esEstudiante) errs.push('debe estar activo coordinador o estudiante, o ambos');
 
     const rolIdStr = String(fila.rol ?? '').trim();
     if (esCoordinador) {
       if (!rolIdStr) {
-        errs.push('rol requerido cuando es_coordinador = 1');
+        errs.push('rol requerido cuando coordinador = 1');
       } else {
         const rolId = Number(rolIdStr);
         if (!Number.isInteger(rolId) || rolId <= 0) {
@@ -614,8 +601,7 @@ document.getElementById('btn-validar-cargar-usuarios').addEventListener('click',
   const filas = archivoMasivaFilas ?? [];
   if (!filas.length) return;
 
-  const tipo = getTipoMasivaUsuario();
-  const { campos } = REFERENCIA_MASIVA_USUARIO[tipo];
+  const { campos } = REFERENCIA_MASIVA_USUARIO;
   const head = document.getElementById('masiva-head');
   const body = document.getElementById('masiva-body');
   const btn = document.getElementById('btn-validar-cargar-usuarios');
@@ -637,8 +623,8 @@ document.getElementById('btn-validar-cargar-usuarios').addEventListener('click',
     const filasPayload = filas.map(fila => {
       const rolIdStr = String(fila.rol ?? '').trim();
       const estadoStr = String(fila.estado ?? '1').trim();
-      const esCoordinadorStr = String(fila.es_coordinador ?? '').trim();
-      const esEstudianteStr = String(fila.es_estudiante ?? '').trim();
+      const esCoordinadorStr = String(fila.coordinador ?? '').trim();
+      const esEstudianteStr = String(fila.estudiante ?? '').trim();
       return {
         nombre: String(fila.nombre ?? '').trim(),
         apellido1: String(fila.apellido1 ?? '').trim(),

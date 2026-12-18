@@ -121,15 +121,13 @@ export async function handleBlocksMasivo(request, env, session) {
             finalPId = Number(proyecto_id);
         }
         let finalGId = null;
-        const nombreGrupo = String(grupo ?? '').trim();
-        if (nombreGrupo) {
+        const grupoStr = String(grupo ?? '').trim();
+        if (grupoStr) {
             if (finalPId == null) return err(`Fila ${n}: no se puede asignar un grupo sin proyecto`);
-            const gCheck = await new ConsultaSQL(env.DB, 'grupo').columnas('id')
-                .condicion('proyecto_id = ?', finalPId)
-                .condicion('nombre = ? COLLATE NOCASE', nombreGrupo)
-                .obtenerUno();
-            if (!gCheck) return err(`Fila ${n}: el grupo "${nombreGrupo}" no existe en este proyecto`);
-            finalGId = gCheck.id;
+            if (!/^\d+$/.test(grupoStr)) return err(`Fila ${n}: el grupo debe ser un ID numérico`);
+            const { grupoId, error: errorGrupo } = await resolverGrupoId(env, grupoStr, finalPId);
+            if (errorGrupo) return err(`Fila ${n}: ${errorGrupo}`);
+            finalGId = grupoId;
         }
         statements.push(armarInsert('bloque', {
             titulo, grupo_id: finalGId, orden, proyecto_id: finalPId, activo: activo ? 1 : 0,
