@@ -88,8 +88,9 @@ function poblarSelectRol() {
 }
 
 // Pestañas Detalle/Rol/Proyectos del modal de usuarios. "Rol" solo aplica si
-// "Es coordinador" está activo; "Proyectos" solo si "Es estudiante" está activo y
-// el usuario ya existe (necesita un usuario_id para guardar asignaciones).
+// "Es coordinador" está activo; "Proyectos" solo si "Es estudiante" está
+// activo (incluso en un usuario nuevo: los proyectos elegidos se guardan justo
+// después de crear el usuario, con el id que devuelve el POST).
 function activarTabUsuario(target) {
   document.querySelectorAll('#modal-usuario .tab-btn').forEach(b => b.classList.toggle('activo', b.dataset.tabTarget === target));
   document.querySelectorAll('#modal-usuario .tab-content').forEach(c => c.classList.toggle('activo', c.id === `tab-${target}`));
@@ -104,10 +105,8 @@ function actualizarTabRolUsuario() {
 
 function actualizarTabProyectosUsuario() {
   const tabBtn = document.getElementById('tab-btn-proyectos-usuario');
-  const hayUsuarioId = !!document.getElementById('usu-id').value;
-  const habilitado = hayUsuarioId && document.getElementById('u-es-estudiante').checked;
+  const habilitado = document.getElementById('u-es-estudiante').checked;
   tabBtn.classList.toggle('inactivo', !habilitado);
-  document.getElementById('proyectos-usuario-aviso').hidden = habilitado;
   document.getElementById('selector-proyectos-usuario').classList.toggle('hidden', !habilitado);
   if (!habilitado && tabBtn.classList.contains('activo')) activarTabUsuario('detalle-usuario');
 }
@@ -132,7 +131,7 @@ async function cargarProyectosUsuario(usuarioId) {
   try {
     const [dProy, dAsig] = await Promise.all([
       apiCall('GET', '/api/projects'),
-      apiCall('GET', `/api/usuarios-x-proyecto?usuario_id=${usuarioId}`),
+      usuarioId ? apiCall('GET', `/api/usuarios-x-proyecto?usuario_id=${usuarioId}`) : Promise.resolve({ asignaciones: [] }),
     ]);
     const asignados = (dAsig.asignaciones ?? []).map(a => a.proyecto_id);
     originalProyUsuario = new Set(asignados);
@@ -153,9 +152,8 @@ async function cargarProyectosUsuario(usuarioId) {
 document.getElementById('u-es-estudiante').addEventListener('change', () => {
   document.getElementById('u-es-estudiante-texto').textContent = document.getElementById('u-es-estudiante').checked ? 'Sí' : 'No';
   actualizarTabProyectosUsuario();
-  const usuarioId = document.getElementById('usu-id').value;
-  if (usuarioId && document.getElementById('u-es-estudiante').checked && !selectorProyectosUsuario) {
-    cargarProyectosUsuario(usuarioId);
+  if (document.getElementById('u-es-estudiante').checked && !selectorProyectosUsuario) {
+    cargarProyectosUsuario(document.getElementById('usu-id').value || null);
   }
 });
 
@@ -164,7 +162,7 @@ function filaUsuario(u) {
     <tr class="fila-seleccionable${u.id === usuarioSeleccionadoId ? ' fila-seleccionada' : ''}" data-id="${u.id}" onclick="seleccionarFilaUsuario(${u.id})">
       <td data-label="ID" style="color:var(--fg-muted);font-size:.85rem">${u.id}</td>
       <td data-label="Nombre"><strong>${esc(nombreCompleto(u))}</strong></td>
-      <td data-label="Login"><span style="font-size:.8rem;color:var(--fg-muted)">${esc(u.login ?? '-')}</span></td>
+      <td data-label="Login">${esc(u.login ?? '-')}</td>
       <td data-label="Correo">${esc(u.correo ?? '-')}</td>
       <td data-label="Rol">${esc(displayRol(u.rol))}</td>
       <td data-label="Es coordinador"><span class="si-no-pill ${u.es_coordinador ? 'si' : 'no'}">${u.es_coordinador ? 'Sí' : 'No'}</span></td>
@@ -236,16 +234,17 @@ document.getElementById('btn-nuevo-usuario').addEventListener('click', () => {
   document.getElementById('form-usuario').reset();
   document.getElementById('u-activo').checked = true;
   document.getElementById('u-activo-texto').textContent = 'Activo';
-  document.getElementById('u-es-coordinador').checked = true;
-  document.getElementById('u-es-coordinador-texto').textContent = 'Sí';
-  document.getElementById('u-es-estudiante').checked = false;
-  document.getElementById('u-es-estudiante-texto').textContent = 'No';
+  document.getElementById('u-es-coordinador').checked = false;
+  document.getElementById('u-es-coordinador-texto').textContent = 'No';
+  document.getElementById('u-es-estudiante').checked = true;
+  document.getElementById('u-es-estudiante-texto').textContent = 'Sí';
   poblarSelectRol();
   originalProyUsuario = new Set();
   selectorProyectosUsuario = null;
   activarTabUsuario('detalle-usuario');
   actualizarTabRolUsuario();
   actualizarTabProyectosUsuario();
+  cargarProyectosUsuario(null);
   abrirModal(false);
 });
 
@@ -317,6 +316,10 @@ document.getElementById('form-usuario').addEventListener('submit', async e => {
   const rolValor = document.getElementById('u-rol').value;
   if (!esCoordinador && !esEstudiante) { showToast('Debe estar activo "Es coordinador" o "Es estudiante", o ambos', 'warn'); return; }
   if (esCoordinador && !rolValor) { showToast('El rol es requerido', 'warn'); return; }
+  if (esEstudiante && !(selectorProyectosUsuario?.getSeleccionados().length)) {
+    showToast('Debe asignar al menos un proyecto al estudiante', 'warn');
+    return;
+  }
 
   const payload = {
     nombre: document.getElementById('u-nombre').value.trim(),
@@ -333,19 +336,21 @@ document.getElementById('form-usuario').addEventListener('submit', async e => {
   const btn = document.getElementById('btn-guardar-usuario');
   btn.disabled = true;
   try {
+    let usuarioId = id ? Number(id) : null;
     if (id) await apiCall('PUT', `/api/users/${id}`, payload);
-    else await apiCall('POST', '/api/users', payload);
+    else usuarioId = (await apiCall('POST', '/api/users', payload)).id;
 
-    // Las asignaciones de proyecto solo se sincronizan si la pestaña
-    // Proyectos llegó a cargarse (usuario existente + es_estudiante) y sigue
-    // activa al guardar; si se desactivó, el backend ya las borró todas.
-    if (id && esEstudiante && selectorProyectosUsuario) {
+    // Las asignaciones de proyecto se sincronizan si la pestaña Proyectos
+    // llegó a cargarse (es_estudiante activo, sea un usuario nuevo recién
+    // creado o uno existente) y sigue activa al guardar; si se desactivó, el
+    // backend ya las borró todas.
+    if (usuarioId && esEstudiante && selectorProyectosUsuario) {
       const currentProy = new Set(selectorProyectosUsuario.getSeleccionados().map(p => p.id));
       const toAdd = [...currentProy].filter(pid => !originalProyUsuario.has(pid));
       const toRemove = [...originalProyUsuario].filter(pid => !currentProy.has(pid));
       await Promise.all([
-        ...toAdd.map(pid => apiCall('POST', '/api/usuarios-x-proyecto', { usuario_id: Number(id), proyecto_id: pid })),
-        ...toRemove.map(pid => apiCall('DELETE', '/api/usuarios-x-proyecto', { usuario_id: Number(id), proyecto_id: pid })),
+        ...toAdd.map(pid => apiCall('POST', '/api/usuarios-x-proyecto', { usuario_id: usuarioId, proyecto_id: pid })),
+        ...toRemove.map(pid => apiCall('DELETE', '/api/usuarios-x-proyecto', { usuario_id: usuarioId, proyecto_id: pid })),
       ]);
     }
 

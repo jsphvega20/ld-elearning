@@ -89,7 +89,7 @@
     </div>
     <div class="card">
       <div class="table-wrap"><table>
-        <thead><tr><th style="width:5%">ID</th><th style="width:16%">Nombre</th><th style="width:12%">Login</th><th style="width:20%">Correo</th><th style="width:12%">Rol</th><th style="width:11%">Es coordinador</th><th style="width:12%">Es estudiante</th><th style="width:12%">Estado</th></tr></thead>
+        <thead><tr><th style="width:5%">ID</th><th style="width:16%">Nombre</th><th style="width:12%">Login</th><th style="width:17%">Correo</th><th style="width:16%">Rol</th><th style="width:11%">Es coordinador</th><th style="width:12%">Es estudiante</th><th style="width:11%">Estado</th></tr></thead>
         <tbody id="tabla-usuarios"></tbody>
       </table></div>
     </div>
@@ -189,11 +189,11 @@
         <div class="form-group flex gap-12">
           <div class="flex-1">
             <label>Es coordinador</label>
-            <label class="status-toggle"><input type="checkbox" id="u-es-coordinador" checked><span class="toggle-track"></span><span id="u-es-coordinador-texto">Sí</span></label>
+            <label class="status-toggle"><input type="checkbox" id="u-es-coordinador"><span class="toggle-track"></span><span id="u-es-coordinador-texto">No</span></label>
           </div>
           <div class="flex-1">
             <label>Es estudiante</label>
-            <label class="status-toggle"><input type="checkbox" id="u-es-estudiante"><span class="toggle-track"></span><span id="u-es-estudiante-texto">No</span></label>
+            <label class="status-toggle"><input type="checkbox" id="u-es-estudiante" checked><span class="toggle-track"></span><span id="u-es-estudiante-texto">Sí</span></label>
           </div>
         </div>
         <div class="form-group">
@@ -211,7 +211,6 @@
       </div>
     </form>
     <div class="tab-content" id="tab-proyectos-usuario">
-      <p class="selector-dual-vacio" id="proyectos-usuario-aviso" hidden>Guarda el usuario primero para poder asignarle proyectos.</p>
       <div class="selector-dual" id="selector-proyectos-usuario">
         <div class="selector-dual-busqueda">
           <input type="search" data-selector-busqueda placeholder="Buscar por id o nombre...">

@@ -152,14 +152,18 @@ function aplicarBloqueoRequiereProyecto() {
     cb.checked = true;
     document.getElementById('r-req-proyecto-texto').textContent = 'Si requiere';
   }
+  actualizarTabProyectosRol();
+  if (cb.checked && !selectorProyectosRol) {
+    cargarProyectosRol(document.getElementById('rol-id').value || null);
+  }
 }
 
 document.getElementById('r-padre').addEventListener('change', aplicarBloqueoRequiereProyecto);
 
 // Pestañas Detalle/Proyectos del modal de roles. "Proyectos" solo tiene
-// sentido si el rol ya existe (necesita un rol_id para guardar asignaciones)
-// y si "Requiere Proyecto" está activo; en cualquier otro caso se deshabilita
-// (y si estaba activa, se regresa a Detalle).
+// sentido si "Requiere Proyecto" está activo, incluso en un rol nuevo: los
+// proyectos elegidos se guardan justo después de crear el rol, con el id que
+// devuelve el POST.
 function activarTabRol(target) {
   document.querySelectorAll('#modal-rol .tab-btn').forEach(b => b.classList.toggle('activo', b.dataset.tabTarget === target));
   document.querySelectorAll('#modal-rol .tab-content').forEach(c => c.classList.toggle('activo', c.id === `tab-${target}`));
@@ -167,10 +171,8 @@ function activarTabRol(target) {
 
 function actualizarTabProyectosRol() {
   const tabBtn = document.getElementById('tab-btn-proyectos-rol');
-  const hayRolId = !!document.getElementById('rol-id').value;
-  const habilitado = hayRolId && document.getElementById('r-req-proyecto').checked;
+  const habilitado = document.getElementById('r-req-proyecto').checked;
   tabBtn.classList.toggle('inactivo', !habilitado);
-  document.getElementById('proyectos-rol-aviso').hidden = habilitado;
   document.getElementById('selector-proyectos-rol').classList.toggle('hidden', !habilitado);
   if (!habilitado && tabBtn.classList.contains('activo')) activarTabRol('detalle-rol');
 }
@@ -187,7 +189,7 @@ async function cargarProyectosRol(rolId) {
   try {
     const [dProy, dAsig] = await Promise.all([
       apiCall('GET', '/api/projects'),
-      apiCall('GET', `/api/roles-x-proyecto?rol_id=${rolId}`),
+      rolId ? apiCall('GET', `/api/roles-x-proyecto?rol_id=${rolId}`) : Promise.resolve({ asignaciones: [] }),
     ]);
     const asignados = (dAsig.asignaciones ?? []).map(a => a.proyecto_id);
     originalProyRol = new Set(asignados);
@@ -210,10 +212,10 @@ document.getElementById('r-req-proyecto').addEventListener('change', () => {
   // Si se activa "Requiere Proyecto" a mitad de una edición (se abrió el modal
   // con el campo desactivado, por lo que cargarProyectosRol nunca corrió), hay
   // que cargar el selector ahora; si no, queda sin inicializar y "Guardar" no
-  // sincroniza nada aunque la pestaña ya se vea habilitada.
-  const rolId = document.getElementById('rol-id').value;
-  if (rolId && document.getElementById('r-req-proyecto').checked && !selectorProyectosRol) {
-    cargarProyectosRol(rolId);
+  // sincroniza nada aunque la pestaña ya se vea habilitada. Igual aplica a un
+  // rol nuevo (rolId vacío): cargarProyectosRol(null) solo trae el catálogo.
+  if (document.getElementById('r-req-proyecto').checked && !selectorProyectosRol) {
+    cargarProyectosRol(document.getElementById('rol-id').value || null);
   }
 });
 
@@ -227,9 +229,9 @@ document.getElementById('btn-nuevo-rol').addEventListener('click', () => {
   document.getElementById('r-activo-texto').textContent = 'Activo';
   document.getElementById('r-req-proyecto').checked = true;
   document.getElementById('r-req-proyecto-texto').textContent = 'Si requiere';
-  aplicarBloqueoRequiereProyecto();
   originalProyRol = new Set();
   selectorProyectosRol = null;
+  aplicarBloqueoRequiereProyecto();
   activarTabRol('detalle-rol');
   actualizarTabProyectosRol();
   document.getElementById('modal-rol-titulo').textContent = 'Nuevo rol';
@@ -270,20 +272,26 @@ document.getElementById('form-rol').addEventListener('submit', async e => {
     activo: document.getElementById('r-activo').checked,
     requiere_proyecto: document.getElementById('r-req-proyecto').checked,
   };
+  if (payload.requiere_proyecto && !(selectorProyectosRol?.getSeleccionados().length)) {
+    showToast('Debe asignar al menos un proyecto cuando el rol requiere proyecto', 'warn');
+    return;
+  }
   try {
+    let rolId = id ? Number(id) : null;
     if (id) await apiCall('PUT', `/api/roles/${id}`, payload);
-    else await apiCall('POST', '/api/roles', payload);
+    else rolId = (await apiCall('POST', '/api/roles', payload)).id;
 
-    // Las asignaciones de proyecto solo se sincronizan si la pestaña Proyectos
-    // llegó a cargarse (rol existente + requiere proyecto) y sigue requiriendo
-    // proyecto al guardar; si se desactivó, el backend ya las borró todas.
-    if (id && payload.requiere_proyecto && selectorProyectosRol) {
+    // Las asignaciones de proyecto se sincronizan si la pestaña Proyectos
+    // llegó a cargarse (requiere proyecto activo, sea un rol nuevo recién
+    // creado o uno existente) y sigue requiriendo proyecto al guardar; si se
+    // desactivó, el backend ya las borró todas.
+    if (rolId && payload.requiere_proyecto && selectorProyectosRol) {
       const currentProy = new Set(selectorProyectosRol.getSeleccionados().map(p => p.id));
       const toAdd = [...currentProy].filter(pid => !originalProyRol.has(pid));
       const toRemove = [...originalProyRol].filter(pid => !currentProy.has(pid));
       await Promise.all([
-        ...toAdd.map(pid => apiCall('POST', '/api/roles-x-proyecto', { rol_id: Number(id), proyecto_id: pid })),
-        ...toRemove.map(pid => apiCall('DELETE', '/api/roles-x-proyecto', { rol_id: Number(id), proyecto_id: pid })),
+        ...toAdd.map(pid => apiCall('POST', '/api/roles-x-proyecto', { rol_id: rolId, proyecto_id: pid })),
+        ...toRemove.map(pid => apiCall('DELETE', '/api/roles-x-proyecto', { rol_id: rolId, proyecto_id: pid })),
       ]);
     }
 
