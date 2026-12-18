@@ -43,7 +43,7 @@ INSERT INTO seguridad_menu (id, padre_id, nombre, icono, ruta, orden, clave, act
 (16, NULL, 'Reportes',               '/assets/icons/chart.svg',      '',                                               3, 'REP',       1, '1900-01-01 00:00:00', 'system'),
 (17, 16,   'Dashboard',              '/assets/icons/chart.svg',      '/views/reportes/dashboard.html',                 1, 'REP_DASH',  1, '1900-01-01 00:00:00', 'system'),
 (18, 16,   'Reportes',               '/assets/icons/list.svg',       '/views/reportes/reportes.html',                  2, 'REP_LIST',  1, '1900-01-01 00:00:00', 'system'),
-(19, 16,   'Progreso Estudiantes',   '/assets/icons/activity.svg',   '/views/reportes/progreso-estudiantes.html',     3, 'REP_PROG',  1, '1900-01-01 00:00:00', 'system'),
+(19, 16,   'Progreso por Estudiante', '/assets/icons/activity.svg',  '/views/reportes/progreso-estudiantes.html',     3, 'REP_PROG',  1, '1900-01-01 00:00:00', 'system'),
 (20, 16,   'Usuarios por Proyecto',  '/assets/icons/users.svg',      '/views/reportes/usuarios-por-proyecto.html',    4, 'REP_UXP',   1, '1900-01-01 00:00:00', 'system');
 
 -- seguridad_menu_accion: catalogo completo de acciones (28), ordenado por

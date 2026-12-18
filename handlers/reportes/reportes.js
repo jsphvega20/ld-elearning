@@ -17,7 +17,7 @@ export async function handleUsuariosPorProyecto(request, env, session) {
             'p.id AS proyecto_id', 'p.nombre AS proyecto_nombre',
             'r.id AS rol_id', 'r.nombre AS rol_nombre',
             'u.id AS usuario_id', 'u.nombre AS usuario_nombre', 'u.apellido1 AS usuario_apellido', 'u.apellido2 AS usuario_apellido2',
-            'u.login', 'u.correo', 'u.activo', 'u.actualizado_en',
+            'u.login', 'u.correo', 'u.es_coordinador', 'u.es_estudiante', 'u.activo', 'u.actualizado_en',
         )
         .unir('LEFT', 'seguridad_rol_x_proyecto uxp', 'uxp.rol_id = u.rol_id')
         .unir('LEFT', 'proyecto p', 'p.id = uxp.proyecto_id')
@@ -191,79 +191,165 @@ export async function handleReporteProgreso(request, env, session) {
     return ok({ usuarios: rows });
 }
 
-export async function handleProgresoEstudiantes(request, env, session) {
+// Reporte "Progreso por Estudiante": sigue el mismo patron de wizard que
+// Usuarios por Proyecto (paso 1 Proyectos, paso 2 Estudiantes, paso 3
+// Bloques, paso 4 Resumen). Cada paso acota al siguiente: sin estudiantes o
+// bloques en el alcance resultante, no hay nada que calcular.
+export async function handleProgresoPorEstudiante(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
 
     const misProyectos = await proyectosDeSesion(env, session);
-    if (misProyectos !== null && !misProyectos.length) return ok({ estudiantes: [], respuestas_casos: [] });
+    if (misProyectos !== null && !misProyectos.length) return ok({ estudiantes: [], respuestas: [] });
 
     const url = new URL(request.url);
-    const proyectoId = url.searchParams.get('proyecto_id');
-    const activo = url.searchParams.get('activo');
+    const parseIds = (param) => {
+        const v = url.searchParams.get(param);
+        if (!v) return null;
+        return v.split(',').map(Number).filter(Number.isFinite);
+    };
+    const proyectoIdsParam = parseIds('proyecto_id');
+    const estudianteIdsParam = parseIds('estudiante_id');
+    const bloqueIdsParam = parseIds('bloque_id');
 
-    const totalPreguntasRow = await new ConsultaSQL(env.DB, 'bloque_pregunta').columnas('COUNT(*) AS c').condicion('activo = 1').obtenerUno();
-    const totalPreguntasCount = totalPreguntasRow?.c ?? 0;
-
-    const condicionesEst = [];
-    const valoresEst = [];
-    let joinProyectoEst = '';
-    if (proyectoId) {
-        joinProyectoEst = 'INNER JOIN seguridad_rol_x_proyecto uxp_f ON uxp_f.rol_id = u.rol_id AND uxp_f.proyecto_id = ?';
-        valoresEst.push(Number(proyectoId));
+    // null = sin restricción (todos los proyectos); si la sesión está
+    // restringida, nunca puede salirse de su propio alcance.
+    let proyectoScope = null;
+    if (proyectoIdsParam) {
+        proyectoScope = misProyectos !== null ? proyectoIdsParam.filter(id => misProyectos.includes(id)) : proyectoIdsParam;
+    } else if (misProyectos !== null) {
+        proyectoScope = misProyectos;
     }
-    if (activo !== null && activo !== '') { condicionesEst.push('u.activo = ?'); valoresEst.push(Number(activo)); }
-    if (misProyectos !== null) {
-        const placeholders = misProyectos.map(() => '?').join(',');
-        condicionesEst.push(`u.rol_id IN (SELECT rol_id FROM seguridad_rol_x_proyecto WHERE proyecto_id IN (${placeholders}))`);
-        valoresEst.push(...misProyectos);
+    if (proyectoScope !== null && !proyectoScope.length) return ok({ estudiantes: [], respuestas: [] });
+
+    // Estudiantes en alcance: es_estudiante = 1, asignados (asignación
+    // directa, pestaña "Proyectos" de Usuarios) a alguno de los proyectos en
+    // alcance, y dentro de lo elegido explícitamente en el paso 2.
+    const estQuery = new ConsultaSQL(env.DB, 'seguridad_usuario u')
+        .columnas('u.id', 'u.nombre', 'u.apellido1 AS apellido', 'u.apellido2', 'u.login', 'u.activo')
+        .condicion('u.es_estudiante = 1')
+        .ordenarPor('u.nombre, u.apellido1');
+    if (proyectoScope !== null) {
+        const ph = proyectoScope.map(() => '?').join(',') || 'NULL';
+        estQuery.condicion(`EXISTS (SELECT 1 FROM seguridad_usuario_x_proyecto uxp WHERE uxp.usuario_id = u.id AND uxp.proyecto_id IN (${ph}))`, proyectoScope);
     }
-    const whereEst = condicionesEst.length ? `WHERE ${condicionesEst.join(' AND ')}` : '';
-
-    // "Bloque completado" = ya respondio todas las preguntas activas de ese
-    // bloque (sin tabla de intento, se calcula al vuelo).
-    const estudiantes = await ejecutar(env.DB,
-        `SELECT u.id AS usuario_id, u.nombre, u.apellido1 AS apellido, u.login, u.activo,
-                COALESCE((SELECT GROUP_CONCAT(p.nombre, ', ') FROM seguridad_rol_x_proyecto rxp JOIN proyecto p ON p.id = rxp.proyecto_id WHERE rxp.rol_id = u.rol_id), '') AS proyecto_nombre,
-                (SELECT COUNT(*) FROM bloque b
-                 WHERE b.activo = 1
-                   AND (SELECT COUNT(*) FROM bloque_pregunta bp WHERE bp.bloque_id = b.id AND bp.activo = 1) > 0
-                   AND (SELECT COUNT(*) FROM bloque_pregunta bp WHERE bp.bloque_id = b.id AND bp.activo = 1) =
-                       (SELECT COUNT(*) FROM bloque_pregunta_respuesta qr JOIN bloque_pregunta bp2 ON bp2.id = qr.pregunta_id WHERE bp2.bloque_id = b.id AND qr.usuario_id = u.id)
-                ) AS bloques_completados,
-                (SELECT COUNT(*) FROM bloque b WHERE b.activo = 1 AND b.proyecto_id IN (SELECT proyecto_id FROM seguridad_rol_x_proyecto WHERE rol_id = u.rol_id)) AS total_bloques,
-                ROUND(COALESCE(
-                  CASE WHEN ? = 0 THEN 0 ELSE
-                    CAST(COUNT(DISTINCT CASE WHEN qr.correcto = 1 THEN qr.pregunta_id END) AS REAL) / ? * 100
-                  END
-                , 0), 1) AS progreso,
-                COUNT(DISTINCT bcr.caso_id) AS casos_respondidos
-         FROM seguridad_usuario u
-         LEFT JOIN bloque_pregunta_respuesta qr ON qr.usuario_id = u.id
-         LEFT JOIN bloque_caso_respuesta bcr ON bcr.usuario_id = u.id
-         ${joinProyectoEst}
-         ${whereEst}
-         GROUP BY u.id
-         ORDER BY u.nombre`,
-        [totalPreguntasCount, totalPreguntasCount, ...valoresEst], 'all');
-
-    // Respuestas de casos por estudiante (para descarga). El proyecto es el
-    // del propio caso (via su bloque), no el del estudiante.
-    const respuestasQuery = new ConsultaSQL(env.DB, 'bloque_caso_respuesta bcr')
-        .columnas('bcr.usuario_id', 'u.nombre AS estudiante', 'p.nombre AS proyecto',
-                  'bc.titulo AS caso_titulo', 'bcr.respuesta', 'bcr.creado_en')
-        .unir('INNER', 'seguridad_usuario u', 'u.id = bcr.usuario_id')
-        .unir('INNER', 'bloque_caso bc', 'bc.id = bcr.caso_id')
-        .unir('INNER', 'bloque b', 'b.id = bc.bloque_id')
-        .unir('LEFT', 'proyecto p', 'p.id = b.proyecto_id')
-        .ordenarPor('u.nombre, bc.titulo');
-    if (misProyectos !== null) {
-        const placeholders = misProyectos.map(() => '?').join(',');
-        respuestasQuery.condicion(`b.proyecto_id IN (${placeholders})`, misProyectos);
+    if (estudianteIdsParam) {
+        const ph = estudianteIdsParam.map(() => '?').join(',') || 'NULL';
+        estQuery.condicion(`u.id IN (${ph})`, estudianteIdsParam);
     }
-    const respuestas = await respuestasQuery.obtenerTodos();
+    const estudiantes = await estQuery.obtenerTodos();
+    if (!estudiantes.length) return ok({ estudiantes: [], respuestas: [] });
+    const estudianteIds = estudiantes.map(e => e.id);
 
-    return ok({
-        estudiantes,
-        respuestas_casos: respuestas,
+    // Bloques en alcance: activos, dentro de los proyectos en alcance, y
+    // dentro de lo elegido explícitamente en el paso 3.
+    const bloqueQuery = new ConsultaSQL(env.DB, 'bloque b')
+        .columnas('b.id', 'b.titulo', 'b.proyecto_id')
+        .condicion('b.activo = 1');
+    if (proyectoScope !== null) {
+        const ph = proyectoScope.map(() => '?').join(',') || 'NULL';
+        bloqueQuery.condicion(`b.proyecto_id IN (${ph})`, proyectoScope);
+    }
+    if (bloqueIdsParam) {
+        const ph = bloqueIdsParam.map(() => '?').join(',') || 'NULL';
+        bloqueQuery.condicion(`b.id IN (${ph})`, bloqueIdsParam);
+    }
+    const bloques = await bloqueQuery.obtenerTodos();
+    const bloquesPorProyecto = {};
+    bloques.forEach(b => { (bloquesPorProyecto[b.proyecto_id] ??= []).push(b.id); });
+    const bloqueIds = bloques.map(b => b.id);
+
+    const nombreEstudiante = e => ({ nombre: e.nombre, apellido: [e.apellido, e.apellido2].filter(Boolean).join(' ') });
+    if (!bloqueIds.length) {
+        return ok({
+            estudiantes: estudiantes.map(e => ({
+                usuario_id: e.id, ...nombreEstudiante(e), login: e.login, activo: e.activo,
+                proyecto_nombre: '', total_bloques: 0, bloques_completados: 0, progreso: 0,
+            })),
+            respuestas: [],
+        });
+    }
+
+    // Proyectos asignados a cada estudiante: define la columna "Proyecto" y,
+    // junto con bloquesPorProyecto, cuáles de los bloqueIds le aplican a
+    // cada quien (solo los de SUS proyectos, no los de otro estudiante).
+    const asignaciones = await new ConsultaSQL(env.DB, 'seguridad_usuario_x_proyecto uxp')
+        .columnas('uxp.usuario_id', 'uxp.proyecto_id', 'p.nombre AS proyecto_nombre')
+        .unir('INNER', 'proyecto p', 'p.id = uxp.proyecto_id')
+        .condicion(`uxp.usuario_id IN (${estudianteIds.map(() => '?').join(',')})`, estudianteIds)
+        .obtenerTodos();
+    const proyectosPorEstudiante = {};
+    asignaciones.forEach(a => { (proyectosPorEstudiante[a.usuario_id] ??= []).push(a); });
+
+    const phBloques = bloqueIds.map(() => '?').join(',');
+    const phEst = estudianteIds.map(() => '?').join(',');
+    const [casosPorBloque, preguntasPorBloque] = await Promise.all([
+        new ConsultaSQL(env.DB, 'bloque_caso').columnas('id', 'bloque_id')
+            .condicion('activo = 1').condicion(`bloque_id IN (${phBloques})`, bloqueIds).obtenerTodos(),
+        new ConsultaSQL(env.DB, 'bloque_pregunta').columnas('id', 'bloque_id')
+            .condicion('activo = 1').condicion(`bloque_id IN (${phBloques})`, bloqueIds).obtenerTodos(),
+    ]);
+    const totalItemsPorBloque = {};
+    casosPorBloque.forEach(c => { totalItemsPorBloque[c.bloque_id] = (totalItemsPorBloque[c.bloque_id] ?? 0) + 1; });
+    preguntasPorBloque.forEach(p => { totalItemsPorBloque[p.bloque_id] = (totalItemsPorBloque[p.bloque_id] ?? 0) + 1; });
+
+    // Detalle de respuestas (casos y preguntas) para la tabla que se abre con
+    // la flecha de cada estudiante. Para preguntas calificables (todo menos
+    // "estrella", que es una calificación y no tiene correcta/incorrecta) el
+    // "resultado" es únicamente Correcta/Incorrecta, nunca el valor crudo.
+    const [casoRespuestas, preguntaRespuestas] = await Promise.all([
+        new ConsultaSQL(env.DB, 'bloque_caso_respuesta bcr')
+            .columnas('bcr.usuario_id', 'bcr.caso_id AS item_id', 'bc.bloque_id', 'bcr.respuesta', 'bcr.creado_en')
+            .unir('INNER', 'bloque_caso bc', 'bc.id = bcr.caso_id')
+            .condicion(`bcr.usuario_id IN (${phEst})`, estudianteIds)
+            .condicion(`bc.bloque_id IN (${phBloques})`, bloqueIds)
+            .obtenerTodos(),
+        new ConsultaSQL(env.DB, 'bloque_pregunta_respuesta qr')
+            .columnas('qr.usuario_id', 'qr.pregunta_id AS item_id', 'bp.bloque_id', 'bp.tipo', 'qr.respuesta', 'qr.correcto', 'qr.creado_en')
+            .unir('INNER', 'bloque_pregunta bp', 'bp.id = qr.pregunta_id')
+            .condicion(`qr.usuario_id IN (${phEst})`, estudianteIds)
+            .condicion(`bp.bloque_id IN (${phBloques})`, bloqueIds)
+            .obtenerTodos(),
+    ]);
+
+    const bloqueNombre = Object.fromEntries(bloques.map(b => [b.id, b.titulo]));
+    const respondidosPorUsuarioBloque = {};
+    const marcarRespondido = (usuarioId, bloqueId) => {
+        respondidosPorUsuarioBloque[usuarioId] ??= {};
+        respondidosPorUsuarioBloque[usuarioId][bloqueId] = (respondidosPorUsuarioBloque[usuarioId][bloqueId] ?? 0) + 1;
+    };
+    const respuestas = [];
+    casoRespuestas.forEach(r => {
+        marcarRespondido(r.usuario_id, r.bloque_id);
+        respuestas.push({
+            usuario_id: r.usuario_id, tipo: 'Caso', item_id: r.item_id,
+            bloque_nombre: bloqueNombre[r.bloque_id] ?? '', resultado: r.respuesta, creado_en: r.creado_en,
+        });
     });
+    preguntaRespuestas.forEach(r => {
+        marcarRespondido(r.usuario_id, r.bloque_id);
+        const resultado = r.tipo === 'estrella' ? r.respuesta : (r.correcto ? 'Correcta' : 'Incorrecta');
+        respuestas.push({
+            usuario_id: r.usuario_id, tipo: 'Pregunta', item_id: r.item_id,
+            bloque_nombre: bloqueNombre[r.bloque_id] ?? '', resultado, creado_en: r.creado_en,
+        });
+    });
+    respuestas.sort((a, b) => (a.creado_en < b.creado_en ? -1 : a.creado_en > b.creado_en ? 1 : 0));
+
+    const resultado = estudiantes.map(e => {
+        const proyectosEst = proyectosPorEstudiante[e.id] ?? [];
+        const bloqueIdsEst = proyectosEst.flatMap(p => bloquesPorProyecto[p.proyecto_id] ?? []);
+        const totalBloques = bloqueIdsEst.length;
+        const completados = bloqueIdsEst.filter(bId => {
+            const total = totalItemsPorBloque[bId] ?? 0;
+            return total > 0 && (respondidosPorUsuarioBloque[e.id]?.[bId] ?? 0) >= total;
+        }).length;
+        return {
+            usuario_id: e.id, ...nombreEstudiante(e), login: e.login, activo: e.activo,
+            proyecto_nombre: proyectosEst.map(p => p.proyecto_nombre).join(', '),
+            total_bloques: totalBloques, bloques_completados: completados,
+            progreso: totalBloques ? Math.round((completados / totalBloques) * 100) : 0,
+        };
+    });
+
+    return ok({ estudiantes: resultado, respuestas });
 }

@@ -57,13 +57,13 @@ function ajustarAncho(wrap) {
   const svg = display.querySelector('svg');
   const extra = (svg ? svg.getBoundingClientRect().width : 13) + 8 /* gap */ + 2 /* holgura */;
   const deseado = Math.ceil(max + paddingX + extra);
-  // Nunca más ancho que el espacio real que ya tiene disponible (el modal,
-  // el filtro, lo que sea) ni que la pantalla: si el texto de la opción más
-  // larga no cabe, se trunca con ellipsis (ya soportado por .combo-display
-  // span) en vez de ensanchar el contenedor o la página entera.
-  const anchoContenedor = wrap.parentElement?.getBoundingClientRect().width;
-  const tope = anchoContenedor > 0 ? anchoContenedor : window.innerWidth - 32;
-  display.style.minWidth = Math.min(deseado, tope, window.innerWidth - 32) + 'px';
+  // El contenedor inmediato (.filter-group, etc.) no tiene ancho propio: se
+  // ajusta al tamaño de este mismo botón, así que topar contra él crea un
+  // círculo que deja el combo pegado al tamaño de la opción ya elegida en
+  // vez de crecer para la más larga. El único tope real es la pantalla; si
+  // el filtro no cabe en la fila, .filtros-box lo manda a la siguiente línea
+  // (flex-wrap) en vez de desbordar.
+  display.style.minWidth = Math.min(deseado, window.innerWidth - 32) + 'px';
 }
 
 function abrirMenu(wrap) {

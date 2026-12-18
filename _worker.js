@@ -5,7 +5,7 @@ import { handleRoles, handleRol, handleUsers, handleUser, handleUserResetPasswor
 import { handleProjects, handleProject, handleGrupos, handleGrupo } from './handlers/proyectos/proyectos.js';
 import { handleBlocks, handleBlock, handleBlockHabilitar, handleQuestions, handleQuestion, handleCasos, handleCaso, handleBlocksMasivo, handleQuestionsMasivo, handleCasosMasivo } from './handlers/contenido/contenido.js';
 import { handleAsignaciones, handleAsignacionDetalle, handleAsignacionDetalleVista, handleBloqueRespuestas } from './handlers/evaluaciones/evaluaciones.js';
-import { handleDashboard, handleReporteProgreso, handleProgresoEstudiantes, handleUsuariosPorProyecto } from './handlers/reportes/reportes.js';
+import { handleDashboard, handleReporteProgreso, handleProgresoPorEstudiante, handleUsuariosPorProyecto } from './handlers/reportes/reportes.js';
 import { handleOpciones, handleOpcion, handleOpcionesXRol, handleMisOpciones, handleAcciones, handleAccionesXRol, handleMisAcciones, handleRolesXProyecto, handleUsuariosXProyecto, rolPuedeVerRuta } from './handlers/seguridad/seguridad.js';
 import { handleParametros } from './handlers/parametros/parametros.js';
 import { handleSugerencias, handleSugerencia } from './handlers/sugerencias/sugerencias.js';
@@ -88,7 +88,7 @@ export default {
             if (path === '/api/reporte-progreso')    return await handleReporteProgreso(request, env, session);
             if (path === '/api/asignaciones')        return await handleAsignaciones(request, env, session);
             if (path === '/api/bloque-respuestas')   return await handleBloqueRespuestas(request, env, session);
-            if (path === '/api/progreso-estudiantes') return await handleProgresoEstudiantes(request, env, session);
+            if (path === '/api/reportes/progreso-por-estudiante') return await handleProgresoPorEstudiante(request, env, session);
             if (path === '/api/reportes/usuarios-por-proyecto') return await handleUsuariosPorProyecto(request, env, session);
             if (path === '/api/opciones')            return await handleOpciones(request, env, session);
             if (path === '/api/opciones-x-rol')      return await handleOpcionesXRol(request, env, session);

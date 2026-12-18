@@ -1,5 +1,6 @@
-import { checkAuth, apiCall, logout, showToast, renderConteoResultados, proyectosPermitidos, activarTablaResponsiva } from '/assets/app.js';
+import { checkAuth, apiCall, logout, showToast, refrescarSesion, proyectosPermitidos } from '/assets/app.js';
 import { initSidebar } from '/assets/sidebar.js';
+import { initWizard, crearSelectorDual, exportarExcel, exportarPDF } from '/assets/widgets.js';
 
 const session = checkAuth();
 if (!session) throw new Error('auth');
@@ -8,46 +9,173 @@ initSidebar(session, logout);
 
 function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
-async function cargarProyectos() {
-  try {
-    const d = await apiCall('GET', '/api/projects');
-    const sel = document.getElementById('sel-proyecto');
-    proyectosPermitidos(session, (d.proyectos ?? []).filter(p => p.activo))
-      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
-      .forEach(p => {
-        const opt = document.createElement('option');
-        opt.value = p.id;
-        opt.textContent = p.nombre;
-        sel.appendChild(opt);
-      });
-  } catch { /* el combo de proyectos queda solo con "Todos los proyectos" si falla */ }
-}
-
-let datosActuales = { estudiantes: [], respuestas_casos: [] };
+let proyectos = [];
+let estudiantesBase = []; // todos los es_estudiante = 1, con sus proyectos directos
+let bloquesBase = []; // todos los bloques activos, con su proyecto_id
+let resultado = []; // estudiantes del reporte ya generado
+let respuestasPorUsuario = {}; // usuario_id -> [{ tipo, item_id, bloque_nombre, resultado, creado_en }]
 let filaExpandida = null;
 
-document.getElementById('sel-proyecto').addEventListener('change', buscar);
-document.getElementById('sel-activo').addEventListener('change', buscar);
+const pasos = [...document.querySelectorAll('.wizard-paso')];
+const wizard = initWizard({
+  pasos,
+  btnAnterior: document.getElementById('btn-paso-anterior'),
+  btnSiguiente: document.getElementById('btn-paso-siguiente'),
+  btnGenerar: document.getElementById('btn-generar-reporte'),
+  labelPaso: document.getElementById('wizard-paso-label'),
+  onCambiarPaso: (i) => {
+    const esResultado = i === pasos.length;
+    document.getElementById('seccion-resultado').classList.toggle('hidden', !esResultado);
+    document.getElementById('btn-exportar-excel').classList.toggle('hidden', !esResultado);
+    document.getElementById('btn-exportar-pdf').classList.toggle('hidden', !esResultado);
+    if (i === 1) actualizarListaEstudiantes();
+    if (i === 2) actualizarListaBloques();
+    if (i === pasos.length - 1) renderResumen();
+  },
+  onGenerar: generarReporte,
+});
 
-async function buscar() {
-  const proyectoId = document.getElementById('sel-proyecto').value;
-  const activo = document.getElementById('sel-activo').value;
-  const wrap = document.getElementById('tabla-wrap');
-  wrap.innerHTML = '<div style="display:flex;justify-content:center;padding:40px"><div class="spinner"></div></div>';
+// Paso 1: Proyectos
+const toggleTodosProyectos = document.getElementById('toggle-todos-proyectos');
+const toggleTodosProyectosTexto = document.getElementById('toggle-todos-proyectos-texto');
+const selectorProyectosEl = document.getElementById('selector-proyectos');
+let selectorProyectos = null;
+
+toggleTodosProyectos.addEventListener('change', () => {
+  toggleTodosProyectosTexto.textContent = toggleTodosProyectos.checked ? 'Sí' : 'No';
+  selectorProyectosEl.classList.toggle('deshabilitado', toggleTodosProyectos.checked);
+  if (toggleTodosProyectos.checked && selectorProyectos) selectorProyectos.limpiarSeleccion();
+});
+
+// Paso 2: Estudiantes
+const toggleTodosEstudiantes = document.getElementById('toggle-todos-estudiantes');
+const toggleTodosEstudiantesTexto = document.getElementById('toggle-todos-estudiantes-texto');
+const selectorEstudiantesEl = document.getElementById('selector-estudiantes');
+const selectorEstudiantes = crearSelectorDual({ contenedor: selectorEstudiantesEl, datos: [] });
+
+toggleTodosEstudiantes.addEventListener('change', () => {
+  toggleTodosEstudiantesTexto.textContent = toggleTodosEstudiantes.checked ? 'Sí' : 'No';
+  selectorEstudiantesEl.classList.toggle('deshabilitado', toggleTodosEstudiantes.checked);
+  if (toggleTodosEstudiantes.checked) selectorEstudiantes.limpiarSeleccion();
+});
+
+// Paso 3: Bloques
+const toggleTodosBloques = document.getElementById('toggle-todos-bloques');
+const toggleTodosBloquesTexto = document.getElementById('toggle-todos-bloques-texto');
+const selectorBloquesEl = document.getElementById('selector-bloques');
+const selectorBloques = crearSelectorDual({ contenedor: selectorBloquesEl, datos: [] });
+
+toggleTodosBloques.addEventListener('change', () => {
+  toggleTodosBloquesTexto.textContent = toggleTodosBloques.checked ? 'Sí' : 'No';
+  selectorBloquesEl.classList.toggle('deshabilitado', toggleTodosBloques.checked);
+  if (toggleTodosBloques.checked) selectorBloques.limpiarSeleccion();
+});
+
+function proyectoIdsElegidos() {
+  if (toggleTodosProyectos.checked) return null; // sin restricción
+  return (selectorProyectos ? selectorProyectos.getSeleccionados() : []).map(p => p.id);
+}
+
+function actualizarListaEstudiantes() {
+  const proyectoIds = proyectoIdsElegidos();
+  const datos = proyectoIds === null
+    ? estudiantesBase
+    : estudiantesBase.filter(e => e.proyectosDirectos.some(id => proyectoIds.includes(id)));
+  selectorEstudiantes.setDatos(datos);
+}
+
+function actualizarListaBloques() {
+  const proyectoIds = proyectoIdsElegidos();
+  const datos = proyectoIds === null ? bloquesBase : bloquesBase.filter(b => proyectoIds.includes(b.proyecto_id));
+  selectorBloques.setDatos(datos);
+}
+
+function renderResumen() {
+  const cont = document.getElementById('resumen-filtros');
+  const grupo = (titulo, todos, seleccionados) => `
+    <div class="resumen-grupo">
+      <div class="resumen-grupo-titulo">${todos ? titulo : `${titulo} (${seleccionados.length})`}</div>
+      <div class="resumen-lista">${
+        todos
+          ? `<span class="resumen-chip">Todos los ${titulo.toLowerCase()}</span>`
+          : (seleccionados.length ? seleccionados.map(s => `<span class="resumen-chip">${esc(s.nombre)}</span>`).join('') : '<span class="resumen-chip">Ninguno seleccionado</span>')
+      }</div>
+    </div>`;
+  cont.innerHTML =
+    grupo('Proyectos', toggleTodosProyectos.checked, selectorProyectos ? selectorProyectos.getSeleccionados() : []) +
+    grupo('Estudiantes', toggleTodosEstudiantes.checked, selectorEstudiantes.getSeleccionados()) +
+    grupo('Bloques', toggleTodosBloques.checked, selectorBloques.getSeleccionados());
+}
+
+async function cargarDatosIniciales() {
+  try {
+    await refrescarSesion(session);
+    const [dProyectos, dUsuarios, dBloques] = await Promise.all([
+      apiCall('GET', '/api/projects'),
+      apiCall('GET', '/api/users'),
+      apiCall('GET', '/api/blocks'),
+    ]);
+
+    const todosProyectos = (dProyectos.proyectos ?? []).map(p => ({ id: p.id, nombre: p.nombre }));
+    const permitidos = proyectosPermitidos(session, todosProyectos).sort((a, b) => a.nombre.localeCompare(b.nombre));
+
+    if (session?.requiere_proyecto && !permitidos.length) {
+      toggleTodosProyectos.disabled = true;
+      selectorProyectosEl.classList.add('deshabilitado');
+      selectorProyectosEl.innerHTML = '<div class="selector-dual-vacio" style="padding:24px;text-align:center;color:var(--fg-muted)">Sin proyectos asignados</div>';
+      proyectos = [];
+    } else {
+      proyectos = permitidos;
+      selectorProyectos = crearSelectorDual({ contenedor: selectorProyectosEl, datos: proyectos });
+    }
+
+    estudiantesBase = (dUsuarios.usuarios ?? [])
+      .filter(u => u.es_estudiante)
+      .map(u => ({
+        id: u.id,
+        nombre: [u.nombre, u.apellido1, u.apellido2].filter(Boolean).join(' '),
+        activo: u.activo,
+        proyectosDirectos: (u.proyectosDirectos ?? []).map(p => p.id),
+      }));
+
+    bloquesBase = (dBloques.bloques ?? [])
+      .filter(b => b.activo)
+      .map(b => ({ id: b.id, nombre: b.titulo, activo: b.activo, proyecto_id: b.proyecto_id }));
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function generarReporte() {
+  const proyectoIds = proyectoIdsElegidos();
+  if (proyectoIds !== null && !proyectoIds.length) {
+    showToast(selectorProyectos ? 'Selecciona al menos un proyecto, o activa "Todos los Proyectos"' : 'Sin proyectos asignados', 'warn');
+    return;
+  }
+  const estudianteIds = toggleTodosEstudiantes.checked ? null : selectorEstudiantes.getSeleccionados().map(e => e.id);
+  if (estudianteIds !== null && !estudianteIds.length) {
+    showToast('Selecciona al menos un estudiante, o activa "Todos los Estudiantes"', 'warn');
+    return;
+  }
+  const bloqueIds = toggleTodosBloques.checked ? null : selectorBloques.getSeleccionados().map(b => b.id);
+  if (bloqueIds !== null && !bloqueIds.length) {
+    showToast('Selecciona al menos un bloque, o activa "Todos los Bloques"', 'warn');
+    return;
+  }
 
   try {
-    let url = '/api/progreso-estudiantes';
     const params = [];
-    if (proyectoId) params.push(`proyecto_id=${proyectoId}`);
-    if (activo !== '') params.push(`activo=${activo}`);
-    if (params.length) url += '?' + params.join('&');
+    if (proyectoIds !== null) params.push(`proyecto_id=${proyectoIds.join(',')}`);
+    if (estudianteIds !== null) params.push(`estudiante_id=${estudianteIds.join(',')}`);
+    if (bloqueIds !== null) params.push(`bloque_id=${bloqueIds.join(',')}`);
+    const qs = params.length ? `?${params.join('&')}` : '';
 
-    const d = await apiCall('GET', url);
-    datosActuales = d;
-    renderTabla(d);
-  } catch (e) {
-    wrap.innerHTML = `<div class="empty-state"><p>Error al cargar datos: ${esc(e.message)}</p></div>`;
-  }
+    const d = await apiCall('GET', `/api/reportes/progreso-por-estudiante${qs}`);
+    resultado = d.estudiantes ?? [];
+    respuestasPorUsuario = {};
+    (d.respuestas ?? []).forEach(r => { (respuestasPorUsuario[r.usuario_id] ??= []).push(r); });
+    filaExpandida = null;
+    renderTablaResultado();
+    wizard.avanzarAResultado();
+  } catch (e) { showToast(e.message, 'error'); }
 }
 
 function clasePct(pct) {
@@ -56,89 +184,23 @@ function clasePct(pct) {
   return 'baja';
 }
 
-function renderTabla(d) {
-  const estudiantes = d.estudiantes ?? [];
-  const respCasos = d.respuestas_casos ?? [];
-  const wrap = document.getElementById('tabla-wrap');
-  filaExpandida = null;
-
-  renderConteoResultados(document.getElementById('conteo-progreso'), estudiantes.length);
-
-  const cards = document.getElementById('resumen-cards');
-  if (estudiantes.length > 0) {
-    const total = estudiantes.length;
-    const promedio = Math.round(estudiantes.reduce((s, e) => s + (e.progreso ?? 0), 0) / total);
-    const completos = estudiantes.filter(e => (e.progreso ?? 0) >= 100).length;
-    cards.innerHTML = `
-      <div class="stat-card"><div class="stat-value">${total}</div><div class="stat-label">Estudiantes</div></div>
-      <div class="stat-card"><div class="stat-value">${promedio}%</div><div class="stat-label">Progreso promedio</div></div>
-      <div class="stat-card"><div class="stat-value">${completos}</div><div class="stat-label">Completaron 100%</div></div>`;
-  } else {
-    cards.innerHTML = '';
-  }
-
-  if (!estudiantes.length) {
-    wrap.innerHTML = '<div class="empty-state"><svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><p>No se encontraron estudiantes con los filtros actuales</p></div>';
-    return;
-  }
-
-  const respByUser = {};
-  (respCasos ?? []).forEach(r => {
-    (respByUser[r.usuario_id] ??= []).push(r);
-  });
-
-  const tbody = document.createElement('tbody');
-  estudiantes.forEach((est, idx) => {
-    const pct = est.progreso ?? 0;
-    const cls = clasePct(pct);
-
-    const tr = document.createElement('tr');
-    tr.dataset.idx = idx;
-    tr.innerHTML = `
-      <td><button class="expand-btn" data-idx="${idx}" title="Ver respuestas">
-        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
-      </button></td>
-      <td data-label="Estudiante">${esc(est.nombre)} ${esc(est.apellido ?? '')}</td>
-      <td data-label="Login">${esc(est.login)}</td>
-      <td data-label="Proyecto">${esc(est.proyecto_nombre ?? '-')}</td>
-      <td data-label="Bloques" style="text-align:center">${est.bloques_completados ?? 0}/${est.total_bloques ?? 0}</td>
-      <td data-label="Progreso" style="min-width:140px">
-        <div style="display:flex;align-items:center;gap:8px">
-          <div class="progress-bar-wrap" style="flex:1"><div class="progress-bar-fill ${cls}" style="width:${pct}%"></div></div>
-          <span class="badge-pct ${cls}">${pct}%</span>
-        </div>
-      </td>
-      <td data-label="Estado">${est.activo ? '<span style="color:#22c55e;font-size:.75rem">Activo</span>' : '<span style="color:#64748b;font-size:.75rem">Inactivo</span>'}</td>`;
-
-    tbody.appendChild(tr);
-
-    const trDet = document.createElement('tr');
-    trDet.className = 'detalle-row';
-    trDet.id = `det-${idx}`;
-    trDet.style.display = 'none';
-    trDet.innerHTML = `<td colspan="7"><div class="detalle-inner" id="det-inner-${idx}"></div></td>`;
-    tbody.appendChild(trDet);
-
-    tr.querySelector('.expand-btn').addEventListener('click', () => toggleDetalle(idx, est, respByUser[est.usuario_id] ?? []));
-  });
-
-  wrap.innerHTML = '';
-  const tableWrap = document.createElement('div');
-  tableWrap.className = 'table-wrap';
-  const table = document.createElement('table');
-  table.innerHTML = `<thead><tr>
-    <th style="width:36px"></th>
-    <th>Estudiante</th><th>Login</th><th>Proyecto</th><th>Bloques</th><th>Progreso</th><th>Estado</th>
-  </tr></thead>`;
-  table.appendChild(tbody);
-  tableWrap.appendChild(table);
-  wrap.appendChild(tableWrap);
-  activarTablaResponsiva(tableWrap);
+function detalleTablaHtml(respuestas) {
+  if (!respuestas.length) return '<p style="font-size:.82rem;color:var(--fg-muted);padding:8px 0">Este estudiante no ha respondido ningún caso o pregunta todavía.</p>';
+  return `<div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Tipo</th><th>Bloque</th><th>Resultado</th><th>Fecha</th></tr></thead>
+    <tbody>${respuestas.map(r => `
+      <tr>
+        <td>${r.item_id}</td>
+        <td>${esc(r.tipo)}</td>
+        <td>${esc(r.bloque_nombre)}</td>
+        <td>${esc(r.resultado)}</td>
+        <td>${esc(r.creado_en ?? '')}</td>
+      </tr>`).join('')}</tbody>
+  </table></div>`;
 }
 
-function toggleDetalle(idx, est, respuestas) {
+function toggleDetalle(idx) {
   const trDet = document.getElementById(`det-${idx}`);
-  const inner = document.getElementById(`det-inner-${idx}`);
   const btn = document.querySelector(`.expand-btn[data-idx="${idx}"] svg`);
 
   if (filaExpandida === idx) {
@@ -158,59 +220,93 @@ function toggleDetalle(idx, est, respuestas) {
   btn.style.transform = 'rotate(180deg)';
   filaExpandida = idx;
   trDet.style.display = '';
+}
 
-  if (!respuestas.length) {
-    inner.innerHTML = '<div class="detalle-titulo">Respuestas de casos</div><p style="font-size:.82rem;color:var(--fg-muted)">Este estudiante no ha respondido ningún caso todavía.</p>';
+function renderTablaResultado() {
+  const tbody = document.getElementById('tabla-resultado');
+  if (!resultado.length) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--fg-muted)">No se encontraron registros</td></tr>';
     return;
   }
 
-  inner.innerHTML = `<div class="detalle-titulo">Respuestas de casos (${respuestas.length})</div>` +
-    respuestas.map(r => `
-      <div class="respuesta-item">
-        <div class="respuesta-pregunta">${esc(r.caso_titulo)}</div>
-        <div class="respuesta-texto">${esc(r.respuesta)}</div>
-        <div style="font-size:.72rem;color:var(--fg-muted);margin-top:4px">${esc(r.creado_en ?? '')}</div>
-      </div>`).join('');
+  tbody.innerHTML = resultado.map((e, idx) => {
+    const pct = e.progreso ?? 0;
+    const cls = clasePct(pct);
+    return `
+      <tr data-idx="${idx}">
+        <td><button class="expand-btn" data-idx="${idx}" title="Ver detalle">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+        </button></td>
+        <td>${esc(e.nombre)} ${esc(e.apellido ?? '')}</td>
+        <td>${esc(e.login)}</td>
+        <td>${esc(e.proyecto_nombre || '-')}</td>
+        <td style="text-align:center">${e.bloques_completados ?? 0}/${e.total_bloques ?? 0}</td>
+        <td style="min-width:140px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="progress-bar-wrap" style="flex:1"><div class="progress-bar-fill ${cls}" style="width:${pct}%"></div></div>
+            <span class="badge-pct ${cls}">${pct}%</span>
+          </div>
+        </td>
+        <td><span class="estado-pill ${e.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${e.activo ? 'Activo' : 'Inactivo'}</span></td>
+      </tr>
+      <tr class="detalle-row" id="det-${idx}" style="display:none"><td colspan="7"><div class="detalle-inner">${detalleTablaHtml(respuestasPorUsuario[e.usuario_id] ?? [])}</div></td></tr>`;
+  }).join('');
+
+  tbody.querySelectorAll('.expand-btn').forEach(btn => {
+    btn.addEventListener('click', () => toggleDetalle(Number(btn.dataset.idx)));
+  });
 }
 
-document.getElementById('btn-exportar').addEventListener('click', () => {
-  const est = datosActuales.estudiantes ?? [];
-  const resp = datosActuales.respuestas_casos ?? [];
-
-  if (!est.length) { showToast('No hay datos para exportar', 'error'); return; }
-
-  // Antepone un apostrofe a cualquier valor que empiece con = + - @: evita que
-  // Excel/Sheets lo interprete como una formula al abrir el CSV (CSV injection).
-  const csvCelda = v => {
-    let s = String(v ?? '');
-    if (/^[=+\-@]/.test(s)) s = `'${s}`;
-    return `"${s.replace(/"/g, '""')}"`;
-  };
-
-  let csv = 'nombre,apellido,login,proyecto,bloques_completados,total_bloques,progreso,activo\n';
-  est.forEach(e => {
-    csv += [e.nombre, e.apellido ?? '', e.login, e.proyecto_nombre ?? '', e.bloques_completados ?? 0, e.total_bloques ?? 0, e.progreso ?? 0, e.activo ? 'Si' : 'No']
-      .map(csvCelda).join(',') + '\n';
+document.getElementById('btn-exportar-excel').addEventListener('click', () => {
+  if (!resultado.length) { showToast('No hay datos para exportar', 'warn'); return; }
+  exportarExcel({
+    columnas: [
+      { titulo: 'ID', clave: 'usuario_id' },
+      { titulo: 'Estudiante', clave: 'nombre_completo' },
+      { titulo: 'Login', clave: 'login' },
+      { titulo: 'Proyecto', clave: 'proyecto_nombre' },
+      { titulo: 'Bloques Completados', clave: 'bloques_completados' },
+      { titulo: 'Total Bloques', clave: 'total_bloques' },
+      { titulo: 'Progreso', clave: 'progreso' },
+      { titulo: 'Estado', clave: 'activo' },
+    ],
+    filas: resultado.map(e => ({
+      ...e,
+      nombre_completo: [e.nombre, e.apellido].filter(Boolean).join(' '),
+      proyecto_nombre: e.proyecto_nombre || '-',
+      progreso: `${e.progreso ?? 0}%`,
+      activo: e.activo ? 'Activo' : 'Inactivo',
+    })),
+    nombreArchivo: 'progreso-por-estudiante.xlsx',
+    encabezado: [
+      'Progreso por Estudiante',
+      `Generado por: ${session.login} - ${session.nombre} ${session.apellido}`,
+      `Fecha de generación: ${new Date().toLocaleString('es-CR')}`,
+    ],
   });
-
-  if (resp.length) {
-    csv += '\n\nnombre,login,caso_titulo,respuesta,fecha\n';
-    resp.forEach(r => {
-      const estudiante = est.find(e => e.usuario_id === r.usuario_id);
-      csv += [estudiante?.nombre ?? '', estudiante?.login ?? '', r.caso_titulo ?? '', r.respuesta ?? '', r.creado_en ?? '']
-        .map(csvCelda).join(',') + '\n';
-    });
-  }
-
-  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = 'progreso_estudiantes.csv'; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showToast('Archivo descargado', 'ok');
 });
 
-(async () => {
-  await cargarProyectos();
-  buscar();
-})();
+document.getElementById('btn-exportar-pdf').addEventListener('click', () => {
+  if (!resultado.length) { showToast('No hay datos para exportar', 'warn'); return; }
+  exportarPDF({
+    titulo: 'Progreso por Estudiante',
+    encabezado: [
+      `Generado por: ${session.login} - ${session.nombre} ${session.apellido}`,
+      `Fecha de generación: ${new Date().toLocaleString('es-CR')}`,
+    ],
+    columnas: ['ID', 'Estudiante', 'Login', 'Proyecto', 'Bloques Completados', 'Total Bloques', 'Progreso', 'Estado'],
+    filas: resultado.map(e => [
+      String(e.usuario_id),
+      [e.nombre, e.apellido].filter(Boolean).join(' '),
+      e.login,
+      e.proyecto_nombre || '-',
+      String(e.bloques_completados ?? 0),
+      String(e.total_bloques ?? 0),
+      `${e.progreso ?? 0}%`,
+      e.activo ? 'Activo' : 'Inactivo',
+    ]),
+    nombreArchivo: 'progreso-por-estudiante.pdf',
+  });
+});
+
+cargarDatosIniciales();

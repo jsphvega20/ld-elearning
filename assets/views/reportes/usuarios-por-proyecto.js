@@ -105,17 +105,21 @@ async function generarReporte() {
   } catch (e) { showToast(e.message, 'error'); }
 }
 
+function nombreRol(r) { return r.rol_nombre || 'Estudiante'; }
+
 function filaResultado(r) {
   const nombreCompleto = [r.usuario_nombre, r.usuario_apellido, r.usuario_apellido2].filter(Boolean).join(' ');
   return `<tr data-proyecto-id="${r.proyecto_id ?? ''}" data-rol-id="${r.rol_id ?? ''}">
         <td>${r.proyecto_id ?? 0}</td>
         <td>${esc(r.proyecto_nombre || 'Sin proyecto')}</td>
         <td>${r.rol_id ?? 0}</td>
-        <td>${esc(r.rol_nombre || 'Sin rol')}</td>
+        <td>${esc(nombreRol(r))}</td>
         <td>${r.usuario_id}</td>
         <td>${esc(nombreCompleto)}</td>
         <td>${esc(r.login)}</td>
         <td>${esc(r.correo)}</td>
+        <td><span class="si-no-pill ${r.es_coordinador ? 'si' : 'no'}">${r.es_coordinador ? 'Sí' : 'No'}</span></td>
+        <td><span class="si-no-pill ${r.es_estudiante ? 'si' : 'no'}">${r.es_estudiante ? 'Sí' : 'No'}</span></td>
         <td><span class="estado-pill ${r.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${r.activo ? 'Activo' : 'Inactivo'}</span></td>
         <td>${esc(r.actualizado_en)}</td>
       </tr>`;
@@ -180,13 +184,15 @@ function construirCuerpoPDF() {
         }
         if (k === j) {
           fila.push({ content: String(r.rol_id ?? 0), rowSpan: finRol - j });
-          fila.push({ content: r.rol_nombre || 'Sin rol', rowSpan: finRol - j });
+          fila.push({ content: nombreRol(r), rowSpan: finRol - j });
         }
         fila.push(
           String(r.usuario_id),
           nombreCompleto,
           r.login,
           r.correo,
+          r.es_coordinador ? 'Sí' : 'No',
+          r.es_estudiante ? 'Sí' : 'No',
           r.activo ? 'Activo' : 'Inactivo',
           r.actualizado_en ?? '',
         );
@@ -206,7 +212,7 @@ function renderTablaResultado() {
     ({ totalPaginas, paginaActual } = paginarPorAltura(tbody, resultado, filaResultado, paginaActual));
     fusionarFilasResultado(tbody);
   } else {
-    tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;color:var(--fg-muted)">No se encontraron registros</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;color:var(--fg-muted)">No se encontraron registros</td></tr>`;
   }
 
   renderPaginador(document.getElementById('paginador-resultado'), totalPaginas, paginaActual, p => { paginaActual = p; renderTablaResultado(); });
@@ -224,14 +230,18 @@ document.getElementById('btn-exportar-excel').addEventListener('click', () => {
       { titulo: 'Usuario', clave: 'usuario_completo' },
       { titulo: 'Login', clave: 'login' },
       { titulo: 'Correo Electrónico', clave: 'correo' },
+      { titulo: 'Coordinador', clave: 'es_coordinador' },
+      { titulo: 'Estudiante', clave: 'es_estudiante' },
       { titulo: 'Estado', clave: 'activo' },
       { titulo: 'Última Actualización', clave: 'actualizado_en' },
     ],
     filas: resultado.map(r => ({
       ...r,
       activo: r.activo ? 'Activo' : 'Inactivo',
+      es_coordinador: r.es_coordinador ? 'Sí' : 'No',
+      es_estudiante: r.es_estudiante ? 'Sí' : 'No',
       proyecto_nombre: r.proyecto_nombre ?? 'Sin proyecto',
-      rol_nombre: r.rol_nombre || 'Sin rol',
+      rol_nombre: nombreRol(r),
       usuario_completo: [r.usuario_nombre, r.usuario_apellido, r.usuario_apellido2].filter(Boolean).join(' '),
     })),
     nombreArchivo: 'usuarios-por-proyecto.xlsx',
@@ -251,7 +261,7 @@ document.getElementById('btn-exportar-pdf').addEventListener('click', () => {
       `Generado por: ${session.login} - ${session.nombre} ${session.apellido}`,
       `Fecha de generación: ${new Date().toLocaleString('es-CR')}`,
     ],
-    columnas: ['ID', 'Proyecto', 'ID', 'Rol', 'ID', 'Usuario', 'Login', 'Correo Electrónico', 'Estado', 'Última Actualización'],
+    columnas: ['ID', 'Proyecto', 'ID', 'Rol', 'ID', 'Usuario', 'Login', 'Correo Electrónico', 'Coordinador', 'Estudiante', 'Estado', 'Última Actualización'],
     filas: construirCuerpoPDF(),
     nombreArchivo: 'usuarios-por-proyecto.pdf',
   });

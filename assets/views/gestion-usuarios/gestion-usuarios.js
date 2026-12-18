@@ -163,7 +163,6 @@ function filaUsuario(u) {
       <td data-label="ID" style="color:var(--fg-muted);font-size:.85rem">${u.id}</td>
       <td data-label="Nombre"><strong>${esc(nombreCompleto(u))}</strong></td>
       <td data-label="Login">${esc(u.login ?? '-')}</td>
-      <td data-label="Correo">${esc(u.correo ?? '-')}</td>
       <td data-label="Rol">${esc(displayRol(u.rol))}</td>
       <td data-label="Es coordinador"><span class="si-no-pill ${u.es_coordinador ? 'si' : 'no'}">${u.es_coordinador ? 'Sí' : 'No'}</span></td>
       <td data-label="Es estudiante"><span class="si-no-pill ${u.es_estudiante ? 'si' : 'no'}">${u.es_estudiante ? 'Sí' : 'No'}</span></td>
