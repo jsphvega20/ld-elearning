@@ -16,7 +16,7 @@ function filaBloque(b) {
       <td data-label="ID" style="color:var(--fg-muted);font-size:.85rem">${b.id}</td>
       <td data-label="Título"><strong>${esc(b.titulo)}</strong></td>
       <td data-label="Grupo" style="color:var(--fg-muted)">${esc(b.grupo_nombre || '-')}</td>
-      <td data-label="Orden" style="text-align:center;color:var(--fg-muted)">${b.orden ?? 0}</td>
+      <td data-label="Orden" class="text-center" style="color:var(--fg-muted)">${b.orden ?? 0}</td>
       <td data-label="Habilitado">
         <label class="status-toggle">
           <input type="checkbox" class="chk-habilitado" data-id="${b.id}" ${b.habilitado ? 'checked' : ''}>
