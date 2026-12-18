@@ -1,5 +1,5 @@
 // assets/sidebar.js - Sidebar compartido por todas las vistas admin (excepto Main y Actualizar-Contraseña)
-import { redirigirSiSesionInvalida, apiCall, showToast } from '/assets/app.js';
+import { redirigirSiSesionInvalida, apiCall, showToast, configurarCambioIdentidad } from '/assets/app.js';
 import { enhanceSelects } from '/assets/combo.js';
 
 const DEFAULT_ICON = '/assets/icons/book.svg';
@@ -56,13 +56,13 @@ function makeNavItem(o, currentPath) {
 // Pinta el menú completo (Inicio + grupos) dentro de `nav`, ya con las
 // opciones del rol precargadas (ver precargarIconos). Usado por initSidebar()
 // y por el Panel Principal, que arma su propio nav con el mismo comportamiento.
-export function renderNavMenu(nav, opciones, currentPath) {
+export function renderNavMenu(nav, opciones, currentPath, inicioHref = '/views/main/main.html') {
   nav.innerHTML = '';
 
   const inicio = document.createElement('a');
-  const enInicio = currentPath === '/views/main/main.html' || currentPath === '/views/main/main';
+  const enInicio = currentPath === inicioHref || currentPath === inicioHref.replace(/\.html$/, '');
   inicio.className = 'nav-item nav-item-inicio' + (enInicio ? ' active' : '');
-  inicio.href = '/views/main/main.html';
+  inicio.href = inicioHref;
   inicio.innerHTML = '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Inicio</span>';
   nav.appendChild(inicio);
 
@@ -170,8 +170,26 @@ export function injectarBotonSugerencias(session) {
   });
 }
 
+// Botón "Cambiar a estudiante"/"Cambiar a coordinador": igual que el botón de
+// Sugerencias, se inyecta por JS (en vez de duplicar el markup en cada vista)
+// para que aparezca en toda la app admin, no solo en el Panel Principal.
+// configurarCambioIdentidad() lo oculta de nuevo si la cuenta no tiene ambos
+// accesos (coordinador y estudiante a la vez).
+function injectarBotonCambiarModo() {
+  if (document.getElementById('btn-cambiar-modo')) return;
+  const footer = document.querySelector('.sidebar-footer');
+  const referencia = document.getElementById('btn-actualizar-contrasena');
+  if (!footer || !referencia) return;
+  const btn = document.createElement('button');
+  btn.className = 'btn-logout-side hidden';
+  btn.id = 'btn-cambiar-modo';
+  btn.innerHTML = '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><span>Cambiar de modo</span>';
+  footer.insertBefore(btn, referencia);
+}
+
 export function initSidebar(session, logoutFn) {
   injectarBotonSugerencias(session);
+  injectarBotonCambiarModo();
   enhanceSelects(document);
   const initials = (session.nombre ?? '?').split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
   document.getElementById('user-avatar').textContent = initials;
@@ -200,6 +218,12 @@ export function initSidebar(session, logoutFn) {
   const nav = document.getElementById('sidebar-nav');
   const currentPath = window.location.pathname;
 
+  // El modo (coordinador/estudiante) decide tanto el boton de cambiar de
+  // identidad como a donde apunta "Inicio" en el menu; se consulta una sola
+  // vez aqui y se reusa para ambas cosas.
+  const mePromise = apiCall('GET', '/api/me').then(d => d.usuario).catch(() => null);
+  mePromise.then(usuario => { if (usuario) configurarCambioIdentidad(session, usuario); });
+
   fetch('/api/mis-opciones', { headers: { 'Authorization': `Bearer ${session.token}` } })
     .then(async r => {
       if (redirigirSiSesionInvalida(r.status)) return null;
@@ -209,7 +233,9 @@ export function initSidebar(session, logoutFn) {
       if (!d) return;
       const opciones = d.ok ? d.opciones : [];
       await precargarIconos(opciones.map(o => o.icono));
-      renderNavMenu(nav, opciones, currentPath);
+      const usuario = await mePromise;
+      const inicioHref = usuario?.modo === 'estudiante' ? '/views/main/dashboard.html' : '/views/main/main.html';
+      renderNavMenu(nav, opciones, currentPath, inicioHref);
     })
     .catch(() => { nav.innerHTML = '<div style="padding:16px;color:rgba(255,255,255,.4);font-size:.8rem">Error al cargar</div>'; });
 }

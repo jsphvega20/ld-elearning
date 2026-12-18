@@ -4,7 +4,7 @@ import { handleLogin, handleLogout, handleChangePassword, handleMe, handleCambia
 import { handleRoles, handleRol, handleUsers, handleUser, handleUserResetPassword, handleUsersMasivo } from './handlers/usuarios/usuarios.js';
 import { handleProjects, handleProject, handleGrupos, handleGrupo } from './handlers/proyectos/proyectos.js';
 import { handleBlocks, handleBlock, handleQuestions, handleQuestion, handleCasos, handleCaso, handleBlocksMasivo, handleQuestionsMasivo, handleCasosMasivo } from './handlers/contenido/contenido.js';
-import { handleAsignaciones, handleAsignacionDetalle, handleBloqueRespuestas } from './handlers/evaluaciones/evaluaciones.js';
+import { handleAsignaciones, handleAsignacionDetalle, handleAsignacionDetalleVista, handleBloqueRespuestas } from './handlers/evaluaciones/evaluaciones.js';
 import { handleDashboard, handleReporteProgreso, handleProgresoEstudiantes, handleUsuariosPorProyecto } from './handlers/reportes/reportes.js';
 import { handleOpciones, handleOpcion, handleOpcionesXRol, handleMisOpciones, handleAcciones, handleAccionesXRol, handleMisAcciones, handleRolesXProyecto, handleUsuariosXProyecto, rolPuedeVerRuta } from './handlers/seguridad/seguridad.js';
 import { handleParametros } from './handlers/parametros/parametros.js';
@@ -110,6 +110,9 @@ export default {
 
             const asignacionDetalleMatch = path.match(/^\/api\/asignaciones\/(\d+)$/);
             if (asignacionDetalleMatch) return await handleAsignacionDetalle(request, env, session, Number(asignacionDetalleMatch[1]));
+
+            const asignacionDetalleVistaMatch = path.match(/^\/api\/asignaciones-vista\/(\d+)$/);
+            if (asignacionDetalleVistaMatch) return await handleAsignacionDetalleVista(request, env, session, Number(asignacionDetalleVistaMatch[1]));
 
             const userResetMatch = path.match(/^\/api\/users\/(\d+)\/reset-password$/);
             if (userResetMatch) return await handleUserResetPassword(request, env, session, Number(userResetMatch[1]));

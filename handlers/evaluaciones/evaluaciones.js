@@ -26,30 +26,43 @@ export async function handleAsignaciones(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
     if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
 
-    const usuario = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
-        .columnas('r.requiere_proyecto')
-        .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
-        .condicion('u.id = ?', session.userId).obtenerUno();
-
-    // El rol decide el alcance: si no requiere proyecto, se ven todos los
-    // proyectos activos; si lo requiere (o el usuario no tiene rol), solo los
-    // proyectos que tenga asignados ESE ROL (ninguno si el rol no tiene
-    // ninguno asignado).
+    // En modo estudiante no hay rol (rolId es null): el alcance es la
+    // asignacion directa usuario-proyecto (pestaña "Proyectos" de Gestión de
+    // Usuarios), no la asignacion por rol que usa el coordinador.
     let proyectos;
-    if (usuario?.requiere_proyecto === 0) {
-        proyectos = await new ConsultaSQL(env.DB, 'proyecto')
-            .columnas('id', 'nombre')
-            .condicion('activo = 1')
-            .ordenarPor('nombre')
-            .obtenerTodos();
-    } else {
+    if (session.modo === 'estudiante') {
         proyectos = await new ConsultaSQL(env.DB, 'proyecto p')
             .columnas('p.id', 'p.nombre')
-            .unir('INNER', 'seguridad_rol_x_proyecto rxp', 'rxp.proyecto_id = p.id')
-            .condicion('rxp.rol_id = ?', session.rolId)
+            .unir('INNER', 'seguridad_usuario_x_proyecto uxp', 'uxp.proyecto_id = p.id')
+            .condicion('uxp.usuario_id = ?', session.userId)
             .condicion('p.activo = 1')
             .ordenarPor('p.nombre')
             .obtenerTodos();
+    } else {
+        const usuario = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
+            .columnas('r.requiere_proyecto')
+            .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
+            .condicion('u.id = ?', session.userId).obtenerUno();
+
+        // El rol decide el alcance: si no requiere proyecto, se ven todos los
+        // proyectos activos; si lo requiere (o el usuario no tiene rol), solo los
+        // proyectos que tenga asignados ESE ROL (ninguno si el rol no tiene
+        // ninguno asignado).
+        if (usuario?.requiere_proyecto === 0) {
+            proyectos = await new ConsultaSQL(env.DB, 'proyecto')
+                .columnas('id', 'nombre')
+                .condicion('activo = 1')
+                .ordenarPor('nombre')
+                .obtenerTodos();
+        } else {
+            proyectos = await new ConsultaSQL(env.DB, 'proyecto p')
+                .columnas('p.id', 'p.nombre')
+                .unir('INNER', 'seguridad_rol_x_proyecto rxp', 'rxp.proyecto_id = p.id')
+                .condicion('rxp.rol_id = ?', session.rolId)
+                .condicion('p.activo = 1')
+                .ordenarPor('p.nombre')
+                .obtenerTodos();
+        }
     }
 
     const resultado = [];
@@ -111,6 +124,38 @@ export async function handleAsignacionDetalle(request, env, session, bloqueId) {
     }));
 
     return ok({ bloque, casos: casosRows, preguntas });
+}
+
+// Vista de solo lectura de un bloque para el coordinador (pantalla
+// "asignaciones-vista"/"evaluaciones-vista"): a diferencia de
+// handleAsignacionDetalle, no depende de ninguna respuesta previa del
+// usuario y siempre trae la respuesta correcta y la justificacion de cada
+// pregunta, porque aqui nunca se responde nada. Bloqueada en modo estudiante
+// para que un estudiante no pueda ver las respuestas correctas por URL.
+export async function handleAsignacionDetalleVista(request, env, session, bloqueId) {
+    if (request.method !== 'GET') return err('Method Not Allowed', 405);
+    if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+    if (session.modo === 'estudiante') return err('No autorizado', 403);
+
+    const bloque = await new ConsultaSQL(env.DB, 'bloque')
+        .columnas('id', 'titulo').condicion('id = ?', bloqueId).condicion('activo = 1').obtenerUno();
+    if (!bloque) return err('Bloque no encontrado', 404);
+
+    const [casos, preguntasRows] = await Promise.all([
+        new ConsultaSQL(env.DB, 'bloque_caso')
+            .columnas('id', 'titulo', 'contexto', 'detalle', 'tiempo', 'reflexion', 'orden')
+            .condicion('bloque_id = ?', bloqueId).condicion('activo = 1')
+            .ordenarPor('orden, titulo')
+            .obtenerTodos(),
+        new ConsultaSQL(env.DB, 'bloque_pregunta')
+            .columnas('id', 'pregunta', 'tipo', 'opciones', 'respuesta', 'detalle', 'escala_max', 'orden')
+            .condicion('bloque_id = ?', bloqueId).condicion('activo = 1')
+            .ordenarPor('orden, id')
+            .obtenerTodos(),
+    ]);
+
+    const preguntas = preguntasRows.map(p => ({ ...p, opciones: JSON.parse(p.opciones || '[]') }));
+    return ok({ bloque, casos, preguntas });
 }
 
 // Guarda de una sola vez todas las respuestas pendientes de un bloque (los
