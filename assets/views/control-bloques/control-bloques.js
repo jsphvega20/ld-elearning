@@ -40,9 +40,11 @@ function filtrarYRender() {
   }
 
   const q = document.getElementById('busqueda-control-bloques').value.trim().toLowerCase();
+  const estadoF = document.getElementById('filtro-estado-control').value;
   const lista = bloques.filter(b => {
     if (String(b.proyecto_id) !== proyF) return false;
     if (q && !b.titulo.toLowerCase().includes(q)) return false;
+    if (estadoF !== '' && String(b.habilitado ? 1 : 0) !== estadoF) return false;
     return true;
   });
   renderConteoResultados(document.getElementById('conteo-control-bloques'), lista.length);
@@ -64,12 +66,11 @@ function filtrarYRender() {
         await apiCall('PUT', `/api/blocks/${id}/habilitar`, { habilitado });
         const b = bloques.find(x => x.id === id);
         if (b) b.habilitado = habilitado ? 1 : 0;
-        chk.nextElementSibling.nextElementSibling.textContent = habilitado ? 'Sí' : 'No';
         showToast('Bloque actualizado correctamente', 'ok');
+        filtrarYRender();
       } catch (e) {
         showToast(e.message || 'No se pudo actualizar el bloque, revisa tu conexión', 'error');
         chk.checked = !habilitado;
-      } finally {
         chk.disabled = false;
       }
     });
@@ -99,6 +100,7 @@ document.getElementById('filtro-proyecto-control').addEventListener('change', ()
   paginaActual = 1;
   filtrarYRender();
 });
+document.getElementById('filtro-estado-control').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
 document.getElementById('busqueda-control-bloques').addEventListener('input', () => { paginaActual = 1; filtrarYRender(); });
 
 async function cargarContenido() {

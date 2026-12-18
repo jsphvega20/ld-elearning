@@ -72,11 +72,10 @@ function filtrarYRender() {
         await apiCall('PUT', `/api/sugerencias/${id}`, { atendido });
         const s = sugerencias.find(x => x.id === id);
         if (s) s.atendido = atendido;
-        chk.nextElementSibling.nextElementSibling.textContent = atendido ? 'Atendida' : 'Sin atender';
+        filtrarYRender();
       } catch (e) {
         showToast(e.message, 'error');
         chk.checked = !atendido;
-      } finally {
         chk.disabled = !tienePermiso(ACCION.ATENDER);
       }
     });
