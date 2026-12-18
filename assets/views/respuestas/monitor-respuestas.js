@@ -99,35 +99,40 @@ async function cargarRespuestas(proyectoId) {
     respuestas = d.respuestas ?? [];
     paginaActual = 1;
     filaSeleccionada = null;
+    actualizarFiltroUsuario();
     filtrarYRender();
   } catch (e) { showToast(e.message, 'error'); }
 }
 
-async function actualizarFiltroBloqueYUsuario(proyectoId) {
+function actualizarFiltroBloque(proyectoId) {
   const selBloque = document.getElementById('filtro-bloque-respuestas');
-  const selUsuario = document.getElementById('filtro-usuario-respuestas');
   selBloque.innerHTML = '<option value="">Todos</option>';
-  selUsuario.innerHTML = '<option value="">Todos</option>';
   if (!proyectoId) return;
-
   bloques.filter(b => String(b.proyecto_id) === proyectoId).forEach(b => {
     selBloque.innerHTML += `<option value="${b.id}">${esc(b.titulo)}</option>`;
   });
+}
 
-  try {
-    const d = await apiCall('GET', `/api/reportes/usuarios-por-proyecto?proyecto_id=${proyectoId}`);
-    (d.usuarios ?? []).forEach(u => {
-      const nombre = `${u.usuario_nombre} ${u.usuario_apellido ?? ''}`.trim();
-      selUsuario.innerHTML += `<option value="${u.usuario_id}">${esc(nombre)}</option>`;
-    });
-  } catch { /* el combo de usuarios queda en "Todos" si falla */ }
+// El combo de Usuario sale de las respuestas ya cargadas (quien tiene algo
+// que reiniciar en este proyecto), no de "Usuarios por Proyecto": ese reporte
+// solo resuelve el proyecto de un usuario por su rol, y los estudiantes
+// reales se asignan directo (seguridad_usuario_x_proyecto), así que nunca
+// aparecían aquí.
+function actualizarFiltroUsuario() {
+  const selUsuario = document.getElementById('filtro-usuario-respuestas');
+  const valorPrevio = selUsuario.value;
+  const usuarios = new Map();
+  respuestas.forEach(r => { if (!usuarios.has(r.usuario_id)) usuarios.set(r.usuario_id, r.usuario_nombre); });
+  const ordenados = [...usuarios.entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  selUsuario.innerHTML = '<option value="">Todos</option>' + ordenados.map(([id, nombre]) => `<option value="${id}">${esc(nombre)}</option>`).join('');
+  if (usuarios.has(Number(valorPrevio))) selUsuario.value = valorPrevio;
 }
 
 document.getElementById('filtro-proyecto-respuestas').addEventListener('change', async e => {
   const proyectoId = e.target.value;
-  await actualizarFiltroBloqueYUsuario(proyectoId);
+  actualizarFiltroBloque(proyectoId);
   if (proyectoId) cargarRespuestas(proyectoId);
-  else { respuestas = []; filtrarYRender(); }
+  else { respuestas = []; actualizarFiltroUsuario(); filtrarYRender(); }
 });
 document.getElementById('filtro-bloque-respuestas').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
 document.getElementById('filtro-usuario-respuestas').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
