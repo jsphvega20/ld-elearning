@@ -39,7 +39,12 @@ function filtrarYRender() {
     return;
   }
 
-  const lista = bloques.filter(b => String(b.proyecto_id) === proyF);
+  const q = document.getElementById('busqueda-control-bloques').value.trim().toLowerCase();
+  const lista = bloques.filter(b => {
+    if (String(b.proyecto_id) !== proyF) return false;
+    if (q && !b.titulo.toLowerCase().includes(q)) return false;
+    return true;
+  });
   renderConteoResultados(document.getElementById('conteo-control-bloques'), lista.length);
 
   let totalPaginas = 1;
@@ -94,6 +99,7 @@ document.getElementById('filtro-proyecto-control').addEventListener('change', ()
   paginaActual = 1;
   filtrarYRender();
 });
+document.getElementById('busqueda-control-bloques').addEventListener('input', () => { paginaActual = 1; filtrarYRender(); });
 
 async function cargarContenido() {
   try {

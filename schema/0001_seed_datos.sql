@@ -35,7 +35,7 @@ INSERT INTO seguridad_menu (id, padre_id, nombre, icono, ruta, orden, clave, act
 (9,  NULL, 'Generales',              '/assets/icons/settings.svg',   '',                                               5, 'GEN',       1, '1900-01-01 00:00:00', 'system'),
 (10, 9,    'Parámetros',             '/assets/icons/settings.svg',   '/views/parametros/parametros.html',             1, 'GEN_PARAM', 1, '1900-01-01 00:00:00', 'system'),
 (11, NULL, 'Evaluaciones',           '/assets/icons/clipboard.svg',  '',                                               2, 'EVAL',      1, '1900-01-01 00:00:00', 'system'),
-(12, 11,   'Asignaciones',           '/assets/icons/clipboard.svg',  '/views/evaluaciones/asignaciones.html',         1, 'EVAL_ASIG', 1, '1900-01-01 00:00:00', 'system'),
+(12, 11,   'Control de Asignaciones', '/assets/icons/clipboard.svg',  '/views/evaluaciones/asignaciones.html',        1, 'EVAL_ASIG', 1, '1900-01-01 00:00:00', 'system'),
 (21, 11,   'Control de Bloques',     '/assets/icons/shield.svg',     '/views/control-bloques/control-bloques.html',   2, 'EVAL_CTRL', 1, '1900-01-01 00:00:00', 'system'),
 (13, NULL, 'Monitores',              '/assets/icons/activity.svg',   '',                                               6, 'MON',       1, '1900-01-01 00:00:00', 'system'),
 (14, 13,   'Monitor de Sugerencias', '/assets/icons/sugerencia.svg', '/views/sugerencias/monitor-sugerencias.html',   1, 'MON_SUG',   1, '1900-01-01 00:00:00', 'system'),
