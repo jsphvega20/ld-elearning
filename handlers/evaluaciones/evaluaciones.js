@@ -17,7 +17,7 @@ async function obtenerBloquesDeProyecto(env, userId, proyectoId) {
                  WHERE bp.bloque_id = b.id AND qr.usuario_id = ?) AS preguntas_completadas
          FROM bloque b
          LEFT JOIN grupo g ON g.id = b.grupo_id
-         WHERE b.proyecto_id = ? AND b.activo = 1
+         WHERE b.proyecto_id = ? AND b.activo = 1 AND b.habilitado = 1
          ORDER BY b.orden, b.titulo`,
         [userId, userId, proyectoId], 'all');
 }
@@ -82,7 +82,7 @@ export async function handleAsignacionDetalle(request, env, session, bloqueId) {
     if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
 
     const bloque = await new ConsultaSQL(env.DB, 'bloque')
-        .columnas('id', 'titulo').condicion('id = ?', bloqueId).condicion('activo = 1').obtenerUno();
+        .columnas('id', 'titulo').condicion('id = ?', bloqueId).condicion('activo = 1').condicion('habilitado = 1').obtenerUno();
     if (!bloque) return err('Bloque no encontrado', 404);
 
     const [casosRows, preguntasRows] = await Promise.all([
@@ -138,7 +138,7 @@ export async function handleAsignacionDetalleVista(request, env, session, bloque
     if (session.modo === 'estudiante') return err('No autorizado', 403);
 
     const bloque = await new ConsultaSQL(env.DB, 'bloque')
-        .columnas('id', 'titulo').condicion('id = ?', bloqueId).condicion('activo = 1').obtenerUno();
+        .columnas('id', 'titulo').condicion('id = ?', bloqueId).condicion('activo = 1').condicion('habilitado = 1').obtenerUno();
     if (!bloque) return err('Bloque no encontrado', 404);
 
     const [casos, preguntasRows] = await Promise.all([
@@ -187,7 +187,13 @@ export async function handleBloqueRespuestas(request, env, session) {
     const casoIds = casos.map(c => Number(c.caso_id));
     const preguntaIds = preguntas.map(p => Number(p.pregunta_id));
 
-    const [casosYaRespondidos, preguntasInfo] = await Promise.all([
+    const [casosInfo, casosYaRespondidos, preguntasInfo] = await Promise.all([
+        casoIds.length
+            ? new ConsultaSQL(env.DB, 'bloque_caso').columnas('id', 'bloque_id')
+                .condicion(`id IN (${casoIds.map(() => '?').join(',')})`, casoIds)
+                .condicion('activo = 1')
+                .obtenerTodos()
+            : [],
         casoIds.length
             ? new ConsultaSQL(env.DB, 'bloque_caso_respuesta').columnas('caso_id')
                 .condicion('usuario_id = ?', session.userId)
@@ -195,17 +201,30 @@ export async function handleBloqueRespuestas(request, env, session) {
                 .obtenerTodos()
             : [],
         preguntaIds.length
-            ? new ConsultaSQL(env.DB, 'bloque_pregunta').columnas('id', 'tipo', 'respuesta', 'detalle')
+            ? new ConsultaSQL(env.DB, 'bloque_pregunta').columnas('id', 'bloque_id', 'tipo', 'respuesta', 'detalle')
                 .condicion(`id IN (${preguntaIds.map(() => '?').join(',')})`, preguntaIds)
                 .condicion('activo = 1')
                 .obtenerTodos()
             : [],
     ]);
+    if (casoIds.length && casosInfo.length !== casoIds.length) return err('Uno de los casos no existe', 404);
     if (casosYaRespondidos.length) return err('Ya respondiste al menos uno de estos casos', 409);
 
     const preguntasPorId = Object.fromEntries(preguntasInfo.map(p => [p.id, p]));
     for (const id of preguntaIds) {
         if (!preguntasPorId[id]) return err('Una de las preguntas no existe', 404);
+    }
+
+    // Defensa adicional contra el envio directo por URL/API: si el bloque al
+    // que pertenecen estos casos/preguntas fue deshabilitado desde Control de
+    // Bloques, no se guarda nada aunque ya este cargado en pantalla.
+    const bloqueIds = [...new Set([...casosInfo.map(c => c.bloque_id), ...preguntasInfo.map(p => p.bloque_id)])];
+    if (bloqueIds.length) {
+        const habilitados = await new ConsultaSQL(env.DB, 'bloque').columnas('id')
+            .condicion(`id IN (${bloqueIds.map(() => '?').join(',')})`, bloqueIds)
+            .condicion('habilitado = 1')
+            .obtenerTodos();
+        if (habilitados.length !== bloqueIds.length) return err('Este bloque ya no está disponible', 403);
     }
     const yaRespondidas = preguntaIds.length
         ? await new ConsultaSQL(env.DB, 'bloque_pregunta_respuesta').columnas('pregunta_id')

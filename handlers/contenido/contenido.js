@@ -41,7 +41,7 @@ export async function handleBlocks(request, env, session) {
         let rows;
         try {
             const consulta = new ConsultaSQL(env.DB, 'bloque b')
-                .columnas('b.id', 'b.titulo', 'b.grupo_id', 'g.nombre AS grupo_nombre', 'b.orden', 'b.activo', 'b.proyecto_id',
+                .columnas('b.id', 'b.titulo', 'b.grupo_id', 'g.nombre AS grupo_nombre', 'b.orden', 'b.activo', 'b.habilitado', 'b.proyecto_id',
                           'pr.nombre AS proyecto_nombre', 'b.creado_en', 'b.actualizado_en',
                           'b.creado_por AS creado_por_nombre', 'b.actualizado_por AS actualizado_por_nombre')
                 .unir('LEFT', 'proyecto pr', 'pr.id = b.proyecto_id')
@@ -54,7 +54,7 @@ export async function handleBlocks(request, env, session) {
             rows = await consulta.obtenerTodos();
         } catch (_) {
             rows = await new ConsultaSQL(env.DB, 'bloque')
-                .columnas('id', 'titulo', 'NULL AS grupo_id', 'NULL AS grupo_nombre', 'orden', 'activo',
+                .columnas('id', 'titulo', 'NULL AS grupo_id', 'NULL AS grupo_nombre', 'orden', 'activo', 'habilitado',
                           'NULL AS proyecto_id', 'NULL AS proyecto_nombre',
                           'creado_en', 'actualizado_en', 'NULL AS creado_por_nombre', 'NULL AS actualizado_por_nombre')
                 .ordenarPor('orden, titulo')
@@ -196,6 +196,25 @@ export async function handleBlock(request, env, session, id) {
     }
 
     return err('Method Not Allowed', 405);
+}
+
+// Endpoint dedicado para "Control de Bloques": solo cambia habilitado, sin
+// pedir la accion CAT_BLQ_EDIT (esa es de Gestion de Bloques, una pantalla
+// distinta). El acceso ya queda protegido con que el menu de Control de
+// Bloques este asignado al rol (seguridad a nivel de menu, pedida tal cual).
+export async function handleBlockHabilitar(request, env, session, id) {
+    if (request.method !== 'PUT') return err('Method Not Allowed', 405);
+    if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+    const body = await request.json().catch(() => ({}));
+    if (body.habilitado === undefined) return err('habilitado es requerido');
+    const bloque = await new ConsultaSQL(env.DB, 'bloque').columnas('id').condicion('id = ?', id).obtenerUno();
+    if (!bloque) return err('Bloque no encontrado', 404);
+    await actualizar(env.DB, 'bloque', id, {
+        habilitado: body.habilitado ? 1 : 0,
+        actualizado_por: session.login ?? '',
+        actualizado_en: expresion(AHORA_CR),
+    });
+    return ok({ message: 'Bloque actualizado' });
 }
 
 export async function handleQuestions(request, env, session) {

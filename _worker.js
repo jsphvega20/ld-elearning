@@ -3,7 +3,7 @@ import { initCORS, cors, err, getSession, tokenFromRequest, tokenFromCookie } fr
 import { handleLogin, handleLogout, handleChangePassword, handleMe, handleCambiarModo, verificarAccesoSite } from './handlers/auth/auth.js';
 import { handleRoles, handleRol, handleUsers, handleUser, handleUserResetPassword, handleUsersMasivo } from './handlers/usuarios/usuarios.js';
 import { handleProjects, handleProject, handleGrupos, handleGrupo } from './handlers/proyectos/proyectos.js';
-import { handleBlocks, handleBlock, handleQuestions, handleQuestion, handleCasos, handleCaso, handleBlocksMasivo, handleQuestionsMasivo, handleCasosMasivo } from './handlers/contenido/contenido.js';
+import { handleBlocks, handleBlock, handleBlockHabilitar, handleQuestions, handleQuestion, handleCasos, handleCaso, handleBlocksMasivo, handleQuestionsMasivo, handleCasosMasivo } from './handlers/contenido/contenido.js';
 import { handleAsignaciones, handleAsignacionDetalle, handleAsignacionDetalleVista, handleBloqueRespuestas } from './handlers/evaluaciones/evaluaciones.js';
 import { handleDashboard, handleReporteProgreso, handleProgresoEstudiantes, handleUsuariosPorProyecto } from './handlers/reportes/reportes.js';
 import { handleOpciones, handleOpcion, handleOpcionesXRol, handleMisOpciones, handleAcciones, handleAccionesXRol, handleMisAcciones, handleRolesXProyecto, handleUsuariosXProyecto, rolPuedeVerRuta } from './handlers/seguridad/seguridad.js';
@@ -128,6 +128,9 @@ export default {
 
             const grupoMatch = path.match(/^\/api\/grupos\/(\d+)$/);
             if (grupoMatch) return await handleGrupo(request, env, session, Number(grupoMatch[1]));
+
+            const blockHabilitarMatch = path.match(/^\/api\/blocks\/(\d+)\/habilitar$/);
+            if (blockHabilitarMatch) return await handleBlockHabilitar(request, env, session, Number(blockHabilitarMatch[1]));
 
             const blockMatch = path.match(/^\/api\/blocks\/(\d+)$/);
             if (blockMatch) return await handleBlock(request, env, session, Number(blockMatch[1]));

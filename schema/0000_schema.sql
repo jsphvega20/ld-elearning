@@ -108,6 +108,11 @@ CREATE TABLE bloque (
   grupo_id        INTEGER REFERENCES grupo(id),
   orden           INTEGER NOT NULL DEFAULT 0,
   activo          INTEGER NOT NULL DEFAULT 1,
+  -- Controla si el bloque ya es visible/accesible en Asignaciones (tanto la
+  -- pantalla real del estudiante como la vista de solo lectura del
+  -- coordinador): arranca en 0 para todos, y se habilita desde "Control de
+  -- Bloques" cuando corresponda, sin importar el usuario o rol asignado.
+  habilitado      INTEGER NOT NULL DEFAULT 0,
   proyecto_id     INTEGER,
   creado_en       TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
   creado_por      TEXT    NOT NULL DEFAULT 'system',
