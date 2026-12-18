@@ -31,6 +31,9 @@ const CUADROS = [
   },
   {
     titulo: 'Envío de correos',
+    // Oculto hasta que el envío de correos esté implementado: el cuadro se
+    // deja completo (sin borrar) para reactivarlo quitando esta bandera.
+    oculto: true,
     campos: [
       { tipo: 'texto', nombre: 'smtp_servidor', etiqueta: 'Servidor' },
       { tipo: 'texto', nombre: 'smtp_usuario', etiqueta: 'Usuario' },
@@ -178,7 +181,7 @@ document.getElementById('btn-guardar-parametros').addEventListener('click', asyn
   } catch (err) { showToast(err.message, 'warn'); }
 });
 
-document.getElementById('grupos-parametros').innerHTML = CUADROS.map(renderCuadro).join('');
+document.getElementById('grupos-parametros').innerHTML = CUADROS.filter(c => !c.oculto).map(renderCuadro).join('');
 initColapsables();
 initTogglePassword();
 initSiNo();
