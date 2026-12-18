@@ -4,7 +4,7 @@ import { ConsultaSQL, actualizar, expresion } from '../db/sql.js';
 
 // Una persona puede ser coordinador (staff) y/o estudiante a la vez.
 const SITIO_COORDINADOR = '/views/main/main.html';
-const SITIO_ESTUDIANTE = '/views/dashboard/dashboard.html';
+const SITIO_ESTUDIANTE = '/views/main/dashboard.html';
 
 // Guard de acceso directo por URL a main.html/dashboard.html: una cuenta con
 // una sola identidad nunca puede entrar al site del otro rol, aunque conozca
