@@ -80,7 +80,7 @@
     </div>
     <div class="card">
       <div class="table-wrap"><table>
-        <thead><tr><th style="width:5%">ID</th><th style="width:25%">Título</th><th style="width:18%">Proyecto</th><th style="width:22%">Agrupación</th><th style="width:10%">Orden</th><th style="width:20%">Estado</th></tr></thead>
+        <thead><tr><th style="width:5%">ID</th><th style="width:25%">Título</th><th style="width:18%">Proyecto</th><th style="width:22%">Grupo</th><th style="width:10%">Orden</th><th style="width:20%">Estado</th></tr></thead>
         <tbody id="tabla-contenido"></tbody>
       </table></div>
     </div>
@@ -121,12 +121,12 @@
     <div class="table-wrap">
       <table class="tabla-masiva" id="tabla-masiva-contenido">
         <thead id="masiva-contenido-head">
-          <tr><th>titulo</th><th>agrupacion</th><th>orden</th><th>estado</th></tr>
+          <tr><th>titulo</th><th>grupo</th><th>orden</th><th>estado</th></tr>
         </thead>
         <tbody id="masiva-contenido-body">
           <tr class="fila-notas">
             <td>Título del bloque</td>
-            <td>Agrupación del bloque</td>
+            <td>Nombre del grupo (debe existir ya en el proyecto)</td>
             <td>Número de orden</td>
             <td>1 = Activo, 0 = Inactivo</td>
           </tr>
@@ -161,7 +161,7 @@
       <div class="form-group"><label>Título <span class="text-danger">*</span></label><textarea id="b-titulo" required rows="2" maxlength="100" placeholder="Ej. Introducción al sistema — Máx. 100 caracteres"></textarea></div>
       <input type="hidden" id="b-proyecto-id">
       <div class="form-group flex gap-12">
-        <div style="flex:2"><label>Agrupación</label><input type="text" id="b-agrupacion" maxlength="100" placeholder="Ej. Módulo 1 — Máx. 100 caracteres"></div>
+        <div style="flex:2"><label>Grupo</label><select id="b-grupo"><option value="">-- Sin grupo --</option></select></div>
         <div style="flex:1"><label>Orden</label><input type="number" id="b-orden" value="0" min="0"></div>
       </div>
       <div class="form-group">

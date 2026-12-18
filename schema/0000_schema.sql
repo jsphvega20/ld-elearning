@@ -87,10 +87,25 @@ CREATE TABLE seguridad_rol_x_proyecto (
     UNIQUE(rol_id, proyecto_id)
 );
 
+-- Agrupaciones de bloques dentro de un proyecto (pestaña "Grupo" en Gestión
+-- de Proyectos). Un bloque puede pertenecer a un grupo de su mismo proyecto;
+-- no se puede eliminar un grupo que ya tenga bloques asignados.
+CREATE TABLE grupo (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  proyecto_id     INTEGER NOT NULL REFERENCES proyecto(id),
+  nombre          TEXT    NOT NULL CHECK (length(nombre) <= 100),
+  creado_en       TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
+  creado_por      TEXT    NOT NULL DEFAULT 'system',
+  actualizado_en  TEXT    NOT NULL DEFAULT (datetime('now', '-6 hours')),
+  actualizado_por TEXT    NOT NULL DEFAULT 'system'
+);
+
+CREATE UNIQUE INDEX idx_grupo_proyecto_nombre_nocase ON grupo(proyecto_id, nombre COLLATE NOCASE);
+
 CREATE TABLE bloque (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
   titulo          TEXT    NOT NULL CHECK (length(titulo) <= 100),
-  agrupacion      TEXT    NOT NULL DEFAULT '' CHECK (length(agrupacion) <= 100),
+  grupo_id        INTEGER REFERENCES grupo(id),
   orden           INTEGER NOT NULL DEFAULT 0,
   activo          INTEGER NOT NULL DEFAULT 1,
   proyecto_id     INTEGER,
@@ -101,6 +116,7 @@ CREATE TABLE bloque (
 );
 
 CREATE INDEX idx_bloque_proyecto_id ON bloque(proyecto_id);
+CREATE INDEX idx_bloque_grupo_id ON bloque(grupo_id);
 
 -- escala_max solo aplica al tipo 'estrella': cuantos niveles tiene la escala
 -- de calificacion (3 a 10, 1 siempre es el minimo); se ignora en los demas tipos.

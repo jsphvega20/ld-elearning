@@ -264,12 +264,12 @@ document.getElementById('form-caso').addEventListener('submit', async e => {
   if (Number(document.getElementById('c-tiempo-min').value) < 1) {
     showToast('El tiempo debe ser al menos 1 minuto.', 'warn'); return;
   }
+  if (!document.getElementById('c-pregunta-final').value.trim()) {
+    showToast('La pregunta es obligatoria.', 'warn'); return;
+  }
   const contenidoEditor = document.getElementById('c-contenido-editor');
   if (contenidoEditor.editor.getDocument().isEmpty()) {
     showToast('El contenido es obligatorio.', 'warn'); return;
-  }
-  if (!document.getElementById('c-pregunta-final').value.trim()) {
-    showToast('La pregunta es obligatoria.', 'warn'); return;
   }
   const payload = {
     bloque_id: Number(document.getElementById('c-bloque').value) || undefined,

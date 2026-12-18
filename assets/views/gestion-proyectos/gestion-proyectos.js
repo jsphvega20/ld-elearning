@@ -85,12 +85,89 @@ document.getElementById('p-activo').addEventListener('change', e => {
   document.getElementById('p-activo-texto').textContent = e.target.checked ? 'Activo' : 'Inactivo';
 });
 
+// Pestañas Detalle/Grupo del modal de proyecto.
+function activarTabProyecto(target) {
+  document.querySelectorAll('#modal-proyecto .tab-btn').forEach(b => b.classList.toggle('activo', b.dataset.tabTarget === target));
+  document.querySelectorAll('#modal-proyecto .tab-content').forEach(c => c.classList.toggle('activo', c.id === `tab-${target}`));
+}
+document.querySelectorAll('#modal-proyecto .tab-btn').forEach(b => {
+  b.addEventListener('click', () => activarTabProyecto(b.dataset.tabTarget));
+});
+
+// Grupos del proyecto (pestaña "Grupo"): solo insertar/eliminar, sin editar
+// nombre. Se manejan en memoria y se sincronizan con el backend hasta que se
+// da "Guardar" al proyecto, igual que la asignación de proyectos en Roles.
+let grupos = [];
+let gruposOriginalesIds = new Set();
+let grupoSeleccionadoKey = null;
+let tempGrupoCounter = 0;
+
+function renderGruposProyecto() {
+  const tbody = document.getElementById('tabla-grupos-proyecto');
+  if (!grupos.length) {
+    tbody.innerHTML = '<tr><td style="text-align:center;padding:20px;color:var(--fg-muted)">No hay grupos registrados</td></tr>';
+  } else {
+    tbody.innerHTML = grupos.map(g => `
+      <tr class="fila-seleccionable${g.key === grupoSeleccionadoKey ? ' fila-seleccionada' : ''}" onclick="seleccionarFilaGrupo('${g.key}')">
+        <td>${esc(g.nombre)}</td>
+      </tr>`).join('');
+  }
+  document.getElementById('btn-eliminar-grupo').classList.toggle('inactivo', grupoSeleccionadoKey == null);
+}
+
+function seleccionarFilaGrupo(key) {
+  grupoSeleccionadoKey = grupoSeleccionadoKey === key ? null : key;
+  renderGruposProyecto();
+}
+window.seleccionarFilaGrupo = seleccionarFilaGrupo;
+
+async function cargarGruposProyecto(proyectoId) {
+  grupos = [];
+  gruposOriginalesIds = new Set();
+  grupoSeleccionadoKey = null;
+  if (proyectoId) {
+    try {
+      const d = await apiCall('GET', `/api/grupos?proyecto_id=${proyectoId}`);
+      grupos = (d.grupos ?? []).map(g => ({ key: String(g.id), id: g.id, nombre: g.nombre, bloques_count: g.bloques_count ?? 0 }));
+      gruposOriginalesIds = new Set(grupos.map(g => g.id));
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+  renderGruposProyecto();
+}
+
+document.getElementById('btn-add-grupo').addEventListener('click', () => {
+  const input = document.getElementById('g-nombre-nuevo');
+  const nombre = input.value.trim();
+  if (!nombre) { showToast('Escribe un nombre de grupo', 'warn'); return; }
+  if (nombre.length > 100) { showToast('El nombre del grupo no debe superar los 100 caracteres', 'warn'); return; }
+  if (grupos.some(g => g.nombre.toLowerCase() === nombre.toLowerCase())) {
+    showToast('Ya existe un grupo con ese nombre', 'warn');
+    return;
+  }
+  grupos.push({ key: `tmp-${tempGrupoCounter++}`, id: null, nombre, bloques_count: 0 });
+  input.value = '';
+  renderGruposProyecto();
+  input.focus();
+});
+
+document.getElementById('btn-eliminar-grupo').addEventListener('click', () => {
+  if (grupoSeleccionadoKey == null) { showToast('Selecciona un grupo en la tabla', 'warn'); return; }
+  const g = grupos.find(x => x.key === grupoSeleccionadoKey);
+  if (!g) return;
+  if (g.bloques_count > 0) { showToast('No se puede eliminar un grupo con bloques asignados', 'warn'); return; }
+  grupos = grupos.filter(x => x.key !== grupoSeleccionadoKey);
+  grupoSeleccionadoKey = null;
+  renderGruposProyecto();
+});
+
 document.getElementById('btn-nuevo-proyecto').addEventListener('click', () => {
   if (!tienePermiso(ACCION.CREAR)) { avisarSinPermiso(); return; }
   document.getElementById('proyecto-id').value = '';
   document.getElementById('form-proyecto').reset();
   document.getElementById('p-activo').checked = true;
   document.getElementById('p-activo-texto').textContent = 'Activo';
+  cargarGruposProyecto(null);
+  activarTabProyecto('detalle-proyecto');
   document.getElementById('modal-proyecto-titulo').textContent = 'Nuevo proyecto';
   document.getElementById('modal-proyecto').classList.remove('hidden');
   setTimeout(() => document.getElementById('p-nombre').focus(), 50);
@@ -120,17 +197,28 @@ document.getElementById('form-proyecto').addEventListener('submit', async e => {
   e.preventDefault();
   const id = document.getElementById('proyecto-id').value;
   const payload = { nombre: document.getElementById('p-nombre').value.trim(), descripcion: document.getElementById('p-descripcion').value.trim(), activo: document.getElementById('p-activo').checked };
+  if (!payload.nombre) { showToast('El nombre es requerido', 'warn'); return; }
   if (!validarNombreDuplicado(payload.nombre, id)) return;
+  if (!grupos.length) { showToast('Debe existir al menos un grupo registrado', 'warn'); return; }
   try {
+    let proyectoId = id ? Number(id) : null;
     if (id) await apiCall('PUT', `/api/projects/${id}`, payload);
-    else await apiCall('POST', '/api/projects', payload);
+    else proyectoId = (await apiCall('POST', '/api/projects', payload)).id;
+
+    const porAgregar = grupos.filter(g => !g.id);
+    const porEliminar = [...gruposOriginalesIds].filter(gid => !grupos.some(g => g.id === gid));
+    await Promise.all([
+      ...porAgregar.map(g => apiCall('POST', '/api/grupos', { proyecto_id: proyectoId, nombre: g.nombre })),
+      ...porEliminar.map(gid => apiCall('DELETE', `/api/grupos/${gid}`)),
+    ]);
+
     document.getElementById('modal-proyecto').classList.add('hidden');
     showToast(id ? 'El proyecto se actualizó correctamente' : 'El proyecto se creó correctamente', 'ok');
     cargarProyectos();
   } catch (err) { showToast(err.message, 'warn'); }
 });
 
-function editarProyecto(id) {
+async function editarProyecto(id) {
   const p = proyectos.find(x => x.id === id);
   if (!p) return;
   document.getElementById('proyecto-id').value = p.id;
@@ -138,6 +226,8 @@ function editarProyecto(id) {
   document.getElementById('p-descripcion').value = p.descripcion || '';
   document.getElementById('p-activo').checked = !!p.activo;
   document.getElementById('p-activo-texto').textContent = p.activo ? 'Activo' : 'Inactivo';
+  await cargarGruposProyecto(p.id);
+  activarTabProyecto('detalle-proyecto');
   document.getElementById('modal-proyecto-titulo').textContent = 'Editar proyecto';
   document.getElementById('modal-proyecto').classList.remove('hidden');
   setTimeout(() => document.getElementById('p-nombre').focus(), 50);

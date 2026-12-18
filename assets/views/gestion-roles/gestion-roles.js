@@ -261,21 +261,30 @@ document.getElementById('btn-opciones-rol').addEventListener('click', () => {
   abrirOpciones(r.id);
 });
 
+// El orden de las validaciones sigue el orden visual del formulario (arriba a
+// abajo, pestaña Detalle -> Proyectos) para que el primer error que vea la
+// persona sea el del campo que tiene más arriba, no el que el código revisó
+// primero.
 document.getElementById('form-rol').addEventListener('submit', async e => {
   e.preventDefault();
   const id = document.getElementById('rol-id').value;
+  const nombre = document.getElementById('r-nombre').value.trim();
   const padreValor = document.getElementById('r-padre').value;
+  const requiereProyecto = document.getElementById('r-req-proyecto').checked;
+
+  if (!nombre) { showToast('El nombre es requerido', 'warn'); return; }
   if (!padreValor) { showToast('El rol padre es requerido', 'warn'); return; }
-  const payload = {
-    nombre: document.getElementById('r-nombre').value.trim(),
-    padre_id: Number(padreValor),
-    activo: document.getElementById('r-activo').checked,
-    requiere_proyecto: document.getElementById('r-req-proyecto').checked,
-  };
-  if (payload.requiere_proyecto && !(selectorProyectosRol?.getSeleccionados().length)) {
-    showToast('Debe asignar al menos un proyecto cuando el rol requiere proyecto', 'warn');
+  if (requiereProyecto && !(selectorProyectosRol?.getSeleccionados().length)) {
+    showToast('Debe asignar al menos un proyecto', 'warn');
     return;
   }
+
+  const payload = {
+    nombre,
+    padre_id: Number(padreValor),
+    activo: document.getElementById('r-activo').checked,
+    requiere_proyecto: requiereProyecto,
+  };
   try {
     let rolId = id ? Number(id) : null;
     if (id) await apiCall('PUT', `/api/roles/${id}`, payload);

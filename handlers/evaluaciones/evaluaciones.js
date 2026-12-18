@@ -6,7 +6,7 @@ import { ConsultaSQL, armarInsert, expresion, ejecutar, transaccion, ErrorSQL } 
 
 async function obtenerBloquesDeProyecto(env, userId, proyectoId) {
     return ejecutar(env.DB,
-        `SELECT b.id, b.titulo, b.agrupacion, b.orden,
+        `SELECT b.id, b.titulo, g.nombre AS agrupacion, b.orden,
                 (SELECT COUNT(*) FROM bloque_caso bc WHERE bc.bloque_id = b.id AND bc.activo = 1) AS total_casos,
                 (SELECT COUNT(*) FROM bloque_caso_respuesta bcr
                  JOIN bloque_caso bc ON bc.id = bcr.caso_id
@@ -16,6 +16,7 @@ async function obtenerBloquesDeProyecto(env, userId, proyectoId) {
                  JOIN bloque_pregunta bp ON bp.id = qr.pregunta_id
                  WHERE bp.bloque_id = b.id AND qr.usuario_id = ?) AS preguntas_completadas
          FROM bloque b
+         LEFT JOIN grupo g ON g.id = b.grupo_id
          WHERE b.proyecto_id = ? AND b.activo = 1
          ORDER BY b.orden, b.titulo`,
         [userId, userId, proyectoId], 'all');

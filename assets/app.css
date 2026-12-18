@@ -307,11 +307,11 @@ select {
 .combo-wrap select.combo-native { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; }
 .combo-display {
   width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 7px 10px; border-radius: 7px; border: 1px solid var(--border);
+  padding: 9px 12px; border-radius: 7px; border: 1px solid var(--border);
   background-color: var(--surface); color: var(--fg); font-size: .875rem; font-family: inherit;
   cursor: pointer; text-align: left;
 }
-.combo-display.filter { font-size: .875rem; }
+.combo-display.filter { font-size: .875rem; padding: 7px 10px; }
 .combo-display span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .combo-display svg { flex-shrink: 0; color: var(--fg-muted); transition: transform .15s; }
 .combo-display:hover { border-color: var(--primary); }

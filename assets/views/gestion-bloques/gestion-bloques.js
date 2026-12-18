@@ -14,6 +14,7 @@ function accionActiva(accionId) { return accionesActivas.includes(accionId); }
 function avisarSinPermiso() { showToast('No tienes permisos para realizar esta acción', 'error'); }
 
 let bloques = [], proyectos = [], proyectosCargados = false, modalProyectoId = 0, masivaProyectoId = 0;
+let gruposModal = [], gruposCargaMasiva = [];
 let bloqueSeleccionadoId = null;
 let paginaActual = 1;
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -46,7 +47,7 @@ function filaBloque(b) {
       <td data-label="ID" style="color:var(--fg-muted);font-size:.85rem">${b.id}</td>
       <td data-label="Título"><strong>${esc(b.titulo)}</strong></td>
       <td data-label="Proyecto">${esc(b.proyecto_nombre || '-')}</td>
-      <td data-label="Agrupación" style="color:var(--fg-muted)">${esc(b.agrupacion || '-')}</td>
+      <td data-label="Grupo" style="color:var(--fg-muted)">${esc(b.grupo_nombre || '-')}</td>
       <td data-label="Orden" style="text-align:center;color:var(--fg-muted)">${b.orden ?? 0}</td>
       <td data-label="Estado"><span class="estado-pill ${b.activo ? 'activo' : 'inactivo'}"><span class="estado-dot"></span>${b.activo ? 'Activo' : 'Inactivo'}</span></td>
     </tr>`;
@@ -114,6 +115,22 @@ function proyectoSeleccionado() {
   return proyectos.find(p => String(p.id) === id) || null;
 }
 
+async function cargarGruposDelProyecto(proyectoId) {
+  if (!proyectoId) return [];
+  try {
+    const d = await apiCall('GET', `/api/grupos?proyecto_id=${proyectoId}`);
+    return d.grupos ?? [];
+  } catch (err) { showToast(err.message, 'error'); return []; }
+}
+
+async function poblarSelectGrupo(proyectoId, grupoIdSeleccionado) {
+  const sel = document.getElementById('b-grupo');
+  gruposModal = await cargarGruposDelProyecto(proyectoId);
+  sel.innerHTML = '<option value="">-- Sin grupo --</option>' +
+    gruposModal.map(g => `<option value="${g.id}">${esc(g.nombre)}</option>`).join('');
+  sel.value = grupoIdSeleccionado ? String(grupoIdSeleccionado) : '';
+}
+
 async function cargarContenido() {
   try {
     await cargarProyectos();
@@ -144,6 +161,7 @@ document.getElementById('btn-nuevo-bloque').addEventListener('click', async () =
   document.getElementById('b-activo').checked = true;
   document.getElementById('b-activo-texto').textContent = 'Activo';
   modalProyectoId = proy.id;
+  await poblarSelectGrupo(modalProyectoId, null);
   document.getElementById('modal-bloque-titulo').textContent = 'Nuevo bloque';
   document.getElementById('modal-bloque').classList.remove('hidden');
   setTimeout(() => document.getElementById('b-titulo').focus(), 50);
@@ -168,10 +186,11 @@ document.getElementById('form-bloque').addEventListener('submit', async e => {
   const payload = {
     titulo: document.getElementById('b-titulo').value.trim(),
     proyecto_id: modalProyectoId || undefined,
-    agrupacion: document.getElementById('b-agrupacion').value.trim(),
+    grupo_id: document.getElementById('b-grupo').value || null,
     orden: Number(document.getElementById('b-orden').value) || 0,
     activo: document.getElementById('b-activo').checked,
   };
+  if (!payload.titulo) { showToast('El título es requerido', 'warn'); return; }
   try {
     if (id) await apiCall('PUT', `/api/blocks/${id}`, payload);
     else await apiCall('POST', '/api/blocks', payload);
@@ -189,7 +208,7 @@ async function editarBloque(id) {
     document.getElementById('bloque-id').value = b.id;
     document.getElementById('b-titulo').value = b.titulo;
     modalProyectoId = b.proyecto_id || 0;
-    document.getElementById('b-agrupacion').value = b.agrupacion || '';
+    await poblarSelectGrupo(modalProyectoId, b.grupo_id);
     document.getElementById('b-orden').value = b.orden ?? 0;
     document.getElementById('b-activo').checked = !!b.activo;
     document.getElementById('b-activo-texto').textContent = b.activo ? 'Activo' : 'Inactivo';
@@ -221,8 +240,8 @@ function eliminarBloque(id, titulo) {
 let archivoMasivoContenido = null;
 let filasMasivasContenido = [];
 
-const CAMPOS_MASIVA_CONTENIDO = ['titulo', 'agrupacion', 'orden', 'estado'];
-const NOTAS_MASIVA_CONTENIDO = ['Título del bloque', 'Agrupación del bloque', 'Número de orden', '1 = Activo, 0 = Inactivo'];
+const CAMPOS_MASIVA_CONTENIDO = ['titulo', 'grupo', 'orden', 'estado'];
+const NOTAS_MASIVA_CONTENIDO = ['Título del bloque', 'Nombre del grupo (debe existir ya en el proyecto)', 'Número de orden', '1 = Activo, 0 = Inactivo'];
 const TAMANO_MASIVA_CONTENIDO = ['Máx. 100 caracteres', 'Máx. 100 caracteres', '-', '-'];
 const OBLIGATORIO_MASIVA_CONTENIDO = [true, false, false, true];
 
@@ -268,6 +287,7 @@ document.getElementById('btn-carga-masiva-contenido').addEventListener('click', 
   if (!proy) { showToast('Selecciona un proyecto antes de realizar una carga masiva', 'warn'); return; }
   estadoInicialMasivaContenido();
   masivaProyectoId = proy.id;
+  gruposCargaMasiva = await cargarGruposDelProyecto(masivaProyectoId);
   document.getElementById('masiva-proyecto-nombre').textContent = proy.nombre;
   document.getElementById('modal-carga-masiva-contenido').classList.remove('hidden');
 });
@@ -334,8 +354,10 @@ function validarFilasContenidoMasivo(filas) {
     const titulo = String(f.titulo || '').trim();
     if (!titulo) errs.push('titulo es requerido');
     else if (titulo.length > 100) errs.push('titulo no debe superar los 100 caracteres');
-    const agrupacion = String(f.agrupacion ?? '').trim();
-    if (agrupacion.length > 100) errs.push('agrupacion no debe superar los 100 caracteres');
+    const grupo = String(f.grupo ?? '').trim();
+    if (grupo && !gruposCargaMasiva.some(g => g.nombre.toLowerCase() === grupo.toLowerCase())) {
+      errs.push(`el grupo "${grupo}" no existe en este proyecto`);
+    }
     const estadoStr = String(f.estado ?? '').trim();
     if (estadoStr && !['0', '1'].includes(estadoStr)) errs.push('estado debe ser 0 o 1');
     if (errs.length) errores.push({ fila: i + 2, errores: errs });
@@ -368,7 +390,7 @@ document.getElementById('btn-validar-contenido').addEventListener('click', async
     return {
       titulo: String(f.titulo || '').trim(),
       proyecto_id: masivaProyectoId,
-      agrupacion: String(f.agrupacion || '').trim(),
+      grupo: String(f.grupo || '').trim(),
       orden: Number(f.orden) || 0,
       activo: estadoStr === '0' ? false : true,
     };
@@ -394,7 +416,7 @@ document.getElementById('btn-validar-contenido').addEventListener('click', async
 document.getElementById('btn-plantilla-contenido').addEventListener('click', async () => {
   try {
     await cargarXLSX_contenido();
-    const ws = XLSX.utils.aoa_to_sheet([['titulo', 'agrupacion', 'orden', 'estado']]);
+    const ws = XLSX.utils.aoa_to_sheet([['titulo', 'grupo', 'orden', 'estado']]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Bloques');
     XLSX.writeFile(wb, 'plantilla_bloques.xlsx');

@@ -2,7 +2,7 @@
 import { initCORS, cors, err, getSession, tokenFromRequest, tokenFromCookie } from './handlers/lib.js';
 import { handleLogin, handleLogout, handleChangePassword, handleMe, handleCambiarModo, verificarAccesoSite } from './handlers/auth/auth.js';
 import { handleRoles, handleRol, handleUsers, handleUser, handleUserResetPassword, handleUsersMasivo } from './handlers/usuarios/usuarios.js';
-import { handleProjects, handleProject } from './handlers/proyectos/proyectos.js';
+import { handleProjects, handleProject, handleGrupos, handleGrupo } from './handlers/proyectos/proyectos.js';
 import { handleBlocks, handleBlock, handleQuestions, handleQuestion, handleCasos, handleCaso, handleBlocksMasivo, handleQuestionsMasivo, handleCasosMasivo } from './handlers/contenido/contenido.js';
 import { handleAsignaciones, handleAsignacionDetalle, handleBloqueRespuestas } from './handlers/evaluaciones/evaluaciones.js';
 import { handleDashboard, handleReporteProgreso, handleProgresoEstudiantes, handleUsuariosPorProyecto } from './handlers/reportes/reportes.js';
@@ -81,6 +81,7 @@ export default {
             if (path === '/api/roles')               return await handleRoles(request, env, session);
             if (path === '/api/users')               return await handleUsers(request, env, session);
             if (path === '/api/projects')            return await handleProjects(request, env, session);
+            if (path === '/api/grupos')              return await handleGrupos(request, env, session);
             if (path === '/api/blocks')              return await handleBlocks(request, env, session);
             if (path === '/api/questions')           return await handleQuestions(request, env, session);
             if (path === '/api/dashboard')           return await handleDashboard(request, env, session);
@@ -121,6 +122,9 @@ export default {
 
             const projectMatch = path.match(/^\/api\/projects\/(\d+)$/);
             if (projectMatch) return await handleProject(request, env, session, Number(projectMatch[1]));
+
+            const grupoMatch = path.match(/^\/api\/grupos\/(\d+)$/);
+            if (grupoMatch) return await handleGrupo(request, env, session, Number(grupoMatch[1]));
 
             const blockMatch = path.match(/^\/api\/blocks\/(\d+)$/);
             if (blockMatch) return await handleBlock(request, env, session, Number(blockMatch[1]));

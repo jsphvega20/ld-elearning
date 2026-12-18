@@ -173,12 +173,15 @@ function filaUsuario(u) {
 
 function filtrarYRender() {
   const q = document.getElementById('busqueda-usuario').value.toLowerCase();
+  const tipoF = document.getElementById('filtro-tipo-usuario').value;
   const rolF = document.getElementById('filtro-rol-usuario').value;
   const proyF = document.getElementById('filtro-proyecto-usuario').value;
   const activoF = document.getElementById('filtro-activo-usuario').value;
 
   const lista = usuarios.filter(u => {
     if (q && !nombreCompleto(u).toLowerCase().includes(q)) return false;
+    if (tipoF === 'estudiante' && !u.es_estudiante) return false;
+    if (tipoF === 'coordinador' && !u.es_coordinador) return false;
     if (rolF && u.rol !== rolF) return false;
     if (proyF && !(u.proyectos ?? []).some(p => String(p.id) === proyF)) return false;
     if (activoF !== '' && String(u.activo ? 1 : 0) !== activoF) return false;
@@ -208,6 +211,7 @@ async function cargarUsuarios() {
 }
 
 document.getElementById('busqueda-usuario').addEventListener('input', () => { paginaActual = 1; filtrarYRender(); });
+document.getElementById('filtro-tipo-usuario').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
 document.getElementById('filtro-rol-usuario').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
 document.getElementById('filtro-proyecto-usuario').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
 document.getElementById('filtro-activo-usuario').addEventListener('change', () => { paginaActual = 1; filtrarYRender(); });
@@ -283,37 +287,39 @@ function reiniciarPasswordUsuario(id, nombre) {
   }, 'Reiniciar');
 }
 
-async function validarDuplicados(correo, login, idActual) {
-  let ok = true;
-  const correoEl = document.getElementById('u-correo-error');
-  const loginEl = document.getElementById('u-login-error');
-  correoEl.classList.add('hidden');
-  loginEl.classList.add('hidden');
-  usuarios.forEach(u => {
-    if (idActual && u.id === Number(idActual)) return;
-    if (u.correo && correo && u.correo.toLowerCase() === correo.toLowerCase()) {
-      showToast('Ya existe un usuario con este correo', 'warn');
-      ok = false;
-    }
-    if (u.login && login && u.login.toLowerCase() === login.toLowerCase()) {
-      showToast('Ya existe un usuario con este login', 'warn');
-      ok = false;
-    }
-  });
-  return ok;
+function existeLoginDuplicado(login, idActual) {
+  return usuarios.some(u => (!idActual || u.id !== Number(idActual)) && u.login && u.login.toLowerCase() === login.toLowerCase());
 }
 
+function existeCorreoDuplicado(correo, idActual) {
+  return usuarios.some(u => (!idActual || u.id !== Number(idActual)) && u.correo && u.correo.toLowerCase() === correo.toLowerCase());
+}
+
+// El orden de las validaciones sigue el orden visual del formulario (arriba a
+// abajo, izquierda a derecha, pestaña Detalle -> Rol -> Proyectos) para que el
+// primer error que vea la persona sea siempre el del campo que tiene más
+// arriba, no el que el código revisó primero.
 document.getElementById('form-usuario').addEventListener('submit', async e => {
   e.preventDefault();
   const id = document.getElementById('usu-id').value;
   const correo = document.getElementById('u-correo').value.trim();
   const login = document.getElementById('u-login').value.trim();
-
-  if (!await validarDuplicados(correo, login, id)) return;
-
+  const nombre = document.getElementById('u-nombre').value.trim();
+  const apellido1 = document.getElementById('u-apellido1').value.trim();
+  const apellido2 = document.getElementById('u-apellido2').value.trim();
   const esCoordinador = document.getElementById('u-es-coordinador').checked;
   const esEstudiante = document.getElementById('u-es-estudiante').checked;
   const rolValor = document.getElementById('u-rol').value;
+
+  if (!login) { showToast('El login es requerido', 'warn'); return; }
+  if (/\s/.test(login)) { showToast('El login no puede tener espacios', 'warn'); return; }
+  if (existeLoginDuplicado(login, id)) { showToast('Ya existe un usuario con este login', 'warn'); return; }
+  if (!nombre) { showToast('El nombre es requerido', 'warn'); return; }
+  if (!apellido1) { showToast('El apellido 1 es requerido', 'warn'); return; }
+  if (!apellido2) { showToast('El apellido 2 es requerido', 'warn'); return; }
+  if (!correo) { showToast('El correo es requerido', 'warn'); return; }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) { showToast('El correo no tiene un formato válido', 'warn'); return; }
+  if (existeCorreoDuplicado(correo, id)) { showToast('Ya existe un usuario con este correo', 'warn'); return; }
   if (!esCoordinador && !esEstudiante) { showToast('Debe estar activo "Es coordinador" o "Es estudiante", o ambos', 'warn'); return; }
   if (esCoordinador && !rolValor) { showToast('El rol es requerido', 'warn'); return; }
   if (esEstudiante && !(selectorProyectosUsuario?.getSeleccionados().length)) {
@@ -322,9 +328,9 @@ document.getElementById('form-usuario').addEventListener('submit', async e => {
   }
 
   const payload = {
-    nombre: document.getElementById('u-nombre').value.trim(),
-    apellido1: document.getElementById('u-apellido1').value.trim(),
-    apellido2: document.getElementById('u-apellido2').value.trim(),
+    nombre,
+    apellido1,
+    apellido2,
     correo,
     login,
     activo: document.getElementById('u-activo').checked,

@@ -473,6 +473,32 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
   <h2>6. Contenido académico</h2>
   <p class="lead">El material de estudio de cada proyecto: se organiza en bloques, y cada bloque contiene preguntas de evaluación y/o casos de estudio.</p>
 
+  <div class="tabla-entidad" id="t-grupo">
+    <div class="te-head"><div><code>grupo</code></div><div class="te-tag">6.0 · Agrupación de bloques</div></div>
+    <div class="te-body">
+      <p>Un <strong>grupo</strong> clasifica los bloques de un mismo proyecto (por ejemplo, "Día 1", "Módulo 1"). Se gestiona desde la pestaña "Grupo" de Gestión de Proyectos; solo admite insertar y eliminar, no renombrar.</p>
+      <h4>Columnas</h4>
+      <div class="tbl-wrap"><table class="coltable">
+        <tr><th>Columna</th><th>Tipo</th><th>Llave</th><th>Nulo</th><th>Por defecto</th><th>Notas</th></tr>
+        <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
+        <tr><td>proyecto_id</td><td>INTEGER</td><td><span class="fk">FK → proyecto.id</span></td><td>No</td><td>—</td><td></td></tr>
+        <tr><td>nombre</td><td>TEXT</td><td>—</td><td>No</td><td>—</td><td>Máx. 100 caracteres; único dentro del mismo proyecto (ignorando mayúsculas/minúsculas).</td></tr>
+        <tr><td>creado_en / actualizado_en / creado_por / actualizado_por</td><td>—</td><td>—</td><td>No</td><td>—</td><td></td></tr>
+      </table></div>
+      <h4>Validaciones</h4>
+      <ul class="plain">
+        <li><strong>Base de datos:</strong> el nombre no puede repetirse dentro del mismo proyecto (ignorando mayúsculas/minúsculas).</li>
+        <li><strong>Aplicación:</strong> un proyecto debe tener al menos un grupo registrado; no puede eliminarse un grupo que tenga bloques asignados.</li>
+      </ul>
+      <h4>Dónde se usa</h4>
+      <div class="crud">
+        <div class="cc c-i"><b>Insertar</b>Gestión de Proyectos → pestaña "Grupo"</div>
+        <div class="cc c-s"><b>Consultar</b>Gestión de Bloques (selector de grupo); carga masiva de Bloques</div>
+        <div class="cc c-d"><b>Eliminar</b>Gestión de Proyectos → pestaña "Grupo" (bloqueado si tiene bloques asignados); en cascada al eliminar el proyecto</div>
+      </div>
+    </div>
+  </div>
+
   <div class="tabla-entidad" id="t-bloque">
     <div class="te-head"><div><code>bloque</code></div><div class="te-tag">6.1 · Unidad de contenido</div></div>
     <div class="te-body">
@@ -482,14 +508,14 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
         <tr><th>Columna</th><th>Tipo</th><th>Llave</th><th>Nulo</th><th>Por defecto</th><th>Notas</th></tr>
         <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
         <tr><td>titulo</td><td>TEXT</td><td>—</td><td>No</td><td>—</td><td></td></tr>
-        <tr><td>agrupacion</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td>Opcional; máx. 100 caracteres.</td></tr>
+        <tr><td>grupo_id</td><td>INTEGER</td><td><span class="fk">FK → grupo.id</span></td><td>Sí</td><td>—</td><td>Opcional; el grupo debe pertenecer al mismo proyecto del bloque.</td></tr>
         <tr><td>orden</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td>Posición dentro del listado del proyecto.</td></tr>
         <tr><td>activo</td><td>INTEGER</td><td>—</td><td>No</td><td>1</td><td></td></tr>
         <tr><td>proyecto_id</td><td>INTEGER</td><td><span class="fk">FK → proyecto.id</span></td><td>Sí (en la BD; obligatorio por la app)</td><td>—</td><td></td></tr>
         <tr><td>creado_en / actualizado_en / creado_por / actualizado_por</td><td>—</td><td>—</td><td>No</td><td>—</td><td></td></tr>
       </table></div>
       <h4>Validaciones</h4>
-      <ul class="plain"><li><strong>Aplicación:</strong> el proyecto indicado debe existir; no puede eliminarse un bloque que tenga preguntas asociadas (hay que eliminarlas primero; al eliminar sus preguntas se borra en cascada el progreso registrado sobre ellas).</li></ul>
+      <ul class="plain"><li><strong>Aplicación:</strong> el proyecto indicado debe existir; el grupo (si se indica) debe existir y pertenecer a ese mismo proyecto; no puede eliminarse un bloque que tenga preguntas asociadas (hay que eliminarlas primero; al eliminar sus preguntas se borra en cascada el progreso registrado sobre ellas).</li></ul>
       <h4>Dónde se usa</h4>
       <div class="crud">
         <div class="cc c-i"><b>Insertar</b>Gestión de Bloques → "Nuevo bloque"; carga masiva de Bloques</div>
