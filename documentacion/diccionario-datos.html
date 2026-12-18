@@ -340,7 +340,7 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
       <h4>Validaciones</h4>
       <ul class="plain">
         <li><strong>Aplicación:</strong> una opción no puede eliminarse si tiene opciones hijas; al editarla, si la opción padre cambia, se exige que el nuevo padre esté dentro de la jerarquía de roles de quien edita.</li>
-        <li><strong>Base de datos:</strong> <code>clave</code> no puede repetirse entre dos filas (índice único) — a diferencia de <code>nombre</code>, que sí se repite (ej. hay un grupo y una pantalla llamados ambos "Reportes", distinguidos por sus claves <code>REP</code> y <code>REP_LIST</code>).</li>
+        <li><strong>Base de datos:</strong> <code>clave</code> no puede repetirse entre dos filas (índice único), a diferencia de <code>nombre</code>, que sí podría repetirse (ej. un grupo y una pantalla dentro de él con el mismo nombre visible).</li>
       </ul>
       <h4>Dónde se usa</h4>
       <div class="crud">

@@ -32,11 +32,12 @@ async function cargarDashboard() {
 
     const tbody = document.getElementById('tabla-progreso-usuarios');
     if (!d.usuarios_recientes?.length) {
-      tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--fg-muted)">Sin datos.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--fg-muted)">Sin datos.</td></tr>';
     } else {
       tbody.innerHTML = d.usuarios_recientes.map(u => `
         <tr>
-          <td data-label="Nombre">${esc(u.nombre)}</td>
+          <td data-label="Estudiante">${esc([u.nombre, u.apellido].filter(Boolean).join(' '))}</td>
+          <td data-label="Login">${esc(u.login)}</td>
           <td data-label="Proyecto">${esc(u.proyecto_nombre || '-')}</td>
           <td data-label="Progreso">
             <div style="display:flex;align-items:center;gap:6px">

@@ -146,9 +146,8 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
         <a href="#mod-casos">11. Casos</a>
         <div class="toc-h">Evaluación y seguimiento</div>
         <a href="#mod-evaluaciones">12. Evaluaciones</a>
-        <a href="#mod-reportes-general">13. Reportes</a>
-        <a href="#mod-progreso-estudiantes">14. Progreso Estudiantes</a>
-        <a href="#mod-reportes">15. Reportes — Usuarios por Proyecto</a>
+        <a href="#mod-progreso-estudiantes">13. Progreso por Estudiante</a>
+        <a href="#mod-reportes">14. Reportes — Usuarios por Proyecto</a>
         <div class="toc-h">Configuración y soporte</div>
         <a href="#mod-parametros">16. Parámetros Generales</a>
         <a href="#mod-sugerencias">17. Sugerencias</a>
@@ -507,28 +506,10 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
 </div>
 </section>
 
-<!-- ============ 13. REPORTES (GENERAL) ============ -->
-<section id="mod-reportes-general">
-<div class="modulo">
-  <div class="m-head"><strong>13. Reportes</strong><span class="m-tag">Reportes → Reportes</span></div>
-  <div class="m-body">
-  <p>Pantalla nueva (no documentada en la versión 1.0), distinta de "Usuarios por Proyecto" (apartado 15): un listado de usuarios con progreso, filtrable por Proyecto y por Estado, de solo lectura — sin alta, edición ni carga masiva. No tiene botón de exportar.</p>
-  <div class="tbl-wrap"><table class="coltable">
-    <thead><tr><th>Campo</th><th>Obligatorio</th><th>Formato / límite</th><th>Dónde se valida</th><th>Mensaje de error exacto</th></tr></thead>
-    <tbody>
-      <tr><td>Filtro Proyecto</td><td>No</td><td>Si no se elige ninguno, se listan los usuarios dentro del alcance de la sesión (sin restricción adicional)</td><td><span class="cap cap-be">⚙️ Back-end</span> (el combo del navegador ya solo ofrece los proyectos permitidos a la sesión, igual que en Progreso Estudiantes)</td><td>—</td></tr>
-      <tr><td>Filtro Estado</td><td>No</td><td>"Activos" / "Inactivos" / Todos</td><td><span class="cap cap-be">⚙️ Back-end</span></td><td>—</td></tr>
-    </tbody>
-  </table></div>
-  <div class="note info"><span class="note-ic">ℹ️</span><div>No hay ningún formulario que escriba datos en esta pantalla; es puramente de consulta, como el Dashboard. El servidor (<code>handleReporteProgreso</code>) ya filtra los resultados según los proyectos asignados a la sesión, sin importar qué combinación de filtros se envíe.</div></div>
-  </div>
-</div>
-</section>
-
-<!-- ============ 14. PROGRESO ESTUDIANTES ============ -->
+<!-- ============ 13. PROGRESO POR ESTUDIANTE ============ -->
 <section id="mod-progreso-estudiantes">
 <div class="modulo">
-  <div class="m-head"><strong>14. Progreso Estudiantes</strong><span class="m-tag">Reportes → Progreso Estudiantes</span></div>
+  <div class="m-head"><strong>13. Progreso por Estudiante</strong><span class="m-tag">Reportes → Progreso por Estudiante</span></div>
   <div class="m-body">
   <p>Pantalla nueva (no documentada en la versión 1.0): listado de estudiantes con su progreso, filtrable por Proyecto y Estado, con una fila expandible por estudiante que muestra el detalle de sus respuestas a casos, y una columna de Bloques completados/total agregada el 21/11/2026. Incluye exportación a CSV.</p>
   <div class="tbl-wrap"><table class="coltable">
@@ -543,10 +524,10 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
 </div>
 </section>
 
-<!-- ============ 15. REPORTES — USUARIOS POR PROYECTO ============ -->
+<!-- ============ 14. REPORTES — USUARIOS POR PROYECTO ============ -->
 <section id="mod-reportes">
 <div class="modulo">
-  <div class="m-head"><strong>15. Reportes — Usuarios por Proyecto</strong><span class="m-tag">Reportes → Usuarios por Proyecto</span></div>
+  <div class="m-head"><strong>14. Reportes — Usuarios por Proyecto</strong><span class="m-tag">Reportes → Usuarios por Proyecto</span></div>
   <div class="m-body">
   <p>Asistente de 2 pasos para listar usuarios filtrados por uno o varios proyectos.</p>
   <div class="tbl-wrap"><table class="coltable">

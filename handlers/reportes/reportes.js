@@ -1,6 +1,6 @@
 // handlers/reportes.js - Dashboard, reportes y progreso de estudiantes
 import { ok, err } from '../lib.js';
-import { ConsultaSQL, ejecutar } from '../db/sql.js';
+import { ConsultaSQL } from '../db/sql.js';
 import { proyectosDeSesion } from '../seguridad/seguridad.js';
 
 export async function handleUsuariosPorProyecto(request, env, session) {
@@ -59,6 +59,11 @@ export async function handleUsuariosPorProyecto(request, env, session) {
     return ok({ usuarios: rows });
 }
 
+// Dashboard: KPIs y progreso acotados a los proyectos de la sesion (null =
+// sin restriccion, ve todo). El progreso solo se mide sobre estudiantes
+// reales (es_estudiante = 1, asignados via seguridad_usuario_x_proyecto),
+// igual que en "Progreso por Estudiante" — un usuario de staff/coordinador
+// no tiene progreso propio que mostrar aqui.
 export async function handleDashboard(request, env, session) {
     if (request.method !== 'GET') return err('Method Not Allowed', 405);
 
@@ -70,125 +75,130 @@ export async function handleDashboard(request, env, session) {
         });
     }
 
-    const [totalUsuarios, totalProyectos, totalBloques, totalPreguntasRow] = await Promise.all([
-        new ConsultaSQL(env.DB, 'seguridad_usuario').columnas('COUNT(*) AS c').condicion('activo = 1').obtenerUno(),
-        new ConsultaSQL(env.DB, 'proyecto').columnas('COUNT(*) AS c').condicion('activo = 1').obtenerUno(),
-        new ConsultaSQL(env.DB, 'bloque').columnas('COUNT(*) AS c').condicion('activo = 1').obtenerUno(),
-        new ConsultaSQL(env.DB, 'bloque_pregunta').columnas('COUNT(*) AS c').condicion('activo = 1').obtenerUno(),
+    const proyectosQuery = new ConsultaSQL(env.DB, 'proyecto').columnas('id', 'nombre').condicion('activo = 1').ordenarPor('nombre');
+    if (misProyectos !== null) proyectosQuery.condicion(`id IN (${misProyectos.map(() => '?').join(',')})`, misProyectos);
+    const proyectos = await proyectosQuery.obtenerTodos();
+    const proyectoIds = proyectos.map(p => p.id);
+
+    if (!proyectoIds.length) {
+        return ok({
+            total_usuarios: 0, total_proyectos: 0, total_bloques: 0, promedio_progreso: 0,
+            progreso_por_proyecto: [], usuarios_recientes: [],
+        });
+    }
+
+    const phProy = proyectoIds.map(() => '?').join(',');
+    const bloques = await new ConsultaSQL(env.DB, 'bloque').columnas('id', 'proyecto_id')
+        .condicion('activo = 1').condicion(`proyecto_id IN (${phProy})`, proyectoIds).obtenerTodos();
+    const bloqueIds = bloques.map(b => b.id);
+    const bloquesPorProyecto = {};
+    bloques.forEach(b => { (bloquesPorProyecto[b.proyecto_id] ??= []).push(b.id); });
+
+    const estudiantesQuery = new ConsultaSQL(env.DB, 'seguridad_usuario u')
+        .columnas('u.id', 'u.nombre', 'u.apellido1', 'u.apellido2', 'u.login')
+        .condicion('u.es_estudiante = 1').condicion('u.activo = 1')
+        .condicion(`EXISTS (SELECT 1 FROM seguridad_usuario_x_proyecto uxp WHERE uxp.usuario_id = u.id AND uxp.proyecto_id IN (${phProy}))`, proyectoIds);
+    const estudiantes = await estudiantesQuery.obtenerTodos();
+    const estudianteIds = estudiantes.map(e => e.id);
+
+    if (!estudianteIds.length || !bloqueIds.length) {
+        return ok({
+            total_usuarios: estudiantes.length, total_proyectos: proyectos.length, total_bloques: bloques.length,
+            promedio_progreso: 0,
+            progreso_por_proyecto: proyectos.map(p => ({ nombre: p.nombre, promedio: 0 })),
+            usuarios_recientes: [],
+        });
+    }
+
+    const asignaciones = await new ConsultaSQL(env.DB, 'seguridad_usuario_x_proyecto uxp')
+        .columnas('uxp.usuario_id', 'uxp.proyecto_id')
+        .condicion(`uxp.usuario_id IN (${estudianteIds.map(() => '?').join(',')})`, estudianteIds)
+        .condicion(`uxp.proyecto_id IN (${phProy})`, proyectoIds)
+        .obtenerTodos();
+    const proyectosPorEstudiante = {};
+    asignaciones.forEach(a => { (proyectosPorEstudiante[a.usuario_id] ??= []).push(a.proyecto_id); });
+
+    const phEst = estudianteIds.map(() => '?').join(',');
+    const phBloq = bloqueIds.map(() => '?').join(',');
+    const [casoRespuestas, preguntaRespuestas] = await Promise.all([
+        new ConsultaSQL(env.DB, 'bloque_caso_respuesta bcr')
+            .columnas('bcr.usuario_id', 'bc.bloque_id', 'bcr.creado_en')
+            .unir('INNER', 'bloque_caso bc', 'bc.id = bcr.caso_id')
+            .condicion(`bcr.usuario_id IN (${phEst})`, estudianteIds)
+            .condicion(`bc.bloque_id IN (${phBloq})`, bloqueIds)
+            .obtenerTodos(),
+        new ConsultaSQL(env.DB, 'bloque_pregunta_respuesta qr')
+            .columnas('qr.usuario_id', 'bp.bloque_id', 'qr.creado_en')
+            .unir('INNER', 'bloque_pregunta bp', 'bp.id = qr.pregunta_id')
+            .condicion(`qr.usuario_id IN (${phEst})`, estudianteIds)
+            .condicion(`bp.bloque_id IN (${phBloq})`, bloqueIds)
+            .obtenerTodos(),
     ]);
-    const totalPreguntasCount = totalPreguntasRow?.c ?? 0;
 
-    // Sin tabla de intento: el progreso de cada usuario es el % de preguntas
-    // activas que ya respondió correctamente (una sola oportunidad por pregunta).
-    const promedioRow = totalPreguntasCount > 0
-        ? await ejecutar(env.DB,
-            `SELECT ROUND(AVG(pct), 1) AS promedio FROM (
-               SELECT u.id,
-                 CAST(COUNT(DISTINCT CASE WHEN qr.correcto = 1 THEN qr.pregunta_id END) AS REAL) / ? * 100 AS pct
-               FROM seguridad_usuario u
-               JOIN seguridad_rol r ON r.id = u.rol_id
-               LEFT JOIN bloque_pregunta_respuesta qr ON qr.usuario_id = u.id
-               WHERE r.id != 1 AND u.activo = 1
-               GROUP BY u.id
-             )`, [totalPreguntasCount], 'first')
-        : { promedio: 0 };
+    const totalItemsPorBloque = {};
+    await Promise.all([
+        new ConsultaSQL(env.DB, 'bloque_caso').columnas('bloque_id').condicion('activo = 1').condicion(`bloque_id IN (${phBloq})`, bloqueIds).obtenerTodos()
+            .then(rows => rows.forEach(r => { totalItemsPorBloque[r.bloque_id] = (totalItemsPorBloque[r.bloque_id] ?? 0) + 1; })),
+        new ConsultaSQL(env.DB, 'bloque_pregunta').columnas('bloque_id').condicion('activo = 1').condicion(`bloque_id IN (${phBloq})`, bloqueIds).obtenerTodos()
+            .then(rows => rows.forEach(r => { totalItemsPorBloque[r.bloque_id] = (totalItemsPorBloque[r.bloque_id] ?? 0) + 1; })),
+    ]);
 
-    const restriccionProyectoDash = misProyectos !== null
-        ? `AND p.id IN (${misProyectos.map(() => '?').join(',')})`
-        : '';
-    const progresoPorProyecto = await ejecutar(env.DB,
-        `SELECT p.nombre,
-                ROUND(COALESCE(AVG(
-                  CASE WHEN ? = 0 THEN 0 ELSE
-                    (SELECT CAST(COUNT(DISTINCT CASE WHEN qr.correcto = 1 THEN qr.pregunta_id END) AS REAL)
-                     FROM bloque_pregunta_respuesta qr WHERE qr.usuario_id = u.id) / ? * 100
-                  END
-                ), 0), 1) AS promedio
-         FROM proyecto p
-         LEFT JOIN seguridad_rol_x_proyecto rxp ON rxp.proyecto_id = p.id
-         LEFT JOIN seguridad_usuario u ON u.rol_id = rxp.rol_id AND u.activo = 1
-         WHERE p.activo = 1 ${restriccionProyectoDash}
-         GROUP BY p.id
-         ORDER BY p.nombre`,
-        [totalPreguntasCount, totalPreguntasCount, ...(misProyectos ?? [])], 'all');
+    const respondidoPorUsuarioBloque = {};
+    const ultimaActividadPorUsuario = {};
+    const marcar = (usuarioId, bloqueId, creadoEn) => {
+        respondidoPorUsuarioBloque[usuarioId] ??= {};
+        respondidoPorUsuarioBloque[usuarioId][bloqueId] = (respondidoPorUsuarioBloque[usuarioId][bloqueId] ?? 0) + 1;
+        if (!ultimaActividadPorUsuario[usuarioId] || creadoEn > ultimaActividadPorUsuario[usuarioId]) ultimaActividadPorUsuario[usuarioId] = creadoEn;
+    };
+    casoRespuestas.forEach(r => marcar(r.usuario_id, r.bloque_id, r.creado_en));
+    preguntaRespuestas.forEach(r => marcar(r.usuario_id, r.bloque_id, r.creado_en));
 
-    const restriccionUsuarioDash = misProyectos !== null
-        ? `AND u.rol_id IN (SELECT rol_id FROM seguridad_rol_x_proyecto WHERE proyecto_id IN (${misProyectos.map(() => '?').join(',')}))`
-        : '';
-    const usuariosRecientes = await ejecutar(env.DB,
-        `SELECT u.nombre,
-                COALESCE((SELECT GROUP_CONCAT(p.nombre, ', ') FROM seguridad_rol_x_proyecto rxp JOIN proyecto p ON p.id = rxp.proyecto_id WHERE rxp.rol_id = u.rol_id), '') AS proyecto_nombre,
-                ROUND(COALESCE(
-                  CASE WHEN ? = 0 THEN 0 ELSE
-                    CAST(COUNT(DISTINCT CASE WHEN qr.correcto = 1 THEN qr.pregunta_id END) AS REAL) / ? * 100
-                  END
-                , 0), 1) AS progreso
-         FROM seguridad_usuario u
-         LEFT JOIN bloque_pregunta_respuesta qr ON qr.usuario_id = u.id
-         WHERE u.activo = 1 ${restriccionUsuarioDash}
-         GROUP BY u.id
-         ORDER BY u.creado_en DESC
-         LIMIT 10`,
-        [totalPreguntasCount, totalPreguntasCount, ...(misProyectos ?? [])], 'all');
+    // Progreso de un estudiante: items (casos + preguntas) respondidos sobre
+    // el total de items activos de los bloques de SUS proyectos asignados.
+    const progresoDe = (usuarioId) => {
+        const bloqueIdsEst = (proyectosPorEstudiante[usuarioId] ?? []).flatMap(pid => bloquesPorProyecto[pid] ?? []);
+        let total = 0, respondidos = 0;
+        bloqueIdsEst.forEach(bId => {
+            const totalBloque = totalItemsPorBloque[bId] ?? 0;
+            total += totalBloque;
+            respondidos += Math.min(respondidoPorUsuarioBloque[usuarioId]?.[bId] ?? 0, totalBloque);
+        });
+        return total > 0 ? Math.round((respondidos / total) * 100) : 0;
+    };
+    const progresoPorEstudiante = Object.fromEntries(estudianteIds.map(id => [id, progresoDe(id)]));
+
+    const promedioProgreso = Math.round(estudianteIds.reduce((s, id) => s + progresoPorEstudiante[id], 0) / estudianteIds.length);
+
+    const progresoPorProyecto = proyectos.map(p => {
+        const estDelProyecto = estudiantes.filter(e => (proyectosPorEstudiante[e.id] ?? []).includes(p.id));
+        const promedio = estDelProyecto.length
+            ? Math.round(estDelProyecto.reduce((s, e) => s + progresoPorEstudiante[e.id], 0) / estDelProyecto.length)
+            : 0;
+        return { nombre: p.nombre, promedio };
+    });
+
+    const nombreProyecto = Object.fromEntries(proyectos.map(p => [p.id, p.nombre]));
+    const usuariosRecientes = estudiantes
+        .filter(e => ultimaActividadPorUsuario[e.id])
+        .map(e => ({
+            nombre: e.nombre,
+            apellido: [e.apellido1, e.apellido2].filter(Boolean).join(' '),
+            login: e.login,
+            proyecto_nombre: (proyectosPorEstudiante[e.id] ?? []).map(pid => nombreProyecto[pid]).join(', '),
+            progreso: progresoPorEstudiante[e.id],
+            ultima_actividad: ultimaActividadPorUsuario[e.id],
+        }))
+        .sort((a, b) => (a.ultima_actividad < b.ultima_actividad ? 1 : a.ultima_actividad > b.ultima_actividad ? -1 : 0))
+        .slice(0, 10);
 
     return ok({
-        total_usuarios: totalUsuarios?.c ?? 0,
-        total_proyectos: totalProyectos?.c ?? 0,
-        total_bloques: totalBloques?.c ?? 0,
-        promedio_progreso: promedioRow?.promedio ?? 0,
+        total_usuarios: estudiantes.length,
+        total_proyectos: proyectos.length,
+        total_bloques: bloques.length,
+        promedio_progreso: promedioProgreso,
         progreso_por_proyecto: progresoPorProyecto,
         usuarios_recientes: usuariosRecientes,
     });
-}
-
-export async function handleReporteProgreso(request, env, session) {
-    if (request.method !== 'GET') return err('Method Not Allowed', 405);
-
-    const misProyectos = await proyectosDeSesion(env, session);
-    if (misProyectos !== null && !misProyectos.length) return ok({ usuarios: [] });
-
-    const url = new URL(request.url);
-    const proyectoId = url.searchParams.get('proyecto_id');
-    const activo = url.searchParams.get('activo');
-
-    // Sin tabla de intento: el progreso es el % de preguntas activas que el
-    // usuario ya respondió correctamente (una sola oportunidad por pregunta).
-    const totalPreguntasRow = await new ConsultaSQL(env.DB, 'bloque_pregunta').columnas('COUNT(*) AS c').condicion('activo = 1').obtenerUno();
-    const totalPreguntasCount = totalPreguntasRow?.c ?? 0;
-
-    const condiciones = [];
-    const valores = [totalPreguntasCount, totalPreguntasCount];
-    let joinProyecto = '';
-    if (proyectoId) {
-        joinProyecto = 'INNER JOIN seguridad_rol_x_proyecto uxp_f ON uxp_f.rol_id = u.rol_id AND uxp_f.proyecto_id = ?';
-        valores.push(Number(proyectoId));
-    }
-    if (activo !== null && activo !== '') { condiciones.push('u.activo = ?'); valores.push(Number(activo)); }
-    if (misProyectos !== null) {
-        const placeholders = misProyectos.map(() => '?').join(',');
-        condiciones.push(`u.rol_id IN (SELECT rol_id FROM seguridad_rol_x_proyecto WHERE proyecto_id IN (${placeholders}))`);
-        valores.push(...misProyectos);
-    }
-    const whereExtra = condiciones.length ? `AND ${condiciones.join(' AND ')}` : '';
-
-    const rows = await ejecutar(env.DB,
-        `SELECT u.nombre, u.login, r.nombre AS rol,
-                COALESCE((SELECT GROUP_CONCAT(p.nombre, ', ') FROM seguridad_rol_x_proyecto rxp JOIN proyecto p ON p.id = rxp.proyecto_id WHERE rxp.rol_id = u.rol_id), '') AS proyecto_nombre,
-                ROUND(COALESCE(
-                  CASE WHEN ? = 0 THEN 0 ELSE
-                    CAST(COUNT(DISTINCT CASE WHEN qr.correcto = 1 THEN qr.pregunta_id END) AS REAL) / ? * 100
-                  END
-                , 0), 1) AS progreso,
-                u.activo
-         FROM seguridad_usuario u
-         LEFT JOIN seguridad_rol r ON r.id = u.rol_id
-         LEFT JOIN bloque_pregunta_respuesta qr ON qr.usuario_id = u.id
-         ${joinProyecto}
-         WHERE 1=1 ${whereExtra}
-         GROUP BY u.id
-         ORDER BY u.nombre`,
-        valores, 'all');
-    return ok({ usuarios: rows });
 }
 
 // Reporte "Progreso por Estudiante": sigue el mismo patron de wizard que
