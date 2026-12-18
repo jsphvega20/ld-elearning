@@ -207,8 +207,10 @@ export async function handleBlockHabilitar(request, env, session, id) {
     if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
     const body = await request.json().catch(() => ({}));
     if (body.habilitado === undefined) return err('habilitado es requerido');
-    const bloque = await new ConsultaSQL(env.DB, 'bloque').columnas('id').condicion('id = ?', id).obtenerUno();
+    const bloque = await new ConsultaSQL(env.DB, 'bloque').columnas('id', 'proyecto_id').condicion('id = ?', id).obtenerUno();
     if (!bloque) return err('Bloque no encontrado', 404);
+    const misProyectos = await proyectosDeSesion(env, session);
+    if (misProyectos !== null && !misProyectos.includes(bloque.proyecto_id)) return err('Bloque no encontrado', 404);
     await actualizar(env.DB, 'bloque', id, {
         habilitado: body.habilitado ? 1 : 0,
         actualizado_por: session.login ?? '',
