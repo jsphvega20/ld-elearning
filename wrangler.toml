@@ -10,8 +10,10 @@ directory = "."
 binding = "ASSETS"
 # Por defecto, Cloudflare sirve un archivo estático existente sin pasar por
 # el Worker. El guard de /views/*.html necesita interceptar esa ruta antes
-# de que se sirva, así que se fuerza a pasar primero por el Worker.
-run_worker_first = ["/views/*"]
+# de que se sirva; además, las cabeceras de seguridad HTTP (CSP, X-Frame-Options,
+# etc.) que agrega _worker.js solo aplican a lo que pasa por el Worker, así
+# que se fuerza TODA ruta (incluyendo "/", el login) a pasar primero por él.
+run_worker_first = ["/*"]
 
 [[d1_databases]]
 binding = "DB"

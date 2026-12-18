@@ -3,6 +3,32 @@
 // permite reintentar una vez respondido.
 import { ok, err, AHORA_CR } from '../lib.js';
 import { ConsultaSQL, armarInsert, expresion, ejecutar, transaccion, ErrorSQL } from '../db/sql.js';
+import { proyectosDeSesion } from '../seguridad/seguridad.js';
+
+// Proyectos a los que la sesión puede acceder para responder/ver evaluaciones:
+// en modo estudiante, la asignación directa (seguridad_usuario_x_proyecto); en
+// modo coordinador, todos los proyectos activos si su rol no exige proyecto, o
+// solo los que tenga asignados ese rol (seguridad_rol_x_proyecto). Devuelve
+// siempre un arreglo de ids (nunca null), para poder validar un bloque_id
+// puntual contra el alcance real de la sesión antes de leerlo o mutarlo.
+async function proyectosIdDeSesionEvaluacion(env, session) {
+    if (session.modo === 'estudiante') {
+        const rows = await new ConsultaSQL(env.DB, 'seguridad_usuario_x_proyecto uxp')
+            .columnas('uxp.proyecto_id').condicion('uxp.usuario_id = ?', session.userId).obtenerTodos();
+        return rows.map(r => r.proyecto_id);
+    }
+    const usuario = await new ConsultaSQL(env.DB, 'seguridad_usuario u')
+        .columnas('r.requiere_proyecto')
+        .unir('LEFT', 'seguridad_rol r', 'r.id = u.rol_id')
+        .condicion('u.id = ?', session.userId).obtenerUno();
+    if (usuario?.requiere_proyecto === 0) {
+        const rows = await new ConsultaSQL(env.DB, 'proyecto').columnas('id').condicion('activo = 1').obtenerTodos();
+        return rows.map(r => r.id);
+    }
+    const rows = await new ConsultaSQL(env.DB, 'seguridad_rol_x_proyecto')
+        .columnas('proyecto_id').condicion('rol_id = ?', session.rolId).obtenerTodos();
+    return rows.map(r => r.proyecto_id);
+}
 
 async function obtenerBloquesDeProyecto(env, userId, proyectoId) {
     return ejecutar(env.DB,
@@ -82,8 +108,16 @@ export async function handleAsignacionDetalle(request, env, session, bloqueId) {
     if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
 
     const bloque = await new ConsultaSQL(env.DB, 'bloque')
-        .columnas('id', 'titulo').condicion('id = ?', bloqueId).condicion('activo = 1').condicion('habilitado = 1').obtenerUno();
+        .columnas('id', 'titulo', 'proyecto_id').condicion('id = ?', bloqueId).condicion('activo = 1').condicion('habilitado = 1').obtenerUno();
     if (!bloque) return err('Bloque no encontrado', 404);
+    // Defensa contra acceso directo por URL/API: el bloque pedido debe
+    // pertenecer a uno de los proyectos asignados a la sesión, igual que en
+    // el listado de Asignaciones (handleAsignaciones). Sin esto, cualquier
+    // usuario autenticado podía leer el contenido (y, en la vista de
+    // coordinador, las respuestas correctas) de un bloque de un proyecto
+    // ajeno con solo cambiar el id en la URL.
+    const misProyectos = await proyectosIdDeSesionEvaluacion(env, session);
+    if (!misProyectos.includes(bloque.proyecto_id)) return err('Bloque no encontrado', 404);
 
     const [casosRows, preguntasRows] = await Promise.all([
         new ConsultaSQL(env.DB, 'bloque_caso c')
@@ -138,8 +172,13 @@ export async function handleAsignacionDetalleVista(request, env, session, bloque
     if (session.modo === 'estudiante') return err('No autorizado', 403);
 
     const bloque = await new ConsultaSQL(env.DB, 'bloque')
-        .columnas('id', 'titulo').condicion('id = ?', bloqueId).condicion('activo = 1').condicion('habilitado = 1').obtenerUno();
+        .columnas('id', 'titulo', 'proyecto_id').condicion('id = ?', bloqueId).condicion('activo = 1').condicion('habilitado = 1').obtenerUno();
     if (!bloque) return err('Bloque no encontrado', 404);
+    // Mismo guard de alcance que el resto de pantallas de coordinador: sin
+    // esto, un coordinador restringido a un proyecto podía ver por URL las
+    // respuestas correctas y justificaciones de bloques de otro proyecto.
+    const misProyectos = await proyectosDeSesion(env, session);
+    if (misProyectos !== null && !misProyectos.includes(bloque.proyecto_id)) return err('Bloque no encontrado', 404);
 
     const [casos, preguntasRows] = await Promise.all([
         new ConsultaSQL(env.DB, 'bloque_caso')
@@ -217,14 +256,20 @@ export async function handleBloqueRespuestas(request, env, session) {
 
     // Defensa adicional contra el envio directo por URL/API: si el bloque al
     // que pertenecen estos casos/preguntas fue deshabilitado desde Control de
-    // Bloques, no se guarda nada aunque ya este cargado en pantalla.
+    // Bloques, no se guarda nada aunque ya este cargado en pantalla. También
+    // se valida que cada bloque pertenezca a un proyecto asignado a la
+    // sesión: sin esto, se podían colar respuestas (y contaminar reportes)
+    // para un bloque de un proyecto al que el usuario no está asignado, con
+    // solo conocer el id del caso/pregunta.
     const bloqueIds = [...new Set([...casosInfo.map(c => c.bloque_id), ...preguntasInfo.map(p => p.bloque_id)])];
     if (bloqueIds.length) {
-        const habilitados = await new ConsultaSQL(env.DB, 'bloque').columnas('id')
+        const habilitados = await new ConsultaSQL(env.DB, 'bloque').columnas('id', 'proyecto_id')
             .condicion(`id IN (${bloqueIds.map(() => '?').join(',')})`, bloqueIds)
             .condicion('habilitado = 1')
             .obtenerTodos();
         if (habilitados.length !== bloqueIds.length) return err('Este bloque ya no está disponible', 403);
+        const misProyectos = await proyectosIdDeSesionEvaluacion(env, session);
+        if (habilitados.some(b => !misProyectos.includes(b.proyecto_id))) return err('Este bloque ya no está disponible', 403);
     }
     const yaRespondidas = preguntaIds.length
         ? await new ConsultaSQL(env.DB, 'bloque_pregunta_respuesta').columnas('pregunta_id')

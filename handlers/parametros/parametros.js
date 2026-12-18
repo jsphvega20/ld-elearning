@@ -10,14 +10,24 @@ const PARAMETROS_OCULTOS = ['smtp_password'];
 // Parámetros que solo aceptan dígitos o vacío.
 const PARAMETROS_NUMERICOS = ['tiempo_inactividad', 'smtp_puerto'];
 
+// Parámetros SMTP: son configuración de infraestructura de correo del
+// sistema (servidor, usuario, dominio, puerto), no algo que un usuario sin
+// el permiso de Parámetros necesite leer. `tiempo_inactividad` sigue siendo
+// público porque toda sesión (incluyendo estudiantes) lo necesita para su
+// temporizador de inactividad.
+const PARAMETROS_SOLO_ADMIN = ['smtp_servidor', 'smtp_usuario', 'smtp_dominio', 'smtp_puerto', 'smtp_requiere_ssl'];
+
 export async function handleParametros(request, env, session) {
     if (request.method === 'GET') {
         const rows = await new ConsultaSQL(env.DB, 'parametro')
             .columnas('parametro_nombre', 'parametro_valor')
             .obtenerTodos();
+        const puedeVerSmtp = await tieneAccion(env, session.rolId, ACCION_ID.PARAMETROS_EDITAR);
         const parametros = {};
         rows.forEach(r => {
-            parametros[r.parametro_nombre] = PARAMETROS_OCULTOS.includes(r.parametro_nombre) ? '' : r.parametro_valor;
+            if (PARAMETROS_OCULTOS.includes(r.parametro_nombre)) { parametros[r.parametro_nombre] = ''; return; }
+            if (PARAMETROS_SOLO_ADMIN.includes(r.parametro_nombre) && !puedeVerSmtp) return;
+            parametros[r.parametro_nombre] = r.parametro_valor;
         });
         return ok({ parametros });
     }
