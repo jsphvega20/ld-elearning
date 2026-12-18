@@ -12,19 +12,21 @@ Documento vivo. Se actualiza a medida que se revisa y ajusta cada pantalla en la
 | 1.3 | 2026-11-26 | jvega@ld.co.cr | Tercera revisión tras una segunda sincronización de `main` a `Responsive` (38 commits: jerarquía de roles, Dashboard promovido, 3 pantallas nuevas — Reportes, Progreso Estudiantes, Monitor de Respuestas —, rediseño de la evaluación de bloque del estudiante, CHECK de longitud en BD). Barrido de las 17 pantallas activas + login: 2 problemas nuevos encontrados y corregidos (menú hamburguesa faltante en las 3 pantallas nuevas, overflow invisible por `min-w-210` en 12 selects de 7 vistas); se confirmó además que la mezcla conservó correctamente los 5 ajustes de las revisiones 1.0/1.1 pese a que `main` traía versiones más viejas y conflictivas de esas mismas reglas. |
 | 1.4 | 2026-11-26 | jvega@ld.co.cr | Certificación completa: las 17 pantallas activas + login se barrieron en los 8 anchos de la metodología (celular vertical/horizontal, celular grande, plegable, tablet, 3 anchos de escritorio). 1 problema nuevo encontrado y corregido (botones Cancelar/Aceptar de Cambiar Contraseña desbordaban la página a 360px). Ninguna otra pantalla presentó overflow en ningún ancho. |
 | 1.5 | 2026-11-25 | jvega@ld.co.cr | Cuarta revisión: 6 ajustes de UI posteriores a la certificación (botón Volver solo ícono, paginador rediseñado, tablas que se convierten en tarjetas cuando no caben, botones de Calificación más grandes, más margen pregunta-opciones, colores/espaciado del sidebar). 1 bug propio encontrado y corregido durante la implementación (texto largo desbordaba la tarjeta en tablas responsivas) antes de llegar a probar el resto de pantallas. |
+| 1.6 | 2026-12-18 | jvega@ld.co.cr | Quinta revisión, ya con `Responsive` mezclada a `main`: se certificó Control de Bloques (pantalla nueva, nunca auditada) y se volvió a verificar Progreso por Estudiante (reconstruida por completo, wizard de 4 pasos) — ambas sin problemas. Se retiró del alcance la pantalla Reportes (eliminada del sitio por ser redundante con Dashboard). Cambios menores en Dashboard, Monitor de Sugerencias y Parámetros revisados sin encontrar regresión. |
 
 ## Alcance
 
-Estado actual (revisión 1.3): 17 pantallas activas (con entrada propia en el menú `seguridad_menu`, salvo Login/Actualizar contraseña/Evaluación-detalle que se llegan por flujo, no por menú):
+Estado actual (revisión 1.6): 17 pantallas activas (con entrada propia en el menú `seguridad_menu`, salvo Login/Actualizar contraseña/Evaluación-detalle que se llegan por flujo, no por menú):
 
 - `index.html` — Login
 - `views/actualizar-contrasena/` — Actualizar contraseña (cambio forzado)
 - `views/main/` — Panel principal
 - `views/gestion-usuarios/`, `gestion-roles/`, `gestion-proyectos/`, `gestion-bloques/`, `gestion-preguntas/`, `gestion-casos/` — las 6 pantallas de gestión (CRUD + carga masiva donde aplica)
+- `views/control-bloques/` — Control de Bloques (nueva, agregada y certificada en la revisión 1.6; reemplaza a la antigua pantalla "Reportes", eliminada del sitio por ser redundante con Dashboard)
 - `views/parametros/` — Parámetros Generales
 - `views/reportes/dashboard.html` — Dashboard (agregada en la revisión 1.1)
-- `views/reportes/reportes.html`, `progreso-estudiantes.html` — Reportes y Progreso Estudiantes (nuevas en la revisión 1.3, venían de `main` sin pasar nunca por auditoría responsive)
-- `views/reportes/usuarios-por-proyecto.html` — Reporte Usuarios por Proyecto (wizard de 2 pasos, independiente de `reportes.html`)
+- `views/reportes/progreso-estudiantes.html` — Progreso Estudiantes (nueva en la revisión 1.3; reconstruida por completo — wizard de 4 pasos — y revisada de nuevo en la revisión 1.6)
+- `views/reportes/usuarios-por-proyecto.html` — Reporte Usuarios por Proyecto (wizard de 2 pasos, independiente)
 - `views/evaluaciones/asignaciones.html`, `detalle.html` — Evaluaciones (vista del estudiante: lista de bloques asignados y quiz de casos/preguntas)
 - `views/sugerencias/monitor-sugerencias.html` — Monitor de Sugerencias (agregada en la revisión 1.1)
 - `views/respuestas/monitor-respuestas.html` — Monitor de Respuestas (nueva en la revisión 1.3, misma situación que Reportes/Progreso Estudiantes)
@@ -181,3 +183,29 @@ Después de la certificación completa, y ya con `Responsive` mezclada a `main`,
 ### Resumen de la cuarta revisión
 
 Se encontró y corrigió 1 bug propio durante la implementación (texto largo desbordando la tarjeta en tablas responsivas) antes de que llegara a probarse en el resto de pantallas. El resto de los 5 ajustes son cosméticos o ya usaban un patrón responsive (`flex-wrap`) que sigue funcionando igual. Todo verificado en servidor local en los anchos de la metodología; nada de esto está commiteado ni publicado todavía — pendiente de la autorización explícita del usuario, igual que el resto del proyecto.
+
+## Quinta revisión (2026-12-18) — pantallas nuevas/reconstruidas, ya con `Responsive` mezclada a `main`
+
+Desde la certificación y la cuarta revisión, el sitio tuvo varios cambios más sobre `main` directamente (esta rama ya no existe por separado): se eliminó la pantalla "Reportes" (redundante con Dashboard, que ya absorbía sus KPIs), se reconstruyó por completo "Progreso por Estudiante" (wizard de 4 pasos: Proyectos → Estudiantes → Bloques → Resumen, con tabla de resultado y fila de detalle expandible) y se agregó una pantalla nueva, "Control de Bloques" (activar/desactivar bloques de contenido por proyecto), que nunca había pasado por esta auditoría. Además hubo ajustes menores en Dashboard (nuevas columnas Login/Estudiante en "últimos usuarios"), Monitor de Sugerencias (quitar la opción "Todos" del filtro de estado) y Parámetros (ocultar el cuadro "Envío de correos"). Se revisó cada uno en los anchos habituales de la metodología (360×800 celular, 820×1180 tablet, 1920×1080 escritorio), con sesión real de administrador y datos de prueba inyectados donde hacía falta.
+
+### 1 problema nuevo encontrado y corregido
+
+**Bug real encontrado: la columna "Orden" quedaba centrada en vez de alineada a la izquierda al convertirse en tarjeta (celular/tablet angosto).** Tanto en Control de Bloques como en Gestión de Bloques, el `<td>` de esa columna fija su alineación con `style="text-align:center"` **inline** (para verse bien centrado en modo tabla de escritorio). El problema es que un estilo inline siempre gana sobre cualquier regla de una hoja de estilos, sin importar su especificidad — así que la regla `.table-wrap.tabla-tarjetas td { text-align: left }` (la que alinea todos los campos a la izquierda cuando la tabla se convierte en tarjetas por falta de espacio) no podía sobreescribirlo, dejando "Orden" como el único campo centrado en medio de una tarjeta con todo lo demás alineado a la izquierda.
+- **Ajuste:** se reemplazó el `style="text-align:center"` inline por la clase `.text-center` ya existente en `assets/app.css` (misma regla, pero como clase sí puede perder contra `.table-wrap.tabla-tarjetas td` por especificidad). Afecta `assets/views/control-bloques/control-bloques.js` y `assets/views/gestion-bloques/gestion-bloques.js` (la única otra pantalla con el mismo patrón).
+- Verificado en Control de Bloques: a 360px "Orden" ahora queda alineado a la izquierda como el resto de los campos de la tarjeta; a 1920px (modo tabla) sigue centrado bajo su encabezado, sin cambios.
+
+### Control de Bloques (pantalla nueva): certificada
+
+Sin overflow de página en ningún ancho (360×800, 820×1180, 1920×1080). En celular, la tarjeta de cada bloque (ID, Título, Grupo, Orden, Habilitado con su switch) se ve y se usa correctamente; en tablet sigue en modo tarjeta (por debajo del umbral de `activarTablaResponsiva`, igual que las demás tablas del sitio); en escritorio se ve como tabla normal, contenida por el límite de `.content` (1600px) ya certificado desde la revisión original.
+
+### Progreso por Estudiante (reconstruida): sin problemas nuevos
+
+Se recorrió el wizard completo (selección de proyecto, estudiante y bloques, generación del reporte) con un estudiante de prueba y una respuesta real inyectada, en los 3 anchos. La tabla de resultado usa scroll horizontal contenido en `.table-wrap` (no se convierte en tarjetas — a diferencia de la versión anterior a la reconstrucción, esta no llama a `activarTablaResponsiva` ni usa `data-label`, así que su estrategia responsiva es solo scroll, igual que "Usuarios por Proyecto"), sin desbordar la página en ningún ancho. La fila de detalle expandible (con una respuesta de texto largo sin espacios, a propósito, para forzar el ajuste de línea) tampoco desborda.
+
+### Dashboard, Monitor de Sugerencias y Parámetros: sin regresión
+
+Los tres cambios recientes son menores (columnas nuevas en una tabla ya certificada, quitar una opción de un combo, ocultar un cuadro completo) y se confirmó en celular (360px) que ninguno rompió el comportamiento responsive ya certificado: Dashboard muestra sus 4 columnas (Estudiante/Login/Proyecto/Progreso) sin desbordar, Monitor de Sugerencias abre con "Sin atender" por defecto sin el combo "Todos", y Parámetros se ve bien con un solo cuadro visible.
+
+### Resumen de la quinta revisión
+
+Se certificó 1 pantalla nueva (Control de Bloques) y se revisó 1 reconstruida por completo (Progreso por Estudiante) sin encontrar problemas de layout. Se encontró y corrigió 1 bug real (columna "Orden" centrada en modo tarjeta, en 2 pantallas) y se descartaron como aceptables los 3 cambios menores restantes (Dashboard, Monitor de Sugerencias, Parámetros). No se mezcló nada todavía — commit y push pendientes de la autorización explícita del usuario, igual que el resto del proyecto.

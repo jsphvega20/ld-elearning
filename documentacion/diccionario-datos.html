@@ -214,7 +214,7 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
 <section id="notas-fuente">
   <h2>3. Notas sobre la fuente de este documento</h2>
   <div class="note note-info"><span class="note-ic">ℹ️</span><div>
-    La estructura de cada tabla se tomó directamente de la base de datos real en producción (Cloudflare D1, base <code>LD-DB-elearning</code>), consultando su catálogo interno (<code>sqlite_master</code>), no del archivo <code>schema/0000_schema.sql</code> del repositorio — ese archivo es el esquema canónico de la versión 1 (se ejecuta siempre primero, de ahí el prefijo <code>0000</code>), pero puede quedar desactualizado respecto a cambios aplicados directamente en producción hasta que se vuelva a sincronizar. <strong>Nota (26/11/2026):</strong> se hizo un reinicio completo de datos de prueba en producción, tabla por tabla, documentado en <code>schema/0001_seed_datos.sql</code> — quedó un único usuario real (<code>admin</code>, rol Administrador) y el catálogo de menú/acciones reordenado por grupo padre-hijos; además la tabla de correo (bitácora de envíos, usada por <code>handlers/correo/correo.js</code>) se renombró de <code>X_correo_enviado</code> a su nombre definitivo <code>correo_enviado</code>, coincidiendo ya con el nombre que usa el código.
+    La estructura de cada tabla se tomó directamente de la base de datos real en producción (Cloudflare D1, base <code>LD-DB-elearning</code>), consultando su catálogo interno (<code>sqlite_master</code>), no del archivo <code>schema/0000_schema.sql</code> del repositorio — ese archivo es el esquema y los datos semilla canónicos de la versión 1, consolidados en un único archivo (se ejecuta siempre primero, de ahí el prefijo <code>0000</code>), pero puede quedar desactualizado respecto a cambios aplicados directamente en producción hasta que se vuelva a sincronizar. <strong>Nota (26/11/2026):</strong> se hizo un reinicio completo de datos de prueba en producción, tabla por tabla, documentado en ese mismo archivo — quedó un único usuario real (<code>admin</code>, rol Administrador) y el catálogo de menú/acciones reordenado por grupo padre-hijos; además la tabla de correo (bitácora de envíos, usada por <code>handlers/correo/correo.js</code>) se renombró de <code>X_correo_enviado</code> a su nombre definitivo <code>correo_enviado</code>, coincidiendo ya con el nombre que usa el código.
   </div></div>
   <div class="note note-warn"><span class="note-ic">⚠️</span><div>
     La tabla interna <code>_cf_KV</code> (usada por la infraestructura de Cloudflare, no por la aplicación) se excluyó de este documento por no ser un dato de negocio.
@@ -511,6 +511,7 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
         <tr><td>grupo_id</td><td>INTEGER</td><td><span class="fk">FK → grupo.id</span></td><td>Sí</td><td>—</td><td>Opcional; el grupo debe pertenecer al mismo proyecto del bloque.</td></tr>
         <tr><td>orden</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td>Posición dentro del listado del proyecto.</td></tr>
         <tr><td>activo</td><td>INTEGER</td><td>—</td><td>No</td><td>1</td><td></td></tr>
+        <tr><td>habilitado</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td>Controla si el estudiante puede responderlo (pantalla Control de Bloques). Los bloques que ya existían al introducir esta columna se dejaron en 1; solo los bloques nuevos nacen deshabilitados por defecto.</td></tr>
         <tr><td>proyecto_id</td><td>INTEGER</td><td><span class="fk">FK → proyecto.id</span></td><td>Sí (en la BD; obligatorio por la app)</td><td>—</td><td></td></tr>
         <tr><td>creado_en / actualizado_en / creado_por / actualizado_por</td><td>—</td><td>—</td><td>No</td><td>—</td><td></td></tr>
       </table></div>
@@ -519,8 +520,8 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
       <h4>Dónde se usa</h4>
       <div class="crud">
         <div class="cc c-i"><b>Insertar</b>Gestión de Bloques → "Nuevo bloque"; carga masiva de Bloques</div>
-        <div class="cc c-u"><b>Modificar</b>Gestión de Bloques → editar</div>
-        <div class="cc c-s"><b>Consultar</b>Gestión de Bloques; Gestión de Preguntas y Casos (selector de bloque); Evaluaciones; Dashboard</div>
+        <div class="cc c-u"><b>Modificar</b>Gestión de Bloques → editar; Control de Bloques → activar/desactivar <code>habilitado</code></div>
+        <div class="cc c-s"><b>Consultar</b>Gestión de Bloques; Gestión de Preguntas y Casos (selector de bloque); Evaluaciones; Dashboard; Control de Bloques</div>
         <div class="cc c-d"><b>Eliminar</b>Gestión de Bloques (bloqueado si tiene preguntas)</div>
       </div>
     </div>

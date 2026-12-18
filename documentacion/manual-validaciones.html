@@ -114,7 +114,7 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
   <div class="badges">
     <span class="badge-cover">Versión 1.1</span>
     <span class="badge-cover">26 de noviembre de 2026</span>
-    <span class="badge-cover">15 módulos documentados</span>
+    <span class="badge-cover">16 módulos documentados</span>
   </div>
   <div class="cover-foot">Documento interno — Logical Data</div>
 </div>
@@ -146,14 +146,16 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
         <a href="#mod-casos">11. Casos</a>
         <div class="toc-h">Evaluación y seguimiento</div>
         <a href="#mod-evaluaciones">12. Evaluaciones</a>
-        <a href="#mod-progreso-estudiantes">13. Progreso por Estudiante</a>
-        <a href="#mod-reportes">14. Reportes — Usuarios por Proyecto</a>
+        <a href="#mod-control-bloques">13. Control de Bloques</a>
+        <a href="#mod-dashboard">14. Dashboard</a>
+        <a href="#mod-progreso-estudiantes">15. Progreso por Estudiante</a>
+        <a href="#mod-reportes">16. Reportes — Usuarios por Proyecto</a>
         <div class="toc-h">Configuración y soporte</div>
-        <a href="#mod-parametros">16. Parámetros Generales</a>
-        <a href="#mod-sugerencias">17. Sugerencias</a>
-        <a href="#mod-monitor-respuestas">18. Monitor de Respuestas</a>
+        <a href="#mod-parametros">17. Parámetros Generales</a>
+        <a href="#mod-sugerencias">18. Sugerencias</a>
+        <a href="#mod-monitor-respuestas">19. Monitor de Respuestas</a>
         <div class="toc-h">Cierre</div>
-        <a href="#hallazgos">19. Resumen de hallazgos (brechas frontend/backend)</a>
+        <a href="#hallazgos">20. Resumen de hallazgos (brechas frontend/backend)</a>
       </div>
     </div>
   </div>
@@ -164,7 +166,7 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
   <h2>1. Introducción</h2>
   <p>Este documento describe, pantalla por pantalla y campo por campo, <strong>todas las validaciones que existen hoy en LD E-Learning</strong>: qué exige el formulario antes de dejar enviar un dato (validación de <strong>front-end</strong>, la que corre en el navegador de quien usa el sistema) y qué vuelve a exigir el servidor antes de guardarlo (validación de <strong>back-end</strong>, la que corre en Cloudflare Workers, del lado de Logical Data).</p>
   <p>Está pensado para que un tercero —un auditor, un equipo de control de calidad, o cualquier persona que deba revisar y verificar el cumplimiento de estas reglas— pueda confirmar, sin tener que leer código, exactamente qué se valida, dónde se valida, y qué mensaje ve la persona que usa el sistema si algo no cumple. Toda la información se extrajo directamente del código fuente real del sistema (no son reglas "de diseño" o planeadas: son las que están efectivamente en producción a la fecha de este documento) y cada regla cita el archivo y la línea donde se confirmó.</p>
-  <p>Una advertencia importante que se repite en todo el documento: <strong>una validación de front-end es una ayuda para quien usa el sistema, no una barrera de seguridad.</strong> El navegador se puede editar, inspeccionar o saltar, y una persona con conocimientos técnicos puede llamar directamente a los mismos servicios que usa la pantalla. Por eso, en cada módulo se indica expresamente, para cada regla, si también existe (o no) la misma validación del lado del servidor. Cuando una regla <strong>solo</strong> existe en el front-end, se marca como una brecha en la sección final (apartado 16), porque es un punto donde el sistema confía en que nadie va a saltarse el formulario.</p>
+  <p>Una advertencia importante que se repite en todo el documento: <strong>una validación de front-end es una ayuda para quien usa el sistema, no una barrera de seguridad.</strong> El navegador se puede editar, inspeccionar o saltar, y una persona con conocimientos técnicos puede llamar directamente a los mismos servicios que usa la pantalla. Por eso, en cada módulo se indica expresamente, para cada regla, si también existe (o no) la misma validación del lado del servidor. Cuando una regla <strong>solo</strong> existe en el front-end, se marca como una brecha en la sección final (apartado 20), porque es un punto donde el sistema confía en que nadie va a saltarse el formulario.</p>
   <div class="note info"><span class="note-ic">ℹ️</span><div>Este documento mantiene la <strong>Versión 1.1</strong>. Es un documento vivo: cada vez que cambie una validación real del sistema, debe actualizarse para seguir reflejando el comportamiento verdadero — la versión solo avanza cuando el responsable del documento decide formalmente publicar una nueva versión, no cada vez que se corrige una sincronización con el código. <strong>Cambios de la versión 1.1 (26/11/2026):</strong> se cerraron 6 de las 16 brechas de la versión 1.0 (complejidad de contraseña, intentos de login, longitud de correo, y 3 de Preguntas), se agregó un backoff progresivo de login, se documentaron las dos pantallas nuevas de Reportes (apartados 13 y 14), y se agregó una nota sobre los <code>CHECK</code> de longitud a nivel de base de datos que ahora respaldan varios campos de texto.</div></div>
 </section>
 
@@ -197,7 +199,7 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
     <span class="cap cap-fe">🖥️ Front-end</span>&nbsp; se valida solo en el navegador. &nbsp;
     <span class="cap cap-be">⚙️ Back-end</span>&nbsp; se valida solo en el servidor. &nbsp;
     <span class="cap cap-fe-be">🖥️⚙️ Ambos</span>&nbsp; se valida en los dos lados (lo deseable). &nbsp;
-    <span class="cap cap-gap">⚠️ Solo front-end</span>&nbsp; el servidor NO repite esta regla — es una brecha real, detallada en el apartado 16.
+    <span class="cap cap-gap">⚠️ Solo front-end</span>&nbsp; el servidor NO repite esta regla — es una brecha real, detallada en el apartado 20.
   </p>
   <p>Debajo de la tabla de cada módulo hay un apartado de <strong>"Validaciones especiales"</strong>: reglas de negocio que no pertenecen a un solo campo (por ejemplo, "nadie puede eliminar su propio usuario"), con la misma distinción de dónde se aplican.</p>
   <div class="note info"><span class="note-ic">ℹ️</span><div><strong>Novedad en esta versión:</strong> desde el 20/11/2026, varias tablas de la base de datos (<code>proyecto</code>, <code>seguridad_rol</code>, <code>seguridad_usuario</code>, <code>bloque</code>, <code>bloque_pregunta</code>, <code>bloque_caso</code>, <code>sugerencia</code>) tienen además un <code>CHECK</code> de longitud a nivel de motor SQLite para sus campos de texto principales (nombre, título, descripción, pregunta, detalle, etc.), con el mismo límite que ya exigía el handler. Es una tercera capa de respaldo: aunque alguien lograra saltarse el front-end y el handler, la base de datos rechazaría igual un texto demasiado largo. Esto no cambia la columna "Dónde se valida" de las tablas de este documento (siguen marcadas como Back-end, porque el handler ya validaba lo mismo), pero refuerza esas reglas. Quedan fuera a propósito: <code>seguridad_usuario.correo</code> (se ajustó en una sesión en paralelo) y <code>bloque_pregunta.opciones</code> (su validación de cantidad/tamaño sigue siendo solo de aplicación, no de columna).</div></div>
@@ -506,10 +508,51 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
 </div>
 </section>
 
-<!-- ============ 13. PROGRESO POR ESTUDIANTE ============ -->
+<!-- ============ 13. CONTROL DE BLOQUES ============ -->
+<section id="mod-control-bloques">
+<div class="modulo">
+  <div class="m-head"><strong>13. Control de Bloques</strong><span class="m-tag">Evaluaciones → Control de Bloques</span></div>
+  <div class="m-body">
+  <p>Pantalla nueva (no documentada en versiones anteriores de este manual): activa o desactiva individualmente cada bloque de un proyecto para la evaluación del estudiante, sin pasar por el modal completo de edición de Gestión de Bloques. Es de solo este propósito — no permite cambiar título, orden ni ningún otro campo del bloque.</p>
+  <div class="tbl-wrap"><table class="coltable">
+    <thead><tr><th>Campo / acción</th><th>Obligatorio</th><th>Formato / límite</th><th>Dónde se valida</th><th>Mensaje de error exacto</th></tr></thead>
+    <tbody>
+      <tr><td>Listar bloques por proyecto</td><td>No</td><td>Reutiliza el mismo endpoint que Gestión de Bloques (<code>GET /api/blocks</code>), ya acotado a los proyectos de la sesión</td><td><span class="cap cap-be">⚙️ Back-end</span></td><td>—</td></tr>
+      <tr><td><code>habilitado</code> (toggle)</td><td>Sí, en el cuerpo de la solicitud</td><td>Booleano</td><td><span class="cap cap-be">⚙️ Back-end</span></td><td>"habilitado es requerido"</td></tr>
+      <tr><td>Bloque a cambiar</td><td>Sí</td><td>Debe existir (por <code>id</code>)</td><td><span class="cap cap-be">⚙️ Back-end</span></td><td>"Bloque no encontrado" (404)</td></tr>
+      <tr><td>Sesión activa</td><td>Sí</td><td>—</td><td><span class="cap cap-be">⚙️ Back-end</span></td><td>"Tu sesión expiró, inicia sesión de nuevo" (401)</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note info"><span class="note-ic">ℹ️</span><div><strong>Permiso a nivel de menú, no de acción:</strong> a propósito, este endpoint no exige la acción <code>CAT_BLQ_EDIT</code> (la de Gestión de Bloques, una pantalla distinta) — basta con que la opción de menú "Control de Bloques" esté asignada al rol. Es una decisión de diseño documentada en el propio código, no un descuido.</div></div>
+  <div class="note info"><span class="note-ic">ℹ️</span><div><strong>Cerrada 18/12/2026:</strong> el endpoint de habilitar/deshabilitar valida ahora que el bloque pertenezca a un proyecto dentro del alcance de la sesión (<code>proyectosDeSesion</code>), igual que el listado (<code>GET /api/blocks</code>). Antes solo confirmaba que el bloque existiera, así que una llamada directa al servicio con el <code>id</code> de un bloque de otro proyecto sí lo habría cambiado. Ver hallazgo #17 (cerrado) en el apartado 20.</div></div>
+  <div class="note info"><span class="note-ic">ℹ️</span><div>Los bloques que ya existían al introducirse esta función se dejaron <code>habilitado = 1</code> (otras personas ya los estaban usando o revisando); el valor por defecto de la columna para cualquier bloque <strong>nuevo</strong> es <code>0</code> (deshabilitado), así que un bloque recién creado no queda disponible para el estudiante hasta que alguien lo habilite aquí explícitamente.</div></div>
+  </div>
+</div>
+</section>
+
+<!-- ============ 14. DASHBOARD ============ -->
+<section id="mod-dashboard">
+<div class="modulo">
+  <div class="m-head"><strong>14. Dashboard</strong><span class="m-tag">Reportes → Dashboard</span></div>
+  <div class="m-body">
+  <p>Pantalla de solo lectura (sin campos de entrada ni formularios propios): KPIs generales, progreso por proyecto y los últimos estudiantes con actividad reciente. Es la primera pantalla del grupo "Reportes" en el menú.</p>
+  <div class="tbl-wrap"><table class="coltable">
+    <thead><tr><th>Regla</th><th>Detalle</th><th>Dónde se valida</th></tr></thead>
+    <tbody>
+      <tr><td>Alcance por proyecto</td><td>Todos los KPIs y el "Progreso por proyecto" se acotan a los proyectos de la sesión (mismo mecanismo que el resto de Reportes); si la sesión no tiene proyectos asignados, responde con todo en cero en vez de error</td><td><span class="cap cap-be">⚙️ Back-end</span></td></tr>
+      <tr><td>Quién cuenta como "estudiante"</td><td>El progreso solo se calcula sobre estudiantes reales (<code>es_estudiante = 1</code>), asignados a un proyecto vía <code>seguridad_usuario_x_proyecto</code> — no vía el rol. Un usuario de staff/coordinador no tiene progreso propio que mostrar aquí</td><td><span class="cap cap-be">⚙️ Back-end</span></td></tr>
+      <tr><td>Orden de "últimos 10 estudiantes con actividad reciente"</td><td>Por la fecha real de su última respuesta (caso o pregunta), no por la fecha de creación de la cuenta; se muestra nombre completo y login, no solo el nombre</td><td><span class="cap cap-be">⚙️ Back-end</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="note info"><span class="note-ic">ℹ️</span><div>No tiene mensajes de error propios de validación porque no recibe ningún dato de entrada del usuario — solo lee y agrega datos ya existentes.</div></div>
+  </div>
+</div>
+</section>
+
+<!-- ============ 15. PROGRESO POR ESTUDIANTE ============ -->
 <section id="mod-progreso-estudiantes">
 <div class="modulo">
-  <div class="m-head"><strong>13. Progreso por Estudiante</strong><span class="m-tag">Reportes → Progreso por Estudiante</span></div>
+  <div class="m-head"><strong>15. Progreso por Estudiante</strong><span class="m-tag">Reportes → Progreso por Estudiante</span></div>
   <div class="m-body">
   <p>Pantalla nueva (no documentada en la versión 1.0): listado de estudiantes con su progreso, filtrable por Proyecto y Estado, con una fila expandible por estudiante que muestra el detalle de sus respuestas a casos, y una columna de Bloques completados/total agregada el 21/11/2026. Incluye exportación a CSV.</p>
   <div class="tbl-wrap"><table class="coltable">
@@ -524,10 +567,10 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
 </div>
 </section>
 
-<!-- ============ 14. REPORTES — USUARIOS POR PROYECTO ============ -->
+<!-- ============ 16. REPORTES — USUARIOS POR PROYECTO ============ -->
 <section id="mod-reportes">
 <div class="modulo">
-  <div class="m-head"><strong>14. Reportes — Usuarios por Proyecto</strong><span class="m-tag">Reportes → Usuarios por Proyecto</span></div>
+  <div class="m-head"><strong>16. Reportes — Usuarios por Proyecto</strong><span class="m-tag">Reportes → Usuarios por Proyecto</span></div>
   <div class="m-body">
   <p>Asistente de 2 pasos para listar usuarios filtrados por uno o varios proyectos.</p>
   <div class="tbl-wrap"><table class="coltable">
@@ -537,15 +580,14 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
     </tbody>
   </table></div>
   <div class="note warn"><span class="note-ic">⚠️</span><div>El servidor nunca rechaza una consulta por falta de selección de proyecto: si se le llamara directamente sin indicar ninguno y la sesión no estuviera restringida por rol, respondería igual con los usuarios de todos los proyectos. La exigencia de "elegir algo primero" es puramente una ayuda de la interfaz, no una regla de seguridad.</div></div>
-  <p>El Dashboard (métricas generales) no tiene campos de entrada ni validaciones propias — es de solo lectura.</p>
   </div>
 </div>
 </section>
 
-<!-- ============ 14. PARÁMETROS GENERALES ============ -->
+<!-- ============ 17. PARÁMETROS GENERALES ============ -->
 <section id="mod-parametros">
 <div class="modulo">
-  <div class="m-head"><strong>16. Parámetros Generales</strong><span class="m-tag">Generales → Parámetros</span></div>
+  <div class="m-head"><strong>17. Parámetros Generales</strong><span class="m-tag">Generales → Parámetros</span></div>
   <div class="m-body">
   <div class="tbl-wrap"><table class="coltable">
     <thead><tr><th>Parámetro</th><th>Obligatorio</th><th>Formato / límite</th><th>Dónde se valida</th><th>Mensaje de error exacto</th></tr></thead>
@@ -566,10 +608,10 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
 </div>
 </section>
 
-<!-- ============ 15. SUGERENCIAS ============ -->
+<!-- ============ 18. SUGERENCIAS ============ -->
 <section id="mod-sugerencias">
 <div class="modulo">
-  <div class="m-head"><strong>17. Sugerencias</strong><span class="m-tag">Botón global · Monitores → Monitor de Sugerencias</span></div>
+  <div class="m-head"><strong>18. Sugerencias</strong><span class="m-tag">Botón global · Monitores → Monitor de Sugerencias</span></div>
   <div class="m-body">
   <p>El formulario para enviar una sugerencia ya <strong>no tiene campo Título</strong> (se eliminó, incluida la columna en la base de datos): hoy es un único campo de comentario.</p>
   <div class="tbl-wrap"><table class="coltable">
@@ -578,17 +620,18 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
       <tr><td><code>comentario</code></td><td>Sí</td><td>Máx. 2000 caracteres</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos (mismo mensaje exacto en los dos lados)</span></td><td>"El comentario es requerido" · "El comentario no puede superar los 2000 caracteres"</td></tr>
       <tr><td><code>atendido</code> (toggle en el Monitor)</td><td>No</td><td>Booleano; cualquier valor "verdadero" se guarda como atendido</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"No tienes permisos para realizar esta acción" si quien lo marca no tiene el permiso de Atender</td></tr>
       <tr><td>Ver el listado (GET)</td><td>Sí</td><td><strong>Desde el 21/11/2026, exige el mismo permiso que marcar "Atendido"</strong> (antes cualquier sesión autenticada podía leer todas las sugerencias)</td><td><span class="cap cap-be">⚙️ Back-end</span></td><td>"No tienes permisos para realizar esta acción" (403)</td></tr>
+      <tr><td>Filtro Estado (Monitor)</td><td>Sí, siempre tiene un valor</td><td><strong>Desde el 18/12/2026, ya no existe la opción "Todos"</strong> — solo "Sin atender" / "Atendida", y el combo siempre abre en "Sin atender" por defecto</td><td><span class="cap cap-fe">🖥️ Front-end</span></td><td>—</td></tr>
     </tbody>
   </table></div>
-  <div class="note info"><span class="note-ic">ℹ️</span><div>El Monitor de Sugerencias ya no tiene columna "Título" ni modal de detalle aparte — la tabla muestra directamente Usuario, Detalle (el comentario), Fecha y hora, y Atendido, con 4 columnas en vez de las 5 anteriores.</div></div>
+  <div class="note info"><span class="note-ic">ℹ️</span><div>El Monitor de Sugerencias ya no tiene columna "Título" ni modal de detalle aparte — la tabla muestra directamente Usuario, Detalle (el comentario), Fecha y hora, y Atendido, con 4 columnas en vez de las 5 anteriores. <strong>Desde el 18/12/2026</strong>, la columna "Usuario" muestra el <strong>nombre completo</strong> de la persona (el backend une <code>sugerencia.login</code> contra <code>seguridad_usuario.login</code> para resolverlo), no el login — el login se sigue usando solo como clave de la unión, con el login como respaldo si no hay ninguna cuenta que coincida (por ejemplo, un usuario ya eliminado).</div></div>
   </div>
 </div>
 </section>
 
-<!-- ============ 16. MONITOR DE RESPUESTAS ============ -->
+<!-- ============ 19. MONITOR DE RESPUESTAS ============ -->
 <section id="mod-monitor-respuestas">
 <div class="modulo">
-  <div class="m-head"><strong>18. Monitor de Respuestas</strong><span class="m-tag">Monitores → Monitor de Respuestas</span></div>
+  <div class="m-head"><strong>19. Monitor de Respuestas</strong><span class="m-tag">Monitores → Monitor de Respuestas</span></div>
   <div class="m-body">
   <p>Pantalla de administración (menú "Monitores") que lista, por Proyecto / Bloque / Usuario, quién ya respondió un bloque, y permite <strong>reiniciar</strong> el intento de una persona en un bloque (borra sus respuestas de casos y preguntas de ese bloque para que pueda volver a realizarlo). No agrega tablas nuevas: reutiliza <code>bloque_caso_respuesta</code> y <code>bloque_pregunta_respuesta</code>.</p>
   <div class="tbl-wrap"><table class="coltable">
@@ -603,15 +646,16 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
     </tbody>
   </table></div>
   <div class="note warn"><span class="note-ic">⚠️</span><div>Reiniciar es <strong>irreversible y sin confirmación adicional del servidor</strong>: borra de una vez todas las respuestas de casos y preguntas de esa persona en ese bloque (vía transacción). El único aviso es el modal de confirmación del front-end antes de llamar a la API; el back-end no pide ninguna razón ni deja registro de auditoría de quién reinició qué.</div></div>
+  <div class="note info"><span class="note-ic">ℹ️</span><div><strong>Combo "Usuario" armado desde los datos ya cargados (desde el 18/12/2026):</strong> el filtro de Usuario ya no sale de <code>GET /api/reportes/usuarios-por-proyecto</code> (ese endpoint resuelve el proyecto de una persona solo por su rol, vía <code>seguridad_rol_x_proyecto</code>) — ahora se arma con los usuarios únicos presentes en las respuestas ya cargadas del proyecto seleccionado. El cambio corrige que los estudiantes reales (asignados a un proyecto vía <code>seguridad_usuario_x_proyecto</code>, no por rol) nunca aparecían en ese combo para un proyecto dado, aunque sí tuvieran respuestas registradas y visibles en la tabla principal.</div></div>
   </div>
 </div>
 </section>
 
-<!-- ============ 17. RESUMEN DE HALLAZGOS ============ -->
+<!-- ============ 20. RESUMEN DE HALLAZGOS ============ -->
 <section id="hallazgos">
-<h2>19. Resumen de hallazgos — brechas entre front-end y back-end</h2>
+<h2>20. Resumen de hallazgos — brechas entre front-end y back-end</h2>
 <p>Esta tabla consolida, para revisión y seguimiento, cada regla que hoy <strong>solo se exige en el navegador</strong> y que el servidor no vuelve a confirmar. Ninguna de ellas corresponde a un error reportado por un usuario: son puntos de diseño que conviene que el equipo revise y decida si cerrar, priorizando primero los de severidad alta.</p>
-<div class="note info"><span class="note-ic">ℹ️</span><div><strong>Actualización 26/11/2026:</strong> de las 16 brechas originales (v1.0), se cerraron 6 el 21/11/2026 (marcadas abajo como "Cerrada"); quedan 10 abiertas. Se conservan las cerradas en la tabla, tachadas, para que quede registro de qué se corrigió y cuándo.</div></div>
+<div class="note info"><span class="note-ic">ℹ️</span><div><strong>Actualización 26/11/2026:</strong> de las 16 brechas originales (v1.0), se cerraron 6 el 21/11/2026 (marcadas abajo como "Cerrada"); quedan 10 abiertas. Se conservan las cerradas en la tabla, tachadas, para que quede registro de qué se corrigió y cuándo. <strong>Actualización 18/12/2026:</strong> se agregó y se cerró en la misma revisión el hallazgo #17 (Control de Bloques, pantalla nueva desde esta versión); quedan 10 abiertas.</div></div>
 <div class="tbl-wrap"><table class="coltable hallazgos">
   <thead><tr><th>#</th><th>Módulo</th><th>Hallazgo</th><th>Severidad</th></tr></thead>
   <tbody>
@@ -631,6 +675,7 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
     <tr><td>14</td><td>Parámetros Generales</td><td>El puerto SMTP no valida que esté en el rango válido de puertos (0-65535).</td><td><span class="sev sev-baja">Baja</span></td></tr>
     <tr><td>15</td><td>Reportes — Usuarios por Proyecto</td><td>La exigencia de elegir al menos un proyecto antes de generar el reporte es solo de la interfaz; el servidor responde igual sin esa selección.</td><td><span class="sev sev-baja">Baja</span></td></tr>
     <tr><td>16</td><td>Usuarios (carga masiva)</td><td>El servidor se detiene en la primera fila con error en vez de acumular todos los errores como hace el navegador — una llamada directa solo vería el primer problema.</td><td><span class="sev sev-baja">Baja</span></td></tr>
+    <tr style="opacity:.55"><td>17</td><td>Control de Bloques</td><td><s>El endpoint para habilitar/deshabilitar un bloque (<code>PUT /api/blocks/:id/habilitar</code>) no verificaba que el bloque perteneciera a un proyecto dentro del alcance de la sesión — solo que el bloque existiera.</s> <strong>Cerrada 18/12/2026</strong>: ahora valida contra <code>proyectosDeSesion</code>, igual que el resto de los endpoints de Reportes; una sesión restringida recibe "Bloque no encontrado" (404) para un bloque fuera de su alcance.</td><td><span class="sev sev-baja">Cerrada</span></td></tr>
   </tbody>
 </table></div>
 <div class="note info"><span class="note-ic">ℹ️</span><div>Las brechas abiertas se identificaron leyendo directamente el código fuente del sistema. No implican que el sistema sea inseguro en su uso normal a través de la interfaz — todas las reglas de la interfaz siguen aplicando a cualquier persona que use las pantallas tal como están diseñadas. Representan, sí, los puntos exactos donde alguien que no use el formulario podría guardar un dato que la pantalla normalmente habría rechazado.</div></div>
