@@ -195,12 +195,13 @@ function clasePct(pct) {
 function detalleTablaHtml(respuestas) {
   if (!respuestas.length) return '<p style="font-size:.82rem;color:var(--fg-muted);padding:8px 0">Este estudiante no ha respondido ningún caso o pregunta todavía.</p>';
   return `<div class="table-wrap"><table class="tabla-detalle-respuestas">
-    <thead><tr><th>Tipo</th><th>Bloque</th><th>Pregunta</th><th>Correcta</th><th>Fecha</th></tr></thead>
+    <thead><tr><th>Tipo</th><th>Bloque</th><th>Pregunta</th><th>Respuesta</th><th>Correcta</th><th>Fecha</th></tr></thead>
     <tbody>${respuestas.map(r => `
       <tr>
         <td>${esc(r.tipo)}</td>
         <td>${esc(r.bloque_nombre)}</td>
         <td>${esc(r.pregunta)}</td>
+        <td>${esc(r.respuesta)}</td>
         <td>${esc(r.correcta)}</td>
         <td>${esc(r.creado_en ?? '')}</td>
       </tr>`).join('')}</tbody>

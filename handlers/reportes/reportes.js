@@ -293,13 +293,13 @@ export async function handleProgresoPorEstudiante(request, env, session) {
     // de calificación ("estrella") no existe ese concepto, así que va "NA".
     const [casoRespuestas, preguntaRespuestas] = await Promise.all([
         new ConsultaSQL(env.DB, 'bloque_caso_respuesta bcr')
-            .columnas('bcr.usuario_id', 'bc.bloque_id', 'bc.titulo AS pregunta', 'bcr.creado_en')
+            .columnas('bcr.usuario_id', 'bc.bloque_id', 'bc.titulo AS pregunta', 'bcr.respuesta', 'bcr.creado_en')
             .unir('INNER', 'bloque_caso bc', 'bc.id = bcr.caso_id')
             .condicion(`bcr.usuario_id IN (${phEst})`, estudianteIds)
             .condicion(`bc.bloque_id IN (${phBloques})`, bloqueIds)
             .obtenerTodos(),
         new ConsultaSQL(env.DB, 'bloque_pregunta_respuesta qr')
-            .columnas('qr.usuario_id', 'bp.bloque_id', 'bp.pregunta', 'bp.tipo', 'qr.correcto', 'qr.creado_en')
+            .columnas('qr.usuario_id', 'bp.bloque_id', 'bp.pregunta', 'bp.tipo', 'qr.respuesta', 'qr.correcto', 'qr.creado_en')
             .unir('INNER', 'bloque_pregunta bp', 'bp.id = qr.pregunta_id')
             .condicion(`qr.usuario_id IN (${phEst})`, estudianteIds)
             .condicion(`bp.bloque_id IN (${phBloques})`, bloqueIds)
@@ -317,7 +317,7 @@ export async function handleProgresoPorEstudiante(request, env, session) {
     casoRespuestas.forEach(r => {
         marcarRespondido(r.usuario_id, r.bloque_id);
         respuestas.push({
-            usuario_id: r.usuario_id, tipo: 'Caso', pregunta: r.pregunta,
+            usuario_id: r.usuario_id, tipo: 'Caso', pregunta: r.pregunta, respuesta: r.respuesta,
             bloque_nombre: bloqueNombre[r.bloque_id] ?? '', correcta: 'NA', creado_en: r.creado_en,
         });
     });
@@ -325,7 +325,7 @@ export async function handleProgresoPorEstudiante(request, env, session) {
         marcarRespondido(r.usuario_id, r.bloque_id);
         const correcta = TIPOS_CALIFICABLES.includes(r.tipo) ? (r.correcto ? 'Correcta' : 'Incorrecta') : 'NA';
         respuestas.push({
-            usuario_id: r.usuario_id, tipo: 'Pregunta', pregunta: r.pregunta,
+            usuario_id: r.usuario_id, tipo: 'Pregunta', pregunta: r.pregunta, respuesta: r.respuesta,
             bloque_nombre: bloqueNombre[r.bloque_id] ?? '', correcta, creado_en: r.creado_en,
         });
     });
