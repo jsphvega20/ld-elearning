@@ -81,6 +81,11 @@ export async function handleBlocks(request, env, session) {
             if (!pCheck) return err('Proyecto no encontrado');
             finalPId = Number(proyecto_id);
         }
+        // Un coordinador restringido a ciertos proyectos no puede crear
+        // contenido en uno fuera de su alcance, aunque tenga el permiso
+        // general de crear bloques.
+        const misProyectosCrear = await proyectosDeSesion(env, session);
+        if (misProyectosCrear !== null && (finalPId === null || !misProyectosCrear.includes(finalPId))) return err('Proyecto no encontrado');
         const { grupoId: finalGId, error: errorGrupo } = await resolverGrupoId(env, grupo_id, finalPId);
         if (errorGrupo) return err(errorGrupo);
         const result = await insertar(env.DB, 'bloque', {
@@ -102,6 +107,7 @@ export async function handleBlocksMasivo(request, env, session) {
     const body = await request.json().catch(() => ({}));
     const filas = Array.isArray(body.filas) ? body.filas : [];
     if (!filas.length) return err('No hay filas para cargar');
+    const misProyectosCarga = await proyectosDeSesion(env, session);
 
     const statements = [];
     for (let i = 0; i < filas.length; i++) {
@@ -120,6 +126,7 @@ export async function handleBlocksMasivo(request, env, session) {
             if (!pCheck) return err(`Fila ${n}: proyecto no encontrado`);
             finalPId = Number(proyecto_id);
         }
+        if (misProyectosCarga !== null && (finalPId === null || !misProyectosCarga.includes(finalPId))) return err(`Fila ${n}: proyecto no encontrado`);
         let finalGId = null;
         const grupoStr = String(grupo ?? '').trim();
         if (grupoStr) {
@@ -143,6 +150,14 @@ export async function handleBlock(request, env, session, id) {
     if (request.method === 'PUT') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         if (!await tieneAccion(env, session.rolId, ACCION_ID.BLOQUES_EDITAR)) return err('No tienes permisos para realizar esta acción', 403);
+        // El bloque a editar debe pertenecer al alcance de proyecto de la
+        // sesión (ver nota en handleBlockHabilitar): sin esto, un coordinador
+        // restringido a un proyecto podía editar o borrar el bloque de otro
+        // proyecto con solo cambiar el id en la URL/API.
+        const bloqueActual = await new ConsultaSQL(env.DB, 'bloque').columnas('id', 'proyecto_id').condicion('id = ?', id).obtenerUno();
+        if (!bloqueActual) return err('Bloque no encontrado', 404);
+        const misProyectosEdit = await proyectosDeSesion(env, session);
+        if (misProyectosEdit !== null && !misProyectosEdit.includes(bloqueActual.proyecto_id)) return err('Bloque no encontrado', 404);
         const body = await request.json().catch(() => ({}));
         const { titulo, grupo_id, orden, activo, proyecto_id } = body;
         if (titulo !== undefined && esVacio(titulo)) return err('El título es requerido');
@@ -161,6 +176,8 @@ export async function handleBlock(request, env, session, id) {
             if (proyecto_id != null && proyecto_id !== '') {
                 const pCheck = await new ConsultaSQL(env.DB, 'proyecto').columnas('id').condicion('id = ?', Number(proyecto_id)).obtenerUno();
                 if (!pCheck) return err('Proyecto no encontrado');
+                // Tampoco puede mover el bloque a un proyecto fuera de su alcance.
+                if (misProyectosEdit !== null && !misProyectosEdit.includes(Number(proyecto_id))) return err('Proyecto no encontrado');
                 finalPId = Number(proyecto_id);
             } else {
                 finalPId = null;
@@ -168,10 +185,7 @@ export async function handleBlock(request, env, session, id) {
             datos.proyecto_id = finalPId;
         }
         if (grupo_id !== undefined) {
-            if (finalPId === undefined) {
-                const actual = await new ConsultaSQL(env.DB, 'bloque').columnas('proyecto_id').condicion('id = ?', id).obtenerUno();
-                finalPId = actual?.proyecto_id ?? null;
-            }
+            if (finalPId === undefined) finalPId = bloqueActual.proyecto_id;
             const { grupoId: finalGId, error: errorGrupo } = await resolverGrupoId(env, grupo_id, finalPId);
             if (errorGrupo) return err(errorGrupo);
             datos.grupo_id = finalGId;
@@ -185,6 +199,10 @@ export async function handleBlock(request, env, session, id) {
     if (request.method === 'DELETE') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         if (!await tieneAccion(env, session.rolId, ACCION_ID.BLOQUES_ELIMINAR)) return err('No tienes permisos para realizar esta acción', 403);
+        const bloqueABorrar = await new ConsultaSQL(env.DB, 'bloque').columnas('id', 'proyecto_id').condicion('id = ?', id).obtenerUno();
+        if (!bloqueABorrar) return err('Bloque no encontrado', 404);
+        const misProyectosDel = await proyectosDeSesion(env, session);
+        if (misProyectosDel !== null && !misProyectosDel.includes(bloqueABorrar.proyecto_id)) return err('Bloque no encontrado', 404);
         const preguntas = await new ConsultaSQL(env.DB, 'bloque_pregunta')
             .columnas('COUNT(*) AS c').condicion('bloque_id = ?', id).obtenerUno();
         if (preguntas?.c > 0) return err('No se puede eliminar un bloque con preguntas', 409);
@@ -258,6 +276,10 @@ export async function handleQuestions(request, env, session) {
             validarEscalaMax(escala_max, 'La escala'),
         ].find(Boolean);
         if (errorValidacion) return err(errorValidacion);
+        const bloqueDestinoPreg = await new ConsultaSQL(env.DB, 'bloque').columnas('id', 'proyecto_id').condicion('id = ?', Number(bloque_id)).obtenerUno();
+        if (!bloqueDestinoPreg) return err('El bloque no existe');
+        const misProyectosCrearPreg = await proyectosDeSesion(env, session);
+        if (misProyectosCrearPreg !== null && !misProyectosCrearPreg.includes(bloqueDestinoPreg.proyecto_id)) return err('El bloque no existe');
         const result = await insertar(env.DB, 'bloque_pregunta', {
             bloque_id, pregunta, tipo, opciones: JSON.stringify(opciones), respuesta: Number(respuesta),
             detalle, escala_max: Number(escala_max), orden, activo: activo ? 1 : 0, creado_en: expresion(AHORA_CR), creado_por: session.login ?? '',
@@ -277,6 +299,7 @@ export async function handleQuestionsMasivo(request, env, session) {
     const body = await request.json().catch(() => ({}));
     const filas = Array.isArray(body.filas) ? body.filas : [];
     if (!filas.length) return err('No hay filas para cargar');
+    const misProyectosCargaPreg = await proyectosDeSesion(env, session);
 
     const statements = [];
     for (let i = 0; i < filas.length; i++) {
@@ -295,8 +318,9 @@ export async function handleQuestionsMasivo(request, env, session) {
             validarEscalaMax(escala_max, 'la escala'),
         ].find(Boolean);
         if (errorValidacion) return err(`Fila ${n}: ${errorValidacion}`);
-        const bloqueExiste = await new ConsultaSQL(env.DB, 'bloque').columnas('id').condicion('id = ?', Number(bloque_id)).obtenerUno();
+        const bloqueExiste = await new ConsultaSQL(env.DB, 'bloque').columnas('id', 'proyecto_id').condicion('id = ?', Number(bloque_id)).obtenerUno();
         if (!bloqueExiste) return err(`Fila ${n}: el bloque no existe`);
+        if (misProyectosCargaPreg !== null && !misProyectosCargaPreg.includes(bloqueExiste.proyecto_id)) return err(`Fila ${n}: el bloque no existe`);
         statements.push(armarInsert('bloque_pregunta', {
             bloque_id: Number(bloque_id), pregunta, tipo, opciones: JSON.stringify(opciones), respuesta: Number(respuesta),
             detalle, escala_max: Number(escala_max), orden, activo: activo ? 1 : 0, creado_en: expresion(AHORA_CR), creado_por: session.login ?? '',
@@ -311,9 +335,25 @@ export async function handleQuestion(request, env, session, id) {
     if (request.method === 'PUT') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         if (!await tieneAccion(env, session.rolId, ACCION_ID.PREGUNTAS_EDITAR)) return err('No tienes permisos para realizar esta acción', 403);
+        // La pregunta a editar (y, si se reasigna, el bloque destino) deben
+        // pertenecer al alcance de proyecto de la sesión. Mismo IDOR que en
+        // handleBlock: sin esto, se podía editar la pregunta de un bloque de
+        // otro proyecto con solo cambiar el id en la URL/API.
+        const preguntaActual = await new ConsultaSQL(env.DB, 'bloque_pregunta bp')
+            .columnas('bp.id', 'b.proyecto_id')
+            .unir('LEFT', 'bloque b', 'b.id = bp.bloque_id')
+            .condicion('bp.id = ?', id).obtenerUno();
+        if (!preguntaActual) return err('Pregunta no encontrada', 404);
+        const misProyectosPreg = await proyectosDeSesion(env, session);
+        if (misProyectosPreg !== null && !misProyectosPreg.includes(preguntaActual.proyecto_id)) return err('Pregunta no encontrada', 404);
         const body = await request.json().catch(() => ({}));
         const { bloque_id, pregunta, tipo, opciones, respuesta, detalle, escala_max, orden, activo } = body;
         if (bloque_id !== undefined && !bloque_id) return err('El bloque es requerido');
+        if (bloque_id) {
+            const bloqueDestino = await new ConsultaSQL(env.DB, 'bloque').columnas('id', 'proyecto_id').condicion('id = ?', Number(bloque_id)).obtenerUno();
+            if (!bloqueDestino) return err('El bloque no existe');
+            if (misProyectosPreg !== null && !misProyectosPreg.includes(bloqueDestino.proyecto_id)) return err('El bloque no existe');
+        }
         if (pregunta !== undefined && esVacio(pregunta)) return err('La pregunta es requerida');
         if (respuesta !== undefined && (respuesta === null || respuesta === '')) return err('La respuesta es requerida');
         const errorValidacion = [
@@ -346,6 +386,13 @@ export async function handleQuestion(request, env, session, id) {
     if (request.method === 'DELETE') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
         if (!await tieneAccion(env, session.rolId, ACCION_ID.PREGUNTAS_ELIMINAR)) return err('No tienes permisos para realizar esta acción', 403);
+        const preguntaABorrar = await new ConsultaSQL(env.DB, 'bloque_pregunta bp')
+            .columnas('bp.id', 'b.proyecto_id')
+            .unir('LEFT', 'bloque b', 'b.id = bp.bloque_id')
+            .condicion('bp.id = ?', id).obtenerUno();
+        if (!preguntaABorrar) return err('Pregunta no encontrada', 404);
+        const misProyectosDelPreg = await proyectosDeSesion(env, session);
+        if (misProyectosDelPreg !== null && !misProyectosDelPreg.includes(preguntaABorrar.proyecto_id)) return err('Pregunta no encontrada', 404);
         await transaccion(env.DB, [
             { sql: 'DELETE FROM bloque_pregunta_respuesta WHERE pregunta_id = ?', valores: [id] },
             { sql: 'DELETE FROM bloque_pregunta WHERE id = ?', valores: [id] },
@@ -384,8 +431,10 @@ export async function handleCasos(request, env, session) {
         const body = await request.json().catch(() => ({}));
         const { bloque_id, titulo, subtitulo = '', contexto = '', detalle, tiempo, reflexion, orden = 0, activo = 1 } = body;
         if (!bloque_id) return err('El bloque es requerido');
-        const bloqueExiste = await new ConsultaSQL(env.DB, 'bloque').columnas('id').condicion('id = ?', Number(bloque_id)).obtenerUno();
+        const bloqueExiste = await new ConsultaSQL(env.DB, 'bloque').columnas('id', 'proyecto_id').condicion('id = ?', Number(bloque_id)).obtenerUno();
         if (!bloqueExiste) return err('El bloque no existe');
+        const misProyectosCrearCaso = await proyectosDeSesion(env, session);
+        if (misProyectosCrearCaso !== null && !misProyectosCrearCaso.includes(bloqueExiste.proyecto_id)) return err('El bloque no existe');
         if (esVacio(titulo)) return err('El título es requerido');
         if (esVacio(tiempo)) return err('El tiempo es obligatorio');
         if (esVacio(detalle)) return err('El detalle es obligatorio');
@@ -423,6 +472,7 @@ export async function handleCasosMasivo(request, env, session) {
     const body = await request.json().catch(() => ({}));
     const filas = Array.isArray(body.filas) ? body.filas : [];
     if (!filas.length) return err('No hay filas para cargar');
+    const misProyectosCargaCaso = await proyectosDeSesion(env, session);
 
     const statements = [];
     for (let i = 0; i < filas.length; i++) {
@@ -444,8 +494,9 @@ export async function handleCasosMasivo(request, env, session) {
             validarTexto(reflexion, 250, 'la reflexión'),
         ].find(Boolean);
         if (errorValidacion) return err(`Fila ${n}: ${errorValidacion}`);
-        const bloqueExiste = await new ConsultaSQL(env.DB, 'bloque').columnas('id').condicion('id = ?', Number(bloque_id)).obtenerUno();
+        const bloqueExiste = await new ConsultaSQL(env.DB, 'bloque').columnas('id', 'proyecto_id').condicion('id = ?', Number(bloque_id)).obtenerUno();
         if (!bloqueExiste) return err(`Fila ${n}: el bloque_id no existe`);
+        if (misProyectosCargaCaso !== null && !misProyectosCargaCaso.includes(bloqueExiste.proyecto_id)) return err(`Fila ${n}: el bloque_id no existe`);
         const login = session.login || '';
         statements.push(armarInsert('bloque_caso', {
             bloque_id: Number(bloque_id), titulo, subtitulo, contexto, detalle,
@@ -463,12 +514,23 @@ export async function handleCaso(request, env, session, id) {
 
     if (request.method === 'PUT') {
         if (!await tieneAccion(env, session.rolId, ACCION_ID.CASOS_EDITAR)) return err('No tienes permisos para realizar esta acción', 403);
+        // El caso a editar (y, si se reasigna, el bloque destino) deben
+        // pertenecer al alcance de proyecto de la sesión. Mismo IDOR que en
+        // handleBlock/handleQuestion.
+        const casoActual = await new ConsultaSQL(env.DB, 'bloque_caso bc')
+            .columnas('bc.id', 'b.proyecto_id')
+            .unir('LEFT', 'bloque b', 'b.id = bc.bloque_id')
+            .condicion('bc.id = ?', id).obtenerUno();
+        if (!casoActual) return err('Caso no encontrado', 404);
+        const misProyectosCaso = await proyectosDeSesion(env, session);
+        if (misProyectosCaso !== null && !misProyectosCaso.includes(casoActual.proyecto_id)) return err('Caso no encontrado', 404);
         const body = await request.json().catch(() => ({}));
         const { bloque_id, titulo, subtitulo, contexto, detalle, tiempo, reflexion, orden, activo } = body;
         if (bloque_id !== undefined && !bloque_id) return err('El bloque es requerido');
         if (bloque_id) {
-            const bloqueExiste = await new ConsultaSQL(env.DB, 'bloque').columnas('id').condicion('id = ?', Number(bloque_id)).obtenerUno();
+            const bloqueExiste = await new ConsultaSQL(env.DB, 'bloque').columnas('id', 'proyecto_id').condicion('id = ?', Number(bloque_id)).obtenerUno();
             if (!bloqueExiste) return err('El bloque no existe');
+            if (misProyectosCaso !== null && !misProyectosCaso.includes(bloqueExiste.proyecto_id)) return err('El bloque no existe');
         }
         if (titulo !== undefined && esVacio(titulo)) return err('El título es requerido');
         if (tiempo !== undefined && esVacio(tiempo)) return err('El tiempo es obligatorio');
@@ -504,6 +566,13 @@ export async function handleCaso(request, env, session, id) {
 
     if (request.method === 'DELETE') {
         if (!await tieneAccion(env, session.rolId, ACCION_ID.CASOS_ELIMINAR)) return err('No tienes permisos para realizar esta acción', 403);
+        const casoABorrar = await new ConsultaSQL(env.DB, 'bloque_caso bc')
+            .columnas('bc.id', 'b.proyecto_id')
+            .unir('LEFT', 'bloque b', 'b.id = bc.bloque_id')
+            .condicion('bc.id = ?', id).obtenerUno();
+        if (!casoABorrar) return err('Caso no encontrado', 404);
+        const misProyectosDelCaso = await proyectosDeSesion(env, session);
+        if (misProyectosDelCaso !== null && !misProyectosDelCaso.includes(casoABorrar.proyecto_id)) return err('Caso no encontrado', 404);
         await eliminar(env.DB, 'bloque_caso', id);
         return ok({ message: 'Caso eliminado' });
     }

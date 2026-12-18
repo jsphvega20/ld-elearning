@@ -27,11 +27,48 @@ const PUBLIC_PATHS = ['/api/auth/login'];
 const ENFORCE_PAGE_AUTH = true;
 const PAGINA_INICIO = '/views/main/main.html';
 
+// Cabeceras de seguridad HTTP, agregadas a toda respuesta (paginas estaticas
+// y API). No reemplazan controles de borde/CDN (eso ya lo cubre Cloudflare);
+// son las que dependen de la aplicacion. 'unsafe-inline' en script-src queda
+// porque varias pantallas de Gestion usan atributos onclick="..." (siempre
+// con un id numerico o una clave interna, nunca texto libre del usuario) en
+// vez de addEventListener; quitarlo implica refactorizar esas pantallas.
+const CABECERAS_SEGURIDAD = {
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
+    'Content-Security-Policy': [
+        "default-src 'self'",
+        "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com",
+        "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
+        "img-src 'self' data:",
+        "font-src 'self' data:",
+        "connect-src 'self'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+    ].join('; '),
+};
+
+function conCabecerasSeguridad(respuesta) {
+    const headers = new Headers(respuesta.headers);
+    for (const [nombre, valor] of Object.entries(CABECERAS_SEGURIDAD)) headers.set(nombre, valor);
+    return new Response(respuesta.body, { status: respuesta.status, statusText: respuesta.statusText, headers });
+}
+
 export default {
     async fetch(request, env, ctx) {
-        initCORS(env);
-        const url = new URL(request.url);
-        const path = url.pathname;
+        const respuesta = await manejarPeticion(request, env, ctx);
+        return conCabecerasSeguridad(respuesta);
+    },
+};
+
+async function manejarPeticion(request, env, ctx) {
+    initCORS(env);
+    const url = new URL(request.url);
+    const path = url.pathname;
 
         if (request.method === 'OPTIONS') return cors();
 
@@ -151,5 +188,4 @@ export default {
             console.error(e);
             return err('Error interno del servidor', 500);
         }
-    },
-};
+}

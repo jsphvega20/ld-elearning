@@ -54,6 +54,7 @@ export async function handleOpciones(request, env, session) {
 
     if (request.method === 'POST') {
         if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.ROLES_OPCIONES_MENU)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
         const { padre_id = null, nombre, icono = '', ruta = '', orden = 0 } = body;
         if (!nombre) return err('El nombre es requerido');
@@ -71,6 +72,7 @@ export async function handleOpcion(request, env, session, id) {
     if (!session.userId) return err('Tu sesión expiró, inicia sesión de nuevo', 401);
 
     if (request.method === 'PUT') {
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.ROLES_OPCIONES_MENU)) return err('No tienes permisos para realizar esta acción', 403);
         const body = await request.json().catch(() => ({}));
         const { nombre, icono, ruta, orden, activo, padre_id } = body;
         const datos = {};
@@ -86,6 +88,7 @@ export async function handleOpcion(request, env, session, id) {
     }
 
     if (request.method === 'DELETE') {
+        if (!await tieneAccion(env, session.rolId, ACCION_ID.ROLES_OPCIONES_MENU)) return err('No tienes permisos para realizar esta acción', 403);
         const hijos = await new ConsultaSQL(env.DB, 'seguridad_menu')
             .columnas('COUNT(*) AS c').condicion('padre_id = ?', id).obtenerUno();
         if (hijos?.c > 0) return err('No se puede eliminar una opción con hijos', 409);
