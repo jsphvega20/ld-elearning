@@ -538,7 +538,7 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
         <tr><td>bloque_id</td><td>INTEGER</td><td><span class="fk">FK → bloque.id</span></td><td>No (en la práctica)</td><td>—</td><td></td></tr>
         <tr><td>tipo</td><td>TEXT</td><td>—</td><td>No</td><td>'opcion_multiple'</td><td>Valores usados: <code>opcion_multiple</code>, <code>verdadero_falso</code>, <code>estrella</code>.</td></tr>
         <tr><td>pregunta</td><td>TEXT</td><td>—</td><td>No</td><td>—</td><td>Texto de la pregunta, máx. 250 caracteres.</td></tr>
-        <tr><td>opciones</td><td>TEXT (JSON)</td><td>—</td><td>No</td><td>'[]'</td><td>Lista de opciones de respuesta guardada como texto JSON (hasta 20 elementos, 150 caracteres cada uno).</td></tr>
+        <tr><td>opciones</td><td>TEXT (JSON)</td><td>—</td><td>No</td><td>'[]'</td><td>Lista de opciones de respuesta guardada como texto JSON (hasta 20 elementos, 300 caracteres cada uno).</td></tr>
         <tr><td>respuesta</td><td>INTEGER</td><td>—</td><td>No</td><td>0</td><td>Índice de la opción correcta (o 1/2 para verdadero/falso). No se valida que esté dentro del rango real de opciones.</td></tr>
         <tr><td>detalle</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td>Explicación de la respuesta correcta, máx. 500 caracteres.</td></tr>
         <tr><td>escala_max</td><td>INTEGER</td><td>—</td><td>No</td><td>5</td><td>Solo aplica al tipo <code>estrella</code>: cantidad de niveles de la escala de calificación (3 a 10); se ignora para los demás tipos.</td></tr>

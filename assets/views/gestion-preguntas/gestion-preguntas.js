@@ -215,7 +215,7 @@ function renderOpciones() {
   opcionesActuales.forEach((op, i) => {
     const row = document.createElement('div');
     row.className = 'opcion-row';
-    row.innerHTML = `<input type="text" value="${esc(op)}" maxlength="150" placeholder="Opción ${i+1} — Máx. 150 caracteres" data-idx="${i}">
+    row.innerHTML = `<input type="text" value="${esc(op)}" maxlength="300" placeholder="Opción ${i+1} — Máx. 300 caracteres" data-idx="${i}">
       <button type="button" data-idx="${i}" class="btn-marcar-correcta${i === respuestaCorrectaIdx ? ' activa' : ''}" title="Marcar como correcta">✓</button>
       <button type="button" data-idx="${i}" class="btn-quitar-op" title="Quitar opción">x</button>`;
     list.appendChild(row);
@@ -426,10 +426,10 @@ const REFERENCIA_MASIVA_PREG = {
   opcion_multiple: [
     ['bloque', 'ID del bloque', '*', '-'],
     ['pregunta', 'Texto de la pregunta', '*', 'Máx. 250 caracteres'],
-    ['opcion1', 'Primera opción de respuesta', '*', 'Máx. 150 caracteres'],
-    ['opcion2', 'Segunda opción de respuesta', '*', 'Máx. 150 caracteres'],
-    ['opcion3', 'Tercera opción de respuesta', '', 'Máx. 150 caracteres'],
-    ['opcion4', 'Cuarta opción de respuesta', '', 'Máx. 150 caracteres'],
+    ['opcion1', 'Primera opción de respuesta', '*', 'Máx. 300 caracteres'],
+    ['opcion2', 'Segunda opción de respuesta', '*', 'Máx. 300 caracteres'],
+    ['opcion3', 'Tercera opción de respuesta', '', 'Máx. 300 caracteres'],
+    ['opcion4', 'Cuarta opción de respuesta', '', 'Máx. 300 caracteres'],
     ['respuesta', 'Número de la opción correcta', '*', '-'],
     ['justificacion', 'Justificación de la respuesta correcta', '', 'Máx. 500 caracteres'],
     ['orden', 'Orden de la pregunta', '', '-'],
@@ -471,7 +471,7 @@ const REFERENCIA_VISUAL_MASIVA_PREG = {
   opcion_multiple: [
     ['bloque', 'ID del bloque', '*', '-'],
     ['pregunta', 'Texto de la pregunta', '*', 'Máx. 250 caracteres'],
-    ['opciones', 'Opciones de respuesta (Hasta 4)', 'mixta', 'Máx. 150 caracteres (Cada opción)'],
+    ['opciones', 'Opciones de respuesta (Hasta 4)', 'mixta', 'Máx. 300 caracteres (Cada opción)'],
     ['respuesta', 'Número de la opción correcta', '*', '-'],
     ['justificacion', 'Justificación de la respuesta correcta', '', 'Máx. 500 caracteres'],
     ['orden', 'Orden de la pregunta', '', '-'],
@@ -648,7 +648,7 @@ function validarFilasPreguntasMasivo(filas, tipo) {
         const op3 = String(fila.opcion3 ?? '').trim();
         const op4 = String(fila.opcion4 ?? '').trim();
         const opciones = [op1, op2, op3, op4].filter(Boolean);
-        if (opciones.some(o => o.length > 150)) errs.push('cada opción no debe superar los 150 caracteres');
+        if (opciones.some(o => o.length > 300)) errs.push('cada opción no debe superar los 300 caracteres');
         const respNum = Number(fila.respuesta);
         if (!Number.isInteger(respNum) || respNum < 1 || respNum > opciones.length) {
           errs.push(`respuesta debe ser un número del 1 al ${opciones.length}`);
