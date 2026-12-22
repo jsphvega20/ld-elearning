@@ -446,7 +446,7 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
     <tbody>
       <tr><td><code>bloque_id</code></td><td>Sí</td><td><strong>Se verifica que exista</strong> al crear y editar individualmente, desde el 21/11/2026 (antes solo en la carga masiva)</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"El bloque es requerido." (front-end) · "El bloque no existe" (back-end)</td></tr>
       <tr><td><code>titulo</code></td><td>Sí</td><td>Máx. <strong>150</strong> caracteres (subido desde 100 el 25/11/2026)</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"El título es requerido." · "El título no puede superar los 150 caracteres"</td></tr>
-      <tr><td><code>subtitulo</code></td><td>No</td><td>Máx. <strong>150</strong> caracteres (subido desde 100 el 25/11/2026)</td><td><span class="cap cap-be">⚙️ Back-end</span></td><td>"El subtítulo no puede superar los 150 caracteres"</td></tr>
+      <tr><td><code>subtitulo</code></td><td>No</td><td>Máx. <strong>200</strong> caracteres (subido desde 150 el 21/12/2026; antes había subido de 100 el 25/11/2026)</td><td><span class="cap cap-be">⚙️ Back-end</span></td><td>"El subtítulo no puede superar los 200 caracteres"</td></tr>
       <tr><td><code>contexto</code></td><td>No</td><td>Máx. <strong>400</strong> caracteres (subido desde 300 el 25/11/2026; antes había subido de 200 el 19/11/2026)</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"El contexto no puede superar los 400 caracteres"</td></tr>
       <tr><td><code>detalle</code> (Contenido, editor enriquecido)</td><td>Sí</td><td><strong>Sin límite de longitud</strong> (el tope de 20 000 caracteres que existía se eliminó por completo)</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos (solo obligatoriedad)</span></td><td>"El contenido es obligatorio."</td></tr>
       <tr><td><code>reflexion</code> (etiquetada "Pregunta" en pantalla)</td><td>Sí</td><td>Máx. <strong>250</strong> caracteres (subido desde 200 el 25/11/2026)</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td><td>"La pregunta es obligatoria." (front-end) · "La reflexión no puede superar los 250 caracteres" (back-end — el mensaje conserva el nombre técnico anterior del campo)</td></tr>
@@ -470,7 +470,7 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
     <tbody>
       <tr><td><code>bloque</code></td><td>Sí</td><td>Entero positivo; debe existir en la lista de bloques cargada</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span> (el back-end repite la verificación contra la base de datos real)</td></tr>
       <tr><td><code>titulo</code></td><td>Sí</td><td>Máx. 150</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td></tr>
-      <tr><td><code>subtitulo</code></td><td>No</td><td>Máx. 150</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td></tr>
+      <tr><td><code>subtitulo</code></td><td>No</td><td>Máx. 200</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td></tr>
       <tr><td><code>orden</code> / <code>tiempo</code></td><td>No formalmente validado en el navegador</td><td>Entero no negativo</td><td><span class="cap cap-gap">⚠️ Sin chequeo de formato/negativo en front-end</span></td></tr>
       <tr><td><code>estado</code></td><td>Marcado "Obligatorio" en la plantilla, pero funcionalmente opcional</td><td>"0" o "1" si viene</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td></tr>
       <tr><td><code>contexto</code></td><td>No</td><td>Máx. 400</td><td><span class="cap cap-fe-be">🖥️⚙️ Ambos</span></td></tr>

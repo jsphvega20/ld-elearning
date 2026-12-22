@@ -570,7 +570,7 @@ footer{text-align:center;font-size:12px;color:var(--fg-muted);padding:30px 20px}
         <tr><td>id</td><td>INTEGER</td><td><span class="pk">PK</span></td><td>No</td><td>autoincremental</td><td></td></tr>
         <tr><td>bloque_id</td><td>INTEGER</td><td><span class="fk">FK → bloque.id</span></td><td>Sí (en la BD; obligatorio por la app)</td><td>—</td><td></td></tr>
         <tr><td>titulo</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td>Obligatorio, máx. 150 caracteres.</td></tr>
-        <tr><td>subtitulo</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td>Opcional, máx. 150 caracteres.</td></tr>
+        <tr><td>subtitulo</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td>Opcional, máx. 200 caracteres.</td></tr>
         <tr><td>contexto</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td>Situación planteada al estudiante. Opcional, máx. 400 caracteres.</td></tr>
         <tr><td>detalle</td><td>TEXT (enriquecido)</td><td>—</td><td>No</td><td>''</td><td>Contenido con formato (editor Trix): texto, listas, énfasis. Obligatorio, sin límite de longitud.</td></tr>
         <tr><td>reflexion</td><td>TEXT</td><td>—</td><td>No</td><td>''</td><td>Pregunta abierta de cierre del caso (etiquetada "Pregunta" en pantalla). Obligatoria, máx. 250 caracteres.</td></tr>

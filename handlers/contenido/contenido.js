@@ -441,7 +441,7 @@ export async function handleCasos(request, env, session) {
         if (esVacio(reflexion)) return err('La pregunta es obligatoria');
         const errorValidacion = [
             validarTexto(titulo, 150, 'El título'),
-            validarTexto(subtitulo, 150, 'El subtítulo'),
+            validarTexto(subtitulo, 200, 'El subtítulo'),
             validarEntero(orden, 'El orden'),
             validarOrdenNoNegativo(orden, 'El orden'),
             validarEntero(tiempo, 'El tiempo'),
@@ -485,7 +485,7 @@ export async function handleCasosMasivo(request, env, session) {
         if (esVacio(reflexion)) return err(`Fila ${n}: la pregunta es obligatoria`);
         const errorValidacion = [
             validarTexto(titulo, 150, 'el título'),
-            validarTexto(subtitulo, 150, 'el subtítulo'),
+            validarTexto(subtitulo, 200, 'el subtítulo'),
             validarEntero(orden, 'el orden'),
             validarOrdenNoNegativo(orden, 'el orden'),
             validarEntero(tiempo, 'el tiempo'),
@@ -538,7 +538,7 @@ export async function handleCaso(request, env, session, id) {
         if (reflexion !== undefined && esVacio(reflexion)) return err('La pregunta es obligatoria');
         const errorValidacion = [
             validarTexto(titulo, 150, 'El título'),
-            validarTexto(subtitulo, 150, 'El subtítulo'),
+            validarTexto(subtitulo, 200, 'El subtítulo'),
             validarEntero(orden, 'El orden'),
             validarOrdenNoNegativo(orden, 'El orden'),
             validarEntero(tiempo, 'El tiempo'),

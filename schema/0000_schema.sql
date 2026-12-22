@@ -149,7 +149,7 @@ CREATE TABLE bloque_caso (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
   bloque_id       INTEGER REFERENCES bloque(id),
   titulo          TEXT    NOT NULL CHECK (length(titulo) <= 150),
-  subtitulo       TEXT    NOT NULL DEFAULT '' CHECK (length(subtitulo) <= 150),
+  subtitulo       TEXT    NOT NULL DEFAULT '' CHECK (length(subtitulo) <= 200),
   contexto        TEXT    NOT NULL DEFAULT '' CHECK (length(contexto) <= 400),
   detalle         TEXT    NOT NULL DEFAULT '',
   reflexion       TEXT    NOT NULL DEFAULT '' CHECK (length(reflexion) <= 250),
